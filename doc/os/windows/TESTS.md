@@ -1051,3 +1051,16 @@ adapter, och "ritar med" vid varje ny adapter), `tests/terrain_perf.cpp` och
   scen vars gallring ensam tar längre får då bara en liten del ritad i
   rörelse. *Rätt utfall:* ritningen får ändå minst en dryg tredjedel av
   tiden, och bilden blir hel i vila.
+
+## Dra och släpp från andra program
+
+`d3d11_drop.cpp` (backend_d3d11/CLAUDE.md). Det som inte kan provas vid ett
+skrivbord med en skärm:
+
+- [ ] **Blandad DPI.** Dra från Utforskaren på en skärm till galleriets zon på
+  en annan med annan skala. *Rätt utfall:* ramen hamnar på zonen.
+- [ ] **Nätverksresurs.** Filer från en riktig UNC-resurs. *Rätt utfall:*
+  filnamnen i zonen och statusraden (sökvägen `\\server\resurs\…` når
+  `files()` — galleriet visar bara namnen).
+- [ ] **Genomskinligt fönster.** Ett drag över `demo`s fria fönster.
+  *Rätt utfall:* ingen krasch; fönstret svarar nej.

@@ -52,11 +52,6 @@ void pushMouse(WindowId wid, EventType t, float x, float y,
     pushEvent(e);
 }
 
-// Per-offer-data för klippbordet: vilken text-mime erbjudandet bär.
-struct OfferData {
-    std::string mime;   // tom = ingen text
-};
-
 // Cursornamn per hit-roll, med klassiska X-namnen som fallback. FYRA
 // kandidater: namnet ur cursor-specen/CSS, de klassiska X-namnen
 // och sist ett namn ur libwayland-cursors INBYGGDA reservtema, som är det
@@ -376,6 +371,7 @@ bool WaylandDisplay::connect()
                 static const wl_data_offer_listener offerListener = {
                     [](void* data, wl_data_offer*, const char* mime) {
                         auto* o = static_cast<OfferData*>(data);
+                        o->mimes.emplace_back(mime);
                         if (std::strcmp(mime,
                                         "text/plain;charset=utf-8") == 0)
                             o->mime = mime;   // föredragen
@@ -384,28 +380,33 @@ bool WaylandDisplay::connect()
                                   std::strcmp(mime, "text/plain") == 0))
                             o->mime = mime;
                     },
-                    [](void*, wl_data_offer*, std::uint32_t) {},
-                    [](void*, wl_data_offer*, std::uint32_t) {}};
+                    // source_actions och action — bara ett drag (v3).
+                    [](void* data, wl_data_offer*, std::uint32_t a) {
+                        static_cast<OfferData*>(data)->sourceActions = a;
+                    },
+                    [](void* data, wl_data_offer*, std::uint32_t a) {
+                        static_cast<OfferData*>(data)->action = a;
+                    }};
                 wl_data_offer_add_listener(offer, &offerListener, od);
                 wl_data_offer_set_user_data(offer, od);
             },
-            // enter (dnd): vi gör ingen drag-and-drop — förstör offret
-            // direkt (wl_data_offer_destroy är protokollrätt för
-            // oanvända offers), annars läcker proxy + OfferData för
-            // varje fil som dras över fönstret.
-            [](void*, wl_data_device*, std::uint32_t, wl_surface*,
-               wl_fixed_t, wl_fixed_t, wl_data_offer* offer) {
-                if (!offer)
-                    return;
-                if (auto* od = static_cast<OfferData*>(
-                        wl_data_offer_get_user_data(offer)))
-                    delete od;
-                wl_data_offer_destroy(offer);
+            // Ett drag från ett annat program (wayland_drop.cpp) — enter,
+            // leave, motion och drop parkeras och levereras i pumpen.
+            [](void* dd, wl_data_device*, std::uint32_t serial, wl_surface* s,
+               wl_fixed_t x, wl_fixed_t y, wl_data_offer* offer) {
+                static_cast<WaylandDisplay*>(dd)->dndEnter(serial, s, x, y,
+                                                          offer);
             },
-            [](void*, wl_data_device*) {},                   // leave
-            [](void*, wl_data_device*, std::uint32_t, wl_fixed_t,
-               wl_fixed_t) {},                               // motion
-            [](void*, wl_data_device*) {},                   // drop
+            [](void* dd, wl_data_device*) {
+                static_cast<WaylandDisplay*>(dd)->dndLeave();
+            },
+            [](void* dd, wl_data_device*, std::uint32_t, wl_fixed_t x,
+               wl_fixed_t y) {
+                static_cast<WaylandDisplay*>(dd)->dndMotion(x, y);
+            },
+            [](void* dd, wl_data_device*) {
+                static_cast<WaylandDisplay*>(dd)->dndDrop();
+            },
             [](void* dd, wl_data_device*, wl_data_offer* offer) {
                 static_cast<WaylandDisplay*>(dd)->selectionOffered(offer);
             }};
@@ -467,6 +468,7 @@ WaylandDisplay::~WaylandDisplay()
             delete od;
         wl_data_offer_destroy(selectionOffer_);
     }
+    dndEndVisit();   // ett drag som pågår när displayen rivs
     if (ownSource_)
         wl_data_source_destroy(ownSource_);
     if (dataDevice_)
@@ -575,9 +577,17 @@ int WaylandDisplay::outputScaleOf(const wl_output* o) const
 void WaylandDisplay::prepoll()
 {
     // Den korrekta läsdansen: dispatcha allt köat innan läslåset tas,
-    // flusha utgående requests före sömnen.
-    while (wl_display_prepare_read(display_) != 0)
-        wl_display_dispatch_pending(display_);
+    // flusha utgående requests före sömnen. Ett PARKERAT drag levereras
+    // med läslåset SLÄPPT — drophandlern kör appens kod, som får göra en
+    // roundtrip — och dansen tas sedan om, för leveransen kan ha köat mer.
+    for (;;) {
+        while (wl_display_prepare_read(display_) != 0)
+            wl_display_dispatch_pending(display_);
+        if (dndQueue_.empty())
+            break;
+        wl_display_cancel_read(display_);
+        flushPendingDnd();
+    }
     // KRITISKT före sömnen: en uppskjuten fokusförlust som dispatchats
     // här (eller i en roundtrip) måste ut i kön INNAN epoll_wait(-1) —
     // annars sover pumpen på obestämd tid med popupen kvar öppen efter
@@ -606,6 +616,7 @@ void WaylandDisplay::postpoll(bool fdReady)
     // omgången, alltså ett avbrott.
     flushPendingLeave();
     flushPendingCaptureLost();
+    flushPendingDnd();   // läslåset är släppt här
 }
 
 // Fokus-kontraktet (fasadregel, se gfx/window.h): en popup och dess ägare
@@ -725,6 +736,13 @@ void WaylandDisplay::windowDestroyed(WaylandWindow* w)
     }
     if (pendingCaptureLost_ == w)   // avbrottet likaså
         pendingCaptureLost_ = nullptr;
+    // Dragets parkerade händelser dör med fönstret; offret står kvar tills
+    // kompositörens leave eller drop avslutar besöket.
+    for (DndEvent& h : dndQueue_)
+        if (h.win == w)
+            h.win = nullptr;
+    if (dnd_.win == w)
+        dnd_.win = nullptr;
     for (auto& [surface, win] : surfaces_)   // ingen dinglande fokusgrupp
         if (win && win->popupParent_ == w)
             win->popupParent_ = nullptr;
@@ -1512,16 +1530,21 @@ std::string WaylandDisplay::clipboardText()
         wl_data_offer_get_user_data(selectionOffer_));
     if (!od || od->mime.empty())
         return {};
+    return readOffer(selectionOffer_, od->mime);
+}
 
+std::string WaylandDisplay::readOffer(wl_data_offer* offer,
+                                      const std::string& mime)
+{
     int fds[2];
     if (::pipe2(fds, O_CLOEXEC) != 0)
         return {};
-    wl_data_offer_receive(selectionOffer_, od->mime.c_str(), fds[1]);
+    wl_data_offer_receive(offer, mime.c_str(), fds[1]);
     ::close(fds[1]);
     wl_display_flush(display_);
 
     // Läs med poll-timeout — får ALDRIG blockera pumpen (avsändaren kan
-    // vara trög/död). Storleksbegränsning: klippbords-text, inte filer.
+    // vara trög/död). Storleksbegränsning: text och fillistor, inte filinnehåll.
     std::string out;
     constexpr std::size_t kMaxBytes  = 8 * 1024 * 1024;
     constexpr int         kTimeoutMs = 250;
@@ -1536,7 +1559,8 @@ std::string WaylandDisplay::clipboardText()
             break;
         out.append(buf, static_cast<std::size_t>(n));
         if (out.size() > kMaxBytes) {
-            log("clipboardText: avbryter — mer än %zu byte", kMaxBytes);
+            log("wayland: läsningen av '%s' avbryts — mer än %zu byte",
+                mime.c_str(), kMaxBytes);
             break;
         }
     }

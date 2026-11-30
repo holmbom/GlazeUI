@@ -11,7 +11,9 @@
 #include <iterator>
 #include <limits>
 #include <optional>
+#include <utility>
 
+#include <gfx/drop.h>
 #include <gfx/platform.h>
 
 #include "glaze/app_window.h"
@@ -30,10 +32,31 @@
 namespace glaze {
 namespace {
 
+// APPENS KOD KÖR: dispatchen och ett modalt OS-fönster (`detail::OsModalScope`)
+// räknar upp `App::dispatchDepth_` medan de pågår, så drophandlern
+// (`App::externalDrag`) vet att den inte får gå in i ett fönster då.
+struct AppCodeScope {
+    int& djup;
+    explicit AppCodeScope(int& d) : djup(d) { ++djup; }
+    ~AppCodeScope() { --djup; }
+    AppCodeScope(const AppCodeScope&)            = delete;
+    AppCodeScope& operator=(const AppCodeScope&) = delete;
+};
+
+// Ett drag från ett annat program som ger ett fönster något — inträdet,
+// rörelsen och släppet. DragLeave avslutar bara, som MouseLeave.
+bool isExternalDrag(gfx::EventType t)
+{
+    return t == gfx::EventType::DragEnter || t == gfx::EventType::DragOver ||
+           t == gfx::EventType::Drop;
+}
+
 // Modal-filtrets omfång: ENDAST input filtreras —
 // fönsterhändelser och timers släpps igenom, annars fryser omritningen i
-// bakgrundsfönster. MouseLeave släpps också igenom: den SLÄCKER bara
-// tillstånd (hover) och kan aldrig ge ett blockerat fönster ny input.
+// bakgrundsfönster. MouseLeave och DragLeave släpps också igenom: de
+// SLÄCKER bara tillstånd och kan aldrig ge ett blockerat fönster ny input.
+// Ett drag från ett annat program är input: ett fönster bakom en modal
+// svarar nej.
 bool isInputEvent(gfx::EventType t)
 {
     switch (t) {
@@ -47,7 +70,7 @@ bool isInputEvent(gfx::EventType t)
     case gfx::EventType::TextInput:
         return true;
     default:
-        return false;
+        return isExternalDrag(t);
     }
 }
 
@@ -224,8 +247,10 @@ App::App()
     // `profiler()`.
     detail::profileEnvironment();
     ok_ = gfx::init();   // loggar själv vid fel
-    if (ok_)
+    if (ok_) {
         pushQuitMenuPrefix();
+        gfx::setDropHandler(&App::externalDrag);
+    }
 }
 
 App::~App()
@@ -264,6 +289,7 @@ void App::shutDown()
     kvarRam.clear();
 
     if (ok_) {
+        gfx::setDropHandler(nullptr);
         gfx::shutdown();
         ok_ = false;
     }
@@ -490,6 +516,10 @@ void App::setCanvasActionInvert(InputDevice d, InputAction a, bool on)
 void App::pumpUntilClosed(AppWindow& w)
 {
     ++pumpDepth_;
+    // En NÄSTLAD pump (en modal ur en handler) väntar på händelser själv, så
+    // ett drag från ett annat program får levereras i den — djupet gäller
+    // den yttre dispatchen och läggs tillbaka efteråt.
+    const int yttreDispatch = std::exchange(dispatchDepth_, 0);
     while (w.open_) {
         detail::profilePumpBegin(pumpDepth_);
         std::uint32_t händelser = 0;
@@ -560,7 +590,50 @@ void App::pumpUntilClosed(AppWindow& w)
         detail::releaseQueuedPixels();
         detail::profilePumpEnd(pumpDepth_);
     }
+    dispatchDepth_ = yttreDispatch;
     --pumpDepth_;
+}
+
+// DRAG FRÅN ETT ANNAT PROGRAM — drophandlern (gfx/drop.h). Backenden
+// anropar den SYNKRONT inne i OS:ets eget anrop (Enter, Over, Leave), och
+// svaret går tillbaka till OS:et i samma anrop. Händelsen går genom den
+// vanliga routingen med modalfiltret, och svaret läses ur fönstrets session.
+//
+// Mitt i en dispatch eller ett modalt OS-fönster svarar den nej utan att röra
+// något: då kör appens kod redan, och en OS-dialog (utskriftens) pumpar
+// meddelanden där OS:ets anrop kan landa — ett återinträde i `handleEvent`
+// hade kört mitt i den koden. En nästlad pump nollar djupet
+// (`pumpUntilClosed`).
+//
+// Handlern körs inne i pumpens väntan, så pumpen väcks efteråt för att rita
+// det som ändrades (målets ram).
+std::uint8_t App::externalDrag(const gfx::Event& e)
+{
+    App* a = instance_;
+    if (!a || a->dispatchDepth_ > 0)
+        return 0;
+    a->dispatch(e);
+    if (instance_ != a)
+        return 0;
+    std::uint8_t svar = 0;
+    if (const AppWindow* w = a->findWindow(e.windowId))
+        if (w->open_ && !w->pendingClose_)
+            svar = w->externalDropReply(e.dropId);
+    if (a->anyWantsFrame())
+        gfx::postWakeup();
+    return svar;
+}
+
+detail::OsModalScope::OsModalScope()
+{
+    if (App::instance_)
+        ++App::instance_->dispatchDepth_;
+}
+
+detail::OsModalScope::~OsModalScope()
+{
+    if (App::instance_)
+        --App::instance_->dispatchDepth_;
 }
 
 // Event-routing: känt fönster-id → det fönstret; id 0 /
@@ -571,6 +644,8 @@ void App::pumpUntilClosed(AppWindow& w)
 // släpp + logga. Events till fönster under uppskjuten stängning släpps tyst.
 void App::dispatch(const gfx::Event& e)
 {
+    // Djupet läses av drophandlern (`externalDrag`).
+    const AppCodeScope appensKod(dispatchDepth_);
     if (AppWindow* win = findWindow(e.windowId)) {
         // Popup-fönster stängs när ett tryck landar någon annanstans
         // eller när fokus lämnar (klick-utanför för menyer-som-fönster).
@@ -594,6 +669,13 @@ void App::dispatch(const gfx::Event& e)
             if (!ownedByTop) {
                 if (e.type == gfx::EventType::MouseButtonDown)
                     modalStack_.back()->window().raise();
+                // Ett drag från ett annat program som började före modalen
+                // avslutas — fönstret får det inte längre.
+                if (isExternalDrag(e.type) && win->open_ && !win->pendingClose_) {
+                    gfx::Event lämna = e;
+                    lämna.type       = gfx::EventType::DragLeave;
+                    win->handleEvent(lämna);
+                }
                 return;
             }
         }

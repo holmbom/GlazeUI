@@ -468,7 +468,11 @@ void PrintProgressWindow::pageDone(int sida, bool skickas, bool mer, bool ok,
     if (sista) {
         done_ = true;
         if (job_.printed_ > 0) {
-            const gfx::PrintJobResult r = doc_->finish();
+            gfx::PrintJobResult r = gfx::PrintJobResult::Failed;
+            {
+                const detail::OsModalScope modal;   // macOS förloppspanel pumpar
+                r = doc_->finish();
+            }
             succeeded_                  = r == gfx::PrintJobResult::Ok;
             job_.setResult(r);
         } else {
@@ -720,7 +724,12 @@ bool PrintJob::showDialog(AppWindow& owner)
     }
     // En KOPIA: en avbruten dialog, i någon av de två, lämnar egenskaperna orörda.
     gfx::PrintSettings s = settings_;
-    switch (gfx::showPrintDialog(&owner.window(), s)) {
+    gfx::PrintDialogResult svar = gfx::PrintDialogResult::DialogFailed;
+    {
+        const detail::OsModalScope modal;   // systemets dialog pumpar meddelanden
+        svar = gfx::showPrintDialog(&owner.window(), s);
+    }
+    switch (svar) {
     case gfx::PrintDialogResult::Print:
         break;
     case gfx::PrintDialogResult::Cancelled:
@@ -820,7 +829,11 @@ bool PrintJob::run(AppWindow& owner, int pages, PageFn draw)
         return false;
     }
     const std::string namn  = title_.str().empty() ? owner.title() : title_.str();
-    gfx::PrintStart   start = gfx::beginPrintDocument(settings_, namn);
+    gfx::PrintStart start;
+    {
+        const detail::OsModalScope modal;   // drivrutinen kan fråga efter en fil
+        start = gfx::beginPrintDocument(settings_, namn);
+    }
     fileSpent_ = fileFromDialog_;   // en fil vald i vår dialog gäller det här jobbet
     if (start.result != gfx::PrintJobResult::Ok || !start.doc) {
         setResult(start.result == gfx::PrintJobResult::Ok ? gfx::PrintJobResult::Failed

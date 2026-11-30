@@ -84,6 +84,7 @@
 #include <glaze/glaze.h>
 
 #include "drag_scroll.h"   // intern — autoskrollens timer-id
+#include "drop_util.h"     // intern (gfx) — URI-listan och drophandlern
 
 namespace {
 
@@ -222,6 +223,14 @@ struct Ruta : glaze::Panel {
         setBorder(true);
         onDragEnter = [this](glaze::Widget*, glaze::DragArgs& e) {
             logg->push_back(id + ":enter");
+            sågExtern   = e.external;
+            sågKälla    = e.source != nullptr;
+            sågTillåtet = e.allowed;
+            sågVäntar   = e.data.isPending();
+            sågHar      = e.data.has(glaze::DragData::kUriList);
+            sågFiler    = e.data.files();
+            if (iEnter)
+                iEnter();
             e.effect = svar;
         };
         onDragOver = [this](glaze::Widget*, glaze::DragArgs& e) {
@@ -237,8 +246,21 @@ struct Ruta : glaze::Panel {
         onDrop = [this](glaze::Widget*, glaze::DragArgs& e) {
             logg->push_back(id + ":drop:" + namn(e.effect) + ":" +
                             e.data.text());
+            sågVäntar = e.data.isPending();
+            sågFiler  = e.data.files();
         };
     }
+
+    // Drag från ett annat program (fall E): vad målet SÅG i sin senaste
+    // enter (och, för filerna och väntan, i sitt drop), och en valfri
+    // åtgärd mitt i enter-handlern.
+    bool                     sågExtern   = false;
+    bool                     sågKälla    = false;
+    bool                     sågVäntar   = false;
+    bool                     sågHar      = false;
+    glaze::DragEffect        sågTillåtet = glaze::DragEffect::None;
+    std::vector<std::string> sågFiler;
+    std::function<void()>    iEnter;
 
 protected:
     void draw(const glaze::Ctx& c) override
@@ -419,6 +441,23 @@ struct Vard : glaze::AppWindow {
         e.windowId = window().id();
         std::snprintf(e.text, sizeof e.text, "%s", utf8);
         handleEvent(e);
+    }
+
+    // Ett DRAG FRÅN ETT ANNAT PROGRAM genom den RIKTIGA drophandlern
+    // (`gfx::drop::dispatch` → App:s routing och modalfilter → fönstret),
+    // så som backenden levererar det. Svaret är det OS:et hade fått.
+    std::uint8_t os(gfx::EventType t, std::uint32_t besok, gfx::Pointf p,
+                    std::uint8_t mask = gfx::kDropCopy | gfx::kDropMove |
+                                        gfx::kDropLink)
+    {
+        gfx::Event e;
+        e.type        = t;
+        e.windowId    = window().id();
+        e.mouseX      = p.x;
+        e.mouseY      = p.y;
+        e.dropId      = besok;
+        e.dropActions = mask;
+        return gfx::drop::dispatch(e);
     }
 
     // Tröskeln i FYSISKA px — det `handleEvent` jämför i.
@@ -1200,6 +1239,274 @@ void fallMedFonster()
     }
 }
 
+// ---- URI-LISTAN (U1–U5), HEADLESS — `text/uri-list` åt båda hållen i
+//      båda formerna, oavsett OS. SABOTAGEN: avkodning utan `%` (U1), en
+//      annan värd som godtas på POSIX (U3), en ogiltig `%`-följd som
+//      släpps igenom (U4).
+void fallUriLista()
+{
+    using gfx::drop::pathsFromUriList;
+    using gfx::drop::uriFromPath;
+    using gfx::drop::uriListFromPaths;
+    using V = std::vector<std::string>;
+
+    // U1 — Windows: mellanslag, åäö, #, % och enhetsbokstavens kolon.
+    const std::string win  = "C:\\Mapp med mellanslag\\Åsa #1 100%.txt";
+    const std::string winU =
+        "file:///C:/Mapp%20med%20mellanslag/%C3%85sa%20%231%20100%25.txt";
+    check(uriFromPath(win, true) == winU, "U1: Windows-sökvägen som URI",
+          uriFromPath(win, true));
+    check(pathsFromUriList(winU, true) == V{win}, "U1: …och tillbaka");
+
+    // U2 — UNC.
+    const std::string unc  = "\\\\server\\resurs\\a b.txt";
+    const std::string uncU = "file://server/resurs/a%20b.txt";
+    check(uriFromPath(unc, true) == uncU, "U2: UNC som URI",
+          uriFromPath(unc, true));
+    check(pathsFromUriList(uncU, true) == V{unc}, "U2: …och tillbaka");
+
+    // U3 — POSIX: åäö fram och tillbaka, localhost godtas, en annan värd
+    //      är ingen lokal fil.
+    const std::string px = "/hem/åsa/rapport 1.pdf";
+    check(pathsFromUriList(uriFromPath(px, false), false) == V{px},
+          "U3: POSIX-sökvägen fram och tillbaka", uriFromPath(px, false));
+    check(pathsFromUriList("file://localhost/tmp/a", false) == V{"/tmp/a"},
+          "U3: localhost godtas");
+    check(pathsFromUriList("file://annan/tmp/a", false).empty(),
+          "U3: en annan värd hoppas över på POSIX");
+    check(pathsFromUriList("file:///tmp/a", true).empty(),
+          "U3: en POSIX-sökväg är ingen Windows-fil");
+
+    // U4 — listan: kommentar, CRLF och LF, tom rad, webblänk, ogiltig och
+    //      ofullständig procentkodning, rå UTF-8.
+    const std::string lista = "# kommentar\r\n"
+                              "file:///a\r\n"
+                              "\r\n"
+                              "https://example.com/x\n"
+                              "file:///b%2\n"
+                              "file:///c%ZZ\n"
+                              "file:///d/å\n";
+    check(pathsFromUriList(lista, false) == V{"/a", "/d/å"},
+          "U4: bara lokala, giltiga filer ur listan",
+          fog(pathsFromUriList(lista, false)));
+    check(uriListFromPaths({"/a", "", "/b"}, false) ==
+              "file:///a\r\nfile:///b\r\n",
+          "U4: listan skrivs med CRLF, tomma sökvägar utan rad");
+
+    // U5 — lasten: filerna fram och tillbaka i operativsystemets form.
+#ifdef _WIN32
+    const V filer{"C:\\a\\Åsa.txt", "\\\\server\\r\\b c.txt"};
+#else
+    const V filer{"/a/Åsa.txt", "/b c.txt"};
+#endif
+    glaze::DragData d;
+    check(d.files().empty() && !d.isPending(),
+          "U5: tom last — inga filer, inget väntande");
+    d.setFiles(filer);
+    check(d.has(glaze::DragData::kUriList) && d.files() == filer,
+          "U5: setFiles och files fram och tillbaka", fog(d.files()));
+}
+
+// ---- DRAG FRÅN ETT ANNAT PROGRAM (E1–E14) — backendens händelser genom
+//      den RIKTIGA drophandlern (`gfx::drop::dispatch` → App → fönstret), med
+//      lasten publicerad som backenden gör. SABOTAGEN: Escape-grenen inte
+//      begränsad till ett internt drag (E12), inget leave i modalfiltret
+//      (E10), ingen vakt mot ett nästlat anrop (E11), en present vid samma
+//      punkt (E5 — en handler), `kExternalEffects` borttagen (E2/E3).
+void fallFranOS()
+{
+    Vard w;
+    w.setOffscreen(true);
+
+    bool kordes = false;
+    glaze::app().post([&] {
+        kordes = true;
+        const gfx::Pointf A = w.mitt(w.malA);
+        const gfx::Pointf B = w.mitt(w.malB);
+        const gfx::Pointf T = w.mitt(w.tom);
+        const std::uint8_t alla =
+            gfx::kDropCopy | gfx::kDropMove | gfx::kDropLink;
+
+#ifdef _WIN32
+        const std::vector<std::string> filer{"C:\\Mapp\\Åsa.txt"};
+#else
+        const std::vector<std::string> filer{"/mapp/Åsa.txt"};
+#endif
+        const auto publicera = [&](std::uint32_t id, bool komplett) {
+            gfx::DropPayload p;
+            p.complete = komplett;
+            p.formats.emplace_back(gfx::kMimeUriList,
+                                   komplett ? gfx::fileUriList(filer)
+                                            : std::string{});
+            gfx::drop::publish(id, std::move(p));
+        };
+
+        // ---- E1. Inget allowDrop under pekaren — nej, inga handlers.
+        std::uint32_t id = gfx::drop::nextId();
+        publicera(id, true);
+        w.logg.clear();
+        check(w.os(gfx::EventType::DragEnter, id, T) == 0 && w.logg.empty(),
+              "E1: utan allowDrop svarar fönstret nej", fog(w.logg));
+        w.os(gfx::EventType::DragLeave, id, T);
+
+        // ---- E2. Ett mål som svarar Copy — svaret går till OS:et.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.logg.clear();
+        const std::uint8_t svar = w.os(gfx::EventType::DragEnter, id, A, alla);
+        check(svar == gfx::kDropCopy &&
+                  w.logg == std::vector<std::string>{"A:enter", "A:over"},
+              "E2: målet svarar Copy, enter och over",
+              std::to_string(svar) + " " + fog(w.logg));
+        check(w.malA.sågExtern && !w.malA.sågKälla &&
+                  w.malA.sågTillåtet == glaze::DragEffect::Copy,
+              "E2: external, ingen källa, bara Copy tillåten",
+              namn(w.malA.sågTillåtet));
+        check(w.malA.sågHar && w.malA.sågFiler == filer && !w.malA.sågVäntar,
+              "E2: filerna läsbara redan i enter", fog(w.malA.sågFiler));
+
+        // ---- E5. Samma punkt — ingen handler, ingen omritning.
+        w.window().renderFrame();
+        w.nollaRitningar();
+        w.logg.clear();
+        check(w.os(gfx::EventType::DragOver, id, A, alla) == gfx::kDropCopy &&
+                  w.logg.empty(),
+              "E5: samma punkt — svaret står kvar utan handler", fog(w.logg));
+        w.window().renderFrame();
+        check(w.ritningarTotalt() == 0, "E5: …och ingenting ritas om",
+              std::to_string(w.ritningarTotalt()));
+
+        // ---- E4. Målbyte: leave före enter; B vill Move — inte tillåtet.
+        w.logg.clear();
+        check(w.os(gfx::EventType::DragOver, id, B, alla) == 0 &&
+                  w.logg == std::vector<std::string>{"A:leave", "B:enter",
+                                                     "B:over"},
+              "E4: leave före enter, och Move är inte tillåtet", fog(w.logg));
+
+        // ---- E12. OS:et äger draget: Escape, fokusförlust, släpp och
+        //      MouseLeave avslutar det inte.
+        w.os(gfx::EventType::DragOver, id, A, alla);
+        w.logg.clear();
+        w.tangent(gfx::Key::Escape);
+        w.enkel(gfx::EventType::WindowFocusLost);
+        w.upp(A);
+        w.enkel(gfx::EventType::MouseLeave);
+        check(w.isDragging() && w.logg.empty(),
+              "E12: Escape, fokusförlust, släpp och MouseLeave rör det inte",
+              fog(w.logg));
+
+        // ---- E13. Ett främmande besök ignoreras.
+        check(w.os(gfx::EventType::DragOver, id + 1000, B, alla) == 0 &&
+                  w.logg.empty() && w.isDragging(),
+              "E13: ett annat besöks id ignoreras", fog(w.logg));
+
+        // ---- E6. Släppet med Copy: onDrop, filerna, inget onDragEnd.
+        w.logg.clear();
+        w.os(gfx::EventType::Drop, id, A, gfx::kDropCopy);
+        check(w.logg == std::vector<std::string>{"A:drop:Copy:"} &&
+                  w.malA.sågFiler == filer && !w.isDragging(),
+              "E6: släppet — onDrop med filerna, sedan inget kvar",
+              fog(w.logg));
+
+        // ---- E7. OS:ets svar vid släppet var nej — leave, inget drop.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.os(gfx::EventType::DragEnter, id, A, alla);
+        w.logg.clear();
+        w.os(gfx::EventType::Drop, id, A, 0);
+        check(w.logg == std::vector<std::string>{"A:leave"} && !w.isDragging(),
+              "E7: släppt med nej — leave och inget drop", fog(w.logg));
+
+        // ---- E3. Masken saknar Copy — nej, inga handlers.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.logg.clear();
+        check(w.os(gfx::EventType::DragEnter, id, A, gfx::kDropMove) == 0 &&
+                  w.logg.empty() && !w.isDragging(),
+              "E3: utan Copy i OS:ets mask — nej", fog(w.logg));
+
+        // ---- E8. Väntande last (Linux): formaten före, värdena vid släppet.
+        id = gfx::drop::nextId();
+        publicera(id, false);
+        w.os(gfx::EventType::DragEnter, id, A, alla);
+        check(w.malA.sågHar && w.malA.sågFiler.empty() && w.malA.sågVäntar,
+              "E8: före släppet — formatet finns, värdet väntar");
+        publicera(id, true);
+        w.os(gfx::EventType::Drop, id, A, gfx::kDropCopy);
+        check(w.malA.sågFiler == filer && !w.malA.sågVäntar,
+              "E8: vid släppet — värdena finns", fog(w.malA.sågFiler));
+
+        // ---- E9. Leave avslutar besöket.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.os(gfx::EventType::DragEnter, id, A, alla);
+        w.logg.clear();
+        w.os(gfx::EventType::DragLeave, id, A);
+        check(w.logg == std::vector<std::string>{"A:leave"} && !w.isDragging(),
+              "E9: leave", fog(w.logg));
+
+        // ---- E11. Ett nästlat anrop inifrån en handler svarar nej.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        std::uint8_t inne = 99;
+        w.malA.iEnter = [&] {
+            inne = w.os(gfx::EventType::DragOver, id, B, alla);
+        };
+        w.os(gfx::EventType::DragEnter, id, A, alla);
+        w.malA.iEnter = nullptr;
+        check(inne == 0, "E11: ett nästlat anrop mitt i en dispatch — nej",
+              std::to_string(inne));
+        w.os(gfx::EventType::DragLeave, id, A);
+
+        // ---- E14. Målet tas ur trädet i sin enter — nej, ingen krasch.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.malA.iEnter = [&] { w.root().unadopt(w.malA); };
+        check(w.os(gfx::EventType::DragEnter, id, A, alla) == 0,
+              "E14: målet rivet i enter — nej");
+        w.malA.iEnter = nullptr;
+        w.os(gfx::EventType::DragLeave, id, A);
+        w.root().adopt(w.malA);
+
+        // ---- E12b. Ett drag inom fönstret går före — ett externt får nej.
+        w.starta();
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        check(w.os(gfx::EventType::DragEnter, id, A, alla) == 0,
+              "E12: ett pågående internt drag — det externa får nej");
+        w.tangent(gfx::Key::Escape);
+        w.upp(A);
+
+        // ---- E10. En modal ovanpå: fönstret bakom svarar nej, och ett
+        //      besök från före modalen avslutas.
+        id = gfx::drop::nextId();
+        publicera(id, true);
+        w.os(gfx::EventType::DragEnter, id, A, alla);
+        glaze::AppWindow dlg("dnd_gate_modal", 120, 80, gfx::Chrome::None);
+        dlg.setModal(true);
+        dlg.setOffscreen(true);
+        std::uint8_t bakom = 99;
+        glaze::app().post([&] {
+            w.logg.clear();
+            bakom = w.os(gfx::EventType::DragOver, id, B, alla);
+            dlg.close();
+        });
+        dlg.run(w);
+        check(bakom == 0 && !w.isDragging() &&
+                  w.logg == std::vector<std::string>{"A:leave"},
+              "E10: bakom en modal — nej, och besöket avslutas", fog(w.logg));
+
+        w.close();
+    });
+    w.run();
+
+    if (!kordes) {
+        std::printf("  --   OS-dragets fall hoppades över: inget fönster kunde "
+                    "skapas (ingen display)\n");
+        ++g_skips;
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1212,8 +1519,10 @@ int main(int argc, char** argv)
     fallLasten();
     fallEffekter();
     fallEgenskaper();
+    fallUriLista();
     fallMedFonster();
     fallAutoskroll();
+    fallFranOS();
 
     if (g_skips)
         std::printf("     %d block överhoppade (se raderna ovan)\n", g_skips);

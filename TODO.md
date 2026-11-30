@@ -39,9 +39,6 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   Ändrade shaders (HLSL/GLSL/MSL) kompileras först i körning — röktestet och `scene_pixel_gate`/`scene3d_pixel_gate` avgör.
 - 💡 **Textvägen formar grafemkluster (ZWJ-emoji, hudtoner) som EN glyf**
   Terminalen räknar cellbredden per kluster rätt, men `drawText` rasteriserar och placerar varje kodpunkt för sig, så en ZWJ-familj ritas som flera emoji. Formningen hör hemma i alla tre backendarnas textväg.
-- 💡 **Dra och släpp filer från andra program** — [widget.h](Glaze/widgets/include/glaze/widget.h)
-  `setAllowDrop` och `onDragEnter`/`onDragOver`/`onDragLeave`/`onDrop` också när källan är Utforskaren eller Finder: `DragArgs::source` nullptr, sökvägarna i UTF-8 som last, effekten `Copy` eller ingen.
-  OS-delen: `IDropTarget` på Windows, `NSDraggingDestination` på macOS; Linux kan vänta. Bara in i appen, bara filer.
 - 💡 **`messageBox`: valbar standardknapp** — [message_box.h](Glaze/widgets/include/glaze/message_box.h)
   I dag är den första knappen standard, så Enter i "Ta bort alla poster?" svarar Ja. En standardknapp per anrop som får fokus och blir `setAcceptButton`; Escape och krysset ger avbryt som förut.
 - 💡 **Publik fråga om en meny eller vallista är öppen i fönstret**

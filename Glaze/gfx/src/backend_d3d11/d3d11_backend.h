@@ -26,6 +26,7 @@
 
 #include "../font_fallback.h"
 #include "../scene_clip.h"
+#include "d3d11_drop.h"
 #include "d3d11_touchpad.h"
 #include "gfx/platform.h"   // GpuAdapter — `DxgiAdapter`
 #include "gfx/renderer.h"
@@ -54,6 +55,9 @@ void pushGesture(WindowId wid, float x, float y, GesturePhase phase,
 // UTF-8 ↔ UTF-16 (Win32-API:erna är W-varianter).
 std::wstring toWide(const std::string& utf8);
 std::string  toUtf8(const std::wstring& wide);
+// CF_UNICODETEXT i ett minnesblock → UTF-8 med LF (d3d11_platform.cpp) —
+// urklippets och släppets text går samma väg.
+std::string  unicodeText(HGLOBAL h);
 
 // Sant mellan `gfx::init()` och `gfx::shutdown()` (d3d11_platform.cpp).
 // Systemfältet (d3d11_tray.cpp) gör ingenting utanför det, som gfx/tray.h
@@ -1152,6 +1156,9 @@ private:
     // lossas i shutdown FÖRE DestroyWindow; `touchpad_.attached()` säger att
     // det är gjort.
     D3dTouchpad    touchpad_;
+    // SLÄPPMÅLET (d3d11_drop.h): drag från andra program. Kopplas och
+    // lossas med styrplattan, av samma skäl.
+    D3dDropTarget  drop_;
 };
 
 } // namespace gfx

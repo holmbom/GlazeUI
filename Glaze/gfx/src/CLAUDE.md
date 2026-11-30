@@ -324,6 +324,20 @@ utanför sin mapp (metal_backend.h bär ObjC-typer — BARA .mm-filer).
   chunklistan. Markörernas former och bildmarkören; ankarets hörn i
   `anchorCorner`, delad av texten och markörerna. Egen UTF-8-avkodare med
   backendarnas regel.
+- **`drop_util.h` + `drop.cpp`** — backend-neutralt, DRAG FRÅN ANDRA PROGRAM
+  (`gfx/drop.h`), i `target_sources` EFTER de tre backendblocken. Drophandlern
+  (`setDropHandler`/`drop::dispatch` — 0 utan handler), besökens id
+  (`drop::nextId`, aldrig 0) och lasten för de TVÅ senaste besöken
+  (`drop::publish`/`dropPayload` — det aktuella och det senast släppta, vars Drop
+  kan ligga i kön). `text/uri-list` åt båda hållen med formen som parameter
+  (`uriFromPath`/`uriListFromPaths`/`pathsFromUriList(lista, windowsForm)`, så
+  `dnd_gate` U1–U4 prövar Windows- och POSIX-formen på varje OS): procentkodning
+  av allt utom de oreserverade tecknen och `/` (enhetsbokstavens kolon står kvar),
+  UNC ↔ `file://server/…`, POSIX bara tom värd eller `localhost`, kommentarer,
+  andra scheman och en ogiltig `%`-följd hoppas över, CRLF eller LF.
+  Backenden levererar DragEnter/Over/Leave SYNKRONT genom `drop::dispatch` och ger
+  OS:et svaret, och köar Drop med `pushEvent` efter `publish` — ingen ny ren
+  virtuell, alltså ingen proxyfälla. Allt på UI-tråden.
 - **`display_util.h/.cpp`** — backend-neutralt, SKÄRMENS mm (CANVAS_2D
   etapp 2): det de sex `displayMetrics`-implementationerna delar, så
   formeln, spannet och reserven är EN sanning. `parseEdid` (millimetrarna ur

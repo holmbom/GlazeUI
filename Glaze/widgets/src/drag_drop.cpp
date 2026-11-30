@@ -24,6 +24,14 @@
 //
 // RÄCKVIDDEN är fönstret. Den dag ett drag ska kunna gå mellan våra fönster
 // flyttar del 2 och 3 till `App`; del 1 och hela widget-API:t står kvar.
+//
+// ETT DRAG FRÅN ETT ANNAT PROGRAM (gfx/drop.h) går genom SAMMA session:
+// `externalDrag` tar backendens fyra händelser — inträdet läser lasten och
+// gör sessionen Active utan källa, rörelsen är `dragMotion`, leave är
+// `dragCancel` och släppet `dragRelease`. OS:et äger draget, så de mus- och
+// tangentstyrda vägarna i `handleEvent` gäller bara ett drag inom fönstret
+// (`internalDragActive`), och återkopplingen är bara målets ram — markören
+// och bilden ritar OS:et.
 
 #include "glaze/glaze.h"
 
@@ -73,6 +81,16 @@ std::vector<std::string> DragData::formats() const
     return ut;
 }
 
+std::vector<std::string> DragData::files() const
+{
+    return gfx::filesFromUriList(get(kUriList));
+}
+
+void DragData::setFiles(const std::vector<std::string>& utf8Paths)
+{
+    set(kUriList, gfx::fileUriList(utf8Paths));
+}
+
 // ============================================================== SESSIONEN
 
 namespace {
@@ -91,6 +109,17 @@ DragEffect validerad(DragEffect e, DragEffect allowed)
             return kandidat;
     return DragEffect::None;
 }
+
+// Ett drag från ett annat program får bara KOPIERA: med Move hade källan
+// (Utforskaren, Finder) tagit bort originalet efter ett släpp som målet ska
+// utföra, och Wayland saknar Link.
+constexpr DragEffect kExternalEffects = DragEffect::Copy;
+
+// Masken från OS:et är samma bitar som effekten — svaret går tillbaka rakt av.
+static_assert(static_cast<std::uint8_t>(DragEffect::Copy) == gfx::kDropCopy &&
+              static_cast<std::uint8_t>(DragEffect::Move) == gfx::kDropMove &&
+              static_cast<std::uint8_t>(DragEffect::Link) == gfx::kDropLink,
+              "DragEffect och gfx::kDrop* måste vara samma bitar");
 
 gfx::Rectf snitt(const gfx::Rectf& a, const gfx::Rectf& b)
 {
@@ -246,8 +275,9 @@ DragArgs AppWindow::makeDragArgs(Widget& w, const Ctx& c) const
     e.y       = drag_.y;
     const gfx::Rectf r = w.resolve(c);
     e.localX = Draw::localX(c, r, drag_.x);
-    e.localY = Draw::localY(c, r, drag_.y);
-    e.source = drag_.source;
+    e.localY   = Draw::localY(c, r, drag_.y);
+    e.source   = drag_.source;
+    e.external = drag_.dropId != 0;
     return e;
 }
 
@@ -351,8 +381,11 @@ void AppWindow::dragMotion(float x, float y)
     const std::weak_ptr<char> liv = lifeToken();   // se dragBegin
     drag_.x = x;
     drag_.y = y;
-    // DRAGBILDEN FÖLJER PEKAREN — en present, ingen damage (regel 1).
-    invalidateOverlay();
+    // DRAGBILDEN FÖLJER PEKAREN — en present, ingen damage (regel 1). Ett
+    // drag från ett annat program har ingen dragbild: OS:et ritar den, och
+    // målets ram ritas om när målet eller effekten byts (widgetens skada).
+    if (drag_.dropId == 0)
+        invalidateOverlay();
     // AUTOSKROLLEN: kan något under pekaren rulla
     // startar fönstrets timer — den går bara medan något faktiskt kan rulla
     // (regel 1, tooltipens form), och första ticket utan rullning stoppar
@@ -576,14 +609,100 @@ bool Widget::isDragSource() const
 // dragbild att rita.
 void AppWindow::dragOutside()
 {
-    if (drag_.phase != DragPhase::Active)
-        return;
+    if (!internalDragActive())
+        return;   // ett drag från ett annat program lämnar med OS:ets leave
     const std::weak_ptr<char> liv = lifeToken();   // se dragBegin
     dragLeaveTarget();
     if (liv.expired())
         return;
     drag_.x = drag_.y = -1.0e9f;   // utanför varje klientyta — se dropTargetAt
     invalidateOverlay();
+}
+
+// ============================================== DRAG FRÅN ETT ANNAT PROGRAM
+
+// De fyra händelserna, en gren var. Varje gren kör användarkod genom
+// sessionens vägar, som själva prövar livet och sessionens fält efter varje
+// anrop ut — här läses inget efter dem.
+void AppWindow::externalDrag(const gfx::Event& e)
+{
+    // Lasten ur besöket. Är den inte komplett (Linux före släppet) bär den
+    // bara formaten, och `isPending` säger det.
+    const auto läsLast = [this](std::uint32_t id) {
+        gfx::DropPayload p;
+        if (!gfx::dropPayload(id, p))
+            return false;
+        drag_.data.clear();
+        for (auto& [format, värde] : p.formats)
+            drag_.data.set(format, std::move(värde));
+        drag_.data.pending_ = !p.complete;
+        return true;
+    };
+    const bool detta = externalVisit(e.dropId);
+
+    switch (e.type) {
+    case gfx::EventType::DragEnter: {
+        // Ett drag inom fönstret går före — det externa får nej.
+        if (drag_.dropId == 0 && drag_.phase != DragPhase::Idle)
+            return;
+        // Ett gammalt besök vars leave aldrig kom avslutas först.
+        if (drag_.phase == DragPhase::Active && drag_.dropId != e.dropId) {
+            const std::weak_ptr<char> liv = lifeToken();
+            dragCancel();
+            if (liv.expired() || drag_.phase != DragPhase::Idle)
+                return;
+        }
+        const DragEffect mask =
+            static_cast<DragEffect>(e.dropActions) & kExternalEffects;
+        if (mask == DragEffect::None || isHidden())
+            return;
+        drag_        = DragSession{};
+        drag_.phase  = DragPhase::Active;
+        drag_.dropId = e.dropId;
+        drag_.mods   = e.mods;
+        drag_.allowed = mask;
+        if (!läsLast(e.dropId)) {
+            drag_ = DragSession{};
+            return;
+        }
+        dragMotion(e.mouseX, e.mouseY);
+        return;
+    }
+    case gfx::EventType::DragOver:
+        // Samma punkt och samma modifierare: ingenting har ändrats, och
+        // svaret står kvar (regel 1 — OS:et frågar också utan rörelse).
+        if (!detta ||
+            (e.mouseX == drag_.x && e.mouseY == drag_.y && e.mods == drag_.mods))
+            return;
+        drag_.mods = e.mods;
+        dragMotion(e.mouseX, e.mouseY);
+        return;
+    case gfx::EventType::DragLeave:
+        if (detta)
+            dragCancel();
+        return;
+    case gfx::EventType::Drop:
+        if (!detta)
+            return;
+        läsLast(e.dropId);   // komplett nu — annars står formaten kvar
+        drag_.data.pending_ = false;
+        // OS:ets svar vid släppet var nej, eller fönstret har dolts: inget
+        // släpp, målet lämnas som vid ett avbrott.
+        if (e.dropActions == 0 || isHidden()) {
+            dragCancel();
+            return;
+        }
+        drag_.mods = e.mods;
+        dragRelease(e.mouseX, e.mouseY);
+        return;
+    default:
+        return;
+    }
+}
+
+std::uint8_t AppWindow::externalDropReply(std::uint32_t dropId) const
+{
+    return externalVisit(dropId) ? static_cast<std::uint8_t>(drag_.effect) : 0;
 }
 
 // ========================================================== ÅTERKOPPLINGEN
@@ -629,6 +748,9 @@ void AppWindow::drawDragFeedback(Ctx c)
                                     m.dropLineW / 2.0f),
                         0.0f, Pen{col.accent, m.dropLineW});
     }
+    // Ett drag från ett annat program: märket och bilden ritar OS:et.
+    if (drag_.dropId != 0)
+        return;
 
     // ---- 2. märket — pekaren är utanför klientytan efter MouseLeave
     const gfx::Rectf klient = Draw::bounds(c, c.box);

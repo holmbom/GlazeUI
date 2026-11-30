@@ -721,7 +721,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `onDragOver` följer med), och första ticket utan rullning, ett sent tick och
   sessionens slut stoppar timern. Tröskeln är EUKLIDISK (MER än
   `dragThreshold`), utanför klientytan finns inget mål, och efter `MouseLeave`
-  står pekaren på −1e9. Grind: `dnd_gate`, `tree_gate` Q8–Q9.
+  står pekaren på −1e9. Grind: `dnd_gate`, `tree_gate` Q8–Q9. **(6) DRAG FRÅN ANDRA PROGRAM** (`externalDrag`, en gren per händelse): inträdet läser `gfx::dropPayload`, gör sessionen Active med `dropId` (ingen källa, ingen dragbild; ett gammalt besök avslutas, ett internt drag går före), over hoppar över samma punkt och modifierare (regel 1, ingen present per rörelse — ramen ritas om med målets skada), leave är `dragCancel`, Drop `dragRelease` (OS:ets nej eller ett dolt fönster ⇒ `dragCancel`); `externalDropReply` är svaret. `handleEvent`s mus- och tangentgrenar och `dropPointer` frågar `internalDragActive()`. I app.cpp: `App::externalDrag` (drophandlern — dispatch, svaret, `postWakeup`), `dispatchDepth_` (RAII i `dispatch`, nollat i en nästlad pump) och modalfiltrets syntetiska `DragLeave`.
 - **`tooltip.h`** (INTERN) **+ `tooltip.cpp`** — TOOLTIPEN: plattan
   (`ToolTipBody`, `switch (c.ui)`, bryter mot `Style::toolTipMaxW`; `measure`
   är den ENDA mätningen, så storleken och radbrytningen aldrig går isär),

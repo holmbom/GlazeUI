@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "../display_util.h"
+#include "../drop_util.h"
 #include "../icon_util.h"
 #include "metal_backend.h"
 #include "gfx/platform.h"
@@ -462,6 +463,10 @@ NSCursor* nsCursorFor(PointerShape s)
     // att köa dem, så KeyDown kan bära texten och köas FÖRE dess TextInput.
     BOOL                     capturing_;
     std::vector<std::string> captured_;
+    // SLÄPPMÅLET: besöket som pågår (0 = inget) och målets senaste svar,
+    // som AppKit frågar om igen i `prepareForDragOperation:`.
+    std::uint32_t            dropVisit_;
+    std::uint8_t             dropReply_;
 }
 - (instancetype)initWithFrame:(NSRect)frame owner:(gfx::MetalWindow*)owner;
 - (void)clearOwner;
@@ -556,9 +561,115 @@ NSCursor* nsCursorFor(PointerShape s)
 // top-left) × backingScaleFactor.
 - (NSPoint)physicalPoint:(NSEvent*)ev
 {
-    const NSPoint p = [self convertPoint:ev.locationInWindow fromView:nil];
+    return [self physicalPointInWindow:ev.locationInWindow];
+}
+
+// Samma omräkning för en punkt i fönstrets koordinater — musens och
+// dragets (`draggingLocation`) väg.
+- (NSPoint)physicalPointInWindow:(NSPoint)windowPoint
+{
+    const NSPoint p = [self convertPoint:windowPoint fromView:nil];
     const CGFloat s = self.window ? self.window.backingScaleFactor : 1.0;
     return NSMakePoint(p.x * s, p.y * s);
+}
+
+// ---- drag från ett annat program (NSDraggingDestination) ----
+//
+// AppKit frågar SYNKRONT och vill ha svaret i samma anrop: inträdet och
+// rörelsen går genom drophandlern (`drop::dispatch`), och svaret blir den
+// operation AppKit visar. Släppet köas efter att lasten publicerats —
+// `performDragOperation:` svarar direkt, och appens `onDrop` körs i pumpen.
+
+- (gfx::Event)dropEvent:(id<NSDraggingInfo>)info type:(gfx::EventType)t
+{
+    const NSPoint p = [self physicalPointInWindow:info.draggingLocation];
+    gfx::Event e;
+    e.type     = t;
+    e.windowId = owner_->id();
+    e.mouseX   = (float)p.x;
+    e.mouseY   = (float)p.y;
+    e.mods     = gfx::translateMods(NSEvent.modifierFlags);
+    e.dropId   = dropVisit_;
+    return e;
+}
+
+- (NSDragOperation)dropAsk:(id<NSDraggingInfo>)info type:(gfx::EventType)t
+{
+    const NSDragOperation mask = info.draggingSourceOperationMask;
+    gfx::Event e  = [self dropEvent:info type:t];
+    e.dropActions = gfx::dropActionsFrom(mask);
+    const std::uint8_t svar = gfx::drop::dispatch(e);
+    // `dispatch` kan ha kört appens kod som stängde fönstret.
+    dropReply_ = owner_ ? svar : 0;
+    return gfx::dragOperationFor(dropReply_, mask);
+}
+
+- (void)dropLeave
+{
+    if (owner_ && dropVisit_ != 0) {
+        gfx::Event e;
+        e.type     = gfx::EventType::DragLeave;
+        e.windowId = owner_->id();
+        e.dropId   = dropVisit_;
+        gfx::drop::dispatch(e);
+    }
+    dropVisit_ = 0;
+    dropReply_ = 0;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)info
+{
+    if (!owner_)
+        return NSDragOperationNone;
+    dropVisit_ = gfx::drop::nextId();
+    gfx::drop::publish(dropVisit_, gfx::dropPayloadFrom(info.draggingPasteboard));
+    return [self dropAsk:info type:gfx::EventType::DragEnter];
+}
+
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)info
+{
+    if (!owner_ || dropVisit_ == 0)
+        return NSDragOperationNone;
+    return [self dropAsk:info type:gfx::EventType::DragOver];
+}
+
+- (void)draggingExited:(id<NSDraggingInfo>)info
+{
+    (void)info;
+    [self dropLeave];
+}
+
+// Inga frågor utan rörelse (regel 1) — autoskrollen har sin egen timer.
+- (BOOL)wantsPeriodicDraggingUpdates
+{
+    return NO;
+}
+
+- (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)info
+{
+    (void)info;
+    return owner_ && dropVisit_ != 0 && dropReply_ != 0;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)info
+{
+    if (!owner_ || dropVisit_ == 0 || dropReply_ == 0)
+        return NO;
+    gfx::drop::publish(dropVisit_, gfx::dropPayloadFrom(info.draggingPasteboard));
+    gfx::Event e  = [self dropEvent:info type:gfx::EventType::Drop];
+    e.dropActions = dropReply_;
+    gfx::pushEvent(e);
+    dropVisit_ = 0;
+    dropReply_ = 0;
+    return YES;
+}
+
+// Ett besök som slutade utan exited eller perform (källan avbröt).
+- (void)draggingEnded:(id<NSDraggingInfo>)info
+{
+    (void)info;
+    if (dropVisit_ != 0)
+        [self dropLeave];
 }
 
 // ---- mus ----
@@ -1245,6 +1356,10 @@ bool MetalWindow::init(const WindowDesc& desc)
         view_ = [[GlazeView alloc] initWithFrame:content owner:this];
         nsWindow_.contentView = view_;
         [nsWindow_ makeFirstResponder:view_];
+        // Släppmål för filer och text från andra program — varje fönster
+        // svarar nej tills en widget säger ja (gfx/drop.h).
+        [view_ registerForDraggedTypes:@[ NSPasteboardTypeFileURL,
+                                          NSPasteboardTypeString ]];
 
         delegate_ = [[GlazeWindowDelegate alloc] initWithOwner:this];
         nsWindow_.delegate = delegate_;

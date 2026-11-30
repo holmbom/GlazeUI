@@ -3386,7 +3386,10 @@ bool AppWindow::dropPointer()
     ++rightSeq_;    // (`routeAuxDown`): det återställs inte när kroken svarar
     buttonsDown_  = 0;
 
-    dragCancel();   // källans/målets handlers
+    // Källans/målets handlers — ett drag från ett annat program avslutas av
+    // OS:et och inte av en förlorad capture eller fokusförlust.
+    if (drag_.dropId == 0)
+        dragCancel();
     if (liv.expired())
         return false;
     for (const Mottagare& m : mottagare) {
@@ -4658,6 +4661,9 @@ void AppWindow::handleEvent(const gfx::Event& e)
     case gfx::EventType::KeyDown:
     case gfx::EventType::KeyUp:
     case gfx::EventType::Gesture:
+    case gfx::EventType::DragEnter:   // ett drag från ett annat program
+    case gfx::EventType::DragOver:
+    case gfx::EventType::Drop:
         modifiers_ = e.mods;
         break;
     // HJULETS SORT på samma ställe och av samma skäl: kroken
@@ -4739,6 +4745,7 @@ void AppWindow::handleEvent(const gfx::Event& e)
     case gfx::EventType::Gesture:   // nypningen flyttar innehållet som hjulet
     case gfx::EventType::MouseLeave:
     case gfx::EventType::WindowFocusLost:
+    case gfx::EventType::DragEnter:   // ett drag från ett annat program
         toolTipCancel(false);
         break;
     default:
@@ -4867,6 +4874,16 @@ void AppWindow::handleEvent(const gfx::Event& e)
         invalidate();
         break;
 
+    // ETT DRAG FRÅN ETT ANNAT PROGRAM (gfx/drop.h) — in i
+    // drag-and-drop-sessionen (src/drag_drop.cpp). Enter, Over och Leave
+    // kommer synkront genom App:s drophandler, som läser svaret efteråt.
+    case gfx::EventType::DragEnter:
+    case gfx::EventType::DragOver:
+    case gfx::EventType::DragLeave:
+    case gfx::EventType::Drop:
+        externalDrag(e);
+        break;
+
     // Caret-timerns tick: växla blinkfasen hos fokuserad textwidget — den
     // invalidaterar ENBART sin caret-rect (finkornig damage, ingen full
     // omritning). Andra timer-id:n är appens egna: appen ser dem i
@@ -4897,7 +4914,7 @@ void AppWindow::handleEvent(const gfx::Event& e)
         // Ett pågående drag är modalt för tangentbordet (se KeyDown) — ett
         // tecken till ett fokuserat fält mitt i ett drag hade ändrat något
         // användaren inte tittar på.
-        if (drag_.phase == DragPhase::Active)
+        if (internalDragActive())
             break;
         if (!grabStack_.empty() && grabStack_.back()->isEnabled()) {
             const bool tog = grabStack_.back()->textInput(e.text);
@@ -4978,8 +4995,9 @@ void AppWindow::handleEvent(const gfx::Event& e)
         // är inte "hovrat", det är ett släppmål — som i OS:ens egna drag),
         // och källans mouseDrag står still. Ett tryck på en `allowDrag`-
         // widget som passerar tröskeln BLIR ett drag här, och rörelsen är
-        // då dragets första.
-        if (drag_.phase == DragPhase::Active) {
+        // då dragets första. Ett drag från ett annat program styrs av OS:ets
+        // händelser, inte av musens.
+        if (internalDragActive()) {
             dragMotion(e.mouseX, e.mouseY);
             break;
         }
@@ -5057,7 +5075,7 @@ void AppWindow::handleEvent(const gfx::Event& e)
     case gfx::EventType::MouseButtonDown: {
         // Ett tryck med en ANNAN knapp mitt i ett drag sväljs: draget äger
         // pekaren tills vänsterknappen släpps.
-        if (drag_.phase == DragPhase::Active)
+        if (internalDragActive())
             break;
         const Ctx c    = makeCtx();
         Widget*   over = widgetAt(e.mouseX, e.mouseY, c);
@@ -5409,8 +5427,10 @@ void AppWindow::handleEvent(const gfx::Event& e)
         // DRAG-AND-DROP: ett aktivt drag SLUTAR här och ger inget
         // klick — trycket förbrukades när draget startade. Ett Pending-tryck
         // släpps bara, och klicket nedan kommer som vanligt.
-        const bool varDrag = drag_.phase == DragPhase::Active;
-        dragRelease(e.mouseX, e.mouseY);   // målets och källans handlers
+        // Ett drag från ett annat program släpps med OS:ets Drop.
+        const bool varDrag = internalDragActive();
+        if (drag_.dropId == 0)
+            dragRelease(e.mouseX, e.mouseY);   // målets och källans handlers
         if (dött())
             return;
         if (varDrag)
@@ -5514,8 +5534,9 @@ void AppWindow::handleEvent(const gfx::Event& e)
         // ETT PÅGÅENDE DRAG är modalt för tangentbordet — OLE:s
         // egen drag-loop gör likadant. Escape avbryter, allt annat sväljs:
         // en Tab som flyttade fokus eller en Delete som raderade i ett fält
-        // mitt i ett drag hade ändrat något användaren inte tittar på.
-        if (drag_.phase == DragPhase::Active) {
+        // mitt i ett drag hade ändrat något användaren inte tittar på. Ett
+        // drag från ett annat program är OS:ets — där avbryter källprogrammet.
+        if (internalDragActive()) {
             if (e.key == gfx::Key::Escape)
                 dragCancel();
             break;
@@ -5780,7 +5801,7 @@ void AppWindow::handleEvent(const gfx::Event& e)
         if (!släppPost) {
             if (popup_ && !höllsHär && forwardKeyUp(e))
                 break;   // ägarens handlers får ha rivit fönstret — inget mer här
-            if (drag_.phase == DragPhase::Active)
+            if (internalDragActive())
                 break;
         }
         KeyTarget mål;

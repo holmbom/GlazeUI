@@ -4465,13 +4465,15 @@ Ett setter-fält på varje typ, literal eller översatt:
 - En egen widget som överrider `setTextToken` måste avsluta med `return Widget::setTextToken(key, value);`, annars blir `setToolTip(glaze::tr(…))` opak i previewn.
 <!-- END:tooltip -->
 
-<!-- BEGIN:drag-drop | drag-drop drag-and-drop dra-och-släpp dnd setallowdrag setallowdrop ondragstart ondragenter ondrop ondragend dragdata drageffect dragargs släppmål källa handled candragfrom godkännande -->
-## Dra och släpp inom fönstret (`drag-drop`)
+<!-- BEGIN:drag-drop | drag-drop drag-and-drop dra-och-släpp dnd setallowdrag setallowdrop ondragstart ondragenter ondrop ondragend dragdata drageffect dragargs släppmål källa handled candragfrom godkännande filer utforskaren finder external files urilist ispending -->
+## Dra och släpp — inom fönstret och från andra program (`drag-drop`)
 
-**Alias:** drag-drop, drag-and-drop, dra-och-släpp, dnd, setallowdrag, setallowdrop, ondragstart, ondragenter, ondrop, ondragend, dragdata, drageffect, dragargs, släppmål, källa, handled, candragfrom, godkännande
+**Alias:** drag-drop, drag-and-drop, dra-och-släpp, dnd, setallowdrag, setallowdrop, ondragstart, ondragenter, ondrop, ondragend, dragdata, drageffect, dragargs, släppmål, källa, handled, candragfrom, godkännande, filer, utforskaren, finder, external, files, urilist, ispending
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [widget.h](Glaze/widgets/include/glaze/widget.h), [include/glaze/CLAUDE.md](Glaze/widgets/include/glaze/CLAUDE.md), [tests/dnd_gate.cpp](tests/dnd_gate.cpp)
 
-WinForms-formen på `Widget`-basen: `setAllowDrag(true)` gör en widget till KÄLLA, `setAllowDrop(true)` till MÅL, och sex events bär resten. Ett drag startar när pekaren rört sig mer än `Style::dragThreshold` från trycket; ramverket ritar dragbilden, märket och ramen runt ett accepterande mål i varje UI. Räckvidden är fönstret — inte mellan fönster och inte till andra appar.
+WinForms-formen på `Widget`-basen: `setAllowDrag(true)` gör en widget till KÄLLA, `setAllowDrop(true)` till MÅL, och sex events bär resten. Ett drag startar när pekaren rört sig mer än `Style::dragThreshold` från trycket; ramverket ritar dragbilden, märket och ramen runt ett accepterande mål i varje UI. Ett drag mellan widgets går inom fönstret.
+
+**FRÅN ETT ANNAT PROGRAM** — filer och text från Utforskaren, Finder, en filhanterare eller en webbläsare — släpps på SAMMA mål med samma events: `e.external` är sant, `e.source` är nullptr, inget `onDragEnd` körs, och `e.allowed` är bara `Copy`. Förvalet är NEJ: utan `setAllowDrop(true)` och ett `e.effect = Copy` visar OS:et förbudsmärket. Filerna läses med `e.data.files()`, texten med `e.data.text()`. Appen blir aldrig källa till ett drag ut ur programmet.
 
 **Ordningen:** `onDragStart` → på varje mål `onDragEnter` och DIREKT därefter `onDragOver`, sedan `onDragOver` per rörelse, `onDragLeave` när pekaren lämnar → `onDrop` → alltid sist `onDragEnd` på källan. Varje plats möter alltså `onDragOver`, också den första. En widget med INBYGGT beteende (`TreeView`) föreslår först i varje steg och appen justerar — utom i SLÄPPET, där `onDrop` frågas FÖRE det inbyggda: `e.effect = None` nekar, och `e.handled = true` betyder att appen utförde släppet själv, så det inbyggda hoppar över.
 
@@ -4479,11 +4481,27 @@ WinForms-formen på `Widget`-basen: `setAllowDrag(true)` gör en widget till KÄ
 - `void setAllowDrag(bool on)` · `void setAllowDrop(bool on)`
 - Källan: `Handler<DragStartArgs> onDragStart;` (fyll `e.data`; tom last = inget drag) · `Handler<DragEndArgs> onDragEnd;` (`e.effect` = utfallet, `e.target`)
 - Målet: `Handler<DragArgs> onDragEnter;` · `onDragOver` (vid inträdet och per musrörelse) · `onDragLeave` · `onDrop` — sätt `e.effect` för att acceptera.
-- `struct DragStartArgs { DragData data; DragEffect allowed; std::string text; ImageSource img; float x, y, localX, localY; }` (dragbildens ikon: en asset eller en `glaze::Bitmap`) · `struct DragArgs { const DragData& data; DragEffect allowed; DragEffect effect; float x, y, localX, localY; Widget* source; bool handled; }` (`handled` läses bara efter `onDrop`)
+- `struct DragStartArgs { DragData data; DragEffect allowed; std::string text; ImageSource img; float x, y, localX, localY; }` (dragbildens ikon: en asset eller en `glaze::Bitmap`) · `struct DragArgs { const DragData& data; DragEffect allowed; DragEffect effect; float x, y, localX, localY; Widget* source; bool external; bool handled; }` (`handled` läses bara efter `onDrop`; `external` = draget kommer från ett annat program)
 - EGNA widgets: den skyddade kroken `virtual bool canDragFrom(const Ctx&, float x, float y) const` — får ett drag börja där TRYCKET skedde? Frågas en gång, före `dragStart`-kroken och `onDragStart`; `false` = trycket förblir ett tryck. Kroken `drop` körs efter `onDrop` med den validerade effekten, och `isDragSource()` säger om widgeten är källan till ett drag som startar eller pågår.
 - `enum class DragEffect : std::uint8_t { None, Copy, Move, Link };` (bitmask) · `constexpr bool allows(DragEffect mask, DragEffect e)`
 - `class DragData` — `set(format, value)`, `has(format)`, `get(format)`, `setText(std::string utf8)`, `text()`; `kText = "text/plain"`. Formaten är MIME-typer, värdena bytes.
+- Filerna: `kUriList = "text/uri-list"`, `std::vector<std::string> files() const` (sökvägarna i UTF-8, i operativsystemets form — `C:\…`, `\\server\resurs\…`, `/…`) och `void setFiles(const std::vector<std::string>&)`. `bool isPending() const` — sant när bara FORMATEN är kända (ett drag från ett annat program på Linux före släppet); i `onDrop` alltid falskt.
 - `bool isDragging() const` (AppWindow).
+
+### Exempel — filer från Utforskaren eller Finder
+```cpp
+auto* lista = add<glaze::ListBox>();
+lista->setAllowDrop(true);                                   // förval: nej
+lista->onDragOver = [](glaze::Widget*, glaze::DragArgs& e) {
+    if (e.data.has(glaze::DragData::kUriList))
+        e.effect = glaze::DragEffect::Copy;                  // svaret går till OS:et
+};
+lista->onDrop = [lista](glaze::Widget*, glaze::DragArgs& e) {
+    for (const std::string& fil : e.data.files())            // UTF-8
+        lista->addItem(fil);
+    // Till std::filesystem: std::filesystem::path(std::u8string(fil.begin(), fil.end()))
+};
+```
 
 ### Exempel
 ```cpp
@@ -4537,6 +4555,11 @@ public:
 - Ett drag från en VALD nod i ett `TreeView` med flerval drar hela valet: lasten `TreeView::kNodeFormat` är stigarna åtskilda med `;` i trädordning (`"0,1;2"`), `text()` nodernas texter radvis; läs dem som stigar med `draggedPaths()`. I en `ListView` fyller appen lasten ur `selectedRows()` — båda väljer en vald post ensam först vid SLÄPPET, så trycket inte väljer bort resten.
 - Ett drag börjar aldrig i en listvys huvud, kolumnavdelare eller kryssruta, eller på trädets pil, ruta eller rullningslist — också när `onDragStart` fyller lasten (`canDragFrom`).
 - AUTOSKROLLEN är inbyggd: nära kanten av en rullande yta (träd, listor, tabeller, paneler) rullar den med fönstrets timer medan draget pågår, och släppets plats och `onDragOver` följer med. En egen rullande widget får den genom att overrida `Widget::dragScroll(c, x, y, apply)` (eller ärva `Panel`).
+- FRÅN ETT ANNAT PROGRAM: `onDragEnter` och `onDragOver` körs INNE I OS:ets anrop medan källprogrammet väntar — svara bara, öppna ingen dialog där. `onDrop` körs efter att OS:et fått sitt svar, så en dialog går bra där, men ett nej i `onDrop` når inte källprogrammet (med `Copy` gör källan ändå ingenting).
+- På Linux känner ett drag från ett annat program bara sina FORMAT före släppet: `has(kUriList)` är sant men `files()` tomt så länge `isPending()` är sant. Godta på formatet i `onDragOver` och pröva filerna i `onDrop` (en webbläsares länk har `kUriList` men inga lokala filer). Windows och macOS ger filerna redan i `onDragEnter`.
+- Ingen fil kommer ur det som inte är en fil: innehåll i en zip, en telefon, en bilaga i ett e-postprogram och macOS fillöften (en bild ur Bilder) ger ingen `kUriList`.
+- Escape och fokusförlust avbryter inte ett drag från ett annat program — OS:et äger det.
+- Windows: ett program som körs som administratör tar inte emot drag från en Utforskare som inte gör det (UIPI).
 <!-- END:drag-drop -->
 
 <!-- BEGIN:canvas | canvas rityta karta map ritning drawing graf graph chart plot scen scene kamera camera 2d 3d qgraphicsview wxglcanvas opengl mapview memorybudget minnesbudget framepacing bildtakt setframerate framecomplete vsync -->
@@ -6802,6 +6825,7 @@ Ingen form — fasaden är kod. En färg i `.glazeui` skrivs `gfx::Color{40, 90,
 - Fasaden är UI-trådens. Undantagen är `decodeImage` och väckningen under `glaze::app().post`.
 - Fönstrets ikon (`gfx::Window::setIcon(WindowIcon)`, `iconApplied()`) och app_id (`gfx::setAppId`/`appId`) sköts av `AppWindow` via `appIcon` — en app rör dem inte direkt. `iconApplied()` svarar vad som FAKTISKT gäller: false på Wayland utan `xdg-toplevel-icon-v1`.
 - Systemfältets fasad (`gfx/tray.h`) och `gfx::setShowInDock` sköts av `glaze::TrayIcon` respektive `glaze::setShowInDock`. Ett `EventType::Tray` når aldrig `AppWindow::event()` — det bär windowId 0, och App routar det till ikonen (`tray-icon`).
+- Ett drag från ett annat program kommer som `EventType::DragEnter`/`DragOver`/`DragLeave`/`Drop` (`gfx/drop.h`) och når `AppWindow::event()` som andra händelser; de tre första levereras medan OS:et väntar på svaret. Ta emot släppet med widgetens `onDrop` i stället (`drag-drop`).
 - `deviceName()` är tom innan fönstret öppnats (enheten skapas i `show()`). Vilken GPU som ritar är OS:ets val med `GpuPreference::Default` — på en dator med två grafikkort kan det bli det integrerade, också när programmet exporterar `NvOptimusEnablement`. Välj `HighPerformance` uttryckligen och läs `deviceName()` (eller loggraden) för att veta.
 - LINUX VÄLJER KORTET BARA VID START: `gfx::init` sätter `__NV_PRIME_RENDER_OFFLOAD=1` (NVIDIA:s drivrutin — aldrig `DRI_PRIME`, då hade Mesa ritat i mjukvara) eller `DRI_PRIME=pci-…` (Mesa) innan EGL laddas. Ett senare `setGpuAdapter`/`setGpuPreference` gäller nästa start (loggat). En variabel ANVÄNDAREN satt (`DRI_PRIME`, `__NV_PRIME_RENDER_OFFLOAD`, `__GLX_VENDOR_LIBRARY_NAME`, `__EGL_VENDOR_LIBRARY_*`, `LIBGL_ALWAYS_SOFTWARE`) vinner helt — då är inget kort valbart. En variabel som är satt men TOM räknas som osatt och skrivs över. Ett uttryckligt Mesa-kort får `DRI_PRIME` också när förvalskortet (`boot_vga`, uppskattat) drivs av NVIDIA:s drivrutin — kompositorn kan köra på Mesa; bara PREFERENSEN undviker det. Ett NVIDIA-kort bland flera går inte att välja.
 - TRÅDARNA OCH `setenv`: glibc:s `getenv` är inte låst mot `setenv`. Välj kortet först i `main` och starta appens trådar (en `Worker` som läser miljön, libcurl:s proxy) efter första `show()`.

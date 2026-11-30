@@ -20,6 +20,7 @@
 
 #include "../cursor_bitmaps.h"
 #include "../display_util.h"
+#include "gfx/drop.h"   // MIME-formaten — släppmålets atomer
 #include "gfx/platform.h"
 #include "x11_backend.h"
 #include "xkb_keys.h"
@@ -221,6 +222,20 @@ bool X11Display::connect()
     aGlzSelection_    = atom("GLAZE_SELECTION");
     aIncr_            = atom("INCR");
     aNetWmIcon_       = atom("_NET_WM_ICON");   // programikonen
+    // Släppmålet (XDND) och formaten ett drag bär.
+    aXdndAware_       = atom("XdndAware");
+    aXdndEnter_       = atom("XdndEnter");
+    aXdndPosition_    = atom("XdndPosition");
+    aXdndStatus_      = atom("XdndStatus");
+    aXdndLeave_       = atom("XdndLeave");
+    aXdndDrop_        = atom("XdndDrop");
+    aXdndFinished_    = atom("XdndFinished");
+    aXdndSelection_   = atom("XdndSelection");
+    aXdndTypeList_    = atom("XdndTypeList");
+    aXdndActionCopy_  = atom("XdndActionCopy");
+    aUriList_         = atom(kMimeUriList);
+    aTextPlain_       = atom(kMimeText);
+    aTextPlainUtf8_   = atom("text/plain;charset=utf-8");
     // STORLEKSMARGINALEN (E2L): egenskapen, WM:ens lista och kompositörens
     // markering för den här skärmen.
     aGtkFrameExtents_ = atom("_GTK_FRAME_EXTENTS");
@@ -490,6 +505,9 @@ void X11Display::windowDestroyed(X11Window* win)
     // En nypning som pågick dör tyst med sitt fönster.
     if (pinchWin_ == win)
         pinchWin_ = nullptr;
+    // Ett drag likaså — källan får ändå sina svar (x11_drop.cpp).
+    if (xdnd_.win == win)
+        xdnd_.win = nullptr;
 }
 
 X11Window* X11Display::windowFor(::Window w) const
@@ -661,6 +679,8 @@ void X11Display::translate(XEvent& ev)
         break;
 
     case ClientMessage:
+        if (xdndMessage(ev.xclient))
+            break;   // ett drag från ett annat program (x11_drop.cpp)
         if (static_cast<Atom>(ev.xclient.data.l[0]) == aWmDelete_)
             if (X11Window* w = windowFor(ev.xclient.window))
                 pushSimple(w->id(), EventType::WindowCloseRequested);
@@ -1452,9 +1472,12 @@ std::string X11Display::clipboardText()
     if (XGetSelectionOwner(dpy_, aClipboard_) ==
         static_cast<::Window>(kX11None))
         return {};
+    return readSelection(aClipboard_, aUtf8_, CurrentTime);
+}
 
-    XConvertSelection(dpy_, aClipboard_, aUtf8_, aGlzSelection_, helper_,
-                      CurrentTime);
+std::string X11Display::readSelection(Atom selection, Atom target, Time time)
+{
+    XConvertSelection(dpy_, selection, target, aGlzSelection_, helper_, time);
     XFlush(dpy_);
 
     // Vänta in SelectionNotify med poll-timeout — får aldrig blockera
@@ -1465,7 +1488,7 @@ std::string X11Display::clipboardText()
         if (XCheckTypedWindowEvent(dpy_, helper_, SelectionNotify, &ev)) {
             if (ev.xselection.property ==
                 static_cast<Atom>(kX11None))
-                return {};   // ägaren vägrade/kan inte ge UTF8
+                return {};   // ägaren vägrade/kan inte ge formatet
             Atom type = 0;
             int  fmt  = 0;
             unsigned long n = 0, after = 0;
@@ -1480,7 +1503,7 @@ std::string X11Display::clipboardText()
                 out.assign(reinterpret_cast<const char*>(data),
                            static_cast<std::size_t>(n));
             else if (type == aIncr_)
-                log("clipboardText: INCR-överföring stöds inte "
+                log("x11: INCR-överföring stöds inte "
                     "(begränsning — stora data)");
             if (data)
                 XFree(data);

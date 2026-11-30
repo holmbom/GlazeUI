@@ -1,6 +1,6 @@
 #pragma once
 // Wayland-sidan av Linux-backenden — intern header, får BARA inkluderas av
-// wayland_display.cpp och wayland_window.cpp (drar in wayland-client och
+// wayland_display.cpp, wayland_window.cpp och wayland_drop.cpp (drar in wayland-client och
 // protokoll-headrarna; resten av backenden är protokollneutral via
 // linux_backend.h).
 
@@ -34,6 +34,16 @@ struct ActivationRequest {
     WaylandDisplay*          display = nullptr;
     wl_surface*              target  = nullptr;
     xdg_activation_token_v1* token   = nullptr;
+};
+
+// Per-offer-data (wl_data_offer) — urklippets och dragets: vilken text-mime
+// erbjudandet bär, alla mime-typer och, för ett drag, källans åtgärder och
+// kompositörens val.
+struct OfferData {
+    std::string              mime;            // textens föredragna mime, tom = ingen
+    std::vector<std::string> mimes;           // alla erbjudna, i ordning
+    std::uint32_t            sourceActions = 0;   // dnd: källans åtgärder (v3)
+    std::uint32_t            action        = 0;   // dnd: kompositörens val (v3)
 };
 
 // ------------------------------------------------------- WaylandDisplay
@@ -183,6 +193,41 @@ private:
 
     // Klippbordet (wl_data_device).
     void selectionOffered(wl_data_offer* offer);
+    // Ett erbjudandes värde för en mime-typ, läst genom ett rör med
+    // tidsgräns — urklippets och släppets väg.
+    std::string readOffer(wl_data_offer* offer, const std::string& mime);
+
+    // SLÄPPMÅLET (wl_data_device som dnd-mål, wayland_drop.cpp).
+    // Lyssnarna PARKERAR händelserna; `flushPendingDnd` levererar dem i
+    // pumpen (prepoll/postpoll) genom drophandlern och svarar kompositören
+    // — aldrig inne i en lyssnare, där appens kod inte får köra.
+    struct DndEvent {
+        EventType      type = EventType::None;
+        std::uint32_t  id   = 0;         // besöket (gfx/drop.h)
+        WaylandWindow* win  = nullptr;
+        double         x    = 0.0, y = 0.0;   // ytans koordinater
+    };
+    struct DndVisit {
+        wl_data_offer* offer  = nullptr;
+        WaylandWindow* win    = nullptr;
+        std::uint32_t  serial = 0;
+        std::uint32_t  id     = 0;
+        double         x = 0.0, y = 0.0;   // pekaren senast, ytans koordinater
+        std::uint8_t   reply  = 0;       // målets svar, kDrop*
+        std::string    mime;             // den mime-typ ett ja accepterar
+    };
+    DndVisit              dnd_;
+    std::vector<DndEvent> dndQueue_;
+    std::uint32_t         dndDropped_ = 0;   // släppt besök — dess leave sväljs
+    void dndEnter(std::uint32_t serial, wl_surface* s, wl_fixed_t x,
+                  wl_fixed_t y, wl_data_offer* offer);
+    void dndMotion(wl_fixed_t x, wl_fixed_t y);
+    void dndLeave();
+    void dndDrop();
+    void flushPendingDnd();
+    void dndAccept();
+    void dndEndVisit();
+    std::uint8_t dndActions() const;
 
     wl_display*     display_    = nullptr;
     wl_event_queue* frameQueue_ = nullptr;   // se frameQueue()

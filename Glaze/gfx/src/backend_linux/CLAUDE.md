@@ -320,7 +320,7 @@ DISPLAY → surfacelös headless).
   `selection(nil)`: när vi byter urklipp river vi den förra källan, och
   GNOME skickar nil FÖRE den nya källans erbjudande — nollat där läste varje
   inklistring vår egen källa genom röret (250 ms väntan, tom text);
-  DnD-offers förstörs direkt i enter (ingen DnD); dtorn
+  ett DnD-offer är ett släpp (`wayland_drop.cpp`, nedan); dtorn
   river offer/seat-enheter (release)/outputs/globals i omvänd bindordning.
 - **SKÄRMENS mm på Linux** (CANVAS_2D etapp 2) — fyra av de sex
   implementationerna: **Wayland** sparar varje outputs `geometry` (mm, 0 =
@@ -484,6 +484,35 @@ DISPLAY → surfacelös headless).
   (Codex-granskningen). **`raise()` på ett noActivate-fönster** (TODO 87):
   X11 bara `XRaiseWindow` (ingen `_NET_ACTIVE_WINDOW`), Wayland ingenting
   (xdg-shell lyfter bara genom aktivering). Rader i `doc/os/linux/TESTS.md`.
+
+## Släppmålet — drag från andra program (gfx/drop.h, BLINT — aldrig kompilerat)
+
+Rader i `doc/os/linux/TESTS.md`. Bara FORMATEN är kända före släppet på båda
+protokollen: lasten publiceras OFULLSTÄNDIG (`DropPayload::complete` false) och
+värdena läses vid släppet.
+
+- **WAYLAND** (`wayland_drop.cpp`): `OfferData` (wayland_backend.h) bär alla
+  mime-typer, `sourceActions` och `action`, ifyllda av offrets lyssnare. Data
+  devicens enter, motion, leave och drop PARKERAS i `dndQueue_` (rörelserna i en
+  omgång slås ihop); `flushPendingDnd` levererar dem genom drophandlern i
+  `postpoll` och i `prepoll` — där med LÄSLÅSET SLÄPPT (`wl_display_cancel_read`,
+  dansen tas om), för appens kod får göra en roundtrip. Svaret:
+  `wl_data_offer_accept(serial, mime)` + `set_actions(copy, copy)` (v3) bara med
+  ett ja, annars `accept(serial, NULL)`. Släppet läser `text/uri-list` och textens
+  mime genom `readOffer` (urklippets rör, utbrutet ur `clipboardText`), köar
+  `Drop`, och `finish` bara med accepterad mime och kompositörens `action` Copy;
+  en leave efter ett drop sväljs (`dndDropped_`). Ett nytt enter avslutar ett
+  gammalt besök, `windowDestroyed` nollar fönstret, dtorn river offret.
+  Punkten genom `clientX/Y` (marginalen), modifierarna `mods_`.
+- **X11** (`x11_drop.cpp`): XDND version 5 — `XdndAware` sätts i
+  `X11Window::init`, `ClientMessage` går först till `xdndMessage`. XdndEnter
+  läser typerna (tre i meddelandet eller källans `XdndTypeList`); den FÖRSTA
+  XdndPosition är inträdet, de andra rörelser — roten till fönstret med
+  `XTranslateCoordinates` minus `frameMargin()`, SYNKRONT genom drophandlern i
+  `translate`, och ALLTID en XdndStatus (också till ett okänt fönster). XdndDrop
+  läser `XdndSelection` med släppets tidsstämpel genom `readSelection`
+  (urklippets väntan, utbruten ur `clipboardText`; INCR stöds inte), köar `Drop`
+  och skickar ALLTID XdndFinished. Modifierarna är 0 (XDND bär dem inte).
 
 ## Storleksmarginalen utanför ytan (DOCKNING_DRAG E2L, 2026-10-13 — BLINT)
 

@@ -321,6 +321,22 @@ egen fil; backendarnas 3D-del hade inte rymts under 1000 rader).
   vridningen — EN sekvens. Pumptimern (PRIVAT id, frågas först i `WM_TIMER`,
   aldrig ett event) går bara under en interaktion (regel 1); `WM_INPUT` till
   DefWindowProc ALLTID. Detaljerna i headern; hårdvaran oprövad (TESTS.md).
+- **`d3d11_drop.h/.cpp`** — SLÄPPMÅLET per fönster (`D3dWindow::drop_`,
+  `D3dTouchpad`s form: kopplat vid första visningen, lossat före
+  `DestroyWindow`): OLE:s `IDropTarget` (`Mål`, referensräknat, `klipp()` först
+  i `detach` så ett sent anrop svarar NONE), registrerat med `RegisterDragDrop`
+  efter en balanserad `OleInitialize` (STA — `RegisterDragDrop` kräver OLE, inte
+  bara COM; en MTA-tråd loggas en gång och tar inga släpp). `DragEnter` läser
+  lasten (`läsLast`: CF_HDROP genom `DragQueryFileW` — längden först — till
+  `fileUriList`, CF_UNICODETEXT genom `medLf(toUtf8)`, som urklippet),
+  publicerar den och frågar drophandlern SYNKRONT; `DragOver` frågar utan
+  lasten. Svaret går till `*pdwEffect` inom OLE:s mask, och tangenterna ur
+  `grfKeyState` (källprogrammet har tangentbordet). `Drop` läser lasten igen,
+  köar `EventType::Drop` med det senaste svaret och svarar OLE direkt — ingen
+  OS-loop väntar på appens `onDrop`. `IDropTargetHelper` (valfri) visar
+  Utforskarens bild över fönstret. `medLf` står utanför den anonyma namnrymden
+  i d3d11_platform.cpp, deklarerad i d3d11_backend.h. Provas för hand —
+  OLE-limmet går inte att grinda utan en riktig källa.
 - **`d3d11_renderer.cpp`** — `D3dRenderer`: device/swapchain (flip-model,
   vsync via `Present(1, 0)`), EN pipeline för allt (3D-first: 2D = ortho-
   quads; VS gör px → NDC via viewport-cbuffer; PS samplar R8-textur som

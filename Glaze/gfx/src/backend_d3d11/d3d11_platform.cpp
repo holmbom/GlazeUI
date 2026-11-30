@@ -255,18 +255,27 @@ bool öppnaUrklipp()
 
 } // namespace
 
+// Delad med släppets text (d3d11_drop.cpp) — deklarerad i d3d11_backend.h.
+std::string unicodeText(HGLOBAL h)
+{
+    std::string out;
+    if (const auto* w = static_cast<const wchar_t*>(GlobalLock(h))) {
+        // Aldrig förbi blockets slut, också utan avslutande NUL.
+        const std::size_t max = GlobalSize(h) / sizeof(wchar_t);
+        out = medLf(toUtf8(std::wstring(w, wcsnlen(w, max))));
+        GlobalUnlock(h);
+    }
+    return out;
+}
+
 std::string clipboardText()
 {
     // CF_UNICODETEXT: OS:et konverterar från andra textformat vid behov.
     if (!öppnaUrklipp())
         return {};
     std::string out;
-    if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) {
-        if (const wchar_t* w = static_cast<const wchar_t*>(GlobalLock(h))) {
-            out = medLf(toUtf8(w));
-            GlobalUnlock(h);
-        }
-    }
+    if (HANDLE h = GetClipboardData(CF_UNICODETEXT))
+        out = unicodeText(h);
     CloseClipboard();
     return out;
 }

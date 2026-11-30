@@ -1582,8 +1582,10 @@ WidgetGallery::WidgetGallery()
                 statusTxt_->setText(glaze::tr(demo::str::IngetSlapp));
         };
 
-        // MÅLET tar emot TEXT som en kopia. Ramen runt det och "+"-märket
-        // vid pekaren ritar ramverket — appen säger bara ja.
+        // MÅLET tar emot TEXT och FILER som en kopia — också från ett annat
+        // program (Utforskaren, Finder, en webbläsare). Ramen runt det och
+        // "+"-märket vid pekaren ritar ramverket, eller OS:et för ett drag
+        // utifrån — appen säger bara ja. Filerna visas med sina namn.
         auto* zon       = g->add<glaze::Panel>();
         zon->anchorLeft = {"draKalla", 10};
         zon->anchorTop  = {"g12Sep", 8};
@@ -1597,12 +1599,30 @@ WidgetGallery::WidgetGallery()
         zonTxt->anchors = {true, false, false, false};   // v-centrerad
         zonTxt->name    = "draZonTxt";
         zon->onDragEnter = [](glaze::Widget*, glaze::DragArgs& e) {
-            if (e.data.has(glaze::DragData::kText))
+            if (e.data.has(glaze::DragData::kText) ||
+                e.data.has(glaze::DragData::kUriList))
                 e.effect = glaze::DragEffect::Copy;
         };
         zon->onDrop = [this, zonTxt](glaze::Widget*, glaze::DragArgs& e) {
-            zonTxt->setText(e.data.text());
-            statusTxt_->setText(trs(demo::str::Slappt) + e.data.text());
+            std::string släppt = e.data.text();
+            const std::vector<std::string> filer = e.data.files();
+            if (!filer.empty()) {
+                släppt.clear();
+                for (const std::string& f : filer) {
+                    const std::size_t snedstreck = f.find_last_of("\\/");
+                    if (!släppt.empty())
+                        släppt += ", ";
+                    släppt += snedstreck == std::string::npos
+                                  ? f
+                                  : f.substr(snedstreck + 1);
+                }
+            }
+            if (släppt.empty()) {   // en webblänk utan fil och utan text
+                e.effect = glaze::DragEffect::None;
+                return;
+            }
+            zonTxt->setText(släppt);
+            statusTxt_->setText(trs(demo::str::Slappt) + släppt);
         };
 
         // INAKTIVERAT MÅL — `allowDrop`, men av: draget routas förbi det

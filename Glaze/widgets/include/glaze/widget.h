@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <gfx/color.h>
+#include <gfx/drop.h>     // MIME-formaten — `DragData::kText`/`kUriList`
 #include <gfx/events.h>
 #include <gfx/geometry.h>
 #include <gfx/renderer.h>
@@ -403,11 +404,11 @@ struct ResizeArgs : EventArgs {
 // (lasten, tillåtna effekter, vald effekt, position), och `DoDragDrop`
 // som startar. Översättningen till husets form står vid `Widget` nedan.
 //
-// RÄCKVIDDEN är INOM FÖNSTRET — men typerna är FORMADE för de två större: "mellan våra
-// fönster" (sessionen flyttar från `AppWindow` till `App`) och "till/från
-// andra appar" (OLE · NSPasteboard · XDND · wl_data_device). Därför är
-// lasten en mängd FORMAT → BYTES och inte ett naket `void*`, och därför
-// FÅR `DragArgs::source` vara nullptr. Ingen OS-del är byggd.
+// RÄCKVIDDEN: ett drag mellan widgets går INOM FÖNSTRET, och ett drag FRÅN
+// ETT ANNAT PROGRAM kan släppas på samma mål (reglerna vid `Widget`s
+// drag-and-drop nedan). Lasten är en mängd FORMAT → BYTES och inte ett
+// naket `void*`, så ett drag mellan våra fönster går också att bygga utan
+// API-brott.
 
 // EFFEKTEN — vad ett släpp gör med lasten. En BITMASK, för källan TILLÅTER
 // flera och målet VÄLJER en (WinForms `DragDropEffects`). `Move` betyder
@@ -456,10 +457,13 @@ constexpr bool allows(DragEffect mask, DragEffect e)
 // `set` på ett befintligt format ersätter värdet PÅ PLATS.
 class DragData {
 public:
-    // Text — UTF-8 enligt kontrakt. Bakändarna som en dag talar med andra
-    // appar översätter till sina egna textformat (CF_UNICODETEXT,
-    // `text/plain;charset=utf-8`, NSPasteboardTypeString).
-    static constexpr const char* kText = "text/plain";
+    // Text — UTF-8 enligt kontrakt, radsluten LF. Backendarna översätter
+    // från OS:ets textformat (CF_UNICODETEXT, `text/plain;charset=utf-8`,
+    // NSPasteboardTypeString).
+    static constexpr const char* kText = gfx::kMimeText;
+    // Filer — `text/uri-list` (RFC 2483: en `file://`-URI per rad, CRLF).
+    // Läses och skrivs bekvämast med `files`/`setFiles`.
+    static constexpr const char* kUriList = gfx::kMimeUriList;
 
     void set(const std::string& format, std::string value);
     bool has(const std::string& format) const;
@@ -468,13 +472,33 @@ public:
     const std::string& get(const std::string& format) const;
     std::vector<std::string> formats() const;   // i preferensordning
     bool empty() const { return entries_.empty(); }
-    void clear() { entries_.clear(); }
+    void clear()
+    {
+        entries_.clear();
+        pending_ = false;
+    }
 
     void               setText(std::string utf8) { set(kText, std::move(utf8)); }
     const std::string& text() const { return get(kText); }
 
+    // FILERNA i `kUriList` som sökvägar i UTF-8, i operativsystemets form
+    // (`C:\…` och `\\server\resurs\…` på Windows, `/…` annars). En rad som
+    // inte är en lokal fil — en webblänk — ingår inte, så `has(kUriList)` kan
+    // vara sant med en tom lista. Till `std::filesystem` genom
+    // `std::filesystem::path(std::u8string(…))`.
+    std::vector<std::string> files() const;
+    void                     setFiles(const std::vector<std::string>& utf8Paths);
+
+    // VÄRDENA KOMMER VID SLÄPPET: ett drag från ett annat program på Linux
+    // talar bara om VILKA format det bär innan det släpps. Då är `has` sant,
+    // men `get`, `text` och `files` är tomma i `onDragEnter`/`onDragOver`.
+    // I `onDrop` är den alltid false. Windows och macOS ger värdena direkt.
+    bool isPending() const { return pending_; }
+
 private:
+    friend class AppWindow;   // sätter `pending_` för ett drag från OS:et
     std::vector<std::pair<std::string, std::string>> entries_;
+    bool pending_ = false;
 };
 
 // Args till KÄLLANS `onDragStart` — tröskeln är passerad och draget ska
@@ -533,9 +557,12 @@ struct DragArgs : EventArgs {
     // `barn.x = e.localX;` placerar där släppet skedde).
     float   x = 0.0f, y = 0.0f;
     float   localX = 0.0f, localY = 0.0f;
-    // Källan. FÅR vara nullptr: ett drag från en ANNAN app har ingen
-    // widget, och formen ska klara den räckvidden utan API-brott.
+    // Källan — nullptr för ett drag från ett annat program, som saknar en
+    // widget.
     Widget* source = nullptr;
+    // Draget kommer från ett ANNAT PROGRAM (läs): `allowed` är bara `Copy`,
+    // och `data.isPending()` kan vara sant före släppet.
+    bool    external = false;
     // UTDATA i `onDrop` (`KeyArgs::handled`s namn):
     // true = "jag har utfört släppet själv" — widgetens inbyggda släpp
     // hoppas över, och `effect` är fortfarande utfallet källan får. Att neka
@@ -1244,6 +1271,18 @@ public:
     // effekt: `onDrop` på målet → alltid sist `onDragEnd` på källan med
     // utfallet. Escape och fokusförlust avbryter (leave + end med `None`).
     // Ett tryck som BLEV ett drag ger inget `onClick`.
+    //
+    // FRÅN ETT ANNAT PROGRAM (`DragArgs::external` — Utforskaren, Finder, en
+    // filhanterare, en webbläsare; lasten som filer `kUriList` och text
+    // `kText`): samma mål och samma målevents, men ingen källa och inget
+    // `onDragEnd`; OS:et ritar markören och bilden, vi bara målets ram, och
+    // appen blir aldrig källa till ett drag ut ur programmet. OS:et äger draget —
+    // det avslutas av OS:et (leave, eller ett släpp), aldrig av Escape eller
+    // fokusförlust. Bara `Copy` tillåts, och målets svar i `onDragEnter`/
+    // `onDragOver` går till OS:et, som visar markören efter det. De två körs
+    // INNE I OS:ets anrop medan källprogrammet väntar: svara, öppna ingen
+    // dialog där. `onDrop` körs efter att OS:et fått sitt svar, så där går
+    // det bra — men ett nej i `onDrop` når inte källprogrammet.
     //
     // VARJE PLATS MÖTER `onDragOver` (HTML5:s ordning —
     // OLE och WinForms fyrar ingen DragOver vid inträdet): också den första,

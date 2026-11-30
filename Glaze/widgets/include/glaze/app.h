@@ -96,6 +96,18 @@ bool appWheelInverted(InputDevice d, bool horizontal);
 // utan App. `Widget::scrollbarVisibility` frågar hit.
 ScrollbarVisibility appScrollbarVisibility();
 
+// ETT MODALT OS-FÖNSTER PÅGÅR (utskriftens dialog och jobb, print.cpp): det
+// pumpar meddelanden medan ramverkets kod väntar på det, och ett drag från ett
+// annat program som landar där får nej i stället för att gå in i ett fönster
+// mitt i den koden (`App::externalDrag`). RAII; ingenting utan App.
+class OsModalScope {
+public:
+    OsModalScope();
+    ~OsModalScope();
+    OsModalScope(const OsModalScope&)            = delete;
+    OsModalScope& operator=(const OsModalScope&) = delete;
+};
+
 } // namespace detail
 
 // APPENS ID — namnet skrivbordet känner igen appen
@@ -345,6 +357,7 @@ private:
     friend void detail::shutdownApp(const void* anchor);
     friend const Theme::Colors& detail::osIconColors();
     friend void detail::postFrameWork(std::function<void()> fn);
+    friend class detail::OsModalScope;
     friend void detail::postFrameWorkFromThread(std::function<void()> fn);
     friend const detail::InputMap& detail::canvasInput();
     friend bool detail::appWheelInverted(InputDevice d, bool horizontal);
@@ -420,6 +433,13 @@ private:
     static void        applyContentSizeAll();
 
     void dispatch(const gfx::Event& e);
+
+    // DRAG FRÅN ETT ANNAT PROGRAM — drophandlern (gfx/drop.h), installerad
+    // efter `gfx::init`. Backenden anropar den synkront; svaret är målets
+    // effekt för besöket, 0 = nej — också mitt i en dispatch eller ett modalt
+    // OS-fönster (`dispatchDepth_`), där appens kod redan kör.
+    static std::uint8_t externalDrag(const gfx::Event& e);
+    int dispatchDepth_ = 0;   // `dispatch` eller `detail::OsModalScope` på stacken; en nästlad pump nollar
 
     // Popup-regeln: tryck i ett annat fönster eller fokusförlust stänger
     // öppna popup-fönster (klick-utanför för menyer-som-fönster).

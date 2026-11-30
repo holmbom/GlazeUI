@@ -718,7 +718,8 @@ endif()
 add_executable(dnd_gate dnd_gate.cpp)
 target_link_libraries(dnd_gate PRIVATE glaze)
 target_include_directories(dnd_gate
-                           PRIVATE ${CMAKE_SOURCE_DIR}/Glaze/widgets/src)
+                           PRIVATE ${CMAKE_SOURCE_DIR}/Glaze/widgets/src
+                                   ${CMAKE_SOURCE_DIR}/Glaze/gfx/src)
 add_test(NAME dnd_gate COMMAND dnd_gate)
 set_tests_properties(dnd_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 

@@ -36,6 +36,7 @@ if(GLAZE_BACKEND_RESOLVED STREQUAL "d3d11")
         src/backend_d3d11/d3d11_target.cpp    # render-målen
         src/backend_d3d11/d3d11_program.cpp   # egna program
         src/backend_d3d11/d3d11_touchpad.cpp  # styrplattan
+        src/backend_d3d11/d3d11_drop.cpp      # släppmålet (drag från andra program)
         src/backend_d3d11/d3d11_tray.cpp      # systemfältet
         src/backend_d3d11/d3d11_timer.cpp     # appens timer
         src/backend_d3d11/d3d11_print.cpp     # utskriften
@@ -97,6 +98,7 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "metal")
         src/backend_metal/metal_target.mm     # render-målen
         src/backend_metal/metal_program.mm    # egna program
         src/backend_metal/metal_tray.mm       # systemfältet
+        src/backend_metal/metal_drop.mm       # släppmålets last och masker
         src/backend_metal/metal_timer.mm      # appens timer
         src/backend_metal/metal_print.mm      # utskriften
         src/backend_metal/metal_gpu.mm        # grafikkorten
@@ -116,6 +118,7 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "metal")
         src/backend_metal/metal_target.mm
         src/backend_metal/metal_program.mm
         src/backend_metal/metal_tray.mm
+        src/backend_metal/metal_drop.mm
         src/backend_metal/metal_timer.mm
         src/backend_metal/metal_print.mm
         src/backend_metal/metal_gpu.mm
@@ -188,8 +191,10 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
         src/backend_linux/linux_program.cpp   # egna program
         src/backend_linux/wayland_display.cpp
         src/backend_linux/wayland_window.cpp
+        src/backend_linux/wayland_drop.cpp    # släppmålet (wl_data_device)
         src/backend_linux/x11_display.cpp
         src/backend_linux/x11_window.cpp
+        src/backend_linux/x11_drop.cpp        # släppmålet (XDND)
         src/backend_linux/linux_tray.cpp      # systemfältet — kommenterad dummy
         src/backend_linux/linux_timer.cpp     # appens timer + timerfd-källan
         src/backend_linux/linux_print.cpp     # utskriften — läsbar degradering
@@ -212,6 +217,9 @@ endif()
 # kontakter. D3D11 matar den med HID-rapporter; den kompileras överallt så
 # att trackpad_gate mäter den headless på varje plattform.
 target_sources(common_gfx PRIVATE src/touchpad_rotation.cpp)
+# Backend-neutralt för ALLA tre: drophandlern, besökens last och
+# `text/uri-list` (gfx/drop.h) — backendarna matar lagret.
+target_sources(common_gfx PRIVATE src/drop.cpp)
 # earcut UTAN FMA: orienteringstestet `turn(a, b, c)` = (b−a)×(c−a) är två
 # produkter och en subtraktion. Avrundas båda produkterna ger tre punkter på
 # en linje exakt 0 och samma punkter i omvänd ordning exakt motsatt tecken.

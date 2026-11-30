@@ -1536,3 +1536,28 @@ context` saknas (loggas en gång); den delade bilden lämnas över med
 - [ ] **Djupets form.** Linux lagrar djupet med 0 vid närplanet som förut;
   flimmer mellan ytor nära varandra i en kilometerstor scen med ett litet
   närplan är väntat (TODO: omvänt djup på macOS och Linux).
+
+## Dra och släpp från andra program — BLINT på Linux
+
+`wayland_drop.cpp` och `x11_drop.cpp` (backend_linux/CLAUDE.md, "Släppmålet").
+Provas i `demo --gallery`, fliken Interaktion, zonen "Släpp här" i grupp 12.
+
+- [ ] **Bygget.** `wayland_drop.cpp`, `x11_drop.cpp` och urklippets
+  utbrutna läsvägar (`readOffer`, `readSelection`) är aldrig kompilerade.
+  *Rätt utfall:* 0 varningar.
+- [ ] **Nautilus och Dolphin → zonen**, på GNOME- och KDE-Wayland och under
+  X11 (XWayland och en riktig Xorg). *Rätt utfall:* zonen ramas in, och
+  släppet skriver filnamnen; utanför zonen förbud.
+- [ ] **Storleksmarginalen.** *Rätt utfall:* ramen hamnar på zonen, inte 8 px
+  fel.
+- [ ] **Länk ur Firefox.** *Rätt utfall:* zonen godtar (formatet finns), och
+  släppet visar länken som TEXT (webbläsaren erbjuder `text/plain`) — inga
+  filer, för en webblänk är ingen fil. Erbjuds ingen text nekas släppet.
+- [ ] **Text ur en editor.** *Rätt utfall:* texten i zonen.
+- [ ] **Släpp direkt vid inträdet**, utan rörelse. *Rätt utfall:* släppet
+  tas emot.
+- [ ] **Wayland: leave efter drop** river inte offret i förtid, och
+  `WAYLAND_DEBUG=1` visar inget protokollfel (`set_actions`, `finish`).
+- [ ] **X11: XdndFinished** skickas också vid nej (källan hänger annars), och
+  en källa med fler än tre typer (`XdndTypeList`) fungerar.
+- [ ] **dnd_gate U1–U5 och E1–E14** i sviten. *Rätt utfall:* gröna.

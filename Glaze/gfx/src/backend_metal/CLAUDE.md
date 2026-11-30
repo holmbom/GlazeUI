@@ -188,6 +188,22 @@ normalspårningen, startläget och de tre nya pekarna.
   texten (`Event::text`) och sedan ett TextInput per tecken; med Cmd ELLER
   Ctrl körs inte `interpretKeyEvents` (Ctrl-bindningarna gick ändå till den
   tomma `doCommandBySelector:`). Option skriver.
+- **SLÄPPMÅLET** (`metal_window.mm` + `metal_drop.mm`, **BLINT — aldrig
+  kompilerat**; `metal_drop.mm` i källistan OCH ARC-listan): vyn registrerar
+  `NSPasteboardTypeFileURL` och `NSPasteboardTypeString` efter att den skapats,
+  och dess `NSDraggingDestination`-metoder frågar drophandlern SYNKRONT
+  (`draggingEntered:` publicerar lasten först, `draggingUpdated:`) och svarar
+  med `dragOperationFor`. `dropPayloadFrom` läser filerna med
+  `readObjectsForClasses:@[NSURL]` + `NSPasteboardURLReadingFileURLsOnlyKey`,
+  varje URL genom `filePathURL` (löser `/.file/id=…`) och
+  `fileSystemRepresentation`, och texten ur `NSPasteboardTypeString`.
+  `dropActionsFrom`: NSDragOperations bitar är andra än våra (Copy 1, Link 2,
+  Generic 4, Move 16) — Copy när källan tillåter Copy eller Generic.
+  `wantsPeriodicDraggingUpdates` NO (regel 1), `prepareForDragOperation:` =
+  svaret, `performDragOperation:` köar `Drop` och svarar YES direkt,
+  `draggingExited:`/`draggingEnded:` = leave. Punkten genom
+  `physicalPointInWindow:` (delad med `physicalPoint:`), modifierarna ur
+  `NSEvent.modifierFlags`. Rader i `doc/os/macos/TESTS.md`.
 - **PROGRAMIKONEN** (`metal_window.mm`, PROGRAMIKON 2026-10-11, **BLINT**):
   macOS har ingen ikon per fönster — dockans är APPENS. `applyIcon` (i init
   och setIcon): har bundlen `CFBundleIconFile` rörs dockan ALDRIG
