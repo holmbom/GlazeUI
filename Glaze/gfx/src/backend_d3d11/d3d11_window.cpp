@@ -274,6 +274,7 @@ bool D3dWindow::init(const WindowDesc& desc)
     // glaze-render) visas aldrig och får aldrig input.
     if (!desc.hidden) {
         touchpad_.attach(hwnd_, *this);
+        drop_.attach(hwnd_, *this);   // drag från andra program, samma regel
         showFirst();
     }
     return true;
@@ -641,6 +642,7 @@ void D3dWindow::shutdown()
         // Styrplattan lossas medan fönstret finns: Direct Manipulation
         // avaktiveras mot HWND:en, och pumptimern hör till den.
         touchpad_.detach();
+        drop_.detach();   // RevokeDragDrop kräver att HWND:en finns
         HWND h = hwnd_;
         hwnd_  = nullptr;   // WndProc:en ska inte röra objektet under rivning
         SetWindowLongPtrW(h, GWLP_USERDATA, 0);
@@ -1073,6 +1075,8 @@ void D3dWindow::setVisible(bool on)
     // ShowWindow, som i init.
     if (on && !touchpad_.attached())
         touchpad_.attach(hwnd_, *this);
+    if (on && !drop_.attached())
+        drop_.attach(hwnd_, *this);
     // STARTLÄGET vid FÖRSTA synligheten: ett fönster
     // som öppnades dolt har inte visats än, och det är nu startläget gäller.
     if (on && !firstShown_) {

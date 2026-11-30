@@ -19,6 +19,7 @@
 
 #include "../scene_clip.h"
 #include "../font_fallback.h"
+#include "gfx/drop.h"
 #include "gfx/renderer.h"
 
 // Autorelease-poolens körtidsfunktioner (libobjc) — en pool som öppnas i en
@@ -42,6 +43,16 @@ namespace gfx {
 // vidare när NSTimer/KVO köat något utan att producera ett NSEvent
 // (motsvarigheten till D3D11-pumpens fälla).
 void pushEvent(const Event& e);
+
+// SLÄPPMÅLET (metal_drop.mm) — vyns NSDraggingDestination-metoder
+// (metal_window.mm) läser lasten och översätter maskerna här.
+// Filerna (filreferens-URL:er lösta till sökvägar) som `text/uri-list` och
+// texten — värdena finns från inträdet.
+DropPayload     dropPayloadFrom(NSPasteboard* pb);
+// OS:ets mask → kDrop*-bitar: Copy när källan tillåter Copy eller Generic.
+std::uint8_t    dropActionsFrom(NSDragOperation mask);
+// Målets svar → det AppKit ska visa, inom källans mask.
+NSDragOperation dragOperationFor(std::uint8_t reply, NSDragOperation mask);
 
 // Fönsterregistret för SystemThemeChanged-utskicket: KVO:n på
 // NSApp.effectiveAppearance (metal_platform.mm) skickar ett event per

@@ -190,6 +190,13 @@ bool X11Window::init(const WindowDesc& desc)
     Atom protocols[] = {display_->aWmDelete_};
     XSetWMProtocols(dpy, win_, protocols, 1);
 
+    // SLÄPPMÅL för drag från andra program (XDND, x11_drop.cpp): versionen
+    // vi talar. Varje fönster svarar nej tills en widget säger ja.
+    const Atom xdndVersion = kXdndVersion;
+    XChangeProperty(dpy, win_, display_->aXdndAware_, XA_ATOM, 32,
+                    PropModeReplace,
+                    reinterpret_cast<const unsigned char*>(&xdndVersion), 1);
+
     // STARTGRÄNSERNA: desc-fälten är bara startvärdet för
     // `setSizeLimits` — samma lagring (satt ovan, före marginalen), samma
     // väg. Måste sättas FÖRE XMapWindow: en WM läser WM_NORMAL_HINTS när

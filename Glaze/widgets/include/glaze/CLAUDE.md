@@ -167,6 +167,11 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     namnlisten. **`actualSize()`** (logiska px, ur `resolve`) och **`toWindow(lokal)`**/
     **`fromWindow(fönster)`** (logiska lokala px ↔ FYSISKA fönster-px —
     `ContextMenuArgs`/`Menu::popupAt`s rymd) svarar tomt utan ett öppet fönster.
+  - **DRAG FRÅN ANDRA PROGRAM** (gfx/drop.h) går till SAMMA mål och events: `DragArgs::external` sant,
+    `source` nullptr, inget `onDragEnd`, `allowed` bara `Copy` (`kExternalEffects`); förvalet nej. Lasten:
+    `DragData::kUriList` + `files()`/`setFiles()` (UTF-8-sökvägar i OS:ets form) och `isPending()` (bara
+    formaten kända — Linux före släppet; aldrig i `onDrop`). Enter och over körs INNE i OS:ets anrop —
+    ingen dialog där. Ramverket ritar bara målets ram; markören och bilden är OS:ets.
   - **DRAG-AND-DROP** — ett drag MELLAN widgets, INOM FÖNSTRET (WinForms):
     **`setAllowDrop`/`allowDrop`** (släppmål) och **`setAllowDrag`/`allowDrag`**
     (källa — tröskeln är ramverkets, `Style::dragThreshold`), plus SEX
@@ -180,8 +185,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     fysiska fönster-px och `localX/localY` logiska px i mottagarens hörn,
     `source` FÅR vara nullptr). **Lasten `DragData` är MIME-format → bytes**
     i preferensordning (`set` ersätter PÅ PLATS; `kText` = text/plain, UTF-8)
-    och ALDRIG `void*` — räckvidderna "mellan våra fönster" och "till/från
-    andra appar" ska gå att bygga utan API-brott. **`DragEffect`** är en
+    och ALDRIG `void*` — "från andra appar" är byggd (ovan), och "mellan våra
+    fönster" och "till andra appar" ska gå att bygga utan API-brott. **`DragEffect`** är en
     bitmask (`allows(mask, e)` — `None` tillåts aldrig); ramverket VALIDERAR
     målets val: utanför källans mask ⇒ `None`, flera bitar ⇒ den första av
     Copy · Move · Link som källan tillåter. Routingen: MÅLET är första

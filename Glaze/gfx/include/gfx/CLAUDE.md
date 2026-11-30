@@ -459,7 +459,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   `gestureRotation` grader sedan förra, MEDURS +, mouseX/mouseY = pekaren
   (gestens ankare). Backenden SLÅR IHOP plattformens källor (macOS magnify +
   rotate, Windows Direct Manipulation + råa HID-kontakter) till en sekvens.
-  Inga nya virtuella: eventen är data från varje backends väg (src/CLAUDE.md).
+  Inga nya virtuella: eventen är data från varje backends väg (src/CLAUDE.md). **DRAG FRÅN ANDRA PROGRAM** (SIST efter `Tray`): `DragEnter`/`DragOver`/`DragLeave`/`Drop` med `Event::dropId` (besöket) och `dropActions` (OS:ets mask i kDrop*-bitar; i Drop svaret OS:et fick, 0 = nej) — enter, over och leave levereras SYNKRONT genom drophandlern och aldrig via kön, Drop köas efter att lasten publicerats. **`drop.h`**: `kDropCopy/Move/Link` (= `glaze::DragEffect`s bitar), `kMimeUriList`/`kMimeText`, `DropPayload {formats, complete}` (`complete` false = bara formaten, Linux före släppet), `setDropHandler` (glaze::App installerar sin), `dropPayload(id, ut)` (de två senaste besöken) och `fileUriList`/`filesFromUriList` (RFC 2483, operativsystemets sökvägsform; en webblänk och en annan värd hoppas över). Inget tillstånd i headern — lagret i `src/drop.cpp`.
 - **`renderer.h`** — abstrakt `gfx::Renderer`: `clear`/`fillRect`/`strokeRect`/
   `line`/`drawText`/`fillQuadCorners`/`fillRectCorners` (fyra hörnfärger, rutnät) + de rikare primitiven `fillRoundedRect`/
   `strokeRoundedRect(…, width)`/`dropShadow`/`innerShadow` (fysiska px;

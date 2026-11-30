@@ -125,6 +125,24 @@ enum class EventType {
     // huvudskärmen) och INTE i ett fönsters klientyta, för det finns inget
     // fönster. 0 för Enter, Leave och Tick.
     Tray,
+
+    // ETT DRAG FRÅN ETT ANNAT PROGRAM över fönstret (gfx/drop.h) —
+    // Event::dropId (besöket), mouseX/mouseY i klientens fysiska px, mods
+    // efter bästa förmåga (Linux ofta 0) och Event::dropActions.
+    //
+    // DragEnter, DragOver och DragLeave köas ALDRIG: backenden levererar dem
+    // SYNKRONT genom drophandlern (`gfx::setDropHandler`) inne i OS:ets eget
+    // anrop, för Windows och macOS kräver svaret i samma anrop. dropActions är
+    // OS:ets tillåtna mask (kDrop*), och handlerns svar går tillbaka till OS:et.
+    //
+    // Drop KÖAS som varje annan händelse, efter att lasten publicerats
+    // (`gfx::dropPayload`), och backenden har då redan sagt klart till OS:et —
+    // ingen OS-loop väntar på appens `onDrop`. dropActions är det svar OS:et
+    // fick vid släppet; 0 = släppet togs inte emot.
+    DragEnter,
+    DragOver,
+    DragLeave,
+    Drop,
 };
 
 // Fönster-identitet i events. 0 = ogiltigt/okänt (t.ex. Quit utan fönster).
@@ -412,6 +430,10 @@ struct Event {
     // Tray: ikonens id (`gfx::TrayId` ur gfx/tray.h) och vad som hände.
     std::uint32_t trayId     = 0;
     TrayAction    trayAction = TrayAction::Click;
+    // DragEnter/DragOver/DragLeave/Drop: besökets id ur backenden och maskens
+    // kDrop*-bitar (gfx/drop.h).
+    std::uint32_t dropId      = 0;
+    std::uint8_t  dropActions = 0;
     char          text[32] = {};   // TextInput och KeyDown: UTF-8, NUL-terminerad
                                    // (KeyDown: texten trycket skriver, se KeyDown)
 };

@@ -21,6 +21,9 @@ versionen sätts.
 
 ## Nästa
 
+## 0.12.0
+
+- **New** — Dra och släpp från andra program: filer och text från Utforskaren, Finder, en filhanterare eller en webbläsare släpps på samma mål som ett drag inom fönstret (`setAllowDrop`, förval nej; `DragArgs::external`, `DragData::files()`/`isPending()`, bara Copy) — Windows, macOS och Linux (Wayland och X11).
 - **New** — `glaze-icons` (tools/glaze-icons): ritar ikonarket ur glyfrecept i en fil, utan att appen byggs om. Läser `GLAZE_REGISTER_ICON(...)` och `GLAZE_REGISTER_ICON_PART(...)` med strängliteraler och strängmakron, lägger standardikoner bredvid (`--with`), förstorar (`--zoom`) och ritar en stor remsa (`--big`).
 
 ## 0.11.2

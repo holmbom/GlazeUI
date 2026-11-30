@@ -1412,6 +1412,11 @@ private:
         DragEffect  effect  = DragEffect::None;      // målets val, validerat
         std::string text;                            // dragbilden
         ImageSource img{};
+        // ETT DRAG FRÅN ETT ANNAT PROGRAM: besökets id ur backenden, 0 för
+        // ett drag inom fönstret. Ett sådant besök är Active från inträdet,
+        // utan källa och utan dragbild; `mods` är den senaste händelsens.
+        std::uint32_t dropId = 0;
+        std::uint32_t mods   = 0;
         // AUTOSKROLLEN: `kDragScrollTimerId` går.
         // SIST, så `drag_ = DragSession{}` nollar den med resten — timern
         // stoppas av `dragEnd`/`dragCancel` och av ett sent tick.
@@ -1419,6 +1424,25 @@ private:
     };
     using DragPhase = DragSession::Phase;
     DragSession drag_;
+
+    // Ett drag INOM fönstret pågår — det som musen och tangenterna styr.
+    // Ett drag från ett annat program styrs av OS:et.
+    bool internalDragActive() const
+    {
+        return drag_.phase == DragPhase::Active && drag_.dropId == 0;
+    }
+    // Pågår besöket `dropId` från ett annat program?
+    bool externalVisit(std::uint32_t dropId) const
+    {
+        return drag_.phase == DragPhase::Active && drag_.dropId != 0 &&
+               drag_.dropId == dropId;
+    }
+    // DRAG FRÅN ETT ANNAT PROGRAM — de fyra händelserna (gfx/drop.h) in i
+    // samma session: inträdet läser lasten och blir Active, rörelsen är
+    // `dragMotion`, leave är `dragCancel` och släppet `dragRelease`.
+    void         externalDrag(const gfx::Event& e);
+    // Svaret till OS:et för besöket: den validerade effektens bit, 0 = nej.
+    std::uint8_t externalDropReply(std::uint32_t dropId) const;
 
     void    dragArm(Widget* w, float x, float y);    // vänstertryck
     bool    dragThresholdPassed(float x, float y) const;

@@ -386,3 +386,26 @@ senast committade kommandobuffert.
   Ytor nära varandra i en kilometerstor scen med ett litet närplan flimrar
   där (TODO: omvänt djup på macOS och Linux) — det är väntat, inte ett fel i
   den här ändringen.
+
+## Dra och släpp från andra program — BLINT på macOS
+
+`metal_drop.mm` och vyns `NSDraggingDestination`-metoder i `metal_window.mm`
+(backend_metal/CLAUDE.md, "SLÄPPMÅLET"). Provas i `demo --gallery`, fliken
+Interaktion, zonen "Släpp här" i grupp 12.
+
+- [ ] **Bygget.** `metal_drop.mm` (källistan och ARC-listan) och vyns metoder
+  är aldrig kompilerade. *Rätt utfall:* 0 varningar.
+- [ ] **Filer från Finder.** En och flera filer, namn med åäö och mellanslag,
+  till zonen. *Rätt utfall:* markören visar + över zonen och förbud utanför
+  den, zonen ramas in, och släppet skriver filnamnen i zonen och statusraden.
+- [ ] **Filreferenser.** En fil ur Finders sidofält eller Senaste
+  (`/.file/id=…`). *Rätt utfall:* den riktiga sökvägen, inte `/.file/id=`.
+- [ ] **Text ur Safari.** Markera text och dra den till zonen. *Rätt utfall:*
+  texten i zonen.
+- [ ] **Retina.** *Rätt utfall:* ramen hamnar på zonen, inte förskjuten.
+- [ ] **Cmd-drag** (källan erbjuder bara Move). *Rätt utfall:* förbud.
+- [ ] **Fillöfte** (en bild ur Bilder). *Rätt utfall:* förbud eller inget
+  släpp, ingen krasch.
+- [ ] **Vila.** Håll draget stilla över zonen. *Rätt utfall:* ingen CPU —
+  `wantsPeriodicDraggingUpdates` är NO.
+- [ ] **dnd_gate E1–E14** i sviten. *Rätt utfall:* gröna.

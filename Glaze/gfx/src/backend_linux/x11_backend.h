@@ -1,6 +1,6 @@
 #pragma once
 // X11-sidan av Linux-backenden — intern header, får BARA inkluderas av
-// x11_display.cpp och x11_window.cpp. Xlib förorenar det globala
+// x11_display.cpp, x11_window.cpp och x11_drop.cpp. Xlib förorenar det globala
 // namnrummet (typedef Window, makron None/True/False) — därför hålls
 // headern borta från resten av backenden och makrona av-definieras nedan
 // (X11-konstanterna används som råvärden i stället).
@@ -28,6 +28,8 @@ namespace gfx {
 
 // X11-makronas råvärden (efter #undef ovan).
 inline constexpr long kX11None  = 0L;
+// XDND-versionen fönstren anmäler i `XdndAware` (x11_drop.cpp).
+inline constexpr unsigned long kXdndVersion = 5;
 inline constexpr int  kX11True  = 1;
 inline constexpr int  kX11False = 0;
 
@@ -140,7 +142,11 @@ public:
         aGlzSelection_, aIncr_, aNetWmIcon_,
         aGtkFrameExtents_, aNetSupported_,
         aNetWmCmS_,        // `_NET_WM_CM_S<skärm>` (finns en kompositör?)
-        aNetWmUserTime_;   // första visningen utan fokus
+        aNetWmUserTime_,   // första visningen utan fokus
+        // SLÄPPMÅLET (XDND, x11_drop.cpp) och dess format.
+        aXdndAware_, aXdndEnter_, aXdndPosition_, aXdndStatus_, aXdndLeave_,
+        aXdndDrop_, aXdndFinished_, aXdndSelection_, aXdndTypeList_,
+        aXdndActionCopy_, aUriList_, aTextPlain_, aTextPlainUtf8_;
 
 private:
     X11Display() = default;
@@ -149,6 +155,32 @@ private:
     void handleKey(XEvent& ev, bool pressed);
     void handleSelectionRequest(XSelectionRequestEvent& req);
     X11Window* windowFor(::Window w) const;
+    // En selections värde i ett format, med tidsgräns — urklippets och
+    // släppets väg. Tomt när ägaren vägrar eller inte svarar.
+    std::string readSelection(Atom selection, Atom target, Time time);
+
+    // SLÄPPMÅLET (XDND version 5, x11_drop.cpp): ett drag åt gången.
+    // `xdndMessage` tar XDND:s klientmeddelanden (false = inget av dem),
+    // levererar dem SYNKRONT genom drophandlern och svarar källan.
+    struct XdndVisit {
+        ::Window      source  = 0;
+        X11Window*    win     = nullptr;
+        std::uint32_t id      = 0;        // besöket (gfx/drop.h)
+        int           version = 0;
+        Atom          uriList = 0;        // det format filerna läses i, 0 = inga
+        Atom          text    = 0;        // textens format, 0 = ingen
+        std::uint8_t  reply   = 0;        // målets svar, kDrop*
+        bool          entered = false;    // första positionen levererad
+        float         x = 0.0f, y = 0.0f; // klientens px senast
+    };
+    XdndVisit xdnd_;
+    bool xdndMessage(const XClientMessageEvent& m);
+    void xdndEnter(const XClientMessageEvent& m);
+    void xdndPosition(const XClientMessageEvent& m);
+    void xdndLeave(const XClientMessageEvent& m);
+    void xdndDrop(const XClientMessageEvent& m);
+    void xdndSend(::Window to, ::Window from, Atom type, long l1, long l2,
+                  long l3, long l4);
     void readXftDpi();
     void readScreens();   // RandR:s aktiva crtc:er → screens_
 

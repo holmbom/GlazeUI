@@ -342,7 +342,7 @@ tre-fils-modellen och de hårda reglerna.
       väljer ett värde i en popup — och dialogerna som gör det modalt.
     **Interaktion** — 12 Dra och släpp (en knappkälla med "Rapport.pdf" i
       lasten och ikonen i dragbilden, ett mål som svarar `Copy` i
-      `onDragEnter`, ett INAKTIVERAT mål som draget routas förbi så att
+      `onDragEnter` på text OCH filer — också från ett annat program (Utforskaren, Finder, en webbläsare): `onDrop` visar filernas namn ur `files()`, och en webblänk utan fil och text nekas —, ett INAKTIVERAT mål som draget routas förbi så att
       förbudsmärket syns; ramen, märket och dragbilden ritar RAMVERKET) ·
       16 Tooltip (en knapp med ikon, en inaktiverad knapp — tooltipen visas
       ändå, den säger varför — en verktygsknapp med bara ikon, och en ram
