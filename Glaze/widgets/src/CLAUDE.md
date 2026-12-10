@@ -201,7 +201,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`value_cell.h/.cpp`** (INTERN) — DE TYPADE CELLERNA, `glaze::valuecell`, delade av PropertyGrid och DataGrid (och
   listvyns och kolumnhuvudets kryssruta): textformerna, talets tolkning och sparning (`commitNumber` → Ok/Empty/
   Invalid), geometrin (`numberFieldRect` — ritningen och talets editor i samma yta), måtten, ritningen (kryss, färg,
-  tal, fel, knapp, kategoriraden) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
+  tal, fel, knapp, kategoriraden — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
   tolkar eller ser olika ut; inga tal, inga färger, inget statiskt tillstånd.
 - **`column_sizing.h`** (INTERN, header-only) — KOLUMNLÄGENAS räkning, `glaze::columnsizing`, delad av ColumnPanel och
   PropertyGrid (`baseWidth`, `autosizeShare`, `effectiveWidth`), ren aritmetik i logiska px.
@@ -262,6 +262,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   att bli 12 (`std::stof`-fällan); `SpinBox` har en egen literal-tolk, en
   känd dubblering. `parseImg` ("lista/nyckel" → `AssetHandle`, delad av
   `Button`, `Picture` och verktygsknappen) bor här av `parseAlign`s skäl.
+  **`parseGap`** är avståndsskalans steg (`none`/`xs`/`s`/`m`/`l`/`xl` →
+  `Gap`) för StackPanel och Expander.
   **`parseHexColor`/`hexColorText`** är färgens textform `#RRGGBB` — STRIKT
   (valfritt `#`, exakt sex hexsiffror — åtta, `#RRGGBBAA`, bara med
   alfaflaggan, som färgväljaren sätter — inga blanksteg, ingen kortform) —
@@ -364,17 +366,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   uppladdningsbudgeten och LRU:n — utan pixlar svarar den med den textur den
   har, annars nullptr —; en RenderTexture svarar nullptr. `sourceSize` svarar
   källans mått för valregeln, ur handtaget.
-- **`draw.cpp`** — implementationen av **`Draw`** (publika headern är
-  [../include/glaze/draw.h](../include/glaze/draw.h)): RITANDET och inget
-  annat. **Inga konstanter, inga mått, inga färger** — allt sådant kommer in
-  som argument. Det ENDA filen vet på egen hand är DPI: `phys()` är det enda
-  stället widget-relativa LOGISKA px blir absoluta FYSISKA (`c.box` +
-  `c.scale`), och det är därför ritkod aldrig innehåller `resolve()` eller `*
-  c.scale`. **PIXELFÄSTNINGEN** är samma sak och det enda Draw läser ur stilen
-  (`Style::pixelSnap`, Cad): `fäst`/`fästPenna`/`fästKoord` ger `rect`,
-  `frame` och de raka linjerna kanter, pennor och hårlinjeändar på HELA
-  fysiska px (varje kant för sig); utan flaggan går talen rakt igenom, och ett
-  Ctx utan stil fäster inte (`measure_gate` G3). Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
+- **`draw.cpp`** — implementationen av **`Draw`** ([../include/glaze/draw.h](../include/glaze/draw.h)): RITANDET
+  och inget annat — inga konstanter, mått eller färger. Det ENDA filen vet själv är DPI: `phys()` är det enda
+  stället LOGISKA px blir FYSISKA (`c.box` + `c.scale`), därför står varken `resolve()` eller `* c.scale` i
+  ritkod. **PIXELFÄSTNINGEN** är det enda Draw läser ur stilen (`Style::pixelSnap`, Cad): `fäst`/`fästPenna`/
+  `fästKoord` ger `rect`, `frame` och raka linjer kanter, pennor och hårlinjeändar på HELA fysiska px; utan
+  flaggan (eller utan stil) går talen rakt igenom (`measure_gate` G3). Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
   implementationen bär: `laminate` tar andelarna och färgerna som PARAMETRAR
   (Draw känner aldrig en widgets Style-fält); glyf-formernas proportioner är
   TECKNENS definition (rutan som skickas in är hela måttet); `elide` ritar en

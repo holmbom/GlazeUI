@@ -212,6 +212,17 @@ target_include_directories(stockicon_gate
 add_executable(groupbox_gate groupbox_gate.cpp)
 target_link_libraries(groupbox_gate PRIVATE glaze)
 
+# stack_gate  STAPELNS och DET HOPFÄLLBARA AVSNITTETS grind (CAD_UI steg 4).
+#             Headless mot handräknade värden ur stilens skala: barnen i
+#             barnordning med luckan mellan och luften runt, spända tvärs utom
+#             med satt tvärmått, dolda utan plats, höjden för bredden, Spacern
+#             som växer, vågrät, autostorleken, utsträckningen som rullar och
+#             Cads halva skala; avsnittets innehållsyta (TOM fälld), dess
+#             autostorlek, användarens fällning med sina events och två
+#             avsnitt i en stapel som flyttar varandra.
+add_executable(stack_gate stack_gate.cpp)
+target_link_libraries(stack_gate PRIVATE glaze)
+
 # spinbox_gate  TALFÄLTETS grind — och KOMPOSITSTÖDETS första
 #               riktiga prov. Headless: värdet (klampning och avrundning vid
 #               LÄSNING, ordningsoberoende settrar), tolkningen av användarens
@@ -345,6 +356,7 @@ set_tests_properties(icon_gate PROPERTIES TIMEOUT 30)
 add_test(NAME stockicon_gate COMMAND stockicon_gate)
 set_tests_properties(stockicon_gate PROPERTIES TIMEOUT 600)
 add_test(NAME groupbox_gate COMMAND groupbox_gate)
+add_test(NAME stack_gate COMMAND stack_gate)
 add_test(NAME spinbox_gate COMMAND spinbox_gate)
 set_tests_properties(spinbox_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 add_test(NAME menu_gate COMMAND menu_gate)

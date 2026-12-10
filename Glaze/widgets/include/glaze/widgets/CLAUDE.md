@@ -17,7 +17,7 @@ regel 3); grind `tests/measure_gate.cpp`.
 ## TEXTEN är ett TOKEN — `TrText`
 
 `Label` · `Button` · `Checkbox` · `Radio` · `Link` · `ToolButton` ·
-`GroupBox` · `DockPanel` · `TabPage` · `MarkdownView` lagrar sin `text_` som en
+`GroupBox` · `Expander` · `DockPanel` · `TabPage` · `MarkdownView` lagrar sin `text_` som en
 **`glaze::TrText`**, som bär ANTINGEN en literal ELLER ett
 översättnings-id. Etiketter INNE I data är också `TrText`:
 `Table::Column::text` (kolumnrubriken) och `TreeNode`s text — medan
@@ -616,25 +616,24 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `dragScrollZone` från rullningsytans kant, åt ett håll med spelrum — varje
   subklass ärver den; skyddade `inRowColumn` är radlistornas träffväg (remsan och
   sidramen är ingen rad). `setProp`: border/clip.
-- **`group_box.h`** — `GroupBox : Widget`, GRUPPRAMEN (post 13; wxStaticBox,
-  WinForms GroupBox): en ram med rubriken I KANTEN — linjen
-  bryts där rubriken står (`Draw::frameGap`). **INTE en Panel** (beslut): den
-  scrollar aldrig, klipper alltid, har alltid sin ram, och innerytan har
-  rubrikbandet upptill i stället för en ramtjocklek. Rubriken är `text`
-  (TrText + `setTextToken`, inget `title`-alias). Geometrin är tre privata
-  metoder som tar ytan `b` som argument — ritningen skickar `c.bounds()`,
-  containerkrokarna `Draw::bounds(c, resolve(c))` — så det man ser och det
-  barnen placeras mot inte kan glida isär. **Tom rubrik flyttar ingenting**:
-  rubrikbandet reserveras ändå (WinForms gör likadant). **AUTOSTORLEK UR
-  BARNEN** — kompositstödets opt-in, gruppramen är dess första användare:
-  en AUTO-axel blir `childrenExtent()` (REQ7_LAYOUT: också barn nere till höger
-  och spända) + luften, minst så bred som rubriken. **Med BREDDEN KÄND** (satt
-  `width`, och `heightForWidth` för en sträckt, Top/Bottom-dockad eller nästlad
-  ram) mäts barnen i innerbredden, så en radbruten etikett räknas med sina
-  rader: ramen svarar bara med sin luft (`childInsets`), och BASENS
-  `contentSize`/`heightForWidth` räknar autostorleken ur den.
-  Radien är **`groupRadius`** och inte `panelRadius` (den är 0 och hör till
-  det parkerade utseendepasset). `enabled` kaskadar inte (Panel-regeln).
+- **`group_box.h`** — `GroupBox : Widget`, GRUPPRAMEN (wxStaticBox, WinForms GroupBox): rubriken I
+  KANTEN (`Draw::frameGap`). **INTE en Panel** (beslut): den scrollar aldrig, klipper alltid, och innerytan
+  har rubrikbandet upptill — reserverat också med tom rubrik. Rubriken är `text` (TrText, inget
+  `title`-alias). Geometrin är tre privata metoder som tar ytan `b` som argument (ritningen och
+  containerkrokarna delar dem). **AUTOSTORLEK UR BARNEN** — kompositstödets första användare: ramen
+  svarar bara med sin luft (`childInsets`), och BASENS `contentSize`/`heightForWidth` räknar
+  `childrenExtent()` + luften, minst rubrikens bredd, med barnen i innerbredden när bredden är känd.
+  Radien är `groupRadius`, inte `panelRadius`. `enabled` kaskadar inte (Panel-regeln).
+- **`stack_panel.h`** — `StackPanel : Panel`, STAPELN (WPF StackPanel): PLACERAR barnen
+  (`placesChildren` — deras dock/anchors ignoreras) i barnordning, lodrätt eller vågrätt (nästlad
+  `Orientation`), med `spacing`/`padding` som STEG ur stilens skala (`Gap`, style.h). Tvärs spända utom
+  med satt tvärmått, längs mätta (`heightForWidth` med barnets bredd), `flexGrow` delar resten, dolda tar
+  ingen plats. En Panel med flit: den RULLAR (`contentExtent` ur stapeln). Reglerna i headern.
+- **`expander.h`** — `Expander : Widget`, DET HOPFÄLLBARA AVSNITTET: kategoriraden som rubrik
+  (`expanderHeaderH`) över innehållet med luften `padding`; gruppramens form (ingen Panel, autostorlek
+  ur `childInsets`). FÄLLT: rubrikens höjd också med satt `height`, innehållsytan TOM och barnen INTE
+  dolda (`showsChildren()` false, fokus till rubriken). `setExpanded` fyrar aldrig; användarens tryck på
+  rubriken, Space och Vänster/Höger fyrar `onExpand`/`onCollapse`. Reglerna i headern.
 - **`splitter.h`** — `Splitter : Widget`, DELAREN (post 15; WinForms
   SplitContainer, wxSplitterWindow). Rutorna är de TVÅ FÖRSTA
   barnen (ett tredje placeras inte) och delaren PLACERAR dem själv

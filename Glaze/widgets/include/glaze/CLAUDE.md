@@ -443,12 +443,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     RITADE vägen stegar den inte. För en widget som cachar sin ritning
     (ritytans 3D-mål), jämförbar inom samma fönster. Grind: `plumbing_gate`.
     Färgroller: `textColor(c)`/`hotBorder(c)` — de två tillstånds-valen varje
-    kontroll gör likadant. **`drawFocusRing(c, form, radie)`** (PUBLIK statisk,
-    CAD_UI) — fokusringen runt en form, EN regel för varje kontroll och en egen
-    widget: `focusOffset` > 0 utanför, 0 på kanten (ersätter hårlinjen), < 0
-    innanför, radien koncentrisk och golvad vid 0, pennan `focusWidth` i
-    `accent`. De inre ringarna (ritytans platta yta, dockningen, datumcellen)
-    är egna med flit.
+    kontroll gör likadant. **`drawFocusRing(c, form, radie)`** (PUBLIK statisk) — fokusringen, EN regel:
+    `focusOffset` > 0 utanför, 0 på kanten, < 0 innanför, radien koncentrisk; de inre ringarna är egna.
     Ägar-pekaren sätts av `adopt` (fristående = no-op-säkert).
   - `makeWidget(typnamn)` — en widget ur REGISTRET (utan egenskaper/events);
     `GLAZE_REGISTER_WIDGET("typnamn", Klass)` i widgetens EGEN cpp (libglaze
@@ -734,11 +730,11 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   av `Splitter` och `DockHost` (`src/sash.cpp`); en popups storlek räknas
   ur `color*`/`date*`/`cal*` FÖRE visningen; Glaze ärver Slates filväljarmått
   med flit. **`passwordMask`** (`const char*` — "•" U+2022, ETT glyfsteg per
-  kodpunkt, får aldrig vara tom). **DEN TÄTA RITNINGENS GOLV** (sist, CAD_UI):
-  **`controlH`** är kontrollhöjdens GOLV (0 = inget) och den fria funktionen
-  **`controlHeight(stil, innehåll, luft)`** EN regel för knappen, fältet,
-  rullgardinen, färgväljaren och dialogernas knapprad; **`pixelSnap`** låter
-  Draw fästa kanterna på hela fysiska px (på i Cad). Nya fält läggs SIST i structen och i
+  kodpunkt, får aldrig vara tom). **DEN TÄTA RITNINGENS GOLV** (CAD_UI): **`controlH`** (0 = inget) med
+  **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
+  fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
+  fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
@@ -935,21 +931,13 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `onContextMenu` (`TrayMenuArgs`, FÖRE menyn) och `onHover`. Varken
   kopierbar eller flyttbar; det interna bakom `unique_ptr<detail::TrayState>`
   (den enda vännen) — maskineriet i `../../src/tray_icon.cpp`.
-- **`profiler.h`** — **`glaze::profiler()`** (PRESTANDA A1): var tiden i en
-  bild går. ALLTID inkompilerad och AV som förval (`setEnabled` från vilken
-  tråd som helst, eller `GLAZE_PROFILE` — läst vid första `profiler()` och
-  när App skapas), läst genom HÄMTNING (`frames`/`pump`/`summary`/`scopes`/
-  `report`) — ingen callback, den väcker aldrig pumpen. TVÅ SLAGS DATA:
-  bilderna (`FrameProfile` — `ProfilePhase`, `ProfileCount`, `continued`,
-  `outsidePump`) och pumpvarven (`PumpProfile` med `depth`) är UI-trådens, i
-  en ring per fönster (nycklad på `const AppWindow*`, släppt när fönstret
-  stängs) och en för pumpen; ETIKETTERNA (`ProfileLabel`/`ProfileScope`/
-  `profileCount`, förregistrerade `glaze.hitTest`/`castRay`/`heightAt`) från
-  vilken tråd som helst, ett logaritmiskt histogram per etikett (8 fack per
-  fördubbling — percentilen ≤ ~9 % hög). Dessutom `capacity()`,
-  `ProfilePhase::Compile`, `PumpProfile::depth`, `profilePhaseName`/
-  `profileCountName`. INGA statiska variabler och inga inline-variabler i
-  headern (DELAT LÄGE (1)); registret bor i cpp:n. Utanför regel 8 med flit.
+- **`profiler.h`** — **`glaze::profiler()`** (PRESTANDA A1): var tiden i en bild går. ALLTID inkompilerad
+  och AV som förval (`setEnabled` från vilken tråd som helst, eller `GLAZE_PROFILE`), läst genom HÄMTNING
+  (`frames`/`pump`/`summary`/`scopes`/`report`) — den väcker aldrig pumpen. Bilderna (`FrameProfile`) och
+  pumpvarven (`PumpProfile`) är UI-trådens, i en ring per fönster och en för pumpen; ETIKETTERNA
+  (`ProfileLabel`/`ProfileScope`/`profileCount`) från vilken tråd som helst, ett logaritmiskt histogram
+  per etikett (percentilen ≤ ~9 % hög). Inga statiska variabler eller inline-variabler i headern (DELAT
+  LÄGE (1)); registret bor i cpp:n. Utanför regel 8 med flit.
 - **`print.h`** — **`glaze::PrintJob`** (REQ8 10): systemets utskrift, `FileDialog`s klassform; sidan med ritytans `Painter` i mm, rastrerad (besluten i headern), `lastError()` (ett `TrText`, tom = inget fel) och `outcome()`. Till fil: `setOutputFile`, och vår `FileDialog` med `setSuggestedFileName` när skrivaren frågar (`promptsForFile`, av med `setFilePrompt(false)`); `setPrinter` väljer skrivare utan dialog. Bredvid den **`renderPageImage`**: samma sida som `Bitmap`, med egen täthet och utan skrivare.
 - **`component.h`** — **`glaze::Component`** (FONSTER_OCH_TIMER, WinForms
   `Component`): basen för det som står som MEDLEM utan att vara en widget.

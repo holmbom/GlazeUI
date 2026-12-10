@@ -64,6 +64,12 @@ namespace glaze {
 // ett beslut, inte en lucka, och beslut ska stå i filen.
 enum class UI { Glaze, Slate, Cad };
 
+// AVSTÅNDSSKALANS STEG — luften en BEHÅLLARE lägger mellan och runt sina barn
+// (`StackPanel::setSpacing`/`setPadding`, `Expander::setPadding`). Ett steg och
+// inte ett tal: talet är stilens (`gapXS` … `gapXL`), så samma `.glazeui`
+// ger 8 px i Slate och 4 i den täta Cad. `None` = ingen luft.
+enum class Gap { None, XS, S, M, L, XL };
+
 // Alla mått i LOGISKA px (× Ctx::scale sker inne i Draw — aldrig i
 // widget-kod). Nya fält läggs till i takt med att widgets konverteras;
 // fältnamnen är <widget><Vad> när måttet bara rör en widget, annars
@@ -841,6 +847,22 @@ struct Style {
                                  // och pennan på HELA fysiska px — hårlinjerna
                                  // i en tät ritning står skarpt. Av = fasadens
                                  // flyttal rakt av (Slate och Glaze)
+
+    // ---- AVSTÅNDSSKALAN (UI_GUIDELINES.md) — stegen i `Gap`, i logiska px.
+    // Sist i structen och i `kSlateRegular`, av samma skäl som fälten ovan.
+    // Slate och Glaze 4 · 8 · 12 · 16 · 24; Cad hälften, för dess fokusring
+    // står på kanten och inget skuggar utanför kontrollen.
+    float gapXS;                 // inom en grupp: en etikett och dess fält
+    float gapS;                  // mellan kontroller i en rad eller kolumn
+    float gapM;
+    float gapL;                  // runt en grupp
+    float gapXL;                 // mellan grupper
+
+    // ---- DET HOPFÄLLBARA AVSNITTET (`Expander`). Sist i structen och i
+    // `kSlateRegular`, av samma skäl som fälten ovan. Rubriken är
+    // kategoriradens (`valuecell::drawCategoryRow`) i dockningsrubrikens höjd.
+    float expanderHeaderH;       // rubrikradens höjd
+    float expanderPadX;          // pilens indrag från vänsterkanten
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft
@@ -851,6 +873,21 @@ inline float controlHeight(const Style& s, float contentH, float padY)
 {
     const float h = contentH + 2.0f * padY;
     return s.controlH > h ? s.controlH : h;
+}
+
+// AVSTÅNDET för ett steg ur skalan — EN regel för varje behållare som tar sin
+// luft ur stilen. `None` (och ett okänt värde) är 0.
+inline float gapSize(const Style& s, Gap g)
+{
+    switch (g) {
+    case Gap::XS: return s.gapXS;
+    case Gap::S:  return s.gapS;
+    case Gap::M:  return s.gapM;
+    case Gap::L:  return s.gapL;
+    case Gap::XL: return s.gapXL;
+    case Gap::None:
+    default:      return 0.0f;
+    }
 }
 
 // ------------------------------------------------------- UI -> dess styles

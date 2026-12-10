@@ -62,7 +62,7 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   Pixelfel som mått; terräng, meshar och punktmoln som ritytan själv delar och förenklar; och instansanrop för former som delar mesh. Minneskontot och det rumsliga trädet per körning är grunden.
 - 🟠 🎨 **CAD-gränssnittet: Minimalistic blir Cad, menyfliksfält och sidopaneler, visat i demoCad** — [doc/research/CAD_UI.md](doc/research/CAD_UI.md)
   Erik 2026-12-10: Minimalistic skrivs om och döps om till `UI::Cad`, för ett program likt AutoCAD — striktare layout, ett menyfliksfält i flikar och grupper som fäller ihop sig, sidopaneler med hopfällbara avsnitt.
-  95 % AutoCAD-stil men GlazeUI, i `apps/demoCad` som bara är gränssnittet. Byggt på grenen `graphite`: namnbytet, Graphite, golvet (fokusringen, `controlH`, `pixelSnap`), demoCad-skalet och Cad-ritningen (12 px text, radmåtten 22/20, hela raden markerad). Nästa: hopfällbara avsnitt (Expander), staplad panel och avståndsskalan.
+  95 % AutoCAD-stil men GlazeUI, i `apps/demoCad` som bara är gränssnittet. Byggt på grenen `graphite`: namnbytet, Graphite, golvet (fokusringen, `controlH`, `pixelSnap`), demoCad-skalet, Cad-ritningen (12 px text, radmåtten 22/20, hela raden markerad), `StackPanel`, `Expander` och avståndsskalan i stilen (`glaze::Gap`). Nästa: flikremsan (TabStrip).
 - 🟠 **Windows- och Mac-testet** — [doc/os/](doc/os/)
   Kvar är rader som kräver hårdvara eller handtest: mus, skärmskalning och VS Code på Windows; andra skärm, PC-tangentbord och Intel-Mac på macOS.
   Stängs när `doc/os/windows/TESTS.md` och `doc/os/macos/TESTS.md` är TOMMA.

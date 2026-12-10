@@ -338,9 +338,118 @@ void CadWindow::initializeComponent()
     paletter.dock = glaze::Dock::Right;
     paletter.width = 360;
 
-    palettLista.name = "palettLista";
-    palettLista.setItems({"Dörr 900", "Dörr 1000", "Fönster 1200", "Fönster 1800", "Toalett", "Handfat", "Diskbänk", "Säng 1600", "Bord 1200", "Stol"});
-    palettLista.dock = glaze::Dock::Fill;
+    palettStapel.name = "palettStapel";
+    palettStapel.setSpacing(glaze::Gap::None);
+    palettStapel.dock = glaze::Dock::Fill;
+
+    avsnittRita.name = "avsnittRita";
+    avsnittRita.setText("Rita");
+
+    ritaRad.name = "ritaRad";
+    ritaRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    ritaRad.setSpacing(glaze::Gap::XS);
+    ritaRad.dock = glaze::Dock::Top;
+
+    palLinje.name = "palLinje";
+    palLinje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+    palLinje.setToolTip("Linje");
+
+    palPolylinje.name = "palPolylinje";
+    palPolylinje.setImg(glaze::stockIcon(glaze::StockIcon::Polyline, 16, glaze::IconStyle::Auto));
+    palPolylinje.setToolTip("Polylinje");
+
+    palCirkel.name = "palCirkel";
+    palCirkel.setImg(glaze::stockIcon(glaze::StockIcon::Circle, 16, glaze::IconStyle::Auto));
+    palCirkel.setToolTip("Cirkel");
+
+    palBage.name = "palBage";
+    palBage.setImg(glaze::stockIcon(glaze::StockIcon::Arc, 16, glaze::IconStyle::Auto));
+    palBage.setToolTip("Båge");
+
+    palRektangel.name = "palRektangel";
+    palRektangel.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
+    palRektangel.setToolTip("Rektangel");
+
+    palSkraffering.name = "palSkraffering";
+    palSkraffering.setImg(glaze::stockIcon(glaze::StockIcon::Hatch, 16, glaze::IconStyle::Auto));
+    palSkraffering.setToolTip("Skraffering");
+
+    avsnittAndra.name = "avsnittAndra";
+    avsnittAndra.setText("Ändra");
+
+    andraRad.name = "andraRad";
+    andraRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    andraRad.setSpacing(glaze::Gap::XS);
+    andraRad.dock = glaze::Dock::Top;
+
+    palFlytta.name = "palFlytta";
+    palFlytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+    palFlytta.setToolTip("Flytta");
+
+    palKopiera.name = "palKopiera";
+    palKopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
+    palKopiera.setToolTip("Kopiera");
+
+    palRotera.name = "palRotera";
+    palRotera.setImg(glaze::stockIcon(glaze::StockIcon::Rotate, 16, glaze::IconStyle::Auto));
+    palRotera.setToolTip("Rotera");
+
+    palSpegla.name = "palSpegla";
+    palSpegla.setImg(glaze::stockIcon(glaze::StockIcon::Flip, 16, glaze::IconStyle::Auto));
+    palSpegla.setToolTip("Spegla");
+
+    palSkala.name = "palSkala";
+    palSkala.setImg(glaze::stockIcon(glaze::StockIcon::Scale, 16, glaze::IconStyle::Auto));
+    palSkala.setToolTip("Skala");
+
+    palTrimma.name = "palTrimma";
+    palTrimma.setImg(glaze::stockIcon(glaze::StockIcon::Trim, 16, glaze::IconStyle::Auto));
+    palTrimma.setToolTip("Trimma");
+
+    palForskjut.name = "palForskjut";
+    palForskjut.setImg(glaze::stockIcon(glaze::StockIcon::Offset, 16, glaze::IconStyle::Auto));
+    palForskjut.setToolTip("Förskjut");
+
+    palAvrunda.name = "palAvrunda";
+    palAvrunda.setImg(glaze::stockIcon(glaze::StockIcon::Fillet, 16, glaze::IconStyle::Auto));
+    palAvrunda.setToolTip("Avrunda");
+
+    avsnittKommentarer.name = "avsnittKommentarer";
+    avsnittKommentarer.setText("Kommentarer");
+
+    kommentarRad.name = "kommentarRad";
+    kommentarRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    kommentarRad.setSpacing(glaze::Gap::XS);
+    kommentarRad.dock = glaze::Dock::Top;
+
+    palText.name = "palText";
+    palText.setImg(glaze::stockIcon(glaze::StockIcon::Text, 16, glaze::IconStyle::Auto));
+    palText.setToolTip("Text");
+
+    palMatt.name = "palMatt";
+    palMatt.setImg(glaze::stockIcon(glaze::StockIcon::Dimension, 16, glaze::IconStyle::Auto));
+    palMatt.setToolTip("Linjärt mått");
+
+    palVinkel.name = "palVinkel";
+    palVinkel.setImg(glaze::stockIcon(glaze::StockIcon::AngleDimension, 16, glaze::IconStyle::Auto));
+    palVinkel.setToolTip("Vinkelmått");
+
+    avsnittBlock.name = "avsnittBlock";
+    avsnittBlock.setText("Block");
+    avsnittBlock.setExpanded(false);
+
+    blockRad.name = "blockRad";
+    blockRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    blockRad.setSpacing(glaze::Gap::XS);
+    blockRad.dock = glaze::Dock::Top;
+
+    palBlock.name = "palBlock";
+    palBlock.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
+    palBlock.setToolTip("Skapa block");
+
+    palInfoga.name = "palInfoga";
+    palInfoga.setImg(glaze::stockIcon(glaze::StockIcon::Add, 16, glaze::IconStyle::Auto));
+    palInfoga.setToolTip("Infoga block");
 
     kommandorad.name = "kommandorad";
     kommandorad.setText("Kommandorad");
@@ -557,7 +666,34 @@ void CadWindow::initializeComponent()
     vard.adopt(lager);
     lager.adopt(lagerLista);
     vard.adopt(paletter);
-    paletter.adopt(palettLista);
+    paletter.adopt(palettStapel);
+    palettStapel.adopt(avsnittRita);
+    avsnittRita.adopt(ritaRad);
+    ritaRad.adopt(palLinje);
+    ritaRad.adopt(palPolylinje);
+    ritaRad.adopt(palCirkel);
+    ritaRad.adopt(palBage);
+    ritaRad.adopt(palRektangel);
+    ritaRad.adopt(palSkraffering);
+    palettStapel.adopt(avsnittAndra);
+    avsnittAndra.adopt(andraRad);
+    andraRad.adopt(palFlytta);
+    andraRad.adopt(palKopiera);
+    andraRad.adopt(palRotera);
+    andraRad.adopt(palSpegla);
+    andraRad.adopt(palSkala);
+    andraRad.adopt(palTrimma);
+    andraRad.adopt(palForskjut);
+    andraRad.adopt(palAvrunda);
+    palettStapel.adopt(avsnittKommentarer);
+    avsnittKommentarer.adopt(kommentarRad);
+    kommentarRad.adopt(palText);
+    kommentarRad.adopt(palMatt);
+    kommentarRad.adopt(palVinkel);
+    palettStapel.adopt(avsnittBlock);
+    avsnittBlock.adopt(blockRad);
+    blockRad.adopt(palBlock);
+    blockRad.adopt(palInfoga);
     vard.adopt(kommandorad);
     kommandorad.adopt(kommando);
     kommandorad.adopt(historik);

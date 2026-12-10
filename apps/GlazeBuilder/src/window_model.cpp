@@ -926,6 +926,10 @@ constexpr TypeParent kTypeParents[] = {
     // INTE Panel — gruppramen ärver Widget med flit (group_box.h), och då
     // ärver den heller inte Panels clip/border-poster.
     {"glaze::GroupBox",      "glaze::Widget"},
+    // DEN STAPLADE PANELEN ÄR en Panel (den rullar) och ärver clip/border;
+    // DET HOPFÄLLBARA AVSNITTET är gruppramens form och ärver Widget.
+    {"glaze::StackPanel",    "glaze::Panel"},
+    {"glaze::Expander",      "glaze::Widget"},
     {"glaze::SpinBox",       "glaze::Widget"},
     // INTE Panel — delaren ärver Widget (splitter.h): den scrollar inte och
     // har varken clip- eller border-sättare.
@@ -1282,6 +1286,18 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // Förankringen på en rityta är ritytans Call (`setChildAnchor`).
     {"glaze::FloatingPanel", "text",          false},
     {"glaze::FloatingPanel", "closable",      false},
+    // DEN STAPLADE PANELEN — riktningen och luften, enum i `setProp`-form
+    // (`glaze::StackPanel::Orientation::…`, `glaze::Gap::…`); barnen är
+    // trädbyggets adopt, ingen kollektion.
+    {"glaze::StackPanel",    "orientation",   false},
+    {"glaze::StackPanel",    "spacing",       false},
+    {"glaze::StackPanel",    "padding",       false},
+    // DET HOPFÄLLBARA AVSNITTET — rubriken (`text`, regel 6) och dess bild,
+    // läget och luften. Innehållet är trädbyggets adopt.
+    {"glaze::Expander",      "text",          false},
+    {"glaze::Expander",      "img",           false},
+    {"glaze::Expander",      "expanded",      false},
+    {"glaze::Expander",      "padding",       false},
     // TERMINALEN — programmet, utseendet och historiken,
     // ett värde var i `setProp`-form. Miljön (`setEnvironmentVariable`) och de
     // egna färgerna (`setSchemeColor`) har flera argument och är Call-satser;

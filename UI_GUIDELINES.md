@@ -14,9 +14,12 @@ tar båda: **ett 4-px-rutnät, få tal, raka kolumner och hellre för mycket luf
 
 ## Kortformen
 
-1. **Använd bara talen på skalan:** 4 · 8 · 12 · 16 · 24 (logiska px).
+1. **Använd bara talen på skalan:** 4 · 8 · 12 · 16 · 24 (logiska px) — eller
+   hellre STEGEN (`glaze::Gap::XS` … `XL`) i en `StackPanel` eller `Expander`,
+   som tar talet ur stilen.
 2. **Aldrig under 8 px** mellan två klickbara kontroller, eller mellan en
-   kontroll och en kant som klipper (fönster, panel, flik, ruta).
+   kontroll och en kant som klipper (fönster, panel, flik, ruta). I Cad räcker
+   4: ringen står på kanten och ingenting skuggar (`Gap::S` ger båda talen).
 3. **16 px marginal** i fönster, dialoger och flikar.
 4. **8 px** mellan saker som hör ihop, **24 px** mellan grupper som inte gör det.
 5. **Sätt aldrig `height`** på knappar, fält, kryssrutor och listrader — höjden kommer ur stilen.
@@ -53,14 +56,16 @@ där börjar barnen på `(0, 0)`.
 ## Skalan
 
 Allt i logiska px; ramverket lägger på DPI och användarskalan. Rutnätet är 4.
+Skalan står i STILEN (`Style::gapXS` … `gapXL`, stegen `glaze::Gap`), och
+kolumnen Cad är den täta ritningens tal.
 
-| Steg | Px | Används till |
-|---|---|---|
-| **XS** | 4 | text till text: en beskrivning under sin rubrik, en etikett OVANFÖR sitt fält |
-| **S** | 8 | saker som hör ihop: raderna i ett formulär, knappar i en rad, en lista med kryssrutor, etikett → fält i sidled, en kontroll mot en ramad panels kant |
-| **M** | 12 | luften i en tät yta: innanför en dockningspanel, en splitterruta eller en ramad `Panel`; mellan två gruppramar |
-| **L** | 16 | fönstrets, dialogens och flikens marginal; rubrikblocket → formuläret; formuläret → knappraden |
-| **XL** | 24 | mellan grupper som INTE hör ihop och bara skiljs av luft (två rubricerade avsnitt i samma yta); indraget för en beroende kontroll |
+| Steg | Px | Cad | Används till |
+|---|---|---|---|
+| **XS** | 4 | 2 | text till text: en beskrivning under sin rubrik, en etikett OVANFÖR sitt fält |
+| **S** | 8 | 4 | saker som hör ihop: raderna i ett formulär, knappar i en rad, en lista med kryssrutor, etikett → fält i sidled, en kontroll mot en ramad panels kant |
+| **M** | 12 | 6 | luften i en tät yta: innanför en dockningspanel, en splitterruta eller en ramad `Panel`; mellan två gruppramar |
+| **L** | 16 | 8 | fönstrets, dialogens och flikens marginal; rubrikblocket → formuläret; formuläret → knappraden |
+| **XL** | 24 | 12 | mellan grupper som INTE hör ihop och bara skiljs av luft (två rubricerade avsnitt i samma yta); indraget för en beroende kontroll |
 
 Tre regler håller skalan ren:
 
@@ -76,9 +81,13 @@ Tre regler håller skalan ren:
   avstånd överallt gör en skärm platt och svårläst — det är det vanligaste
   felet efter trängseln.
 
-Samma tal gäller alla tre ritningarna. I Cad (22 px höga kontroller och
-12 px text) blir det luftigare, och det är meningen — byt aldrig tal efter
-`ui()`.
+En behållare som tar luften ur stilen (`StackPanel`s `spacing`/`padding`,
+`Expander`s `padding`) får rätt tal i varje ritning: Slate och Glaze skalan
+ovan, Cad hälften — dess fokusring står på kanten och ingenting skuggar
+utanför kontrollen, så den täta ytan kan vara tät. Handskrivna `x`/`y` och
+syskonankarnas avstånd är däremot TAL och gäller alla tre; i Cad (22 px höga
+kontroller och 12 px text) blir de luftigare. Byt aldrig tal efter `ui()` —
+vill du ha den täta luften, låt en stapel lägga ut kontrollerna.
 
 ## Situationerna
 

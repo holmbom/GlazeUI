@@ -349,6 +349,20 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // dockningspanelens rader.
     {"glaze::FloatingPanel", "text",     FieldKind::Text, "", ""},
     {"glaze::FloatingPanel", "closable", FieldKind::Bool, "true;false", ""},
+    // DEN STAPLADE PANELEN — riktningen och luftens två steg ur stilens
+    // avståndsskala.
+    {"glaze::StackPanel", "orientation", FieldKind::Enum,
+     "Vertical;Horizontal", "glaze::StackPanel::Orientation::"},
+    {"glaze::StackPanel", "spacing",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
+    {"glaze::StackPanel", "padding",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
+    // DET HOPFÄLLBARA AVSNITTET — rubriken, läget och luften (bilden går
+    // bildradens väg, som dockningspanelens).
+    {"glaze::Expander",   "text",        FieldKind::Text, "", ""},
+    {"glaze::Expander",   "expanded",    FieldKind::Bool, "true;false", ""},
+    {"glaze::Expander",   "padding",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
     // TERMINALEN — programmet som tre texter, läget och
     // schemat som enum, historiken som heltal; textstorleken är ett MÅTT
     // (Raw, som fältens). Miljön och de egna färgerna är Call-satser utan

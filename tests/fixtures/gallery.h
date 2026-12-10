@@ -21,7 +21,11 @@
 //
 // FEMTE KOLUMNEN (x = 1276): drag-and-drop. Fixturen är testdata
 // och inte en skärm, så den får vara bredare än demons galleri — och en
-// egen kolumn per spår håller samtidiga spår isär.
+// egen kolumn per spår håller samtidiga spår isär. Under den står
+// STAPELN OCH AVSNITTEN (grupp 29): en ramad `StackPanel` med ett utfällt,
+// ett fällt och ett inaktiverat `Expander` och en vågrät rad knappar. De
+// utfällda avsnitten och raden har SATTA höjder, gruppramens skäl: pixel_gate
+// döljer barnen nivå för nivå, och en autostorlek ur barnen hade krympt.
 //
 // EGENSKAPSGRIDARNA (grupp 8): `grid1` bär de typade raderna — rubrik,
 // kryssruta, färg med alfa och tal med gränser, prefix och suffix, DESIGNERADE
@@ -405,6 +409,19 @@ private:
     glaze::MarkdownView mdD;
     glaze::MarkdownView mdA;
     glaze::Label mdTxt;
+    glaze::Panel grpStapel;
+    glaze::Label stapRub;
+    glaze::StackPanel stapN;
+    glaze::Expander expN;
+    glaze::Label expNTxt;
+    glaze::Expander expF;
+    glaze::Expander expD;
+    glaze::Label expDTxt;
+    glaze::StackPanel stapRad;
+    glaze::Button stapA;
+    glaze::Button stapB;
+    glaze::Button stapC;
+    glaze::Label stapTxt;
     void initializeComponent();
 #pragma endregion
 

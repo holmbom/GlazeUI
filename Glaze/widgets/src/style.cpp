@@ -471,6 +471,19 @@ constexpr Style kSlateRegular{
     /* controlH  */ 0.0f,            // inget golv: radhöjden + luften
     /* pixelSnap */ false,           // fasadens flyttal — Slate och Glaze
                                      // ritar som förut
+
+    // ---- Avståndsskalan. SIST i tabellen, som fälten — UI_GUIDELINES
+    // skala, och golvet 8 mellan kontroller rymmer Glazes största ring (4).
+    /* gapXS */ 4.0f,
+    /* gapS  */ 8.0f,
+    /* gapM  */ 12.0f,
+    /* gapL  */ 16.0f,
+    /* gapXL */ 24.0f,
+
+    // ---- Det hopfällbara avsnittet. SIST i tabellen, som fälten.
+    /* expanderHeaderH */ 24.0f,     // = dockHeaderH: ett avsnitt i en palett
+                                     // är en rubrik bland panelernas
+    /* expanderPadX    */ 8.0f,      // = dockHeaderPadX
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -573,6 +586,8 @@ constexpr Style kGlazeRegular = [] {
     // infällt handtag ersätter rubriken och är lika högt som den.
     m.dockHandleH    = 26.0f;   // = dockHeaderH i familjen
     m.dockHandlePadX = 10.0f;   // = dockHeaderPadX i familjen
+    m.expanderHeaderH = 26.0f;  // = dockHeaderH i familjen
+    m.expanderPadX    = 10.0f;  // = dockHeaderPadX i familjen
 
     // ---- Filväljaren — Slates tal, och det är ett BESLUT:
     // dialogen är byggd av listvyn, delaren och fälten, som alla redan bär
@@ -734,6 +749,19 @@ constexpr Style kCadRegular = [] {
     m.toolTipPadX   = 6.0f;
     m.toolTipPadY   = 3.0f;
     m.statusPanelPadX = 6.0f;   // = dockHeaderPadX
+
+    // ---- Avståndsskalan — HÄLFTEN av Slates. Golvet 8 finns för att
+    // fokusringen och skuggan ritas UTANFÖR kontrollen; i Cad står ringen på
+    // kanten och ingenting skuggar, så 4 mellan kontroller räcker.
+    m.gapXS = 2.0f;
+    m.gapS  = 4.0f;
+    m.gapM  = 6.0f;
+    m.gapL  = 8.0f;
+    m.gapXL = 12.0f;
+
+    // ---- Det hopfällbara avsnittet — dockningsrubrikens rad
+    m.expanderHeaderH = 22.0f;  // = dockHeaderH
+    m.expanderPadX    = 6.0f;   // = dockHeaderPadX
 
     return m;
 }();

@@ -2369,6 +2369,17 @@ const Vantad kVantadMatris[] = {
     // Den ärver Panels clip/border (oraklet nedan).
     {"glaze::FloatingPanel", "text",          false},
     {"glaze::FloatingPanel", "closable",      false},
+    // DEN STAPLADE PANELEN: riktningen och luftens två steg — exakt. Den
+    // ärver Panels clip/border (oraklet nedan).
+    {"glaze::StackPanel",    "orientation",   false},
+    {"glaze::StackPanel",    "spacing",       false},
+    {"glaze::StackPanel",    "padding",       false},
+    // DET HOPFÄLLBARA AVSNITTET: rubriken, bilden, läget och luften —
+    // exakt. Gruppramens form: INTE Panel, alltså inga clip/border.
+    {"glaze::Expander",      "text",          false},
+    {"glaze::Expander",      "img",           false},
+    {"glaze::Expander",      "expanded",      false},
+    {"glaze::Expander",      "padding",       false},
     // TERMINALEN: åtta exakta — programmet, utseendet och
     // historiken. Miljön och de egna färgerna är Call-satser (fallTerminal),
     // och terminalen ärver Panels clip/border (oraklet nedan).
@@ -2501,6 +2512,8 @@ bool ärverPanelOberoende(const std::string& t)
            t == "glaze::MarkdownView" ||
            // DEN FLYTTBARA PANELEN ärver Panel (floating_panel.h).
            t == "glaze::FloatingPanel" ||
+           // DEN STAPLADE PANELEN ärver Panel (stack_panel.h).
+           t == "glaze::StackPanel" ||
            // TERMINALEN ärver Panel (glaze_terminal/terminal.h).
            t == "glaze::Terminal";
 }
@@ -2811,6 +2824,58 @@ void fallGruppram()
     check(!bld::isSetterField("glaze::GroupBox", "clip") &&
               !bld::isSetterField("glaze::GroupBox", "border"),
           "gruppram: ärver INTE Panels clip/border-setters", "");
+}
+
+// ====================================== STAPELN OCH DET HOPFÄLLBARA AVSNITTET
+//
+// Stapelns riktning och luft är ENUM med typens prefix — `.glazeui` bär
+// `glaze::StackPanel::Orientation::Horizontal` och `glaze::Gap::L`, och båda
+// ska nå widgeten (enum-svansen gement till `setProp`). Avsnittets rubrik tar
+// literal och tr-id, läget och luften likadant, och arvet mäts: stapeln ÄR en
+// Panel (clip/border), avsnittet inte.
+void fallStapelOchAvsnitt()
+{
+    auto w = build("glaze::StackPanel",
+                   {{"orientation", "glaze::StackPanel::Orientation::Horizontal"},
+                    {"spacing", "glaze::Gap::L"},
+                    {"padding", "glaze::Gap::XS"},
+                    {"border", "true"}});
+    auto* s = w ? dynamic_cast<glaze::StackPanel*>(w.get()) : nullptr;
+    check(s != nullptr, "stapel: registret ger en riktig glaze::StackPanel", "");
+    if (s) {
+        check(s->orientation() == glaze::StackPanel::Orientation::Horizontal,
+              "stapel: riktningen når widgeten", "");
+        check(s->spacing() == glaze::Gap::L && s->padding() == glaze::Gap::XS,
+              "stapel: luftens två steg når widgeten", "");
+        check(s->isBorder(), "stapel: Panels border når den (clip/border ärvs)",
+              "");
+        bld::applyProp(*s, {"spacing", "glaze::Gap::Huge"}, "preview_gate");
+        check(s->spacing() == glaze::Gap::L,
+              "stapel: ett okänt steg lämnar luften orörd", "");
+    }
+    check(bld::isOrDerivesFrom("glaze::StackPanel", "glaze::Panel") &&
+              bld::isSetterField("glaze::StackPanel", "clip"),
+          "stapel: härleds ur Panel och ärver clip/border", "");
+
+    auto e = build("glaze::Expander", {{"text", "\"Ritverktyg\""},
+                                       {"expanded", "false"},
+                                       {"padding", "glaze::Gap::None"}});
+    auto* x = e ? dynamic_cast<glaze::Expander*>(e.get()) : nullptr;
+    check(x != nullptr, "avsnitt: registret ger en riktig glaze::Expander", "");
+    if (x) {
+        check(x->text() == "Ritverktyg", "avsnitt: rubriken når widgeten",
+              x->text());
+        check(!x->isExpanded() && x->padding() == glaze::Gap::None,
+              "avsnitt: läget och luften når widgeten", "");
+        glaze::setLanguage("sv");
+        bld::applyProp(*x, {"text", "glaze::tr(2)"}, "preview_gate");
+        check(x->textToken().id() == 2 && x->text() == "Avbryt",
+              "avsnitt: glaze::tr(N) sätter TOKENET", x->text());
+        check(!x->setProp("title", "x"), "avsnitt: inget title-alias", "");
+    }
+    check(!bld::isOrDerivesFrom("glaze::Expander", "glaze::Panel") &&
+              !bld::isSetterField("glaze::Expander", "clip"),
+          "avsnitt: härleds INTE ur Panel (gruppramens form)", "");
 }
 
 // =================================================== TALFÄLTET
@@ -8187,7 +8252,7 @@ void fallBildfaltet()
     const glaze::ImageSource spara =
         glaze::stockIcon(glaze::StockIcon::Save, 16, glaze::IconStyle::Auto);
     for (const char* typ : {"glaze::Button", "glaze::ToolButton", "glaze::Picture",
-                            "glaze::DockPanel"}) {
+                            "glaze::DockPanel", "glaze::Expander"}) {
         auto w = build(typ, {});
         if (!w)
             continue;
@@ -8196,6 +8261,7 @@ void fallBildfaltet()
             if (auto* t = dynamic_cast<glaze::ToolButton*>(w.get())) return t->img();
             if (auto* pic = dynamic_cast<glaze::Picture*>(w.get())) return pic->img();
             if (auto* d = dynamic_cast<glaze::DockPanel*>(w.get())) return d->img();
+            if (auto* e = dynamic_cast<glaze::Expander*>(w.get())) return e->img();
             return {};
         };
         bld::applyProp(*w, {"img", "glaze::stockIcon(glaze::StockIcon::Save, 16, "
@@ -9455,6 +9521,7 @@ int main(int argc, char** argv)
     fallSetterMatris();
     fallVerktygsfalt();
     fallGruppram();
+    fallStapelOchAvsnitt();
     fallTalfalt();
     fallDelare();
     fallDockning();

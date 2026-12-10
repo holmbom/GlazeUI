@@ -138,6 +138,12 @@ void drawCategoryRow(const Ctx& c, const gfx::Rectf& r, const std::string& text,
                      const ImageSource& img, bool expanded, bool enabled,
                      float padX);
 
+// Kategoriradens MINSTA BREDD i logiska px — pilens kolumn, bilden och hela
+// texten med samma luft som `drawCategoryRow` ritar dem, och `padX` även
+// efter texten. Expanderns autobredd läser den (rubriken är en kategorirad).
+float categoryRowWidth(const Ctx& c, const std::string& text,
+                       const ImageSource& img, float padX);
+
 // ------------------------------------------------------------- TOOLTIPEN
 TrText invalidToolTip();   // "Ogiltigt värde"
 

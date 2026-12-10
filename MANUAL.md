@@ -1128,6 +1128,7 @@ Layoutfälten är RÅA fältrader (allt annat tillstånd är settrar):
 - Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 22 i Cad) — ankra mot grannen, så följer layouten stilbytet.
 - Syskonankare träffar bara TIDIGARE syskon i adopt-ordningen; framåtreferens, självreferens och okänt namn faller TYST tillbaka på `x`/`y`. Kontrollera ordningen och att målet har `name`.
 - Containrar och listor (`Panel`, `ListBox`, `ListView`, `TreeView`, `PropertyGrid`, `Splitter`, `TabControl` …) har ingen autostorlek — ge dem mått eller docka/sträck dem.
+- Att stapla barn utan koordinater och luftrader: `StackPanel` (`widget-stack-panel`) — luften är ett steg ur stilens skala (`glaze::Gap`), så samma fil ger rätt avstånd i Slate och i den täta Cad.
 - Ett dolt ankarmål räknas ändå (följaren lämnar ett hål, också när föräldern räknas ur innehållet); en dold dockad remsa skär ingenting.
 - Ett gammalt `right`/`bottom` på ett barn bundet bara uppifrån eller från vänster ändrar ingenting i layouten men blir LUFT när föräldern räknas ur innehållet — ta bort det om det inte är menat.
 - Layoutfälten har inga settrar: ändrar du dem utanför en handler — också i ritytans `onTick` — anropa `invalidate()`.
@@ -1229,6 +1230,8 @@ Varje inbyggd widget är en klass i `glaze::` med en egen header — men appen i
 | `glaze::Separator` | `separator` | `widget-separator` | Skiljelinje, vågrät eller lodrät |
 | `glaze::Panel` | `panel` | `widget-panel` | Container: barn, klipp, ram, rullning |
 | `glaze::GroupBox` | `groupbox` | `widget-group-box` | Ram med rubrik; storleken ur barnen |
+| `glaze::StackPanel` | `stackpanel` | `widget-stack-panel` | Panel som staplar sina barn lodrätt eller vågrätt, luften ur stilens skala |
+| `glaze::Expander` | `expander` | `widget-expander` | Hopfällbart avsnitt: en rubrikrad över innehållet |
 | `glaze::FloatingPanel` | `floatingpanel` | `widget-floating-panel` | Panel med rubrik som användaren flyttar och storleksändrar; förankras på en rityta |
 | `glaze::TabControl` | `tabcontrol` | `widget-tab-control` | Flikar; sidorna är `TabPage`-barn |
 | `glaze::TabPage` | `tabpage` | `widget-tab-control` | En fliksida (en `Panel`) |
@@ -2610,6 +2613,143 @@ ram.adopt(svartvit);
 - RADBRYTNING: en radbruten `Label` (`setWrap(true)`, sträckt mellan ramens kanter) räknas med sina RADER när ramens bredd är känd — en satt `width`, en sträckt ram eller en `Top`/`Bottom`-dockad — och syskonen under ramen flyttar med; en ram i en ram likaså. Med auto-bredd är bredden obestämd och etiketten räknas som en rad. En satt `height` vinner.
 
 <!-- END:widget-group-box -->
+
+<!-- BEGIN:widget-stack-panel | stackpanel stapel staplad-panel stackpanel flowlayoutpanel vbox hbox boxlayout column row kolumn rad orientation riktning spacing padding luft avstånd gap avståndsskala palett -->
+## StackPanel — stapeln (`widget-stack-panel`)
+
+**Alias:** stackpanel, stapel, staplad panel, flowlayoutpanel, vbox, hbox, boxlayout, column, row, kolumn, rad, orientation, riktning, spacing, padding, luft, avstånd, gap, avståndsskala, palett
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/stack_panel.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/stack_gate.cpp](tests/stack_gate.cpp)
+
+En `Panel` som LÄGGER UT sina barn själv: i barnordning uppifrån och ned (eller från vänster till höger), med luften ur stilens AVSTÅNDSSKALA i stället för koordinater. Den rullar när barnen inte ryms (Panels hjul och remsor) och har Panels `setBorder`/`setClip`. Registreringsnamn `stackpanel`.
+
+### API
+- `enum class StackPanel::Orientation { Vertical, Horizontal };` · `void setOrientation(Orientation)` / `orientation()` — förval `Vertical`.
+- `void setSpacing(Gap)` / `spacing()` — luften MELLAN två synliga barn, förval `Gap::S`.
+- `void setPadding(Gap)` / `padding()` — luften RUNT barnen, innanför ramen, förval `Gap::None`.
+- `enum class Gap { None, XS, S, M, L, XL };` (style.h) — talen är stilens `gapXS` … `gapXL`: 4 · 8 · 12 · 16 · 24 i Slate och Glaze, 2 · 4 · 6 · 8 · 12 i Cad. `gapSize(stil, steg)` ger talet.
+- Barnen med `adopt`/`add<T>`. Deras `dock`, `anchors`, `x`/`y` och syskonankare ignoreras — stapeln placerar.
+
+### Exempel
+```cpp
+class Palett : public glaze::AppWindow {
+public:
+    Palett() : glaze::AppWindow("Palett", 240, 320)
+    {
+        stapel.setPadding(glaze::Gap::S);   // 8 px i Slate, 4 i Cad
+        stapel.dock = glaze::Dock::Fill;
+
+        namn.setPlaceholder("Namn");        // spänd över bredden
+        tunn.setText("Tunn linje");
+        spara.setText("Spara");
+        spara.width = 80;                   // satt bredd: står mot början
+
+        root().adopt(stapel);
+        stapel.adopt(namn);
+        stapel.adopt(tunn);
+        stapel.adopt(spara);
+    }
+
+private:
+    glaze::StackPanel stapel;
+    glaze::TextInput  namn;
+    glaze::Checkbox   tunn;
+    glaze::Button     spara;
+};
+```
+
+### .glazeui
+```cpp
+stapel.setPadding(glaze::Gap::S);
+stapel.dock = glaze::Dock::Fill;
+rad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+rad.setSpacing(glaze::Gap::XS);
+root().adopt(stapel);
+stapel.adopt(namn);
+stapel.adopt(rad);
+rad.adopt(ok);
+```
+
+### Fallgropar
+- TVÄRS är ett barn SPÄNT över stapeln (minus luften) — utom när tvärmåttet är satt (`width` i en lodrät, `height` i en vågrät): då står det med sitt mått mot början. Vill du ha en knapp i naturlig storlek i en lodrät stapel, lägg den i en vågrät rad.
+- LÄNGS får varje barn sitt mätta mått; i en lodrät stapel höjden för den bredd det får (en radbruten `Label`, en `GroupBox`). En `Spacer` delar det som blir över när stapeln är KORTARE än sin yta — en längre stapel rullar, och ingenting växer.
+- Ett dolt barn tar varken plats eller lucka. Ett barn som byter storlek (en `Expander` som fälls) flyttar syskonen av sig själv.
+- Utan mått blir stapeln så stor som barnen och luften kräver (en lodrät: det bredaste barnet × summan). Ramen (`setBorder`) läggs till runt om.
+- I Slate och Glaze ritas fokusringen UTANFÖR kontrollen: med `padding` `None` kapas den av stapelns klipp vid kanten. Ge stapeln `Gap::S` om den ska bära fältet med fokus nära kanten (Cads ring står på kanten och kapas inte).
+- Talen i `.glazeui` är STEG (`glaze::Gap::S`), aldrig px — samma fil ger rätt luft i varje stil.
+
+<!-- END:widget-stack-panel -->
+
+<!-- BEGIN:widget-expander | expander avsnitt hopfällbart fällbart collapsible accordion dragspel sektion section palett palette onexpand oncollapse setexpanded isexpanded fäll fäll-ihop fäll-ut rubrikrad header -->
+## Expander — det hopfällbara avsnittet (`widget-expander`)
+
+**Alias:** expander, avsnitt, hopfällbart, fällbart, collapsible, accordion, dragspel, sektion, section, palett, palette, onexpand, oncollapse, setexpanded, isexpanded, fäll, fäll ihop, fäll ut, rubrikrad, header
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/expander.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/stack_gate.cpp](tests/stack_gate.cpp)
+
+En RUBRIKRAD (pil, valfri bild, text) över sitt innehåll; ett tryck på rubriken fäller innehållet ihop och ut. Rubriken är samma rad som kategorierna i `PropertyGrid` och tabellerna, i dockningsrubrikens höjd. Staplade i en rullande `StackPanel` i en `DockPanel` blir de en palett med hopfällbara avsnitt. Den är INTE en `Panel` (den rullar inte — stapeln runt den gör det). Registreringsnamn `expander`.
+
+### API
+- `explicit Expander(TrText t = {})`
+- `void setText(TrText)` / `text()` / `textToken()` — rubriken; `glaze::tr(id)` går.
+- `void setImg(ImageSource)` / `img()` — bilden före texten (`{}` = ingen).
+- `void setExpanded(bool)` / `bool isExpanded() const` — utfälld (förval) eller fälld. Fyrar aldrig.
+- `void setPadding(Gap)` / `padding()` — luften runt innehållet, förval `Gap::S`.
+- `Handler<ChangeArgs> onExpand, onCollapse` — ANVÄNDAREN fällde ut eller ihop; läs `isExpanded()` ur sender.
+- Innehållet med `adopt`/`add<T>`; barnen placeras som i en panel (`dock`, `anchors`) under rubriken.
+
+### Exempel
+```cpp
+class Verktyg : public glaze::AppWindow {
+public:
+    Verktyg() : glaze::AppWindow("Verktyg", 260, 400)
+    {
+        stapel.setSpacing(glaze::Gap::None);   // rubrikerna mot varandra
+        stapel.dock = glaze::Dock::Fill;
+
+        rita.setText("Rita");
+        rad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+        rad.dock = glaze::Dock::Top;
+        linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16,
+                                      glaze::IconStyle::Auto));
+        linje.setToolTip("Linje");
+
+        block.setText("Block");
+        block.setExpanded(false);              // fälld från början
+        block.onExpand = [this] { fyllBlocklistan(); };
+
+        root().adopt(stapel);
+        stapel.adopt(rita);
+        rita.adopt(rad);
+        rad.adopt(linje);
+        stapel.adopt(block);
+    }
+
+private:
+    void fyllBlocklistan() { /* … */ }
+
+    glaze::StackPanel stapel, rad;
+    glaze::Expander   rita, block;
+    glaze::ToolButton linje;
+};
+```
+
+### .glazeui
+```cpp
+rita.setText("Rita");
+block.setText("Block");
+block.setExpanded(false);
+block.onExpand = [this](glaze::Widget* s, glaze::ChangeArgs& e) { blockFalldUt(s, e); };
+stapel.adopt(rita);
+stapel.adopt(block);
+```
+
+### Fallgropar
+- FÄLLD är höjden rubrikens — också med en satt `height`, som är den utfällda höjden. Bredden står kvar.
+- Innehållet DÖLJS INTE när avsnittet fälls (`isVisible()` på barnen ändras inte): det klipps bort och Tab går inte in i det. Har ett barn fokus när avsnittet fälls går fokus till rubriken.
+- Tangenterna: Space växlar, Vänster fäller ihop, Höger fäller ut. Enter går vidare till fönstrets standardknapp, som för en kryssruta.
+- `disable()` dämpar rubriken och stoppar användarens fällning, men barnen släcks inte (`enabled` kaskadar inte).
+- Utan mått blir avsnittet rubriken plus barnens utsträckning och luften, minst så brett som rubriken (som `GroupBox`). Sträcker layouten det (ankrat upptill och nedtill) står den fällda rubriken överst och resten är tomt.
+
+<!-- END:widget-expander -->
 
 <!-- BEGIN:widget-floating-panel | floatingpanel flyttbar panel minifönster inforuta anteckning note popup-panel verktygsfönster drag flytta storleksändra resize grepp grip rubrik stängknapp closable mdi -->
 ## FloatingPanel — den flyttbara panelen (`widget-floating-panel`)
@@ -6033,7 +6173,8 @@ Medlemsraden `Meter level;` i regionen och satserna `level.name = "level";`, `le
 - `childrenExtent(c, bredd)` är autostorleken ur barnen med bredden GIVEN — Top/Bottom-remsorna och barnen med två kända sidokanter tar `heightForWidth` med sin bredd. `wantsTextInput()` är publik ("tar widgeten text?").
 - `childrenExtent(c)` (protected, för en komposit vars AUTO-mått kommer ur barnen — `GroupBox`s mönster) räknar med `layout`s regel "När föräldern räknas ur innehållet": barn nere till höger, spända barn med sitt mätta mått som minsta och `right`/`bottom` som luft på ett barn bundet bara uppifrån/från vänster. En komposit som byggts mot den äldre regeln (där sådana barn inte bidrog) kan alltså bli större än förut.
 - MÅTTEN CACHAS (`layout`): `contentSize`/`heightForWidth` anropas bara när något ändrats. Varje sättare som ändrar något måtten läser ska anropa `invalidate()`. Beror måttet på något UTANFÖR widgeten (ett syskon, namnlisten), overrida `MeasureScope measureScope() const` och svara `Parent` eller `Root` — då nycklas cachen på förälderns eller rotens delträd. Mät andra widgets med `measure(w, c)`/`measureHeightForWidth(w, c, bredd)`, aldrig med deras `contentSize` direkt.
-- KOMPOSIT MED AUTOSTORLEK UR BARNEN: overrida `std::optional<Insets> childInsets(const Ctx& c) const` och svara med kompositens luft runt barnen (logiska px). Basens `contentSize` och `heightForWidth` räknar då autostorleken ur `childrenExtent` plus luften, också höjden för en bredd layouten ger (en radbruten etikett räknas med sina rader). `GroupBox` gör så.
+- KOMPOSIT MED AUTOSTORLEK UR BARNEN: overrida `std::optional<Insets> childInsets(const Ctx& c) const` och svara med kompositens luft runt barnen (logiska px). Basens `contentSize` och `heightForWidth` räknar då autostorleken ur `childrenExtent` plus luften, också höjden för en bredd layouten ger (en radbruten etikett räknas med sina rader). `GroupBox` och `Expander` gör så.
+- EN CONTAINER SOM PLACERAR SINA BARN SJÄLV (`Bar`, `StackPanel`): overrida `bool placesChildren() const` (true) och `gfx::Rectf placeChild(const Widget& barn, const Ctx& c) const`. `c` är BARNETS Ctx — `c.area` är din innehållsyta i FYSISKA px — så anropa aldrig din egen `resolve(c)` där; svara med barnets rect i fysiska px (logiska × `c.scale`). Barnens `dock`/`anchors` ignoreras då. Placeringen är tillståndslös och frågas per barn; mät barnen med `measure`/`measureHeightForWidth` (en lodrät stapel frågar `heightForWidth` med barnets bredd själv — `resolve()` gör det inte åt dig), ge ett dolt barn en tom rect, och läs aldrig `c.area` i `contentSize`. Ett barn som byter storlek kallar `relayoutSiblings()`, så du ritas om. Luften tar du ur stilens skala med `gapSize(*c.style, steg)`.
 
 <!-- END:custom-widget -->
 

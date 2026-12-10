@@ -107,6 +107,9 @@ add_library(glaze_impl ${_glaze_lib_type}
     src/widgets/tool_bar.cpp
     src/widgets/tool_button.cpp
     src/widgets/group_box.cpp
+    # DEN STAPLADE PANELEN och DET HOPFÄLLBARA AVSNITTET (CAD_UI steg 4).
+    src/widgets/stack_panel.cpp
+    src/widgets/expander.cpp
     src/widgets/spin_box.cpp
     # KOLUMNHUVUDET — den delade basen för Table och TreeView.
     src/widgets/column_panel.cpp

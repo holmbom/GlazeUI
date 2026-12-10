@@ -181,20 +181,19 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   när ramen finns). Värdet är **0 i alla tre stiltabellerna**, och att
   **Glaze-grenen faller igenom till Slate** är ett VAL. Cad ritar
   ingen fyllning alls — bara hårlinjen när `border`.
-- **`group_box.cpp`** — GRUPPRAMEN (post 13). `draw()` är tre
-  rader — ytan `panel`, ramen `border` med en LUCKA (`Draw::frameGap`) och
-  rubriken i luckan — och **ALLA TRE ritgrenarna ritar likadant, som ett
-  SKRIVET beslut**: gruppramen är en YTA som en ramad Panel (`panel` +
-  `border`), och familjerna skiljer sig i MÅTTEN (`group*`) och färgerna.
-  Rubriken står halvt över ytan, halvt utanför. Geometrin (`frameRect`/
-  `titleRect`/`innerRect`) tar ytan som argument; luckan kapas mot ramens
-  högra del så en för lång rubrik aldrig bryter bågen på andra sidan.
-  `clipRadius` är KONCENTRISK (`groupRadius − groupPad`, 0 med dagens tal —
-  formeln är kontraktet). Autostorleken är basens: `childInsets` ger ramens
-  luft (som `innerRect` läser), och `contentSize` lägger bara till rubrikens
-  minsta bredd. Grind:
-  `groupbox_gate` (också autostorleken); `pixel_gate`s ramar har SATTA mått
-  med flit — en autosizande ram KRYMPER när nivåmätningen döljer barnen.
+- **`group_box.cpp`** — GRUPPRAMEN. `draw()` är tre rader — ytan `panel`, ramen `border` med en LUCKA
+  (`Draw::frameGap`) och rubriken i luckan — LIKA i alla tre ritgrenarna (skrivet beslut: en ramad yta;
+  familjerna skiljer sig i `group*`-måtten och färgerna). Geometrin (`frameRect`/`titleRect`/`innerRect`)
+  tar ytan som argument; luckan kapas så en lång rubrik aldrig bryter bågen. `clipRadius` är KONCENTRISK
+  (`groupRadius − groupPad` — formeln är kontraktet). Autostorleken är basens ur `childInsets`, plus
+  rubrikens minsta bredd. Grind: `groupbox_gate`; `pixel_gate`s ramar (och galleriets staplar och
+  avsnitt) har SATTA mått — en autosizande yta KRYMPER när nivåmätningen döljer barnen.
+- **`stack_panel.cpp`** — STAPELN: `layout(c, w, h)` är EN sanning i logiska px (axlarna som
+  argument, ≤ 0 = okänd) för `placeChild` (barnets Ctx — ingen egen `resolve`), `contentExtent` (basens
+  väg hade lagt ut stapeln en gång per barn), `contentSize` och `heightForWidth`. Grind: `stack_gate`.
+- **`expander.cpp`** — AVSNITTET: kategoriraden lika i alla tre (skrivet beslut), `innerRect` TOM fälld
+  också när layouten sträcker avsnittet, `applyExpanded` EN väg för sättaren och användaren, och klicket
+  fäller bara när trycket var på rubriken (`pressHeader_`). Grind: `stack_gate`.
 - **`splitter.cpp`** — DELAREN (post 15). `layout()` är EN sanning
   (logiska px, rutorna + skiktet) som ritningen, `placeChild` och
   musvägen läser; den räknar med förhandsvisningens mått medan

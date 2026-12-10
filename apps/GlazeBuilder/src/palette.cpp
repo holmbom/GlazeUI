@@ -74,6 +74,12 @@ const PaletteEntry kPalette[] = {
     // ram har inga barn, och då blir auto-måttet bara rubriken och luften.
     // Tal på båda axlarna, som Panel: en yta man ska kunna släppa saker i.
     {"glaze::GroupBox",     "GroupBox",      200.0f, 120.0f},
+    // DEN STAPLADE PANELEN — TAL på båda axlarna av Panels skäl: den
+    // autosizar ur sina barn, men en NYPLACERAD stapel har inga och hade
+    // blivit 0 × 0. Det HOPFÄLLBARA AVSNITTET har gruppramens mått: rubriken
+    // syns ändå, men en yta att släppa innehållet i behöver höjd.
+    {"glaze::StackPanel",   "StackPanel",    200.0f, 150.0f},
+    {"glaze::Expander",     "Expander",      200.0f, 120.0f},
     // TALFÄLTET autosizar på båda axlarna — bredden ur stilen
     // (`spinDefaultW`), höjden ur fältet.
     {"glaze::SpinBox",      "SpinBox",       0.0f,   0.0f},

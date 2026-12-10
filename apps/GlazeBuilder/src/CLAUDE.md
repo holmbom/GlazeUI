@@ -265,7 +265,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   råa C++-uttryckstext applicerad på en RIKTIG `glaze::Widget`. EN
   sanning, delad av builderns preview och glaze-render (APP_API steg 1).
   `applyProp` känner basfälten direkt, **`name`** (den gamla nyckeln `id` är
-  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall` — och bildvärdets ÖVRIGA former (`glaze::stockIcon(…)`, `glaze::drawnIcon(…)`, `{}`) via `argImg` → `sättBild`, typen `setImg` på Button, ToolButton, Picture och DockPanel (`preview_gate` `fallBildfaltet`; demoCad hittade luckan),
+  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall` — och bildvärdets ÖVRIGA former (`glaze::stockIcon(…)`, `glaze::drawnIcon(…)`, `{}`) via `argImg` → `sättBild`, typen `setImg` på Button, ToolButton, Picture, DockPanel och Expander (`preview_gate` `fallBildfaltet`),
   **TEXTFÄLTEN `text`/`title`/`toolTip`/`placeholder`/`dialogTitle` genom EN regel,
   `applyTextField`** (🐛 58, också i setter-fallbacken och för komponenterna):
   en literal genom `setProp`, `glaze::tr(N)` genom den VIRTUELLA
@@ -596,8 +596,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   **Komponentlistan (2026-10-07):** `ToolBar` (200 × auto — StatusBar-formen,
   dockad remsa som äger sin höjd), `ToolButton` (auto × auto), `GroupBox`
   (200 × 120 — den autosizar ur sina barn, men en NYPLACERAD ram har inga,
-  och en yta man ska släppa saker i behöver ett mått; Panel-formen) och
-  `SpinBox` (auto × auto — bredden ur `spinDefaultW`, höjden är fältets) och
+  och en yta man ska släppa saker i behöver ett mått; Panel-formen), `StackPanel` (200 × 150, ärver Panel;
+  Enum `orientation`/`spacing`/`padding`) och `Expander` (200 × 120, gruppramens skäl) och `SpinBox` (auto × auto — bredden ur `spinDefaultW`, höjden är fältets) och
   `TreeView` (160 × 120 — ListBox-formen: trädet autosizar med flit inte, och
   den ärver Panel genom `glaze::ColumnPanel` i `kTypeParents`, alltså
   clip/border) och `ListView` (240 × 140 — tabellen autosizar med flit inte; i

@@ -396,6 +396,16 @@ void drawCategoryRow(const Ctx& c, const gfx::Rectf& r, const std::string& text,
                enabled ? col.text : col.textDim);
 }
 
+float categoryRowWidth(const Ctx& c, const std::string& text,
+                       const ImageSource& img, float padX)
+{
+    const auto& m    = *c.style;
+    const float sida = imageSide(c, img);
+    return padX + m.treeExpanderW + m.gridPadX +
+           (sida > 0.0f ? sida + m.iconGap : 0.0f) + Draw::measure(c, text).w +
+           padX;
+}
+
 // ------------------------------------------------------------- TOOLTIPEN
 
 TrText invalidToolTip()

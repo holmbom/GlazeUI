@@ -31,6 +31,9 @@ versionen sätts.
 - **New** — Cad-ritningen är platt och tät: 12 px text, kontroller 22 px och listrader 20 px, hårlinjer på hela px, radien 2 och inga skuggor. Listorna (ListBox, ListView, TreeView, DataGrid) markerar hela raden som Slate, PropertyGrids aktiva rad fyller namncellen, och menyradens öppna rubrik är en platta.
 - **New** — `gfx::fontsize::kUiDense`, `kUiHeadingDense` och `kUiSubheadingDense` (12/16/14): den täta ritningens textstorlekar. `kUiHeadingCompact` och `kUiSubheadingCompact` är borttagna.
 - **New** — `Style::rowMarkerW` heter `tabMarkerW`: det är bara den valda flikens streck. `DataGrid::drawRowHeaderMarks` är borttagen (den ritade bara Cads radstreck).
+- **New** — `glaze::StackPanel`: en panel som staplar sina barn lodrätt eller vågrätt, rullar när de inte ryms och tar luften mellan och runt dem ur stilen.
+- **New** — `glaze::Expander`: ett hopfällbart avsnitt, en rubrikrad (kategoriradens) över sitt innehåll; `setExpanded`, `onExpand`/`onCollapse`. Staplade i en `StackPanel` blir de en palett med avsnitt.
+- **New** — Avståndsskalan i stilen: `glaze::Gap` (`None`, `XS` … `XL`), `Style::gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24 i Slate och Glaze, hälften i Cad) och `gapSize(stil, steg)`.
 
 ## 0.12.0
 

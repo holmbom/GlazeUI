@@ -128,6 +128,10 @@ bool sättBild(glaze::Widget& w, const glaze::ImageSource& bild)
         d->setImg(bild);
         return true;
     }
+    if (auto* e = dynamic_cast<glaze::Expander*>(&w)) {
+        e->setImg(bild);
+        return true;
+    }
     return false;
 }
 

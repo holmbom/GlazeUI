@@ -1275,6 +1275,57 @@ void WidgetGallery::initializeComponent()
     mdTxt.x = 8;
     mdTxt.anchorTop = {"mdA", 6};
 
+    grpStapel.x = 1276;
+    grpStapel.y = 132;
+    grpStapel.width = 304;
+    grpStapel.height = 268;
+    grpStapel.setBorder(true);
+
+    stapRub.setText("29 · Expander, StackPanel");
+    stapRub.x = 8;
+    stapRub.y = 6;
+
+    stapN.setSpacing(glaze::Gap::XS);
+    stapN.setPadding(glaze::Gap::XS);
+    stapN.x = 8;
+    stapN.y = 30;
+    stapN.width = 288;
+    stapN.height = 200;
+    stapN.setBorder(true);
+
+    expN.setText("Utfällt");
+    expN.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
+    expN.height = 52;
+
+    expNTxt.setText("Innehållet under rubriken");
+    expNTxt.dock = glaze::Dock::Top;
+
+    expF.setText("Fällt");
+    expF.setExpanded(false);
+
+    expD.setText("Inaktiverat");
+    expD.disable();
+    expD.height = 52;
+
+    expDTxt.setText("Barnen följer inte med");
+    expDTxt.dock = glaze::Dock::Top;
+
+    stapRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    stapRad.setPadding(glaze::Gap::XS);
+    stapRad.setBorder(true);
+    stapRad.height = 40;
+
+    stapA.setText("A");
+
+    stapB.setText("B");
+
+    stapC.setText("C");
+
+    stapTxt.setText("Utfällt / fällt / inaktiverat / vågrät rad");
+    stapTxt.setRole(glaze::Label::Role::Dim);
+    stapTxt.x = 8;
+    stapTxt.y = 240;
+
     stangBtn.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     sldN.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { sldChanged(s, e); };
     grid1.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { gridChanged(s, e); };
@@ -1546,6 +1597,19 @@ void WidgetGallery::initializeComponent()
     grpMd.adopt(mdD);
     grpMd.adopt(mdA);
     grpMd.adopt(mdTxt);
+    root().adopt(grpStapel);
+    grpStapel.adopt(stapRub);
+    grpStapel.adopt(stapN);
+    stapN.adopt(expN);
+    expN.adopt(expNTxt);
+    stapN.adopt(expF);
+    stapN.adopt(expD);
+    expD.adopt(expDTxt);
+    stapN.adopt(stapRad);
+    stapRad.adopt(stapA);
+    stapRad.adopt(stapB);
+    stapRad.adopt(stapC);
+    grpStapel.adopt(stapTxt);
 
     dockVard.setLayout("v1;dockU=bottom,0,70,0,0;dockV=left,110,0,0,0");
 }

@@ -20,7 +20,10 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   står i `.glazeui` (hård regel 8) — namnlistens barn (snabbåtkomstfältet,
   sökrutan, hjälpen), programmenyn på den stora programikonen, verktygsfältet
   `ritfalt` i menyfliksfältets ställe, dockningsytan `vard` (Egenskaper till
-  vänster med kategorier, Lager och Verktygspaletter som flikar till höger,
+  vänster med kategorier, Lager och Verktygspaletter som flikar till höger —
+  paletten är en rullande `StackPanel` med fyra `Expander`-avsnitt (Rita, Ändra,
+  Kommentarer och ett fällt Block), vart och ett med en vågrät stapel
+  ikonknappar,
   Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
   rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
   navigeringsfält och Modell/Layout-raden) och statusraden. `.cpp` bär bara
@@ -43,5 +46,5 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   (`setBackground`), också i ljust läge, och linjerna har lagrens färger.
 - **Mått i UI:t kommer ur stilen** — inga `height` på kontroller. Paletternas
   bredd och kolumnerna är appens tal.
-- Det som demoCad visar att ramverket SAKNAR (menyfliksfältet, Expander,
+- Det som demoCad visar att ramverket SAKNAR (menyfliksfältet,
   flikremsan, roterad text) byggs i ramverket, aldrig som en egen widget här.
