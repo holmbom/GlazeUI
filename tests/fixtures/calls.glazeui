@@ -183,11 +183,14 @@ void CallsFixture::initializeComponent()
     karta.setInertia(false);
     karta.setLabelFade(true);
     karta.setGridSize(10);
+    karta.setGridMajor(5);
     karta.setBorder(false);
     karta.setMaxPitch(50);
     karta.setRotationSnap(90);
     karta.setRotationSnapTolerance(5);
     karta.setBackground(gfx::Color{240, 240, 230});
+    karta.setGridColor(gfx::Color{37, 43, 53});
+    karta.setGridMajorColor(std::nullopt);
     karta.setCamera(glaze::Camera{.center = {674100, 6580050}, .zoom = 2.5, .bearing = 15, .pitch = 30});
     karta.setCenter(674000, 6580000);
     karta.setZoom(2.5);

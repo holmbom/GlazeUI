@@ -1348,6 +1348,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // och formlistan är Call-satser — `applyCall`s ritytegren.
     // `focusable` är ingen sättare: ritytan är alltid ett tabbstopp.
     {"glaze::Canvas",        "gridSize",      false},
+    {"glaze::Canvas",        "gridMajor",     false},
     {"glaze::Canvas",        "border",        false},
     // PLATT YTA — en bool, kant i kant med grannarna.
     {"glaze::Canvas",        "flat",          false},

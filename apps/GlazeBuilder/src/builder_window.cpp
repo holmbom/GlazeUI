@@ -406,6 +406,7 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // och formlistan är Call-satser utan panelrad (en collection editor är
     // fas 2).
     {"glaze::Canvas",     "gridSize",  FieldKind::Number, "", ""},
+    {"glaze::Canvas",     "gridMajor", FieldKind::Integer, "", ""},
     {"glaze::Canvas",     "border",    FieldKind::Bool, "true;false", ""},
     // PLATT YTA: ingen kant, raka hörn, fokus innanför.
     {"glaze::Canvas",     "flat",      FieldKind::Bool, "true;false", ""},

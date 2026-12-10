@@ -645,7 +645,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   ska rulla; ärver `glaze::Panel`, setter-fältet `text` som Text, samma enradiga panelrad som TextAreas).
   RITYTAN (CANVAS_2D etapp 7 och 10): `Canvas` (300 × 200 — ytan autosizar ur `canvasDefaultW/H`, men en placerad yta
   ska ha ett mått man ser och drar i; ärver `glaze::Widget`, setter-fälten `gridSize`/`zoom`/`bearing`/`pitch`/
-  `maxPitch` och vridsnäppets `rotationSnap`/`rotationSnapTolerance` (TODO 53) (Number), `border`/`flat` (REQ8
+  `maxPitch` och vridsnäppets `rotationSnap`/`rotationSnapTolerance` (TODO 53) (Number), huvudlinjernas
+  `gridMajor` (Integer; färgerna `setGridColor`/`setGridMajorColor` är Call-satser med en valfri färg), `border`/`flat` (REQ8
   4)/`yUp`/`pannable`/`zoomable`/`rotatable`/ `pitchable`/`inertia`/`labelFade` (Bool) och sedan CANVAS_3D etapp 12
   `multisample` (Integer) och `depth`/`orbitTumble` (Bool), bildtaktens `framePacing` (Enum `DrawAll;VSync;Fps`, prefix `glaze::FramePacing::`) och `frameRate` (Number), REQ3:s `memoryBudget` som Number och INTE Integer (Integer
   går genom `int` och spricker över 2 GiB; texten round-trippar ordagrant) och REQ9_INMATNING:s `inputMode` (Text;

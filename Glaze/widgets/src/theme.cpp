@@ -213,10 +213,13 @@ void deriveDropHint(Theme::Colors& c)
 // ska synas. Texten mäter ≥ 4,5:1 mot `panel` i varje palett (contrast_gate),
 // så en femtedel av den skillnaden är synlig i alla.
 constexpr float kCanvasGrid = 0.2f;
+// Huvudlinjerna dubbelt så långt — ett steg tydligare än det täta rutnätet.
+constexpr float kCanvasGridMajor = 2.0f * kCanvasGrid;
 
 void deriveCanvasGrid(Theme::Colors& c)
 {
-    c.canvasGrid = mix(c.panel, c.text, kCanvasGrid);
+    c.canvasGrid      = mix(c.panel, c.text, kCanvasGrid);
+    c.canvasGridMajor = mix(c.panel, c.text, kCanvasGridMajor);
 }
 
 // STANDARDIKONERNAS FÄRGER — ytorna och linjerna i färg. Kulörerna är

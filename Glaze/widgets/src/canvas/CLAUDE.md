@@ -138,7 +138,9 @@ widget-filen kan hålla sig fri från den.
   ritar nästa frame också), `boxVisible` (gallringen: AABB:ns
   fyra hörn projicerade, ett hörn bakom kameran ritar alltid), `drawGrid`
   (statisk mesh × skala, origot i kamerans närmaste rutnätspunkt, glesare
-  ×1/2/5/10 under `canvasGridMin`) och `pxPerUnit` (px = skalan, mm =
+  ×1/2/5/10 under `canvasGridMin`; HUVUDLINJERNA en andra mesh i sin färg med
+  rutan × `major` ur det ritade rutnätet, ovanpå — `prepareGrid` skapar båda,
+  och jobben bär `gridMajor`/`gridMajorColor`) och `pxPerUnit` (px = skalan, mm =
   `Ctx::pxPerMm`, world = kamerans skala i mitten). `PaintContext` är en
   ritnings delade läge — också målarens. **`LayerData::shapesVersion`**
   stegas av VARJE ändring av formerna — `appendShape`,

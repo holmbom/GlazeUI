@@ -2422,6 +2422,7 @@ const Vantad kVantadMatris[] = {
     // tvåargumentiga, kameran, lagren och formlistan är Call-satser
     // (fallCanvas nedan).
     {"glaze::Canvas",        "gridSize",      false},
+    {"glaze::Canvas",        "gridMajor",     false},
     {"glaze::Canvas",        "border",        false},
     {"glaze::Canvas",        "yUp",           false},
     {"glaze::Canvas",        "zoom",          false},
@@ -6583,6 +6584,19 @@ void fallCanvas()
     check(anrop("setBackground", "gfx::Color{240, 240, 230}") &&
               c->hasBackground(),
           "rityta: setBackground(gfx::Color{…})", "");
+    // RUTNÄTETS HUVUDLINJER (setter-fält) och FÄRGER (valfria färger: en
+    // `gfx::Color{…}`, `std::nullopt` eller `{}`; en bar klammerlista
+    // kompilerar inte till en optional och är opak).
+    prop("gridMajor", "5");
+    check(c->gridMajor() == 5 &&
+              anrop("setGridColor", "gfx::Color{37, 43, 53}") &&
+              c->gridColor() && lika(*c->gridColor(), gfx::Color{37, 43, 53}) &&
+              anrop("setGridMajorColor", "gfx::Color{60, 68, 80}") &&
+              c->gridMajorColor() && anrop("setGridMajorColor", "std::nullopt") &&
+              !c->gridMajorColor() && !anrop("setGridColor", "{1, 2, 3}") &&
+              c->gridColor(),
+          "rityta: gridMajor och rutnätets färger (setGridColor/"
+          "setGridMajorColor)", "");
     check(anrop("setCamera",
                 "glaze::Camera{.center = {674100, 6580050}, .zoom = 3, "
                 ".bearing = 10, .pitch = 20}") &&

@@ -244,6 +244,13 @@ public:
         // SIST, utanför de positionella literalerna.
         gfx::Color rowSelected;
         gfx::Color onRowSelected;
+
+        // RITYTANS HUVUDLINJER — var N:e linje i rutnätet (`Canvas::setGridMajor`),
+        // dubbelt så långt från fältets yta mot texten som `canvasGrid`, så att
+        // de syns som ett glesare rutnät ovanpå det täta. HÄRLEDD i
+        // `deriveCanvasGrid()` och därför SIST, utanför de positionella
+        // literalerna.
+        gfx::Color canvasGridMajor;
     };
 
     // Allt en widget behöver vid ritning för ETT läge. Egen nivå (inte

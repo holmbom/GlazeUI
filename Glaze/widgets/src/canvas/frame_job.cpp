@@ -76,6 +76,8 @@ Target3DArgs jobArgs(const CanvasFrameJob& j, const CanvasPaints& målare)
     a.gridColor   = j.gridColor;
     a.gridMinPx   = j.gridMinPx;
     a.gridWidthPx = j.gridWidthPx;
+    a.gridMajor      = j.gridMajor;
+    a.gridMajorColor = j.gridMajorColor;
     a.paint       = målare.main;
     a.layerPaint  = målare.layers;
     return a;
@@ -271,7 +273,8 @@ CanvasFrameResult renderCanvasFrame(const CanvasFrameJob& j, const Ctx& base,
         const LayerFrame lf = prepareLayers(pc, j.scene, j.labelFade, false);
         pc.clip             = lf.clips.canvas;
         r.pushTarget(out, kClear);
-        drawGrid(pc, j.gridSize, j.gridColor, j.gridMinPx, j.gridWidthPx);
+        drawGrid(pc, j.gridSize, j.gridColor, j.gridMinPx, j.gridWidthPx,
+                 j.gridMajor, j.gridMajorColor);
         drawGround(pc, *j.scene, lf, GroundPart::All, &målare.layers);
         ut.labelsAnimating = lf.animating();
         prepareUploads(pc, *j.scene);

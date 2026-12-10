@@ -675,7 +675,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (dockningens släppindikator: `accentSurface` med alfa 0.25, HÄRLEDD i
   `deriveRoles()` så innehållet under syns; ramen runt den är `accent`) och
   **`canvasGrid`** (ritytans rutnät: en femtedel från `panel` mot `text`,
-  HÄRLEDD; tål att halveras av en hårlinje och tonas av en inaktiverad yta) och
+  HÄRLEDD; tål att halveras av en hårlinje och tonas av en inaktiverad yta, och huvudlinjernas
+  **`canvasGridMajor`**, två femtedelar, sist i structen) och
   **`rowSelected`/`onRowSelected`** (Slates markerade rad: `panel` en fjärdedel mot `accent`, texten `text`; HÄRLEDDA, grindade i contrast_gate) och
   **`panelHeader`** (dockningspanelens och det flytande fältets rubrikrad och
   kategoriraden i PropertyGrid och tabellerna: `panel` mot `text`, HÄRLEDD, ≥ 1,3:1 mot panelen och med text,

@@ -1633,41 +1633,61 @@ const CanvasResources::GridMesh* gridFor(const PaintContext& f, double size,
     return f.res->grid(color, hairline ? 1.0f : widthPx);
 }
 
-} // namespace
-
-void prepareGrid(const PaintContext& f, double size, gfx::Color color,
-                 float minPx, float widthPx)
+// Huvudlinjernas mesh — samma bredd i en egen färg — när de ritas; nullptr
+// annars (inga, eller en genomskinlig färg).
+const CanvasResources::GridMesh* majorFor(const PaintContext& f, int major,
+                                          gfx::Color color, bool hairline,
+                                          float widthPx)
 {
-    double s        = 0.0;
-    bool   hairline = false;
-    gridFor(f, size, color, minPx, widthPx, s, hairline);
+    if (major <= 1 || color.a == 0)
+        return nullptr;
+    return f.res->grid(color, hairline ? 1.0f : widthPx);
 }
 
-void drawGrid(const PaintContext& f, double size, gfx::Color color, float minPx,
-              float widthPx)
+// En rutnätsmesh med rutan `s`: origot i kamerans närmaste rutnätspunkt
+// (double — SWEREF), och meshens heltal skalade till rutans storlek. I
+// 3D-målet ligger rutnätet på marken, z = 0, genom 3D-vyn.
+void drawGridMesh(const PaintContext& f, const CanvasResources::GridMesh& mesh,
+                  double s, bool hairline)
 {
-    double      s        = 0.0;
-    bool        hairline = false;
-    const auto* mesh     = gridFor(f, size, color, minPx, widthPx, s, hairline);
-    if (!mesh)
-        return;
-    // Origot i kamerans närmaste rutnätspunkt (double — SWEREF), och meshens
-    // heltal skalade till rutans storlek. I 3D-målet ligger rutnätet på
-    // marken, z = 0, genom 3D-vyn.
     const double  ox = std::floor(f.world.cx / s) * s;
     const double  oy = std::floor(f.world.cy / s) * s;
     const gfx::Mat4d m = chunkMatrix(f, ox, oy) * gfx::Mat4d::scale(s, s, 1.0);
     gfx::MeshDraw d;
     d.program    = gfx::MeshProgram::Line;
-    d.vertices   = gfx::slice(*mesh->vb);
-    d.indices    = gfx::slice(*mesh->ib);
-    d.indexCount = mesh->count;
+    d.vertices   = gfx::slice(*mesh.vb);
+    d.indices    = gfx::slice(*mesh.ib);
+    d.indexCount = mesh.count;
     m.toDevice(d.uniforms.viewProj);
     d.uniforms.pxPerWidthUnit = hairline ? 1.0f : f.c->scale;
     d.uniforms.widthSpace     = gfx::WidthSpace::Screen;
     d.uniforms.opacity        = f.opacity;
     f.clip.apply(d.uniforms.clip, false, ox, oy);
     f.c->r->drawMesh(d);
+}
+
+} // namespace
+
+void prepareGrid(const PaintContext& f, double size, gfx::Color color,
+                 float minPx, float widthPx, int major, gfx::Color majorColor)
+{
+    double s        = 0.0;
+    bool   hairline = false;
+    if (gridFor(f, size, color, minPx, widthPx, s, hairline))
+        majorFor(f, major, majorColor, hairline, widthPx);
+}
+
+void drawGrid(const PaintContext& f, double size, gfx::Color color, float minPx,
+              float widthPx, int major, gfx::Color majorColor)
+{
+    double      s        = 0.0;
+    bool        hairline = false;
+    const auto* mesh     = gridFor(f, size, color, minPx, widthPx, s, hairline);
+    if (!mesh)
+        return;
+    drawGridMesh(f, *mesh, s, hairline);
+    if (const auto* stor = majorFor(f, major, majorColor, hairline, widthPx))
+        drawGridMesh(f, *stor, s * static_cast<double>(major), hairline);
 }
 
 // Ritas lagret? Utanför vyn som ritas, utanför sitt
