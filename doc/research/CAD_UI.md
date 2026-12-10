@@ -217,7 +217,7 @@ täta datarader ett mindre. Startvärden, att bedöma renderade:
 | kryssruta, radio | 13 | |
 | rullningslist | 8 | |
 | radie | 2 | fönstret: härlett ur kapseln som förut, med Cads kapselmått |
-| menyfliksfältet | flikrad 24, rad 22 (tre rader = 66), stora ikoner 32, små 16, grupprubrik 18 | nya fält |
+| menyfliksfältet | flikrad 24, rad 22 (tre rader = 66), stora ikoner 24 (två textrader ryms under), små 16, grupprubrik 18 | nya fält |
 
 **Höjden måste vara ett heltal, och i dag är den det inte.** Kontrollhöjden är radhöjden + 2 × luft, och radhöjden kommer
 ur fontens mått: 14,72 vid 13 px, 12,16 vid 10 px. Ett heltal går därför inte att få genom att välja luft. Cad behöver

@@ -800,6 +800,7 @@ constexpr Style kCadRegular = [] {
 
     // ---- Menyfliksfältet — raden är kontrollens (22), grupprubriken tät
     m.ribbonRowH      = 22.0f;  // = controlH: tre rader är 66
+    m.ribbonLargeIcon = 24.0f;  // 24 + iconGap + två textrader ryms i 66
     m.ribbonLargeMinW = 40.0f;
     m.ribbonTitleH    = 18.0f;
     m.ribbonGroupPadX = 3.0f;
