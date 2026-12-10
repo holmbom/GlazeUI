@@ -943,6 +943,8 @@ constexpr TypeParent kTypeParents[] = {
     // clip/border.
     {"glaze::TabControl",    "glaze::Widget"},
     {"glaze::TabPage",       "glaze::Panel"},
+    // FLIKREMSAN ärver Widget — den bär inga barn och har ingen Panel-yta.
+    {"glaze::TabStrip",      "glaze::Widget"},
     // FILVÄLJARFÄLTET — en komposit som ärver Widget (talfältets
     // form): inga clip/border-sättare.
     {"glaze::FilePicker",    "glaze::Widget"},
@@ -1237,6 +1239,12 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    // FLIKREMSAN — flikkontrollens två och knappen och sidan; flikarna är
+    // Call-satser (`addTab`/`setTab`/`setTabs`/`removeTab`).
+    {"glaze::TabStrip",      "selectedIndex", false},
+    {"glaze::TabStrip",      "closable",      false},
+    {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "alignment",     false},
     // FILVÄLJARFÄLTET. Sökvägen är VÄRDET (`path`, inte `text` —
     // talfältets `value`-prejudikat) och läget ett enum. Filtren är en
     // LISTA och därmed Call-satser (`addFilter`/`setFilter`/`setFilters`),

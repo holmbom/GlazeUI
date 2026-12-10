@@ -102,9 +102,9 @@ bool isKnownEvent(const std::string& name)
            // skäl: `filer.onActivate = [this] { oppna(); };` ska vara en
            // koppling och inte en opak rad.
            name == "onActivate" ||
-           // FLIKARNA — stängknappens begäran, samma skäl:
-           // `flikar.onTabClose = [this] { stang(); };` är en koppling.
-           name == "onTabClose" ||
+           // FLIKARNA — stängknappens begäran och flikremsans `+`, samma
+           // skäl: `flikar.onTabClose = [this] { stang(); };` är en koppling.
+           name == "onTabClose" || name == "onAdd" ||
            // RITYTAN — målarna, musen, tangenten och
            // användarens kamerarörelse: `karta.onPaint = [this] { rita(); };`
            // är en koppling och inte en opak rad (en handler utan args kan

@@ -4398,6 +4398,58 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         }
     }
 
+    // FLIKREMSANS FLIKAR — kollektionsvokabulären:
+    // `addTab(text[, bild])` · `setTab(index, text[, bild])` · `setTabs({…})`
+    // med aggregatet `glaze::TabStrip::Tab` (text, bild — positionellt eller
+    // designerat) och `removeTab(index)`. Texten är en literal eller
+    // `glaze::tr(N)`, bilden `argImg`s former. ATOMISKT: fel argument ⇒ logg +
+    // OPAK rad; ett index utanför är widgetens logg + no-op.
+    if (auto* ts = dynamic_cast<glaze::TabStrip*>(&w)) {
+        const std::string& mm = call.method;
+        if (mm == "addTab" || mm == "setTab" || mm == "setTabs" ||
+            mm == "removeTab") {
+            std::vector<std::string>          a = delaArgument(call.args);
+            int                               index = 0;
+            glaze::TrText                     text;
+            glaze::ImageSource                bild{};
+            std::vector<glaze::TabStrip::Tab> flikar;
+            bool                              ok = false;
+            if (mm == "addTab" || mm == "setTab") {
+                const std::size_t bas = mm == "setTab" ? 1u : 0u;
+                ok = a.size() >= bas + 1 && a.size() <= bas + 2 &&
+                     (bas == 0 || argInt(a, 0, index)) &&
+                     argText(a, bas, text) &&
+                     (a.size() <= bas + 1 || argImg(a[bas + 1], bild));
+            } else if (mm == "removeTab") {
+                ok = a.size() == 1 && argInt(a, 0, index);
+            } else {
+                static const char* const kFält[] = {"text", "img"};
+                ok = parseAggregatLista(
+                    call.args, {}, {"glaze::TabStrip::Tab"}, kFält, true, flikar,
+                    [](glaze::TabStrip::Tab& t, std::size_t k,
+                       const std::string& val) {
+                        return k == 0 ? argText({val}, 0, t.text)
+                                      : argImg(val, t.img);
+                    });
+            }
+            if (!ok) {
+                gfx::log("%s(%s): opak %s-rad (argumenten avkodas inte, "
+                         "flikarna lämnas ORÖRDA)", origin, w.name.c_str(),
+                         mm.c_str());
+                return false;
+            }
+            if (mm == "addTab")
+                ts->addTab(std::move(text), std::move(bild));
+            else if (mm == "setTab")
+                ts->setTab(index, std::move(text), std::move(bild));
+            else if (mm == "removeTab")
+                ts->removeTab(index);
+            else
+                ts->setTabs(std::move(flikar));
+            return true;
+        }
+    }
+
     // STATUSRADENS FÄLT — kollektionsvokabulären:
     // `addPanel([text[, bredd[, fyll]]])` · `setPanel(index, text[, bredd[,
     // fyll]])` · `setPanels({…})` och textens egen `setPanelText(index,

@@ -1326,6 +1326,36 @@ void WidgetGallery::initializeComponent()
     stapTxt.x = 8;
     stapTxt.y = 240;
 
+    grpRemsa.x = 1276;
+    grpRemsa.y = 412;
+    grpRemsa.width = 304;
+    grpRemsa.height = 140;
+    grpRemsa.setBorder(true);
+
+    remsaRub.setText("30 · TabStrip");
+    remsaRub.x = 8;
+    remsaRub.y = 6;
+
+    remsaN.setTabs({{"Start"}, {"Ritning1*", glaze::stockIcon(glaze::StockIcon::FileDwg, 16, glaze::IconStyle::Auto)}, {"Ritning2"}});
+    remsaN.setSelectedIndex(1);
+    remsaN.setClosable(true);
+    remsaN.setShowAddButton(true);
+    remsaN.x = 8;
+    remsaN.y = 30;
+    remsaN.width = 288;
+
+    remsaD.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    remsaD.setAlignment(glaze::TabStrip::Alignment::Bottom);
+    remsaD.x = 8;
+    remsaD.y = 72;
+    remsaD.width = 288;
+    remsaD.disable();
+
+    remsaTxt.setText("Överst, stängbar med + / underst, av");
+    remsaTxt.setRole(glaze::Label::Role::Dim);
+    remsaTxt.x = 8;
+    remsaTxt.y = 112;
+
     stangBtn.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     sldN.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { sldChanged(s, e); };
     grid1.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { gridChanged(s, e); };
@@ -1610,6 +1640,11 @@ void WidgetGallery::initializeComponent()
     stapRad.adopt(stapB);
     stapRad.adopt(stapC);
     grpStapel.adopt(stapTxt);
+    root().adopt(grpRemsa);
+    grpRemsa.adopt(remsaRub);
+    grpRemsa.adopt(remsaN);
+    grpRemsa.adopt(remsaD);
+    grpRemsa.adopt(remsaTxt);
 
     dockVard.setLayout("v1;dockU=bottom,0,70,0,0;dockV=left,110,0,0,0");
 }

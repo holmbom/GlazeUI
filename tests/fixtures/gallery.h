@@ -422,6 +422,11 @@ private:
     glaze::Button stapB;
     glaze::Button stapC;
     glaze::Label stapTxt;
+    glaze::Panel grpRemsa;
+    glaze::Label remsaRub;
+    glaze::TabStrip remsaN;
+    glaze::TabStrip remsaD;
+    glaze::Label remsaTxt;
     void initializeComponent();
 #pragma endregion
 

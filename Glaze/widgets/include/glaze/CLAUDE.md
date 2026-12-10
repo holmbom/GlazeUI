@@ -131,7 +131,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     OS:ets upprepning, `cancelled` fokusförlustens släpp, `text` det trycket
     SKRIVER i UTF-8 (`gfx::Event::text`; tom för styrtecken, en död tangent och
     Ctrl/Alt/Cmd — inte AltGr/Option; `handled` sväljer inte tecknet))/
-    **`ResizeArgs { previous, first }`** (`onResize`, nedan)/**`FocusArgs`**
+    **`ResizeArgs { previous, first }`** (`onResize`, nedan)/**`TabCloseArgs { index }`** (flikarnas ✕)/**`FocusArgs`**
     (fokushändelsernas, TOM med flit: vem är `sender`).
   - **TOOLTIPEN** — en egenskap på BASEN, som wx `SetToolTip` på `wxWindow`:
     **`setToolTip(TrText)`** / `toolTip()` (upplöst text) / `toolTipToken()`

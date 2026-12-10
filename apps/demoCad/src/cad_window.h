@@ -125,11 +125,7 @@ private:
     glaze::Label senasteRubrik;
     glaze::ListBox senasteLista;
     glaze::TabPage ritningSida;
-    glaze::ToolBar layoutFalt;
-    glaze::ToolButton modellFlik;
-    glaze::ToolButton layout1Flik;
-    glaze::ToolButton layout2Flik;
-    glaze::ToolButton nyLayoutFlik;
+    glaze::TabStrip layoutFlikar;
     glaze::Canvas rityta;
     glaze::Label vyEtikett;
     glaze::ToolBar navFalt;

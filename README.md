@@ -18,7 +18,7 @@ any other source file.
 
 - **Widgets:** Label, Button, Checkbox, Radio, TextInput, TextArea, SpinBox,
   Slider, Progress, Dropdown, ListBox, ListView, TreeView, DataGrid,
-  PropertyGrid, TabControl, GroupBox, StackPanel, Expander, Splitter,
+  PropertyGrid, TabControl, TabStrip, GroupBox, StackPanel, Expander, Splitter,
   ColorPicker, DatePicker,
   FilePicker, MarkdownView, Picture, Link, MenuBar, ToolBar, StatusBar and
   more.

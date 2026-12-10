@@ -2343,6 +2343,12 @@ const Vantad kVantadMatris[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    // FLIKREMSAN: valet, stängknappen, `+` och sidan — exakt. Flikarna är
+    // Call-satser (fallFlikremsa).
+    {"glaze::TabStrip",      "selectedIndex", false},
+    {"glaze::TabStrip",      "closable",      false},
+    {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "alignment",     false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -2876,6 +2882,59 @@ void fallStapelOchAvsnitt()
     check(!bld::isOrDerivesFrom("glaze::Expander", "glaze::Panel") &&
               !bld::isSetterField("glaze::Expander", "clip"),
           "avsnitt: härleds INTE ur Panel (gruppramens form)", "");
+}
+
+// ==================================================== FLIKREMSAN
+//
+// Remsans flikar är DATA i kollektionsvokabulären, och varje form `.glazeui`
+// bär ska UTFÖRAS: `addTab` med och utan bild, `setTab`, massformen `setTabs`
+// (aggregatet positionellt, designerat och med typnamnet) och `removeTab`;
+// texten som literal och tr-id. Fel argument ⇒ OPAK rad och flikarna ORÖRDA.
+// Setter-fälten (enum med typens prefix) når widgeten.
+void fallFlikremsa()
+{
+    auto w = build("glaze::TabStrip",
+                   {{"selectedIndex", "1"},
+                    {"closable", "true"},
+                    {"showAddButton", "true"},
+                    {"alignment", "glaze::TabStrip::Alignment::Bottom"}});
+    auto* t = w ? dynamic_cast<glaze::TabStrip*>(w.get()) : nullptr;
+    check(t != nullptr, "flikremsa: registret ger en riktig glaze::TabStrip", "");
+    if (!t)
+        return;
+    check(t->isClosable() && t->showsAddButton() &&
+              t->alignment() == glaze::TabStrip::Alignment::Bottom,
+          "flikremsa: setter-fälten når widgeten", "");
+    const char* o    = "preview_gate";
+    auto        call = [&](const char* m, const char* a) {
+        return bld::applyCall(*t, bld::Call{m, a}, o);
+    };
+    glaze::setLanguage("sv");
+    check(call("addTab", "\"Modell\"") &&
+              call("addTab", "glaze::tr(2), glaze::stockIcon(glaze::StockIcon::Save, "
+                             "16, glaze::IconStyle::Auto)"),
+          "flikremsa: addTab med literal, och med tr-id och bild, utförs", "");
+    check(t->tabCount() == 2 && t->tabText(0) == "Modell" &&
+              t->tabTextToken(1).id() == 2 && t->tabImg(1).valid(),
+          "flikremsa: flikarna bär texten, tokenet och bilden", "");
+    check(t->selectedIndex() == 1,
+          "flikremsa: selectedIndex FÖRE flikarna gäller när de kommer",
+          std::to_string(t->selectedIndex()));
+    check(call("setTab", "0, \"Layout1\"") && t->tabText(0) == "Layout1",
+          "flikremsa: setTab ersätter fliken", t->tabText(0));
+    check(call("setTabs", "{{\"A\"}, glaze::TabStrip::Tab{\"B\"}, "
+                          "{.text = \"C\", .img = {}}}") &&
+              t->tabCount() == 3 && t->tabText(2) == "C",
+          "flikremsa: setTabs tar aggregaten positionellt, typade och "
+          "designerade", std::to_string(t->tabCount()));
+    check(call("removeTab", "0") && t->tabCount() == 2 && t->tabText(0) == "B",
+          "flikremsa: removeTab tar bort fliken", t->tabText(0));
+    check(!call("setTab", "0") && !call("addTab", "Modell") &&
+              !call("setTabs", "{{.img = {}, .text = \"X\"}}") &&
+              t->tabCount() == 2 && t->tabText(0) == "B",
+          "flikremsa: fel argument är OPAKA och flikarna orörda", "");
+    check(!bld::isOrDerivesFrom("glaze::TabStrip", "glaze::Panel"),
+          "flikremsa: ärver Widget (ingen Panel-yta)", "");
 }
 
 // =================================================== TALFÄLTET
@@ -9522,6 +9581,7 @@ int main(int argc, char** argv)
     fallVerktygsfalt();
     fallGruppram();
     fallStapelOchAvsnitt();
+    fallFlikremsa();
     fallTalfalt();
     fallDelare();
     fallDockning();

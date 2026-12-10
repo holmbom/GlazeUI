@@ -1235,6 +1235,7 @@ Varje inbyggd widget är en klass i `glaze::` med en egen header — men appen i
 | `glaze::FloatingPanel` | `floatingpanel` | `widget-floating-panel` | Panel med rubrik som användaren flyttar och storleksändrar; förankras på en rityta |
 | `glaze::TabControl` | `tabcontrol` | `widget-tab-control` | Flikar; sidorna är `TabPage`-barn |
 | `glaze::TabPage` | `tabpage` | `widget-tab-control` | En fliksida (en `Panel`) |
+| `glaze::TabStrip` | `tabstrip` | `widget-tab-strip` | Flikrad utan sidor (filflikar, Modell/Layout); stäng- och `+`-knapp |
 | `glaze::Splitter` | `splitter` | `widget-splitter` | Två rutor med dragbart skikt |
 | `glaze::DockHost` | `dockhost` | `widget-dock` | Värd för dockningsbara paneler; layouten som sträng |
 | `glaze::DockPanel` | `dockpanel` | `widget-dock` | Panel med rubrik, fäll- och stängknapp |
@@ -2899,6 +2900,68 @@ flikar.addPage("Logg");
 - Ingen autostorlek; flikarna står alltid överst; inga ikoner i flikarna; ingen omordning med musen.
 
 <!-- END:widget-tab-control -->
+
+<!-- BEGIN:widget-tab-strip | tabstrip flikremsa flikrad tab-strip tabbar filflikar dokumentflikar document-tabs modell layout ny-flik add-tab plus stängbar closable ontabclose onadd alignment wxauinotebook qtabbar -->
+## TabStrip — flikremsan (`widget-tab-strip`)
+
+**Alias:** tabstrip, flikremsa, flikrad, tab-strip, tabbar, filflikar, dokumentflikar, document-tabs, modell, layout, ny flik, add-tab, plus, stängbar, closable, ontabclose, onadd, alignment, wxauinotebook, qtabbar
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/tab_strip.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/tabstrip_gate.cpp](tests/tabstrip_gate.cpp)
+
+En rad flikar UTAN sidor (Qt `QTabBar`): flikarna är data, och vad ett byte betyder är appens — filflikar ovanför en dokumentyta, eller lägen som Modell/Layout under en ritning. Flikarna ritas och krymper exakt som `TabControl`s (samma flikrad). Ett tabbstopp. Registreringsnamn `tabstrip`.
+
+### API
+- `struct TabStrip::Tab { TrText text; ImageSource img{}; };`
+- `void addTab(TrText text, ImageSource img = {})` · `void setTab(int index, TrText text, ImageSource img = {})` (tilldelning) · `void setTabs(std::vector<Tab>)` · `void removeTab(int index)` — index utanför ⇒ logg + no-op.
+- `int tabCount() const` · `tabText(i)` / `tabTextToken(i)` / `tabImg(i)`.
+- `void setSelectedIndex(int)` / `int selectedIndex() const` — lagras som det sätts, läses klampat (−1 utan flikar).
+- `void setClosable(bool)` — ett ✕ i den valda fliken och den pekaren står över.
+- `void setShowAddButton(bool)` — ett `+` direkt efter flikarna.
+- `enum class TabStrip::Alignment { Top, Bottom };` · `setAlignment` — `Top` (förval): remsan står OVANFÖR innehållet och fliken öppnar sig nedåt; `Bottom`: under det, uppåt.
+- `Handler<ChangeArgs> onChange` — användaren bytte flik (läs `selectedIndex()` ur sender).
+- `Handler<TabCloseArgs> onTabClose` — ✕ trycktes (`e.index`); `Handler<ClickArgs> onAdd` — `+` trycktes.
+
+### Exempel
+```cpp
+class Ritning : public glaze::AppWindow {
+public:
+    Ritning() : glaze::AppWindow("Ritning", 800, 600)
+    {
+        lagen.setTabs({{"Modell"}, {"Layout1"}});
+        lagen.setShowAddButton(true);
+        lagen.setAlignment(glaze::TabStrip::Alignment::Bottom);
+        lagen.dock = glaze::Dock::Bottom;
+        lagen.onChange = [this] { visaLage(lagen.selectedIndex()); };
+        lagen.onAdd    = [this] {
+            lagen.addTab("Layout" + std::to_string(lagen.tabCount()));
+            lagen.setSelectedIndex(lagen.tabCount() - 1);
+        };
+        root().adopt(lagen);
+    }
+
+private:
+    void visaLage(int) { /* … */ }
+    glaze::TabStrip lagen;
+};
+```
+
+### .glazeui
+```cpp
+lagen.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+lagen.setShowAddButton(true);
+lagen.setAlignment(glaze::TabStrip::Alignment::Bottom);
+lagen.dock = glaze::Dock::Bottom;
+filer.addTab("Ritning1", glaze::stockIcon(glaze::StockIcon::FileDwg, 16, glaze::IconStyle::Auto));
+filer.onTabClose = [this](glaze::Widget* s, glaze::TabCloseArgs& e) { filStangd(s, e); };
+```
+
+### Fallgropar
+- Remsan ändrar aldrig sina flikar själv: `onTabClose` och `onAdd` är begäran, och appen gör `removeTab`/`addTab` i handlern.
+- `setSelectedIndex` och flikändringar fyrar aldrig `onChange` — bara användarens tryck och tangenter gör det.
+- En borttagen VALD flik lämnar valet åt grannen till höger (den sista: vänster); en borttagen flik före den valda flyttar valet med.
+- Ryms flikarna inte krymper de mot `tabMinW` (texten kortas) och raden förskjuts så att den valda syns. Ingen rullning med pilknappar.
+- Vill du ha SIDOR som byts av sig själva, använd `TabControl` (`widget-tab-control`).
+
+<!-- END:widget-tab-strip -->
 
 <!-- BEGIN:widget-splitter | splitter delare splitcontainer splitterwindow wxsplitterwindow qsplitter panes rutor skikt sash panesize fixedpane delning -->
 ## Splitter — delaren (`widget-splitter`)

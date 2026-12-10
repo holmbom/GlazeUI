@@ -94,6 +94,7 @@
 #include "glaze/widgets/splitter.h"
 #include "glaze/widgets/status_bar.h"
 #include "glaze/widgets/tab_control.h"
+#include "glaze/widgets/tab_strip.h"
 #include "glaze/widgets/tab_page.h"
 #include "glaze/widgets/table.h"
 #include "glaze/widgets/text_area.h"

@@ -25,6 +25,7 @@
 
 #include "../menu_query.h"
 #include "../prop_parse.h"
+#include "../tab_row.h"
 
 namespace glaze {
 
@@ -283,85 +284,24 @@ gfx::Rectf TabControl::pageRect(const Ctx& c, const gfx::Rectf& b) const
     return gfx::Rectf{r.x, r.y, std::max(0.0f, r.w), std::max(0.0f, r.h)};
 }
 
-// FLIKARNA. En flik är så bred som rubriken plus luften (och stängknappens
-// kvadrat), aldrig smalare än `tabMinW`. Ryms de inte krymper de LIKA LÅNGT
-// — de längsta först, tills alla får plats eller når `tabMinW` (samma tak
-// för alla, Chromes fördelning) — och räcker inte ens det förskjuts raden så
-// att den VALDA fliken slutar vid radens högerkant. Tillståndslöst: allt
-// räknas ur rubrikerna, valet och ytan vid varje fråga.
+// FLIKARNA — flikradens regler (`../tab_row.h`, delade med TabStrip): så bred
+// som rubriken plus luften (och stängknappens kvadrat), krympta lika långt mot
+// `tabMinW` när de inte ryms, förskjutna så att den VALDA syns hel.
 std::vector<gfx::Rectf> TabControl::tabRects(const Ctx& c,
                                              const gfx::Rectf& b) const
 {
-    const auto&      m = *c.style;
-    const gfx::Rectf s = stripRect(c, b);
-    const int        n = pageCount();
-    std::vector<gfx::Rectf> ut;
-    if (n == 0)
-        return ut;
-
-    // Stängknappens kvadrat ERSÄTTER högerluften, och minsta bredden växer
-    // lika mycket — `tabMinW` är rubrikens flik, så en stängbar flik som
-    // krympt till botten har lika mycket rum för text som en vanlig.
-    const float knapp = closable_ ? s.h - m.tabPadX : 0.0f;
-    const float minst = m.tabMinW + knapp;
+    const gfx::Rectf   s = stripRect(c, b);
     std::vector<float> bredd;
-    bredd.reserve(std::size_t(n));
-    for (int i = 0; i < n; ++i) {
-        const float text = Draw::measure(c, page(i)->text()).w;
-        bredd.push_back(std::max(minst, 2.0f * m.tabPadX + text + knapp));
-    }
-
-    // TAKET — vattenfyllning över de sorterade bredderna: den minsta bredd
-    // `tak` där summan av min(bredd, tak) ryms.
-    const float rum   = s.w - float(n) * m.tabGap;
-    float       summa = 0.0f;
-    for (float w : bredd)
-        summa += w;
-    if (summa > rum) {
-        std::vector<float> sorterad = bredd;
-        std::sort(sorterad.begin(), sorterad.end());
-        float tak   = minst;
-        float under = 0.0f;   // summan av de bredder som redan ryms
-        for (std::size_t k = 0; k < sorterad.size(); ++k) {
-            const float kvar = float(sorterad.size() - k);
-            if (under + kvar * sorterad[k] >= rum) {
-                tak = std::max(minst, (rum - under) / kvar);
-                break;
-            }
-            under += sorterad[k];
-        }
-        for (float& w : bredd)
-            w = std::min(w, tak);
-    }
-
-    float x = s.x + m.tabGap;
-    for (int i = 0; i < n; ++i) {
-        ut.push_back(gfx::Rectf{x, s.y, bredd[std::size_t(i)], s.h});
-        x += bredd[std::size_t(i)] + m.tabGap;
-    }
-
-    // Den VALDA fliken syns alltid hel.
-    const int sel = selectedIndex();
-    const float höger = ut[std::size_t(sel)].x + ut[std::size_t(sel)].w;
-    const float skjut = std::max(0.0f, höger - (s.x + s.w));
-    for (gfx::Rectf& r : ut)
-        r.x -= skjut;
-    return ut;
+    for (int i = 0; i < pageCount(); ++i)
+        bredd.push_back(tabrow::naturalWidth(c, s.h, {&page(i)->text(), {}},
+                                             closable_));
+    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_),
+                          selectedIndex());
 }
 
-// Stängknappen är en kvadrat lika hög som raden längst till höger i fliken,
-// och plattan är den minus `tabCloseInset` (dockningsrubrikens form).
 gfx::Rectf TabControl::closeRect(const Ctx& c, const gfx::Rectf& t) const
 {
-    return Draw::inset(gfx::Rectf{t.x + t.w - t.h, t.y, t.h, t.h},
-                       c.style->tabCloseInset);
-}
-
-gfx::Rectf TabControl::titleRect(const Ctx& c, const gfx::Rectf& t) const
-{
-    const float pad   = c.style->tabPadX;
-    const float höger = closable_ ? t.h : pad;
-    return gfx::Rectf{t.x + pad, t.y, std::max(0.0f, t.w - pad - höger), t.h};
+    return tabrow::closeRect(c, t);
 }
 
 int TabControl::tabAt(const Ctx& c, float mx, float my) const
@@ -428,32 +368,19 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 
 // ---------------------------------------------------------------- ritningen
 //
-// Det som är gemensamt: visningsytan fylls med `panel` och ramas in (sidan
-// ritar ingen egen yta), rubrikerna kortas med ellips, och fokusringen ligger
-// INNANFÖR den valda fliken — utanför hade den täckt grannarna. Stängknappen
-// (`setClosable`) syns på den valda fliken och den pekaren står över, och
-// följer verktygsknappens recept i varje familj, som dockningsrubrikens
-// knappar gör.
+// Flikarna ritas av flikraden (`tabrow::drawTabs` — formen per familj,
+// rubrikerna och stängknapparna, tabellen i tab_row.cpp). HÄR står det som är
+// flikkontrollens eget: visningsytan fylls med `panel` och ramas in (sidan
+// ritar ingen egen yta).
 //
-//   SLATE         fliken är en FLIK: den valda är sidans yta som sticker
-//                 upp — `panel` med hårlinjen `border` runt de övre hörnen,
-//                 och ramens överkant är öppen under den. De andra är
-//                 rubriker utan platta.
-//   GLAZE         samma form med familjens BESTÄMDA kant (`buttonBorder`)
-//                 runt flik och yta, och den tända fliken är en tänd
-//                 Glaze-platta: `buttonHover`, laminerad, med kontur.
-//   CAD  ingen flikform alls — flikarna är rubriker i en rad, den
-//                 valda bär radens accentstreck (`tabMarkerW`) i underkanten
-//                 och texten i `accent`, menyradens recept. Ytan är `panel`
-//                 med en hel hårlinje runt om.
+//   SLATE   ramen `border`, ÖPPEN under den valda fliken (`Draw::frameGap`)
+//   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
+//   CAD     en hel hårlinje runt om, i `buttonBorder` — fliken är en rubrik
+//           med accentstreck och öppnar inte ramen
 //
-//   vila     rubriker `text`, ingen platta på de ovalda
-//   hover    den ovalda fliken får `buttonHover` (Glaze laminerad, med
-//            kontur) — i Slate `panelHeader`, som syns mot fönstrets bakgrund
-//   vald     se ovan
-//   fokus    ingen ring — den valda fliken är markeringen
-//   inaktiv  all text `textDim`, ingen hover, kanterna i `border` och
-//            Cads streck i `textDim`
+//   inaktiv  kanterna i `border`
+//   fokus    ingen ring — den valda fliken bär sidans yta, och det är
+//            markeringen också när flikkontrollen har fokus
 void TabControl::draw(const Ctx& c)
 {
     const gfx::Rectf              b    = c.bounds();
@@ -464,7 +391,6 @@ void TabControl::draw(const Ctx& c)
     const bool                    på   = isEnabled();
     const int                     sel  = selectedIndex();
     const std::vector<gfx::Rectf> tabs = tabRects(c, b);
-    const int                     n    = int(tabs.size());
     const gfx::Rectf              vald = sel >= 0 ? tabs[std::size_t(sel)]
                                                   : gfx::Rectf{};
     // Ramens lucka är den valda flikens INSIDA — mellan dess sidlinjer, så
@@ -475,136 +401,39 @@ void TabControl::draw(const Ctx& c)
     const float luckaX = vald.x + linje;
     const float luckaW = sel >= 0 ? vald.w - 2.0f * linje : 0.0f;
 
-    auto tänd = [&](int i) {
-        return på && hovered() && i == hoverTab_ && i != sel;
-    };
-    // FLIKFORMEN: rundade övre hörn och en ÖPPEN nederkant — en rundad rekt
-    // som når en hel flikhöjd nedanför fliken, klippt vid flikens underkant,
-    // så bågarna och nederkanten hamnar utanför klippet (kapselns teknik).
-    // Klippet sträcker sig en flik-storlek åt sidorna och uppåt: måttet är
-    // flikens eget, inget tal.
-    auto flikKlipp = [&](const gfx::Rectf& t) {
-        Draw::clip(c, {t.x - t.w, t.y - t.h, 3.0f * t.w, 2.0f * t.h});
-    };
-    auto flik = [&](const gfx::Rectf& t, gfx::Color fyll) {
-        flikKlipp(t);
-        Draw::rect(c, {t.x, t.y, t.w, 2.0f * t.h}, m.tabRadius, fyll);
-        Draw::endClip(c);
-    };
-    auto flikRam = [&](const gfx::Rectf& t, gfx::Color kant) {
-        flikKlipp(t);
-        Draw::frame(c, {t.x, t.y, t.w, 2.0f * t.h}, m.tabRadius,
-                    Pen{kant, m.borderWidth});
-        Draw::endClip(c);
-    };
-    auto rubrik = [&](int i, gfx::Color fg) {
-        Draw::textElided(c, titleRect(c, tabs[std::size_t(i)]),
-                         page(i)->text(), fg, Align::Center);
-    };
-    // Stängknappen — plattan när den är tänd eller tryckt, därefter tecknet.
-    auto stäng = [&](int i) {
-        if (!closable_ || (i != sel && !(på && hovered() && i == hoverTab_)))
-            return;
-        const gfx::Rectf k     = closeRect(c, tabs[std::size_t(i)]);
-        const bool       nere  = på && pressed() && i == pressClose_ && pressStill_;
-        const bool       het   = på && hovered() && i == hoverClose_;
-        const gfx::Color platta = nere ? col.buttonPress : col.buttonHover;
-        if (nere || het) {
-            switch (c.ui) {
-            case UI::Glaze:
-                Draw::rect(c, k, m.cornerRadius, platta);
-                if (het && !nere)
-                    Draw::laminate(c, k, m.cornerRadius, col.sheen,
-                                   m.sheenLower, col.sheenHigh, m.sheenUpper);
-                Draw::frame(c, k, m.cornerRadius,
-                            Pen{col.buttonBorder, m.borderWidth});
-                break;
-            case UI::Cad:
-                Draw::rect(c, k, m.cornerRadius, platta,
-                           Pen{nere ? col.accent : col.buttonBorder,
-                               m.borderWidth});
-                break;
-            case UI::Slate:
-            default:
-                Draw::rect(c, k, m.cornerRadius, platta);
-                break;
-            }
-        }
-        const gfx::Color tecken = !på ? col.border : het ? col.text : col.textDim;
-        const float      g      = m.tabCloseGlyph;
-        Draw::cross(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
-                    Pen{tecken, m.borderWidth});
-    };
-
     switch (c.ui) {
-    case UI::Cad: {
+    case UI::Cad:
         Draw::rect(c, f, 0.0f, col.panel,
                    Pen{på ? col.buttonBorder : col.border, m.borderWidth});
-        Draw::clip(c, s);
-        for (int i = 0; i < n; ++i) {
-            const gfx::Rectf& t = tabs[std::size_t(i)];
-            if (tänd(i))
-                Draw::rect(c, t, 0.0f, col.buttonHover);
-            if (i == sel)
-                Draw::rect(c, {t.x, t.y + t.h - m.tabMarkerW, t.w, m.tabMarkerW},
-                           0.0f, på ? col.accent : col.textDim);
-            rubrik(i, !på ? col.textDim : i == sel ? col.accent : col.text);
-            stäng(i);
-        }
-        Draw::endClip(c);
         break;
-    }
-
-    case UI::Glaze: {
-        const gfx::Color kant = på ? col.buttonBorder : col.border;
+    case UI::Glaze:
         Draw::rect(c, f, 0.0f, col.panel);
-        Draw::frameGap(c, f, 0.0f, Pen{kant, m.borderWidth}, luckaX, luckaW);
-        Draw::clip(c, s);
-        for (int i = 0; i < n; ++i) {
-            const gfx::Rectf& t = tabs[std::size_t(i)];
-            if (i == sel) {
-                flik(t, col.panel);
-                flikRam(t, kant);
-            } else if (tänd(i)) {
-                flik(t, col.buttonHover);
-                Draw::laminate(c, t, m.tabRadius, col.sheen, m.sheenLower,
-                               col.sheenHigh, m.sheenUpper);
-                flikRam(t, kant);
-            }
-            rubrik(i, på ? col.text : col.textDim);
-            stäng(i);
-        }
-        Draw::endClip(c);
+        Draw::frameGap(c, f, 0.0f,
+                       Pen{på ? col.buttonBorder : col.border, m.borderWidth},
+                       luckaX, luckaW);
         break;
-    }
-
     case UI::Slate:
     default:
         Draw::rect(c, f, 0.0f, col.panel);
         Draw::frameGap(c, f, 0.0f, Pen{col.border, m.borderWidth}, luckaX,
                        luckaW);
-        Draw::clip(c, s);
-        for (int i = 0; i < n; ++i) {
-            const gfx::Rectf& t = tabs[std::size_t(i)];
-            if (i == sel) {
-                flik(t, col.panel);
-                flikRam(t, col.border);
-            } else if (tänd(i)) {
-                // `panelHeader` och inte `buttonHover`: fliken står på
-                // fönstrets bakgrund, och knappens hover är avstämd mot
-                // knappens yta — i ljust läge ligger den ett steg från
-                // bakgrunden och syns inte.
-                flik(t, col.panelHeader);
-            }
-            rubrik(i, på ? col.text : col.textDim);
-            stäng(i);
-        }
-        Draw::endClip(c);
         break;
     }
 
-    // Ingen fokusring: den valda fliken bär sidans yta, och det är
-    // markeringen också när flikkontrollen har fokus.
+    std::vector<tabrow::Tab> innehåll;
+    for (int i = 0; i < int(tabs.size()); ++i)
+        innehåll.push_back({&page(i)->text(), {}});
+    tabrow::State st;
+    st.selected   = sel;
+    st.hover      = hoverTab_;
+    st.hoverClose = hoverClose_;
+    st.pressClose = pressClose_;
+    st.pressStill = pressStill_;
+    st.enabled    = på;
+    st.hovered    = hovered();
+    st.pressed    = pressed();
+    st.closable   = closable_;
+    tabrow::drawTabs(c, s, tabs, innehåll, st);
 }
 
 // ---------------------------------------------------------------- beteendet

@@ -504,7 +504,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   — `setSelected(rad, på)`, `setChecked(rad, på)` där listan bär kryss och
   `selectAll()`/`clearSelection()`, atomiskt; `nullopt` = inget av orden —,
   `setTime(timme, minut)` (EXAKT två heltal), flikarnas
-  `addPage()`/`addPage(text)`/`setPage(index, text)`/`setPages({…})` och
+  `addPage()`/`addPage(text)`/`setPage(index, text)`/`setPages({…})`, flikremsans
+  `addTab`/`setTab` (text, valfri bild)/`setTabs` (`glaze::TabStrip::Tab`)/`removeTab` och
   statusradens `addPanel`/`setPanel`/`setPanelText`/`setPanels` — texterna via
   `argText` (tokenet bevaras), panellistan via `parseStatusPanelsLiteral`
   (positionellt, `glaze::StatusPanel{…}` eller designerat I FÄLTORDNING). Setter-
@@ -615,8 +616,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   setter-fälten `selectedIndex` och `closable`) och `TabPage` (200 × 120 —
   utanför en flikkontroll är sidan en panel, inne i en placeras den av den;
   ärver `glaze::Panel` och därmed clip/border, och sidans `text` är FLIKENS
-  rubrik). Sidorna uttrycks med trädbyggets `adopt` och ingen kollektion,
-  och `preview_gate`s `fallFlikar` kör hela kedjan i källordning.
+  rubrik). Sidorna uttrycks med trädbyggets `adopt`, och `preview_gate`s `fallFlikar` kör kedjan;
+  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`.
   FILVÄLJARFÄLTET (post 25): `FilePicker` (auto × auto — talfältets form,
   bredden ur `filePickerDefaultW`, höjden ur fältet; ärver `glaze::Widget`,
   setter-fälten `path` (Text) och `mode` (Enum `Open;Save;Folder` med

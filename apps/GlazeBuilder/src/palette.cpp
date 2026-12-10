@@ -111,6 +111,9 @@ const PaletteEntry kPalette[] = {
     // en panel, och i en flikkontroll placeras den av den (måtten ignoreras).
     {"glaze::TabControl",   "TabControl",    300.0f, 200.0f},
     {"glaze::TabPage",      "TabPage",       200.0f, 120.0f},
+    // FLIKREMSAN — TAL på bredden (en nyplacerad remsa har inga flikar och
+    // hade blivit en ensam baslinje), höjden ur stilen (`tabHeaderH`).
+    {"glaze::TabStrip",     "TabStrip",      300.0f, 0.0f},
     // FILVÄLJARFÄLTET autosizar på båda axlarna, som talfältet —
     // bredden ur stilen (`filePickerDefaultW`), höjden ur fältet.
     {"glaze::FilePicker",   "FilePicker",    0.0f,   0.0f},

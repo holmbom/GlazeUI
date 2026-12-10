@@ -242,39 +242,24 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   går genom `carryStep(objekt, x, y)` (börja eller flytta, källan = objektets
   fönster just nu) och `carryRelease` — panel och fält kan inte glida isär.
   Grind: `dock_gate`, tooltip_gate 20–24.
-- **`tab_control.cpp`** / **`tab_page.cpp`** — FLIKARNA (post 19). Geometrin
-  är EN sanning i logiska px som tar ytan som argument (gruppramens form): `stripRect` (flikraden, `tabHeaderH`), `frameRect`
-  (visningsytan), `pageRect` (den minus `panelInset`) och `tabRects` — en
-  rekt per sida, så bred som rubriken plus `2 × tabPadX` (stängknappens
-  kvadrat ERSÄTTER högerluften och läggs på `tabMinW`), VATTENFYLLD mot ett
-  gemensamt tak när raden inte rymmer alla och sedan FÖRSKJUTEN så att den
-  valda slutar vid radens högerkant. Ritningen, `placeChild`, `clipRect`,
-  träffen (`tabAt`/`closeAt`) och hovern läser samma funktioner.
-  **`syncPages(intoPage)` är EN väg för synligheten**: den valda sidan visas
-  FÖRST, fokus i ett barn som ska gömmas flyttar (till den nya sidans första
-  stopp ur `AppWindow::focusOrder()` när användaren bytte inifrån sidan,
-  annars till flikkontrollen), och SIST göms resten — då står den nya sidans
-  kontroller redan i tabbordningen och fokus flyttar exakt en gång.
-  `childAdded`/`childRemoved` (basens trädkrokar) håller valet: `shown_`
-  (sidan som VISAS, jämförd men aldrig dereferenserad efter borttagningen)
-  avgör om indexet ska följa sidan eller stå kvar på platsen. `selectFromUser`
-  har DataGridens ordning — tillståndet, omritningen, handlern SIST.
-  **RITNINGEN** per UI: Slate och Glaze ritar en FLIK — den valda är sidans
-  `panel`-yta som sticker upp, en rundad rekt (`tabRadius`) en hel flikhöjd
-  NEDANFÖR fliken klippt vid flikens underkant (kapselns teknik), och ramens
-  överkant är öppen under den (`Draw::frameGap`) — LUCKAN ÄR FLIKENS INSIDA,
-  mellan dess sidlinjer (`Draw::penWidth`), så linjerna möts i slutna hörn;
-  Glaze med `buttonBorder` och den TÄNDA ovalda fliken laminerad med kontur,
-  Slate med `border` och en `panelHeader`-platta (knappens hover syns inte mot fönstrets bakgrund i ljust läge). Cad har INGEN
-  flikform: rubriker i rad, den valda med `tabMarkerW`-strecket i underkanten
-  och texten i `accent` (menyradens recept), ytan `panel` med hel kant.
-  Stängknappen följer verktygsknappens recept och ✕ är `tabCloseGlyph`;
-  flikkontrollen ritar INGEN fokusring (den valda fliken bär sidans yta). Hovern ritar om bara
-  flikraden, ett byte hela flikkontrollen. `TabPage::draw` ritar bara Panels
-  ram när `border` är satt (ytan är flikkontrollens). **`setPages`** prövar ALLA sidor
-  (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper
-  dem med `unadopt` och skriver tillbaka det LAGRADE valet före `syncPages`;
-  `addPage` är `add<TabPage>`. Grind: `tests/tab_gate.cpp`.
+- **`tab_control.cpp`** / **`tab_page.cpp`** — FLIKARNA (post 19). Geometrin är EN sanning i logiska px som
+  tar ytan som argument: `stripRect` (flikraden, `tabHeaderH`), `frameRect` (visningsytan), `pageRect` (den
+  minus `panelInset`) och `tabRects`, som FLIKRADEN räknar (`../tab_row.h`, delad med TabStrip: naturalbredd,
+  vattenfyllning mot `tabMinW`, förskjutning så den valda syns). Ritningen, `placeChild`, `clipRect`, träffen
+  och hovern läser samma funktioner. **`syncPages(intoPage)` är EN väg för synligheten**: den valda sidan
+  visas FÖRST, fokus i ett barn som ska gömmas flyttar (till den nya sidans första stopp ur
+  `AppWindow::focusOrder()` när användaren bytte inifrån sidan, annars till flikkontrollen), och SIST göms
+  resten. `childAdded`/`childRemoved` håller valet: `shown_` (sidan som VISAS, jämförd men aldrig
+  dereferenserad efter borttagningen) avgör om indexet följer sidan. `selectFromUser` har DataGridens
+  ordning — tillståndet, omritningen, handlern SIST. **RITNINGEN**: ramen här (Slate/Glaze ÖPPEN under den
+  valda fliken med `Draw::frameGap` — luckan är flikens INSIDA, mellan dess sidlinjer, så hörnen sluts; Cad
+  en hel hårlinje), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
+  fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
+  (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
+  tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
+- **`tab_strip.cpp`** — FLIKREMSAN: datan, valet (läst klampat; följer en borttagen flik), baslinjen mot
+  innehållet på `Alignment`-sidan, `+` efter den sista fliken (`addRect`) och musen (valet vid trycket, ✕ och
+  `+` vid ett släpp över samma knapp, `pressStill_`). Flikarna är flikradens. Grind: `tabstrip_gate`.
 - **`scrollbar.cpp`** — fristående listen: `track`/`thumb`/`localPos` i
   logiska px, tumdrag (dragOff mot hopp), rännklick sidvis, hjul. Tummen
   kommer ur SAMMA `Draw::scrollThumb` som ritar den.

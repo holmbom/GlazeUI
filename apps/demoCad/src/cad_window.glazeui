@@ -514,25 +514,11 @@ void CadWindow::initializeComponent()
     ritningSida.name = "ritningSida";
     ritningSida.setText("Ritning1*");
 
-    layoutFalt.name = "layoutFalt";
-    layoutFalt.dock = glaze::Dock::Bottom;
-
-    modellFlik.name = "modellFlik";
-    modellFlik.setText("Modell");
-    modellFlik.setCheckable(true);
-    modellFlik.setChecked(true);
-
-    layout1Flik.name = "layout1Flik";
-    layout1Flik.setText("Layout1");
-    layout1Flik.setCheckable(true);
-
-    layout2Flik.name = "layout2Flik";
-    layout2Flik.setText("Layout2");
-    layout2Flik.setCheckable(true);
-
-    nyLayoutFlik.name = "nyLayoutFlik";
-    nyLayoutFlik.setImg(glaze::stockIcon(glaze::StockIcon::Add, 16, glaze::IconStyle::Auto));
-    nyLayoutFlik.setToolTip("Ny layout");
+    layoutFlikar.name = "layoutFlikar";
+    layoutFlikar.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    layoutFlikar.setShowAddButton(true);
+    layoutFlikar.setAlignment(glaze::TabStrip::Alignment::Bottom);
+    layoutFlikar.dock = glaze::Dock::Bottom;
 
     rityta.name = "rityta";
     rityta.setBackground(gfx::Color{33, 40, 48, 255});
@@ -707,11 +693,7 @@ void CadWindow::initializeComponent()
     startSida.adopt(senasteRubrik);
     startSida.adopt(senasteLista);
     filflikar.adopt(ritningSida);
-    ritningSida.adopt(layoutFalt);
-    layoutFalt.adopt(modellFlik);
-    layoutFalt.adopt(layout1Flik);
-    layoutFalt.adopt(layout2Flik);
-    layoutFalt.adopt(nyLayoutFlik);
+    ritningSida.adopt(layoutFlikar);
     ritningSida.adopt(rityta);
     rityta.adopt(vyEtikett);
     rityta.adopt(navFalt);

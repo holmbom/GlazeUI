@@ -188,12 +188,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   direkt efter länkningen och FÖRE invalideringen, `detach` kör
   `childRemoved(barn)` efter `setOwnerForTree(nullptr)` — barnet är ute ur
   listan men ännu inte förstört.
-- **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och
-  `DockHost`: `sash::draw` (familjernas form — Glaze en greppstav på en
-  hårlinje, Slate/Cad en linje som tänds i `accent`),
-  `sash::cursor` (↔/↕), och de två räknestegen `paneFromPointer` (pekaren
-  → rutans mått, med greppets offset så skiktet inte hoppar) och
-  `clampPane` (minimimåtten; den fasta rutans vinner när båda inte ryms).
+- **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och `DockHost`: `sash::draw` (Glaze en greppstav
+  på en hårlinje, Slate/Cad en linje som tänds i `accent`), `sash::cursor` (↔/↕), `paneFromPointer` (med
+  greppets offset, så skiktet inte hoppar) och `clampPane` (den fasta rutans minimimått vinner).
+- **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
+  bredderna och vattenfyllningen (`layout`), stängknappen och rubrikens yta, formen per familj med SIDAN
+  mot innehållet (`Side` Below/Above) och knapparnas platta — så de två aldrig ritar eller krymper olika.
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`number_text.h`** (INTERN) — talet som text för `SpinBox` och de typade cellerna: `isNumberChar`,
   `filterNumberChars` (talfältens tangentfilter), `parseUser`, `effective` (klampning, avrundning, −0 → 0),

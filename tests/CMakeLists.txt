@@ -223,6 +223,15 @@ target_link_libraries(groupbox_gate PRIVATE glaze)
 add_executable(stack_gate stack_gate.cpp)
 target_link_libraries(stack_gate PRIVATE glaze)
 
+# tabstrip_gate  FLIKREMSANS grind (CAD_UI steg 5). Headless mot handräknade
+#                värden: kollektionsvokabulären och valet som följer fliken,
+#                flikradens geometri (delad med TabControl), musen (valet vid
+#                trycket, stäng och `+` vid ett släpp över samma knapp),
+#                tangenterna och — inspelat — baslinjen och Cads streck mot
+#                innehållet på båda sidorna.
+add_executable(tabstrip_gate tabstrip_gate.cpp)
+target_link_libraries(tabstrip_gate PRIVATE glaze)
+
 # spinbox_gate  TALFÄLTETS grind — och KOMPOSITSTÖDETS första
 #               riktiga prov. Headless: värdet (klampning och avrundning vid
 #               LÄSNING, ordningsoberoende settrar), tolkningen av användarens
@@ -357,6 +366,7 @@ add_test(NAME stockicon_gate COMMAND stockicon_gate)
 set_tests_properties(stockicon_gate PROPERTIES TIMEOUT 600)
 add_test(NAME groupbox_gate COMMAND groupbox_gate)
 add_test(NAME stack_gate COMMAND stack_gate)
+add_test(NAME tabstrip_gate COMMAND tabstrip_gate)
 add_test(NAME spinbox_gate COMMAND spinbox_gate)
 set_tests_properties(spinbox_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 add_test(NAME menu_gate COMMAND menu_gate)

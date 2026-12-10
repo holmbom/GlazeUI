@@ -689,42 +689,29 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `f=` i strängen; rubriken utan knappnål, dubbelklick och ▾ Flytande/Docka;
   levande drag, inte på Wayland (`isFloatDragSupported()`); fönstrets Alt+F4
   stänger panelen, ägarens kaskad rör den inte.
-- **`tab_control.h`** + **`tab_page.h`** — FLIKARNA (post 19, 2026-10-08;
-  WinForms TabControl/TabPage, wxNotebook). `TabPage : Panel` är en sida vars
-  `text` (TrText + `setTextToken`, inget `title`-alias) är FLIKENS rubrik;
-  sidan ritar ingen egen yta (bara sin ram när `setBorder` är satt) och
-  `setText` invaliderar FÖRÄLDERN, där rubriken ritas och flikens bredd
-  räknas. `TabControl : Widget` har SIDORNA SOM RIKTIGA BARN i adopt-ordning
-  — samma skäl som delarens rutor: ett kedjat `flikar.page(0).adopt(x)` går
-  inte att emittera, `flikar.adopt(sida); sida.adopt(x);` är trädbyggets egna
-  satser. Ett barn som inte är en `TabPage` loggas, döljs och placeras inte.
-  **SIDORNAS VOKABULÄR** (FAS1_B_WIDGETS): `addPage(text)` → `TabPage&`,
-  `setPage`, `setPages` (atomisk) — i en handskriven `.glazeui` EFTER trädbygget.
-  Flikkontrollen PLACERAR (`placesChildren` — den valda sidan får ytan under
-  flikraden, innanför ramen, de andra en tom rekt) och KLIPPER sina barn, och
-  den ÄGER deras SYNLIGHET: den valda syns, de andra är `hide()`-dolda, så en
-  dold sidas kontroller varken ritas, träffas eller står i tabbordningen.
-  **VALET:** `setSelectedIndex` LAGRAR talet som det är och `selectedIndex()` läser det KLAMPAT
-  (−1 utan sidor) — talfältets `value()`-prejudikat — så `flikar.setSelectedIndex(1);` FÖRE
-  trädbyggets adopt gäller när sidan kommer; negativt ⇒ logg + no-op. `page(i)`/`pageCount()`/
-  `pageIndex()`/`selectedPage()` är läsvägarna. **BORTTAGNINGEN** är trädets `unadopt`/
-  `releaseOwned`, och VALET FÖLJER SIDAN (den valda borttagen ⇒ grannen till höger, till vänster
-  när den var sist — Qt:s `SelectRightTab`; inget event) genom basens `childAdded`/`childRemoved`.
-  **ANVÄNDAREN** byter flik med ett tryck (väljer vid TRYCKET, som Windows) och tangenterna —
-  flikkontrollen i fokus: Vänster/Höger (stannar i kanten), Home/End, Ctrl+Tab/Ctrl+Shift+Tab och
-  Ctrl+PageDown/PageUp (runt om); fokus i sidan: Ctrl-varianterna, genom basens
-  `descendantKeyDown`, och fokus flyttar då till den nya sidans första tabbstopp (flikkontrollen
-  när sidan saknar ett). Flikkontrollen är ETT tabbstopp och sidans kontroller följer efter den.
-  `onChange` fyras EN gång per användarbyte, aldrig av sättaren. **FOKUS STANNAR ALDRIG I EN DOLD
-  SIDA:** ett programmatiskt byte som gömmer sidan med fokus flyttar fokus till flikkontrollen.
-  **STÄNGBARA FLIKAR** (`setClosable`): ett ✕ längst till höger i fliken (synligt på den valda
-  och den pekaren står över), ett klick fyrar `onTabClose` med `TabCloseArgs { index }` —
-  flikkontrollen tar ALDRIG bort sidan själv (appen gör `unadopt` i handlern). Ett tryck på ✕
-  väljer inte fliken. **DEN FULLA RADEN:** flikarna krymper lika långt mot `tabMinW` (ellips),
-  och räcker inte det förskjuts raden så att den VALDA syns hel — ingen rullning med pilknappar.
-  `setProp`: selectedIndex, closable (sidan: text + Panels). SKRIVNA BEGRÄNSNINGAR: ingen
-  autostorlek (Panel-beslutet), flikarna står alltid överst, inga ikoner i flikarna, ingen
-  omordning med musen, ingen tooltip på själva fliken.
+- **`tab_control.h`** + **`tab_page.h`** — FLIKARNA (WinForms TabControl/TabPage, wxNotebook). `TabPage :
+  Panel` är en sida vars `text` (TrText, inget `title`-alias) är FLIKENS rubrik; sidan ritar ingen egen yta
+  (bara sin ram med `setBorder`) och `setText` invaliderar FÖRÄLDERN. `TabControl : Widget` har SIDORNA SOM
+  RIKTIGA BARN i adopt-ordning — ett kedjat `flikar.page(0).adopt(x)` går inte att emittera,
+  `flikar.adopt(sida); sida.adopt(x);` är trädbyggets satser; ett barn som inte är en `TabPage` loggas,
+  döljs och placeras inte. **SIDORNAS VOKABULÄR**: `addPage(text)` → `TabPage&`, `setPage`, `setPages`
+  (atomisk) — i en handskriven `.glazeui` EFTER trädbygget. Flikkontrollen PLACERAR (den valda sidan under
+  flikraden, innanför ramen, de andra en tom rekt), KLIPPER och ÄGER SYNLIGHETEN: de ovalda är `hide()`-dolda.
+  **VALET** lagras som det sätts och läses KLAMPAT (−1 utan sidor), så ett val FÖRE trädbygget gäller när
+  sidan kommer; negativt ⇒ logg + no-op. **BORTTAGNINGEN** är trädets `unadopt`/`releaseOwned`, och VALET
+  FÖLJER SIDAN (den valda borttagen ⇒ grannen till höger, den sista: vänster; inget event). **ANVÄNDAREN**
+  byter vid TRYCKET och med tangenterna — i fokus Vänster/Höger (stannar i kanten), Home/End,
+  Ctrl+Tab/Ctrl+Shift+Tab och Ctrl+PageDown/PageUp (runt om); fokus i sidan: Ctrl-varianterna genom
+  `descendantKeyDown`, och fokus följer till den nya sidans första tabbstopp. ETT tabbstopp; `onChange` EN
+  gång per användarbyte. Fokus stannar aldrig i en dold sida. **STÄNGBARA FLIKAR** (`setClosable`): ✕ fyrar
+  `onTabClose` (`TabCloseArgs`, widget.h) — appen tar bort sidan. **DEN FULLA RADEN** krymper och förskjuts
+  (flikradens regler, `src/tab_row.h`, delade med TabStrip). `setProp`: selectedIndex, closable. SKRIVNA
+  BEGRÄNSNINGAR: ingen autostorlek, flikarna alltid överst, inga ikoner, ingen omordning eller fliktooltip.
+- **`tab_strip.h`** — `TabStrip : Widget`, FLIKREMSAN (CAD_UI steg 5; Qt QTabBar): en rad flikar UTAN sidor —
+  flikarna är DATA (`Tab { TrText text; ImageSource img; }`) i kollektionsvokabulären (`addTab`/`setTab`/
+  `setTabs` + `removeTab`), och vad ett byte betyder är appens. Flikkontrollens val, tangenter och ✕
+  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`) och `Alignment` Top/Bottom (vilken sida innehållet
+  står på — fliken öppnar sig dit). Remsan ändrar aldrig sina flikar själv. Reglerna i headern.
 - **`property_grid.h`** — `PropertyGrid : Panel`: tvåkolumners egenskaps-
   lista (namn | värde). Rader är DATA (`Row` — 19 fält i den designerade
   init-ordningen: name, value (alltid TEXT), choices, readOnly, tag (OPAK),

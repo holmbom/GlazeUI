@@ -34,6 +34,8 @@ versionen sätts.
 - **New** — `glaze::StackPanel`: en panel som staplar sina barn lodrätt eller vågrätt, rullar när de inte ryms och tar luften mellan och runt dem ur stilen.
 - **New** — `glaze::Expander`: ett hopfällbart avsnitt, en rubrikrad (kategoriradens) över sitt innehåll; `setExpanded`, `onExpand`/`onCollapse`. Staplade i en `StackPanel` blir de en palett med avsnitt.
 - **New** — Avståndsskalan i stilen: `glaze::Gap` (`None`, `XS` … `XL`), `Style::gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24 i Slate och Glaze, hälften i Cad) och `gapSize(stil, steg)`.
+- **New** — `glaze::TabStrip`: en flikrad utan sidor — flikarna som data (`addTab`/`setTab`/`setTabs`/`removeTab`), valfri stängknapp och `+` (`onTabClose`, `onAdd`), och flikarna mot innehållet ovanför eller nedanför (`setAlignment`). Den ritar och krymper flikarna exakt som `TabControl`.
+- **New** — `TabCloseArgs` står i `widget.h` (flikkontrollen och flikremsan delar den).
 
 ## 0.12.0
 

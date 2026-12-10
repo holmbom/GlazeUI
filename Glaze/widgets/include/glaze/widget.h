@@ -240,6 +240,12 @@ struct ChangeArgs : EventArgs {};
 // handler skriven för `ChangeArgs&` tar emot den också.
 struct RowArgs : ChangeArgs { int row = -1; };
 
+// `onTabClose` — VILKEN flik användaren bad att få stänga, på flikkontrollen
+// och flikremsan. Fliken tas aldrig bort av widgeten: appen gör det i handlern.
+struct TabCloseArgs : EventArgs {
+    int index = -1;   // flikens index
+};
+
 // AKTIVERINGEN — användaren "öppnade" den aktuella
 // posten: dubbelklick på den eller Enter (WinForms `ItemActivate`, wx
 // `EVT_LIST_ITEM_ACTIVATED`, Qt `activated`). Skild från `onChange` med

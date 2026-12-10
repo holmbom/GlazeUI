@@ -110,6 +110,9 @@ add_library(glaze_impl ${_glaze_lib_type}
     # DEN STAPLADE PANELEN och DET HOPFÄLLBARA AVSNITTET (CAD_UI steg 4).
     src/widgets/stack_panel.cpp
     src/widgets/expander.cpp
+    # FLIKREMSAN och FLIKRADEN den delar med flikkontrollen (CAD_UI steg 5).
+    src/widgets/tab_strip.cpp
+    src/tab_row.cpp
     src/widgets/spin_box.cpp
     # KOLUMNHUVUDET — den delade basen för Table och TreeView.
     src/widgets/column_panel.cpp

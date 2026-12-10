@@ -26,7 +26,7 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   ikonknappar,
   Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
   rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
-  navigeringsfält och Modell/Layout-raden) och statusraden. `.cpp` bär bara
+  navigeringsfält och Modell/Layout-raden — en `TabStrip` under ritningen) och statusraden. `.cpp` bär bara
   `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
   (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet.
   **`roundtrip_gate` läser filen byte-identiskt och med spar-policyn** — en
@@ -46,5 +46,4 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   (`setBackground`), också i ljust läge, och linjerna har lagrens färger.
 - **Mått i UI:t kommer ur stilen** — inga `height` på kontroller. Paletternas
   bredd och kolumnerna är appens tal.
-- Det som demoCad visar att ramverket SAKNAR (menyfliksfältet,
-  flikremsan, roterad text) byggs i ramverket, aldrig som en egen widget här.
+- Det som demoCad visar att ramverket SAKNAR (menyfliksfältet, roterad text) byggs i ramverket, aldrig som en egen widget här.
