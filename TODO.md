@@ -60,6 +60,9 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   Ett recept för de små storlekarna och ett för de stora, och samma bild några procent nedtonad i mörkt läge och uppljusad i ljust, där bara konturen skiljer. Gäller standardikonerna och appens.
 - 💡 **Automatisk detaljnivå i ritytan** — [canvas/](Glaze/widgets/src/canvas/)
   Pixelfel som mått; terräng, meshar och punktmoln som ritytan själv delar och förenklar; och instansanrop för former som delar mesh. Minneskontot och det rumsliga trädet per körning är grunden.
+- 💡 **Utseendet per fönster — ärvt som förval** — [app_window.cpp](Glaze/widgets/src/app_window.cpp)
+  Ritning, tema, stil och läge per fönster; utan eget val ägarens och sist appens (`setWindowGradient`s form), så popuper, dialoger och flytande paneler följer sitt fönster. Det globala flyttar till `App`.
+  Bryter API:t (`AppWindow::setUI` blir fönstrets) och vänder regeln om per-fönster-tema i CLAUDE.md, därför före v1.00; designraden i `.glazeui` och ett `setUI`-anrop får var sin roll.
 - 🟠 🎨 **CAD-gränssnittet: Minimalistic blir Cad, menyfliksfält och sidopaneler, visat i demoCad** — [doc/research/CAD_UI.md](doc/research/CAD_UI.md)
   Erik 2026-12-10: Minimalistic skrivs om och döps om till `UI::Cad`, för ett program likt AutoCAD — striktare layout, ett menyfliksfält i flikar och grupper som fäller ihop sig, sidopaneler med hopfällbara avsnitt.
   95 % AutoCAD-stil men GlazeUI, i `apps/demoCad` som bara är gränssnittet; komponenterna visas också i demons galleri (fliken Band och paletter) i alla tre ritningarna. Släppt i 0.13.0. Byggt på grenen `graphite`: namnbytet, Graphite, golvet (fokusringen, `controlH`, `pixelSnap`), demoCad-skalet, Cad-ritningen (12 px text, radmåtten 22/20, hela raden markerad), `StackPanel`, `Expander`, avståndsskalan i stilen (`glaze::Gap`) flikremsan (`TabStrip`), menyfliksfältet (`Ribbon`/`RibbonTab`/`RibbonGroup` — storlekarna, kollapsen från höger, minimeringen, kontextuella flikar, dialogstartaren) den rika tooltipen (`setToolTipDescription`/`setToolTipImage`; demoCad klarar sig med standardikonerna) och paletterna (vriden text i fasaden, stående flikar i `TabStrip`, dockningens stående handtag med titeln och utfällning vid vila i Cad). Kvar: utfällningen OVANPÅ innehållet i menyfliksfältet (det minimerade fältet, en grupp hopfälld till en knapp, gruppens ▾ — kräver ett lager i fönstret) och en panelrubrik som står LODRÄTT längs panelens kant (en flytande palett).
@@ -123,6 +126,9 @@ Utanför grinden. Inte mindre viktigt — men inte villkor för släppet, och f�
   **Lutar mot `mm`** (fysisk, läsbar, en ren konstant): `em` är stil-relativ men oläsbar, autostorlek tar bort behovet av talet.
 - 💡 **Rotation**
   `rotation` på Widget-basen, fasta steg 0/90/180/270. Pausad — tung.
+- 💡 **Sidopaketet `Ipc` — processer och en lokal kanal mellan program**
+  Starta ett program med argument och få dess slutkod; en namngiven kanal (named pipe / Unix-socket) med meddelanden i UI-tråden genom Threads; en instans som lämnar argumenten till den som redan kör.
+  Kraven: `PIPE_REJECT_REMOTE_CLIENTS`, bara användaren kommer åt (egen DACL; 0600 i användarens katalog, ingen abstract namespace), namnet bär SID och session, inkommande är indata som valideras.
 - 💡 **VS Code-extension: Win/Linux-VSIX + marketplace** — [tools/vscode-glazeui/](tools/vscode-glazeui/)
   Klar på Mac. Kvar: render-verifiering på Windows, linux-x64-VSIX och publicering (kräver publisher-kontot).
 - 💡 ♿ **Tillgänglighet — skärmläsarstöd saknas HELT**
