@@ -508,7 +508,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   Radens mått är krokar (`baseRowH`/`cellPadX` — listradens som
   standard; `rowH` lägger ikonstorleken ovanpå), och RADENS IKON (`iconSide`/`drawIcon` — standard är radens bild
   i sin storleksklass, pixlar i `iconFallback`; filväljarens interna lista
-  ritar mappar och filer med `Draw::icon` i radens textfärg i stället).
+  ritar mappar och filer med `Draw::icon` i radens textfärg i stället);
+  `iconBox` är rutan — höjden `iconSide`, bredden radens bilds förhållande
+  (ett brett prov ritas brett, `src/row_icon.h`).
   **ZONEN FÖRE IKONEN** (REQ2_TRAD_LISTOR): kroken `leadW(c)` (0 som standard
   — datagriden, filväljaren) och `leadZone(c, plats)` (cellens luft in i
   kolumn 0, radens höjd — EN sanning för ritning och träff); `drawCell`

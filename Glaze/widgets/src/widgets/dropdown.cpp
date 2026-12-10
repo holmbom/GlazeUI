@@ -22,20 +22,9 @@
 
 #include "../font_set.h"
 #include "../prop_parse.h"
+#include "../row_icon.h"
 
 namespace glaze {
-
-namespace {
-
-// En posts ikonsida: assetens storleksklass, annars stilens reservsida — som
-// listornas ikoner.
-float iconSide(const Ctx& c, const ImageSource& img)
-{
-    const float k = img.valid() ? img.sizeClass() : 0.0f;
-    return k > 0.0f ? k : c.style->iconFallback;
-}
-
-} // namespace
 
 GLAZE_REGISTER_WIDGET("dropdown", Dropdown)
 
@@ -158,14 +147,17 @@ protected:
             ListBox::drawRow(c, row, fg, boxPen);
             return;
         }
+        // En rad utan ikon reserverar en kvadrat; en bred ikon (ett prov)
+        // tar sin bredd, så texten linjerar bara bland lika breda ikoner.
         const gfx::Rectf   r    = rowRect(c, row);
         const ImageSource& ikon = d_->itemIcon(row);
-        const float        sida = iconSide(c, ikon);
+        const gfx::Sizef   ruta = rowicon::fitHeight(rowicon::box(c, ikon), r.h);
         float              tx   = textX(c, row);
         if (ikon.valid())
-            Draw::stateGlyph(c, {tx, r.y + (r.h - sida) / 2.0f, sida, sida},
+            Draw::stateGlyph(c,
+                             {tx, r.y + (r.h - ruta.h) / 2.0f, ruta.w, ruta.h},
                              ikon, isEnabled());
-        tx += sida + c.style->iconGap;
+        tx += ruta.w + c.style->iconGap;
         Draw::text(textCtx(c), {tx, r.y, std::max(0.0f, r.x + r.w - tx), r.h},
                    items()[std::size_t(row)], fg);
     }
@@ -319,9 +311,9 @@ gfx::Rectf Dropdown::iconRect(const Ctx& c) const
     if (!ikon.valid())
         return gfx::Rectf{};
     const gfx::Rectf b    = c.bounds();
-    const float      sida = iconSide(c, ikon);
-    return gfx::Rectf{b.x + c.style->fieldPadX, b.y + (b.h - sida) / 2.0f, sida,
-                      sida};
+    const gfx::Sizef ruta = rowicon::fitHeight(rowicon::box(c, ikon), b.h);
+    return gfx::Rectf{b.x + c.style->fieldPadX, b.y + (b.h - ruta.h) / 2.0f,
+                      ruta.w, ruta.h};
 }
 
 void Dropdown::drawSelectedIcon(const Ctx& c) const

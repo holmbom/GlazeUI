@@ -320,6 +320,11 @@ protected:
     virtual float iconSide(const Ctx& c, int row) const;
     virtual void  drawIcon(const Ctx& c, const gfx::Rectf& box, int row,
                            gfx::Color fg) const;
+    // `iconBox` är ikonens RUTA i logiska px: höjden `iconSide`, bredden i
+    // radens bilds förhållande (ett brett prov ritas brett) — en kvadrat när
+    // raden saknar bild, och för en subklass som bara svarar `iconSide`.
+    // `drawIcon` får den rutan.
+    virtual gfx::Sizef iconBox(const Ctx& c, int row) const;
 
     // ---------------------------------------- ZONEN FÖRE IKONEN (krokar)
     // En zon först i FÖRSTA kolumnen, före ikonen och

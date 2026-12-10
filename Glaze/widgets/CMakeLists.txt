@@ -117,6 +117,9 @@ add_library(glaze_impl ${_glaze_lib_type}
     src/widgets/ribbon_tab.cpp
     src/widgets/ribbon_group.cpp
     src/tab_row.cpp
+    # En rads bild — listornas, tabellernas och vallistornas ruta i bildens
+    # förhållande.
+    src/row_icon.cpp
     src/widgets/spin_box.cpp
     # KOLUMNHUVUDET — den delade basen för Table och TreeView.
     src/widgets/column_panel.cpp

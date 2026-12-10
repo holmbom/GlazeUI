@@ -331,6 +331,18 @@ void fallIkoner()
     check(rec.s == "def" && std::abs(rec.x - st.fieldPadX) < 0.01f,
           "ikoner: ett val utan ikon står vid fältets luft",
           std::to_string(rec.x));
+
+    // BILDFÖRHÅLLANDET: ett brett prov (64 × 16 px, en bild ur pixlar — höjden
+    // stilens reservsida) står i sitt förhållande, och texten efter det.
+    // Sabotage: fältets ruta kvadratisk — fallet fäller.
+    r.setItem(1, "def", glaze::Bitmap(64, 16));
+    rec.x = -1.0f;
+    r.draw(c);
+    const float medProv =
+        st.fieldPadX + st.iconFallback * 64.0f / 16.0f + st.iconGap;
+    check(rec.s == "def" && std::abs(rec.x - medProv) < 0.01f,
+          "ikoner: ett brett prov i sitt förhållande, fältets text efter det",
+          std::to_string(rec.x) + " mot " + std::to_string(medProv));
 }
 
 // `open()` är NO-OP utan ägarfönster och utan items — och `close()` på en

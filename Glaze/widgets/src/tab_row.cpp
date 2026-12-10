@@ -4,19 +4,19 @@
 
 #include "tab_row.h"
 
+#include "row_icon.h"
+
 #include <algorithm>
 
 namespace glaze::tabrow {
 
 namespace {
 
-// Bildens sida i en flik: storleksklassen, annars stilens reservsida — 0 utan.
+// Bildens sida i en flik (rowicon) — 0 utan. En flik visar en ikon, och den är
+// kvadratisk: rubriken står också STÅENDE, där ett brett prov hade vänts fel.
 float bildSida(const Ctx& c, const ImageSource& img)
 {
-    if (!img.valid())
-        return 0.0f;
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
+    return img.valid() ? rowicon::side(c, img) : 0.0f;
 }
 
 float innehållsBredd(const Ctx& c, const Tab& tab)

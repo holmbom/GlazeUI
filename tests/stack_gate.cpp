@@ -481,6 +481,16 @@ void fallAvsnittAutostorlek()
     check(nära(Meter::measure(lång, c).w, rubrik),
           "E3 en auto-bredd är minst rubrikens", tal(Meter::measure(lång, c).w));
 
+    // Med en BRED bild (64 × 16 px, höjden stilens reservsida) räknas bildens
+    // bredd i sitt förhållande före texten.
+    // Sabotage: `categoryRowWidth` med en kvadratisk bild — fallet fäller.
+    lång.setImg(glaze::Bitmap(64, 16));
+    const float medBild =
+        rubrik + st.iconFallback * 64.0f / 16.0f + st.iconGap;
+    check(nära(Meter::measure(lång, c).w, medBild),
+          "E3 en bred bild i rubriken räknas i sitt förhållande",
+          tal(Meter::measure(lång, c).w));
+
     e.setExpanded(false);
     m = Meter::measure(e, c);
     check(nära(m.w, 116) && nära(m.h, 24),

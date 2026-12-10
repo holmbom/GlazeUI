@@ -26,6 +26,7 @@
 #include "../column_sizing.h"
 #include "../number_text.h"
 #include "../prop_parse.h"
+#include "../row_icon.h"
 #include "../value_cell.h"
 
 namespace glaze {
@@ -38,13 +39,6 @@ valuecell::NumberSpec numberSpec(const PropertyGrid::Row& r)
 {
     return valuecell::NumberSpec{r.min,    r.max,        r.decimals, r.prefix,
                                  r.suffix, r.allowEmpty, r.emptyText};
-}
-
-// En bilds sida: assetens storleksklass, annars stilens reservsida.
-float imageSide(const Ctx& c, const ImageSource& img)
-{
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
 }
 
 } // namespace
@@ -672,7 +666,7 @@ float PropertyGrid::valueContentW(const Ctx& c, int row) const
     default: {
         const ImageSource& ikon = choiceIcon(row);
         const float        bild =
-            ikon.valid() ? imageSide(c, ikon) + c.style->iconGap : 0.0f;
+            ikon.valid() ? rowicon::box(c, ikon).w + c.style->iconGap : 0.0f;
         return bild + (r.value.empty() ? 0.0f : Draw::measure(c, r.value).w);
     }
     }
@@ -827,10 +821,11 @@ void PropertyGrid::drawCell(const Ctx& c, int i, const gfx::Rectf& r) const
         float              x    = in.x;
         const ImageSource& ikon = choiceIcon(i);
         if (ikon.valid()) {
-            const float sida = imageSide(c, ikon);
-            Draw::stateGlyph(c, {x, r.y + (r.h - sida) / 2.0f, sida, sida}, ikon,
-                             på);
-            x += sida + m.iconGap;
+            const gfx::Sizef ruta = rowicon::fitHeight(rowicon::box(c, ikon), r.h);
+            Draw::stateGlyph(c,
+                             {x, r.y + (r.h - ruta.h) / 2.0f, ruta.w, ruta.h},
+                             ikon, på);
+            x += ruta.w + m.iconGap;
         }
         Draw::text(c, {x, r.y, std::max(0.0f, in.x + in.w - x), r.h}, rd.value,
                    fg);

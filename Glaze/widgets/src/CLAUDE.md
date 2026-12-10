@@ -201,6 +201,10 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
   knapparnas platta — så de två aldrig ritar eller krymper olika.
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
+- **`row_icon.h/.cpp`** (INTERN) — EN RADS BILD, `glaze::rowicon`: sidan (`side` — satt storlek, storleksklassen,
+  `iconFallback`) och rutan i bildens förhållande (`box`, ur `Draw::imageSize`; kvadrat när det inte är känt) och
+  `fitHeight`. Listornas, tabellernas, vallistornas, kategoriradernas och flikarnas regel på ETT ställe; flikarna
+  och knapparnas `Draw::Content` är kvadratiska.
 - **`number_text.h`** (INTERN) — talet som text för `SpinBox` och de typade cellerna: `isNumberChar`,
   `filterNumberChars` (talfältens tangentfilter), `parseUser`, `effective` (klampning, avrundning, −0 → 0),
   `format` — i "C"-lokalen.

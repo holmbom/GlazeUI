@@ -2627,6 +2627,42 @@ void fallCellbild()
     // Sabotage: setRow som lämnar cellbilderna — CB5 fäller.
     l.setRow(0, {"a", "b", "c"});
     check(!l.cellImage(0, 2).valid(), "CB5: setRow nollar cellernas bilder");
+
+    // CB6–CB7. BILDFÖRHÅLLANDET: ett brett prov (64 × 16 px) ritas i sitt
+    // förhållande med höjden stilens reservsida, texten står efter det, och
+    // AutoMin räknar bredden; radens ikon i kolumn 0 likaså. En kvadrat är
+    // oförändrad (CB2).
+    // Sabotage: rutan kvadratisk (`side` för bredden) — CB6 och CB7 fäller.
+    const float bred = m.iconFallback * 64.0f / 16.0f;
+    l.setCellImage(0, 2, glaze::Bitmap(64, 16));
+    // En ny bild per ritning: framens början ger uppladdningen rum
+    // (`ImageCache::trim`, det `renderContent` gör).
+    const std::size_t budget = std::size_t(1) << 28, rum = std::size_t(1) << 26;
+    bilder.trim(budget, rum);
+    rec.rensa();
+    l.draw(c);
+    tc = rec.text("c");
+    check(rec.bilder.size() == 1 && nara(rec.bilder[0].w, bred) &&
+              nara(rec.bilder[0].h, m.iconFallback) && tc &&
+              nara(tc->x, bx + bred + m.iconGap),
+          "CB6: ett brett prov i kolumn 2 i sitt förhållande, texten efter det",
+          rec.bilder.empty() ? "inga bilder" : tal(rec.bilder[0].w));
+    check(nara(l.columnW(c, 2),
+               std::max({m.columnMinW,
+                         8.0f + 2.0f * m.listPadX + m.listPadX +
+                             2.0f * m.chevronW + lucka,
+                         8.0f + bred + m.iconGap + 2.0f * m.listPadX + lucka})),
+          "CB6: AutoMin räknar provets bredd", tal(l.columnW(c, 2)));
+    l.setCellImage(0, 2, glaze::ImageSource{});
+    l.setCellImage(0, 0, glaze::Bitmap(64, 16));
+    bilder.trim(budget, rum);
+    rec.rensa();
+    l.draw(c);
+    const Inspelning::Text* ta = rec.text("a");
+    check(rec.bilder.size() == 1 && nara(rec.bilder[0].w, bred) && ta &&
+              nara(ta->x, rec.bilder[0].x + bred + m.iconGap),
+          "CB7: radens ikon i kolumn 0 i sitt förhållande, texten efter den",
+          rec.bilder.empty() ? "inga bilder" : tal(rec.bilder[0].w));
 }
 
 // HO1–HO5. HÖJDEN UR RADERNA: utan satt höjd är tabellen huvudet + de

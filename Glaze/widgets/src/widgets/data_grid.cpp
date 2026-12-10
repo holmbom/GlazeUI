@@ -27,6 +27,7 @@
 
 #include "../number_text.h"
 #include "../prop_parse.h"
+#include "../row_icon.h"
 #include "../value_cell.h"
 
 namespace glaze {
@@ -1899,8 +1900,7 @@ float DataGrid::cellContentWidth(const Ctx& c, int row, int column) const
         if (it == s.choices.end() || i >= s.choiceIcons.size() ||
             !s.choiceIcons[i].valid())
             return bas;
-        const float k = s.choiceIcons[i].sizeClass();
-        return bas + (k > 0.0f ? k : c.style->iconFallback) + c.style->iconGap;
+        return bas + rowicon::box(c, s.choiceIcons[i]).w + c.style->iconGap;
     }
     case Editor::Text:
     case Editor::None:
@@ -1981,14 +1981,13 @@ void DataGrid::drawCellValue(const Ctx& c, const gfx::Rectf& cellR,
         if (it != s.choices.end() && i < s.choiceIcons.size() &&
             s.choiceIcons[i].valid()) {
             const ImageSource& img  = s.choiceIcons[i];
-            const float        k    = img.sizeClass();
-            const float        sida =
-                std::min(k > 0.0f ? k : c.style->iconFallback, content.h);
+            const gfx::Sizef   ruta =
+                rowicon::fitHeight(rowicon::box(c, img), content.h);
             Draw::stateGlyph(c,
-                             {content.x, content.y + (content.h - sida) / 2.0f,
-                              sida, sida},
+                             {content.x, content.y + (content.h - ruta.h) / 2.0f,
+                              ruta.w, ruta.h},
                              img, på);
-            const float steg = sida + c.style->iconGap;
+            const float steg = ruta.w + c.style->iconGap;
             Table::drawCellValue(c, cellR,
                                  {content.x + steg, content.y,
                                   std::max(0.0f, content.w - steg), content.h},
