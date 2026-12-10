@@ -89,4 +89,23 @@ void drawButtonPlate(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
 // inaktiv.
 gfx::Color glyphColor(const Ctx& c, bool het, bool på);
 
+// ---- RADENS KNAPPAR: ☰ (alla flikar, en meny) FÖRST och `+` (ny flik) efter
+// den sista fliken — kvadrater lika tjocka som raden. Ytan `b` är hela raden
+// med knapparna; `vertical` är en stående rad (knapparna uppifrån och nedifrån).
+//
+// Flikarnas yta: `b` minus ☰-kvadraten först och `+`-kvadraten sist.
+gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical);
+// ☰ först i raden — tom utan `list`.
+gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical);
+// `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför `b` —
+// när flikarna fyller raden står den i radens slut. Tom utan `add`.
+gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
+                   const std::vector<gfx::Rectf>& tabs, bool add, bool vertical);
+// Knapparna: plattan (`drawButtonPlate`, i kvadraten minus `tabCloseInset`) och
+// tecknet — `+` i stängknappens storlek, ☰ ramverkets menyikon.
+void drawAddButton(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
+                   bool på);
+void drawListButton(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
+                    bool på);
+
 } // namespace glaze::tabrow

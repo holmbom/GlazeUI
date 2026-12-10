@@ -2837,6 +2837,7 @@ En rad flikar överst och den valda sidans innehåll under. Sidorna är `TabPage
 - SIDORNA i kollektionsvokabulären: `TabPage& addPage(TrText text = {})` (en ÄGD sida sist — `unadopt` förstör den) · `void setPage(int index, TrText text)` (rubriken; sidans barn står) · `void setPages(std::vector<TrText> texts)` (alla sidor byts; det lagrade valet står kvar).
 - `void setSelectedIndex(int index)` / `int selectedIndex() const` (klampat, `-1` utan sidor) · `TabPage* selectedPage() const`
 - `void setClosable(bool on)` / `bool isClosable() const` — ett ✕ per flik.
+- `void setShowAddButton(bool)` — ett `+` efter flikarna, `Handler<ClickArgs> onAdd` när det släpps (appen lägger till sidan) · `void setShowListButton(bool)` — ett ☰ först i raden med en meny över flikarna; ett val där är ett användarbyte (`onChange`).
 - `Handler<ChangeArgs> onChange` — användaren bytte flik.
 - `Handler<TabCloseArgs> onTabClose` — `struct TabCloseArgs : EventArgs { int index = -1; }`.
 - `TabPage`: `explicit TabPage(TrText t = {})` · `void setText(TrText t)` · `const std::string& text() const` — en `Panel` (`setBorder`, `setScrollbarVisibility` …).
@@ -2919,6 +2920,7 @@ En rad flikar UTAN sidor (Qt `QTabBar`): flikarna är data, och vad ett byte bet
 - `void setSelectedIndex(int)` / `int selectedIndex() const` — lagras som det sätts, läses klampat (−1 utan flikar).
 - `void setClosable(bool)` — ett ✕ i den valda fliken och den pekaren står över.
 - `void setShowAddButton(bool)` — ett `+` direkt efter flikarna.
+- `void setShowListButton(bool)` — ett ☰ först i raden: vid trycket en meny med flikarna (den valda markerad), och ett val där är ett användarbyte — vägen till en flik som en full rad förskjutit ut.
 - `enum class TabStrip::Alignment { Top, Bottom, Left, Right };` · `setAlignment` — `Top` (förval): remsan står OVANFÖR innehållet och fliken öppnar sig nedåt; `Bottom`: under det, uppåt. `Left`/`Right` är STÅENDE flikar (en ritpalett med flikar i kanten): remsan står till vänster respektive höger om innehållet, flikarna staplas uppifrån med rubriken vriden och läst uppifrån och ned, `+` står under den sista, och Upp/Ner byter flik som Vänster/Höger. Tjockleken är `tabHeaderH` (bredden stående), AUTO-längden flikarnas.
 - `Handler<ChangeArgs> onChange` — användaren bytte flik (läs `selectedIndex()` ur sender).
 - `Handler<TabCloseArgs> onTabClose` — ✕ trycktes (`e.index`); `Handler<ClickArgs> onAdd` — `+` trycktes.

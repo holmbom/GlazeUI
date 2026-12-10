@@ -617,7 +617,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   konstruktorn). Alla tre ärver `glaze::Widget` i `kTypeParents` — INTE
   Panel, så de har inga clip/border-fält. FLIKARNA (post 19): `TabControl`
   (300 × 200 — en placeringsyta som delaren, ärver `glaze::Widget`;
-  setter-fälten `selectedIndex` och `closable`) och `TabPage` (200 × 120 —
+  setter-fälten `selectedIndex`, `closable`, `showAddButton` och `showListButton`) och `TabPage` (200 × 120 —
   utanför en flikkontroll är sidan en panel, inne i en placeras den av den;
   ärver `glaze::Panel` och därmed clip/border, och sidans `text` är FLIKENS
   rubrik). Sidorna uttrycks med trädbyggets `adopt`, och `preview_gate`s `fallFlikar` kör kedjan;

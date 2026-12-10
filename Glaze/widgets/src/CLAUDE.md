@@ -199,7 +199,9 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
   bredderna och vattenfyllningen (`layout`, stående som en transponerad rad), stängknappen och rubrikens yta, formen
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
-  knapparnas platta — så de två aldrig ritar eller krymper olika.
+  knapparnas platta — så de två aldrig ritar eller krymper olika. Radens KNAPPAR bor också här: ☰ först
+  (`listRect`, `drawListButton` — ramverkets menyikon), `+` efter den sista fliken (`addRect`, `drawAddButton`)
+  och flikarnas del av raden (`tabArea`).
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`row_icon.h/.cpp`** (INTERN) — EN RADS BILD, `glaze::rowicon`: sidan (`side` — satt storlek, storleksklassen,
   `iconFallback`) och rutan i bildens förhållande (`box`, ur `Draw::imageSize`; kvadrat när det inte är känt) och

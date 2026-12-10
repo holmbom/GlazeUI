@@ -49,7 +49,8 @@ inte konstantnamnet: `builder_core` kan omöjligt slå upp `glaze::str::Ok`.
   Id 81–83 (post 32, täckningspasset) är meddelanderutans "Abort" (ett EGET
   id: "Avbryt" på sv/nb men "Abort"/"Keskeytä" på en/fi), filstorlekens
   byte-enhet ("B", finskans tavu "t" — "12 kt") och macOS appmenys
-  "Avsluta "-prefix (`gfx::setQuitMenuPrefix`). Blocket 160–199 är
+  "Avsluta "-prefix (`gfx::setQuitMenuPrefix`). Id 84 är flikradens ☰ ("Alla
+  flikar"). Blocket 160–199 är
   DOCKNINGENS (TODO 77, luckigt per etapp): 162–165 (E2) är panelrubrikens
   knappnål ("Dölj automatiskt"/"Fäst" — VS:s Auto Hide/Pin), "Stäng" och
   menyknappens "Fönsterläge"; 160/161 (E3) rubrikmenyns "Flytande"/"Docka"

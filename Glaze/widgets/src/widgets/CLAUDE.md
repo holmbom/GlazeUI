@@ -262,6 +262,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
   (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
   tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
+- **`+` och ☰ i båda** (flikkontrollen och remsan): geometrin och ritningen är flikradens (`tabrow::tabArea`/
+  `addRect`/`listRect`/`drawAddButton`/`drawListButton`); ☰-menyn (`listMenu_`) byggs vid varje öppning med
+  radioposter ur flikarna, öppnas vid trycket med menyradens toggle (`listOpen_`, `onChainClosed` släpper), och
+  `hasOpenPopup` täcker den.
 - **`tab_strip.cpp`** — FLIKREMSAN: datan, valet (läst klampat; följer en borttagen flik), baslinjen mot
   innehållet på `Alignment`-sidan, `+` efter den sista fliken (`addRect`) och musen (valet vid trycket, ✕ och
   `+` vid ett släpp över samma knapp, `pressStill_`). STÅENDE (`vertical()`, Left/Right): samma geometri längs

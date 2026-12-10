@@ -710,13 +710,17 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   Ctrl+Tab/Ctrl+Shift+Tab och Ctrl+PageDown/PageUp (runt om); fokus i sidan: Ctrl-varianterna genom
   `descendantKeyDown`, och fokus följer till den nya sidans första tabbstopp. ETT tabbstopp; `onChange` EN
   gång per användarbyte. Fokus stannar aldrig i en dold sida. **STÄNGBARA FLIKAR** (`setClosable`): ✕ fyrar
-  `onTabClose` (`TabCloseArgs`, widget.h) — appen tar bort sidan. **DEN FULLA RADEN** krymper och förskjuts
-  (flikradens regler, `src/tab_row.h`, delade med TabStrip). `setProp`: selectedIndex, closable. SKRIVNA
+  `onTabClose` (`TabCloseArgs`, widget.h) — appen tar bort sidan. **NY FLIK OCH ALLA FLIKAR** med remsans ord:
+  `setShowAddButton` (`+` efter flikarna, `onAdd` vid släppet — appen lägger till sidan) och `setShowListButton`
+  (☰ först i raden: en meny med flikarna vid trycket, ett val är ett användarbyte; tooltip id 84). **DEN FULLA
+  RADEN** krymper och förskjuts (flikradens regler, `src/tab_row.h`, delade med TabStrip). `setProp`:
+  selectedIndex, closable, showAddButton, showListButton. SKRIVNA
   BEGRÄNSNINGAR: ingen autostorlek, flikarna alltid överst, inga ikoner, ingen omordning eller fliktooltip.
 - **`tab_strip.h`** — `TabStrip : Widget`, FLIKREMSAN (CAD_UI steg 5; Qt QTabBar): en rad flikar UTAN sidor —
   flikarna är DATA (`Tab { TrText text; ImageSource img; }`) i kollektionsvokabulären (`addTab`/`setTab`/
   `setTabs` + `removeTab`), och vad ett byte betyder är appens. Flikkontrollens val, tangenter och ✕
-  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`) och `Alignment` Top/Bottom/Left/Right (vilken sida remsan
+  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`), `setShowListButton` (☰, menyn med flikarna) och
+  `Alignment` Top/Bottom/Left/Right (vilken sida remsan
   står på — fliken öppnar sig mot innehållet; Left/Right STÅENDE, rubriken vriden, Upp/Ner byter). Remsan ändrar
   aldrig sina flikar själv. Reglerna i headern.
 - **`property_grid.h`** — `PropertyGrid : Panel`: tvåkolumners egenskaps-

@@ -306,10 +306,13 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // ingen panelrad.
     {"glaze::TabControl", "selectedIndex", FieldKind::Integer, "", ""},
     {"glaze::TabControl", "closable",  FieldKind::Bool, "true;false", ""},
+    {"glaze::TabControl", "showAddButton",  FieldKind::Bool, "true;false", ""},
+    {"glaze::TabControl", "showListButton", FieldKind::Bool, "true;false", ""},
     {"glaze::TabPage",    "text",      FieldKind::Text, "", ""},
     {"glaze::TabStrip",   "selectedIndex", FieldKind::Integer, "", ""},
     {"glaze::TabStrip",   "closable",      FieldKind::Bool, "true;false", ""},
     {"glaze::TabStrip",   "showAddButton", FieldKind::Bool, "true;false", ""},
+    {"glaze::TabStrip",   "showListButton", FieldKind::Bool, "true;false", ""},
     {"glaze::TabStrip",   "alignment",     FieldKind::Enum, "Top;Bottom;Left;Right",
      "glaze::TabStrip::Alignment::"},
     {"glaze::Ribbon",     "selectedIndex", FieldKind::Integer, "", ""},

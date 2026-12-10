@@ -1244,11 +1244,14 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    {"glaze::TabControl",    "showAddButton", false},
+    {"glaze::TabControl",    "showListButton", false},
     // FLIKREMSAN — flikkontrollens två och knappen och sidan; flikarna är
     // Call-satser (`addTab`/`setTab`/`setTabs`/`removeTab`).
     {"glaze::TabStrip",      "selectedIndex", false},
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "showListButton", false},
     {"glaze::TabStrip",      "alignment",     false},
     // MENYFLIKSFÄLTET — valet och minimeringen, flikens rubrik och den
     // kontextuella färgen, gruppens rubrik och dialogstartaren. Verktygens

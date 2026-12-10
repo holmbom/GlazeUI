@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Flikarna: `TabControl` får `+` (`setShowAddButton`, `onAdd`), och både `TabControl` och `TabStrip` en ☰-knapp med en meny över alla flikar (`setShowListButton`).
 - **New** — Cad: kategoriraderna med fet rubrik och pilen till höger, och egenskapslistans kategorier som fristående block (`Style::gridCategoryGap`/`gridBlockInset`/`gridRowIndent`).
 - **New** — Listorna, tabellerna och vallistorna ritar en bred bild (ett linjeprov) i sitt förhållande i stället för ihoptryckt till en kvadrat (`Table::iconBox`).
 - **New** — Dockningen: en flytande panels rubrik kan stå som en lodrät remsa längs vänster- eller högerkanten (`DockPanel::setHeaderSide`).

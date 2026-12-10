@@ -629,7 +629,8 @@ struct Vard : glaze::AppWindow {
         const glaze::Style& st = style();
         const char*         t[] = {"Alfa", "Beta", "Gamma", "Delta"};
         const float         s   = skala();
-        float               x   = st.tabGap;
+        // ☰ står först i raden, en kvadrat lika hög som raden.
+        float x = st.tabGap + (flikar.showsListButton() ? st.tabHeaderH : 0.0f);
         for (int k = 0;; ++k) {
             const float text = font().measure(t[k]).w / s;
             const float knapp =
@@ -800,6 +801,48 @@ void fallMedFonster()
                   "menyns accelerator får tangenten");
             f.enable();
             w.efter.focus();
+
+            // ---- F11. NY FLIK OCH ALLA FLIKAR: ☰ först i raden flyttar
+            //           flikarna en kvadrat åt höger, `+` står efter den sista
+            //           och fyrar onAdd vid släppet utan att lägga till en
+            //           sida, och ☰ har ramverkets tooltip och väljer ingen flik.
+            //           SABOTAGE: `rowRect` utan ☰ (flik 0 träffas inte där den
+            //           ritas), `+` som fyrar vid trycket, ☰ som väljer.
+            {
+                f.setShowAddButton(true);
+                f.setShowListButton(true);
+                f.setSelectedIndex(0);
+                int nya     = 0;
+                f.onAdd     = [&] { ++nya; };
+                const int b = f.byten;
+                w.klick(w.mitt(w.flik(1)));
+                check(f.selectedIndex() == 1 && f.byten == b + 1,
+                      "F11: flikarna står efter ☰ — ett tryck på flik 1 väljer "
+                      "den");
+                const glaze::Ctx  bc  = f.behaviorCtx();
+                const float       H   = w.style().tabHeaderH * w.skala();
+                const gfx::Pointf lst = {w.yta().x + H / 2.0f, w.yta().y + H / 2.0f};
+                const glaze::TrText tip   = f.toolTipAt(bc, lst.x, lst.y);
+                const glaze::TrText alla  = glaze::tr(glaze::str::AllTabs);
+                check(tip == alla, "F11: ☰ har tooltipen \"Alla flikar\"",
+                      tip.str());
+                const gfx::Rectf  sist = w.flik(2);
+                const gfx::Pointf plus = {sist.x + sist.w +
+                                              w.style().tabGap * w.skala() +
+                                              H / 2.0f,
+                                          sist.y + H / 2.0f};
+                w.mus(gfx::EventType::MouseButtonDown, plus.x, plus.y);
+                check(nya == 0, "F11: `+` fyrar inte vid trycket");
+                w.mus(gfx::EventType::MouseButtonUp, plus.x, plus.y);
+                check(nya == 1 && f.pageCount() == 3 && f.selectedIndex() == 1,
+                      "F11: `+` fyrar onAdd vid släppet och lägger inte till "
+                      "någon sida själv",
+                      std::to_string(nya));
+                f.onAdd = nullptr;
+                f.setShowAddButton(false);
+                f.setShowListButton(false);
+                w.efter.focus();
+            }
 
             // ---- F7. STÄNGKNAPPEN: eventet med fliken, inget val, och appen
             //          tar bort sidan i handlern.

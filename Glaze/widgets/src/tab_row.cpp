@@ -4,6 +4,8 @@
 
 #include "tab_row.h"
 
+#include "glaze/stock_icon.h"
+
 #include "row_icon.h"
 
 #include <algorithm>
@@ -164,6 +166,72 @@ gfx::Color glyphColor(const Ctx& c, bool het, bool på)
 {
     const auto& col = c.theme->colors;
     return !på ? col.border : het ? col.text : col.textDim;
+}
+
+// ---------------------------------------------------------------- knapparna
+
+gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical)
+{
+    const float tjock = vertical ? b.w : b.h;
+    const float före  = list ? tjock : 0.0f;
+    const float efter = add ? tjock : 0.0f;
+    if (vertical)
+        return gfx::Rectf{b.x, b.y + före, b.w,
+                          std::max(0.0f, b.h - före - efter)};
+    return gfx::Rectf{b.x + före, b.y, std::max(0.0f, b.w - före - efter), b.h};
+}
+
+gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical)
+{
+    if (!list)
+        return gfx::Rectf{};
+    const float tjock = vertical ? b.w : b.h;
+    return gfx::Rectf{b.x, b.y, tjock, tjock};
+}
+
+gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
+                   const std::vector<gfx::Rectf>& tabs, bool add, bool vertical)
+{
+    if (!add)
+        return gfx::Rectf{};
+    if (vertical) {
+        const float efter = tabs.empty() ? b.y
+                                         : tabs.back().y + tabs.back().h +
+                                               c.style->tabGap;
+        const float y     = std::min(efter, b.y + b.h - b.w);
+        return gfx::Rectf{b.x, y, b.w, b.w};
+    }
+    const float efter = tabs.empty() ? b.x
+                                     : tabs.back().x + tabs.back().w +
+                                           c.style->tabGap;
+    const float x     = std::min(efter, b.x + b.w - b.h);
+    return gfx::Rectf{x, b.y, b.h, b.h};
+}
+
+void drawAddButton(const Ctx& c, const gfx::Rectf& r, bool het, bool nere,
+                   bool på)
+{
+    const auto&      m = *c.style;
+    const gfx::Rectf k = Draw::inset(r, m.tabCloseInset);
+    drawButtonPlate(c, k, het, nere, på);
+    const float g = m.tabCloseGlyph;
+    Draw::plus(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
+               Pen{glyphColor(c, på && het, på), m.borderWidth});
+}
+
+// ☰ är ramverkets menyikon i Mono (textens färg, tonad inaktiv) i ikonernas
+// reservsida — tre streck behöver en hel ikons rutnät för att stå skarpt.
+void drawListButton(const Ctx& c, const gfx::Rectf& r, bool het, bool nere,
+                    bool på)
+{
+    const auto&      m = *c.style;
+    const gfx::Rectf k = Draw::inset(r, m.tabCloseInset);
+    drawButtonPlate(c, k, het, nere, på);
+    const float g = std::min(m.iconFallback, std::min(k.w, k.h));
+    Draw::stateGlyph(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
+                     stockIcon(StockIcon::Menu, int(m.iconFallback),
+                               IconStyle::Mono),
+                     på);
 }
 
 // ---------------------------------------------------------------- flikarna

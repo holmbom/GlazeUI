@@ -454,6 +454,40 @@ void fallStaende()
           "T7 Right: strecket och baslinjen mot innehållet TILL VÄNSTER");
 }
 
+// ------------------------------------------------------- T8 alla flikar (☰)
+//
+// ☰ står FÖRST i raden, en kvadrat lika hög som raden: autobredden växer med
+// den, flikarna flyttar en kvadrat åt höger, och ett tryck på den väljer ingen
+// flik (utan fönster öppnas ingen meny). Tooltipen är ramverkets.
+// SABOTAGE: `rowRect` utan ☰, autobredden utan den, ☰ som väljer flik 0.
+void fallAllaFlikar()
+{
+    FalskFont        f;
+    const glaze::Ctx c = ctxFör(glaze::UI::Slate, f);
+
+    ProvRemsa t;
+    t.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    t.setShowListButton(true);
+    const gfx::Sizef m = Meter::measure(t, c);
+    check(nära(m.w, 220 + 28), "T8 ☰ lägger radens höjd till bredden", tal(m.w));
+
+    t.width     = 400;
+    int byten   = 0;
+    t.onChange  = [&] { ++byten; };
+    t.setSelectedIndex(1);
+    t.mouseDown(c, 14, 14);   // ☰
+    check(byten == 0 && t.selectedIndex() == 1, "T8 ett tryck på ☰ väljer ingen flik");
+    // Flik 0: 2 + 28 … 96 (66 bred).
+    t.mouseDown(c, 40, 14);
+    check(byten == 1 && t.selectedIndex() == 0,
+          "T8 flikarna står en kvadrat efter ☰");
+    const glaze::TrText tip  = t.toolTipAt(c, 14, 14);
+    const glaze::TrText alla = glaze::tr(glaze::str::AllTabs);
+    check(tip == alla, "T8 ☰ har tooltipen \"Alla flikar\"", tip.str());
+    check(t.setProp("showListButton", "false") && !t.showsListButton(),
+          "T8 setProp: showListButton");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -471,6 +505,7 @@ int main(int argc, char** argv)
     fallTangenterna();
     fallRitningen();
     fallStaende();
+    fallAllaFlikar();
 
     std::printf("\n%s — %d fall, %d fel\n",
                 g_fails == 0 ? "TABSTRIP_GATE GRÖN" : "TABSTRIP_GATE FÄLLD",

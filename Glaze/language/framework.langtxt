@@ -83,6 +83,9 @@
 # "t": "12 kt", "3,4 Mt") och macOS appmenys "Avsluta "-prefix (83 — med sitt
 # avslutande blanksteg, backenden lägger processnamnet efter).
 #
+# Id 84: flikradens ☰-knapp, menyn med alla flikar ("Alla flikar"/"All tabs" —
+# webbläsarnas "List all tabs").
+#
 # Texterna för nb, fi och en är jämförda med Microsofts
 # lokaliserade Windows-texter och med GTK:s, GLib:s och Qt:s översättningar
 # (gtk/po, glib/po, qttranslations). Tangentnamnen följer Microsoft där
@@ -204,6 +207,7 @@ id 80 "1"
 id 81 "Avbryt"
 id 82 "B"
 id 83 "Avsluta "
+id 84 "Alla flikar"
 id 160 "Flytande"
 id 161 "Docka"
 id 162 "Dölj automatiskt"
@@ -316,6 +320,7 @@ id 80 "1"
 id 81 "Abort"
 id 82 "B"
 id 83 "Quit "
+id 84 "All tabs"
 id 160 "Float"
 id 161 "Dock"
 id 162 "Auto Hide"
@@ -428,6 +433,7 @@ id 80 "1"
 id 81 "Avbryt"
 id 82 "B"
 id 83 "Avslutt "
+id 84 "Alle faner"
 id 160 "Flytende"
 id 161 "Forankre"
 id 162 "Skjul automatisk"
@@ -540,6 +546,7 @@ id 80 "1"
 id 81 "Keskeytä"
 id 82 "t"
 id 83 "Lopeta "
+id 84 "Kaikki välilehdet"
 id 160 "Kelluva"
 id 161 "Telakoi"
 id 162 "Piilota automaattisesti"

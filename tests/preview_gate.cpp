@@ -2344,11 +2344,14 @@ const Vantad kVantadMatris[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    {"glaze::TabControl",    "showAddButton", false},
+    {"glaze::TabControl",    "showListButton", false},
     // FLIKREMSAN: valet, stängknappen, `+` och sidan — exakt. Flikarna är
     // Call-satser (fallFlikremsa).
     {"glaze::TabStrip",      "selectedIndex", false},
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "showListButton", false},
     {"glaze::TabStrip",      "alignment",     false},
     // MENYFLIKSFÄLTET: fältets val och minimering, flikens rubrik och
     // kontextuella färg, gruppens rubrik och dialogstartare — exakt.
@@ -2913,12 +2916,13 @@ void fallFlikremsa()
                    {{"selectedIndex", "1"},
                     {"closable", "true"},
                     {"showAddButton", "true"},
+                    {"showListButton", "true"},
                     {"alignment", "glaze::TabStrip::Alignment::Bottom"}});
     auto* t = w ? dynamic_cast<glaze::TabStrip*>(w.get()) : nullptr;
     check(t != nullptr, "flikremsa: registret ger en riktig glaze::TabStrip", "");
     if (!t)
         return;
-    check(t->isClosable() && t->showsAddButton() &&
+    check(t->isClosable() && t->showsAddButton() && t->showsListButton() &&
               t->alignment() == glaze::TabStrip::Alignment::Bottom,
           "flikremsa: setter-fälten når widgeten", "");
     const char* o    = "preview_gate";
@@ -6429,6 +6433,12 @@ void fallFlikar()
     check(tc && a && b, "flikar: registret ger riktiga TabControl/TabPage", "");
     if (!tc || !a || !b)
         return;
+    bld::applyProp(*tc, {"showAddButton", "true"}, "preview_gate");
+    bld::applyProp(*tc, {"showListButton", "true"}, "preview_gate");
+    check(tc->showsAddButton() && tc->showsListButton(),
+          "flikar: showAddButton och showListButton (setter-fält) når "
+          "flikkontrollen",
+          "");
     glaze::setLanguage("sv");
     auto widget = [&](const std::string& id) -> glaze::Widget* {
         return id == "flikar" ? f.get()

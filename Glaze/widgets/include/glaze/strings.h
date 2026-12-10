@@ -190,6 +190,8 @@ inline constexpr std::uint32_t FileSizeUnit  = 82;   // "B"
 // blanksteg, och backenden lägger processnamnet efter
 // (`gfx::setQuitMenuPrefix`).
 inline constexpr std::uint32_t QuitAppPrefix = 83;   // "Avsluta "
+// FLIKRADENS ☰ — knappens tooltip; menyn listar flikarna.
+inline constexpr std::uint32_t AllTabs       = 84;   // "Alla flikar"
 
 // ----------------------------------- DOCKNINGEN
 // Blocket 160–199 är dockningens.
@@ -264,7 +266,7 @@ inline constexpr std::uint32_t RibbonToTitles  = 444;  // "Minimera till gruppru
 inline constexpr std::uint32_t RibbonToButtons = 445;  // "Minimera till gruppknappar"
 inline constexpr std::uint32_t RibbonCycle     = 446;  // "Växla mellan alla"
 
-// NÄSTA LEDIGA ID ÄR 84 (blocket 160–199 är dockningens; 167 nästa där —
+// NÄSTA LEDIGA ID ÄR 85 (blocket 160–199 är dockningens; 167 nästa där —
 // 255–269 färgväljarens och färgdialogens, 257 nästa där — 400–409 utskriftens, 407 nästa
 // där — 420–429 verktygsfältets överflöde, 422 nästa där — 430–439
 // egenskapslistans, 431 nästa där — och 440–449 menyfliksfältets, 447 nästa
