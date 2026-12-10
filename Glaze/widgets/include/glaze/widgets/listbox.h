@@ -329,7 +329,7 @@ protected:
     int  hoverRow() const { return hover_; }
     void setHoverRow(int row);
 
-    // Ligger widgeten på en EGEN yta som inget lyser igenom? Minimalistic
+    // Ligger widgeten på en EGEN yta som inget lyser igenom? Cad
     // fyller inte en lista i vila ("ytan är fönstrets"), men dropdownens
     // popup ÄR ett eget OS-fönster och har ingenting bakom sig — den
     // subklassen svarar true. Enda skillnaden mellan de två ritningarna.

@@ -401,7 +401,7 @@ void ColorPicker::draw(const Ctx& c)
         ring();
         break;
 
-    // MINIMALISTIC — "Outline": dropdownens recept — fältytan fylls i vila
+    // CAD — "Outline": dropdownens recept — fältytan fylls i vila
     // kanten bär tillståndet, inaktiv yta `buttonDisabled`.
     //
     //   vila       `panel` + kant `buttonBorder`
@@ -409,7 +409,7 @@ void ColorPicker::draw(const Ctx& c)
     //   tryck      kanten `accent` medan popupen är ÖPPEN
     //   fokus      fristående ring (halv tjocklek)
     //   inaktiv    `buttonDisabled` + kant `border`, rutan tonad
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, m.cornerRadius, på ? col.panel : col.buttonDisabled);
         Draw::frame(c, b, m.cornerRadius,
                     Pen{!på                    ? col.border

@@ -28,4 +28,4 @@ void DesignFixture::initializeComponent()
     rows.adopt(row1);
     rows.adopt(row2);
 }
-// glazeui-design: ui=Minimalistic theme=minimalistic(Teal)
+// glazeui-design: ui=Cad theme=cad(Graphite)

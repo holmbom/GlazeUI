@@ -727,10 +727,10 @@ void fallMedFönster()
             check(!w.av.isOpen(), "inaktiverad: open() öppnar ingenting");
 
             // STILBYTE MELLAN ÖPPNINGAR: popupen har lagts ut i Glaze flera
-            // gånger, och nu i Minimalistic ska luften mellan paletten och
+            // gånger, och nu i Cad ska luften mellan paletten och
             // första raden vara DEN stilens `colorPopupGap` — en layout som
             // mätt med förra öppningens satta mått hade gett Glazes palett.
-            w.setUI(glaze::UI::Minimalistic);
+            w.setUI(glaze::UI::Cad);
             w.farg.open();
             d = delar(popupen(w));
             if (d.hela()) {
@@ -743,7 +743,7 @@ void fallMedFönster()
                       "stilbyte: luften palett → första raden är den NYA "
                       "stilens colorPopupGap",
                       std::to_string(gap));
-                // Minimalistics rutor är mindre än Glazes — en palett som
+                // Cads rutor är mindre än Glazes — en palett som
                 // står kvar i förra öppningens storlek är det felet.
                 const float h = palettHöjd(d.palett);
                 check(palettHöjdFörr > 0.0f && h < palettHöjdFörr,
@@ -808,8 +808,8 @@ void skrivPng()
     w.setOffscreen(true);
 
     const glaze::UI       ui[]   = {glaze::UI::Glaze, glaze::UI::Slate,
-                                    glaze::UI::Minimalistic};
-    const char*           uiN[]  = {"Glaze", "Slate", "Minimalistic"};
+                                    glaze::UI::Cad};
+    const char*           uiN[]  = {"Glaze", "Slate", "Cad"};
     const glaze::ThemeMode läge[] = {glaze::ThemeMode::Light,
                                      glaze::ThemeMode::Dark};
     const char*           lägeN[] = {"ljust", "morkt"};

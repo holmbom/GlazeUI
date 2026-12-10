@@ -21,6 +21,9 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.
+- **New** — `Theme::graphite()`, "Graphite": Cads enda tema, handskrivet med ljust och mörkt läge och grindat av `contrast_gate`. `Theme::minimalistic(Hue)` och `minimalisticDefault()` är borttagna — de nio kulörerna är Slates.
+
 ## 0.12.0
 
 - **New** — Dra och släpp från andra program: filer och text från Utforskaren, Finder, en filhanterare eller en webbläsare släpps på samma mål som ett drag inom fönstret (`setAllowDrop`, förval nej; `DragArgs::external`, `DragData::files()`/`isPending()`, bara Copy) — Windows, macOS och Linux (Wayland och X11).

@@ -287,7 +287,7 @@ void ToolButton::draw(const Ctx& c)
         Draw::content(c, inne, content(c, fg));
         break;
 
-    // MINIMALISTIC — "Outline": ingen yta i vila, KANTEN är formen och
+    // CAD — "Outline": ingen yta i vila, KANTEN är formen och
     // FYLLNING BETYDER TILLSTÅND. Hover är
     // kanten plus en svag fyllning; tryck och ikryssat bär kanten i
     // `accent` (Buttons tryck) över den mörkare fyllningen.
@@ -301,7 +301,7 @@ void ToolButton::draw(const Ctx& c)
     //   inaktiv    ingen fyllning — familjens regel; ikryssad behåller
     //              KANTEN i `border`, så läget syns även när det inte går
     //              att ändra
-    case UI::Minimalistic:
+    case UI::Cad:
         if (platta)
             Draw::rect(c, b, m.cornerRadius, fyll,
                        Pen{checked_ || down() ? col.accent : col.buttonBorder,

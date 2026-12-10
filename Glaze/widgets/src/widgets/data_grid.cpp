@@ -1000,12 +1000,12 @@ int DataGrid::landing(int position, int dir) const
 }
 
 // Märket i radrubrikens remsa: remsan tonas aldrig av radvalet, men
-// Minimalistics valstreck — valets enda yta i den familjen — står kvar vid
+// Cads valstreck — valets enda yta i den familjen — står kvar vid
 // radens vänsterkant (receptet står i `draw`).
 void DataGrid::drawRowHeaderMarks(const Ctx& c, int position, int row,
                                   gfx::Color) const
 {
-    if (c.ui != UI::Minimalistic || !isSelected(row))
+    if (c.ui != UI::Cad || !isSelected(row))
         return;
     const gfx::Rectf r   = rowRect(c, position);
     const auto&      col = c.theme->colors;
@@ -2033,7 +2033,7 @@ void DataGrid::drawCellValue(const Ctx& c, const gfx::Rectf& cellR,
 //   GLAZE         det GRINDADE paret `accentSurface`/`onAccent` (listvyn,
 //                 PropertyGrids aktiva rad), inte laminerad — en cell har
 //                 ingen kontur. Ramen i den bestämda `buttonBorder`.
-//   MINIMALISTIC  ett accent-STRECK i vänsterkanten (`rowMarkerW`) och
+//   CAD  ett accent-STRECK i vänsterkanten (`rowMarkerW`) och
 //                 texten i `accent` — en cell är ingen kontroll, så
 //                 "fyllning betyder tillstånd" lånas inte hit. Ramen
 //                 `buttonBorder`, som listvyns.
@@ -2044,10 +2044,10 @@ void DataGrid::drawCellValue(const Ctx& c, const gfx::Rectf& cellR,
 //            aktuell KATEGORIRAD ramas in över hela raden
 //   fokus    fristående ring utanför kanten; under redigering editorns
 //   inaktiv  all text `textDim`, den aktuella cellen `buttonDisabled`
-//            (Minimalistic: strecket i `textDim`)
+//            (Cad: strecket i `textDim`)
 //   radval   (`FullRow`) de VALDA RADERNA bär markeringen i stället
 //            för cellen — samma recept, fram till rutnätets högerkant, med
-//            Minimalistics streck vid radens vänsterkant — och den aktuella
+//            Cads streck vid radens vänsterkant — och den aktuella
 //            cellen ramas in med en hårlinje i radens textfärg (listvyns
 //            aktuella rad)
 void DataGrid::draw(const Ctx& c)
@@ -2123,7 +2123,7 @@ void DataGrid::draw(const Ctx& c)
     gfx::Color aktFg = col.text;     // den aktuella cellens (radens) text
     gfx::Color kant  = col.border;   // ramen
     switch (c.ui) {
-    case UI::Minimalistic:
+    case UI::Cad:
         if (radval)
             valdaRader([&](const gfx::Rectf& r) {
                 Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f,

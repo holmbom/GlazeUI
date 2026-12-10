@@ -1420,7 +1420,7 @@ void fallDesignSprak()
 //     `glaze::tr(id).str()` är dessutom ett kompileringsfel på en
 //     temporär. Demons översättbara listor fylls därför i KOD
 //     (`StartWindow::syncSprak`), medan EGENNAMN (Glaze · Slate ·
-//     Minimalistic), API-namn (Custom · OKCancel …) och TAL (0.8 · 1.0)
+//     Cad), API-namn (Custom · OKCancel …) och TAL (0.8 · 1.0)
 //     står kvar som literaler: de heter samma sak på varje språk.
 //   * `name`-rader, `setUrl`, `setGroup`, `glaze::img` och genvägar — de
 //     är IDENTITETER och inte UI-text.

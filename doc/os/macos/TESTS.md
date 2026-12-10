@@ -301,7 +301,7 @@ fragmentfunktionen tar `GlazeClipArgs clip` sist och anropar
 
 - **Panelrubriken och PropertyGrids typade rader** (delad kod): rollen
   `panelHeader` och griden med kryssruta, färg, tal och rubrikrader.
-  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Minimalistic,
+  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Cad,
   ljust och mörkt; öppna färgväljaren i en rullad grid.
   *Rätt utfall:* rubrikraden syns mot panelen, färgpopupen öppnas under cellen
   och den inaktiva griden står infälld och dämpad.

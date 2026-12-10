@@ -262,7 +262,7 @@ int main()
         bld::ReadResult r =
             bld::readWindow(root() + "tests/fixtures/design_unknown.h");
         ok(r.ok && r.model.designLine ==
-                       "ui=Minimalistic mode=Dark future=42",
+                       "ui=Cad mode=Dark future=42",
            "okänd nyckel bevaras i designLine: '" + r.model.designLine + "'");
         std::vector<bld::DesignPair> par;
         ok(bld::parseDesignLine(r.model.designLine, par) && par.size() == 3 &&
@@ -311,7 +311,7 @@ int main()
             const std::string nl =
                 radslut(original) == "CRLF" ? "\r\n" : "\n";
             const std::string förväntad =
-                "// glazeui-design: ui=Minimalistic theme=minimalistic(Teal)" +
+                "// glazeui-design: ui=Cad theme=cad(Graphite)" +
                 nl;
             const size_t rad2 = ut.find('\n') + 1;
             ok(ut.compare(rad2, förväntad.size(), förväntad) == 0,

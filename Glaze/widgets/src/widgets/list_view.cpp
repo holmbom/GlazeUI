@@ -557,14 +557,14 @@ void ListView::drawCheck(const Ctx& c, int position, int row, gfx::Color bock,
 
 // Märkena i radrubrikens remsa: remsan tonas aldrig av valet, så
 // rutan ritas i rubrikens färger — kanten som i alla tre recepten för en ovald
-// rad, bocken i rubrikens textfärg — och Minimalistics valstreck, valets enda
+// rad, bocken i rubrikens textfärg — och Cads valstreck, valets enda
 // yta i den familjen, står kvar vid radens vänsterkant (receptet står i
 // `draw`).
 void ListView::drawRowHeaderMarks(const Ctx& c, int position, int row,
                                   gfx::Color fg) const
 {
     const auto& col = c.theme->colors;
-    if (c.ui == UI::Minimalistic && isSelected(row)) {
+    if (c.ui == UI::Cad && isSelected(row)) {
         const gfx::Rectf r = rowRect(c, position);
         Draw::rect(c, {r.x, r.y, c.style->rowMarkerW, r.h}, 0.0f,
                    isEnabled() ? col.accent : col.textDim);
@@ -867,7 +867,7 @@ void ListView::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline" i listform (ListBox): ingen yta i vila och
+    // CAD — "Outline" i listform (ListBox): ingen yta i vila och
     // INGEN radfyllning för valet, som bärs av ett accent-STRECK i
     // vänsterkanten (`rowMarkerW`) och av textfärgen — en rad är ingen
     // kontroll, så "fyllning betyder tillstånd" lånas inte hit. Kryssrutans
@@ -879,7 +879,7 @@ void ListView::draw(const Ctx& c)
     //   vald     accent-markör i vänsterkanten, text `accent`
     //   fokus    fristående ring; med flerval en hårlinje runt den aktuella
     //   inaktiv  markör och text `textDim`, kanten och rutans kant `border`
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::clip(c, vp);
         for (int p = första; p < n; ++p) {
             const gfx::Rectf r = rowRect(c, p);

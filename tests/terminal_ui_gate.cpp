@@ -174,7 +174,7 @@ void fallTangenterna()
 void fallKontrasten()
 {
     int paletter = 0;
-    for (const glaze::UI u : {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic})
+    for (const glaze::UI u : {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad})
         for (int i = 0; i < glaze::themeCount(u); ++i) {
             const glaze::Theme& th = glaze::themeAt(u, i);
             ++paletter;
@@ -198,7 +198,7 @@ void fallKontrasten()
                 }
             }
         }
-    check(paletter == 20, "F: alla tjugo paletter mätta", std::to_string(paletter));
+    check(paletter == 12, "F: alla tolv paletter mätta", std::to_string(paletter));
 }
 
 // ============================================================= fönstret

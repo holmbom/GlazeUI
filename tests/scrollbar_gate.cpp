@@ -373,10 +373,10 @@ void Värd::kör()
               "A appens byte ritar om fönstret, samma värde igen gör det inte");
         glaze::app().setScrollbarVisibility(Auto);
     }
-    // Tiden är STILENS: varje UI bär en tid, och Glaze och Minimalistic ärver
+    // Tiden är STILENS: varje UI bär en tid, och Glaze och Cad ärver
     // Slates. Grinden läser värdet och upprepar det inte.
     const int slateTid = glaze::defaultStyle(glaze::UI::Slate).scrollbarAutoHideMs;
-    for (const glaze::UI ui : {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic})
+    for (const glaze::UI ui : {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad})
         check(slateTid > 0 && glaze::defaultStyle(ui).scrollbarAutoHideMs == slateTid,
               "A Style::scrollbarAutoHideMs är satt och lika i varje UI",
               tal(glaze::defaultStyle(ui).scrollbarAutoHideMs));

@@ -1,5 +1,5 @@
 // GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte här.
-// glazeui-design: ui=Minimalistic
+// glazeui-design: ui=Cad
 #include "design_partial.h"
 
 DesignFixture::DesignFixture() { initializeComponent(); }

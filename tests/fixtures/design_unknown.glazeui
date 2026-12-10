@@ -1,5 +1,5 @@
 // GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte här.
-// glazeui-design: ui=Minimalistic mode=Dark future=42
+// glazeui-design: ui=Cad mode=Dark future=42
 #include "design_unknown.h"
 
 DesignFixture::DesignFixture() { initializeComponent(); }

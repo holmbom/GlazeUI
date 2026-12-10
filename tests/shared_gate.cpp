@@ -23,7 +23,7 @@
 //       widget lyckas
 //   D4  utseendet: samma tillstånd (ett fönsters `theme()` är en referens in
 //       i `App::themeState()`, som är privat), och programmets
-//       `setUI(Minimalistic)` syns i pluginen
+//       `setUI(Cad)` syns i pluginen
 //   D5  språket: efter programmets `setLanguage("fi")` är pluginens
 //       `language()` samma objekt, och det säger "fi"
 //   D6  resurserna: pluginen ser ingen bild före programmets `loadAssets`,
@@ -309,9 +309,9 @@ int main()
         glaze::AppWindow fönster;
         check(gateTheme() == &fönster.theme(),
               "D4: pluginen och programmet läser samma utseendetillstånd");
-        fönster.setUI(glaze::UI::Minimalistic);
-        check(gateUi() == static_cast<int>(glaze::UI::Minimalistic),
-              "D4: programmets setUI(Minimalistic) syns i pluginen");
+        fönster.setUI(glaze::UI::Cad);
+        check(gateUi() == static_cast<int>(glaze::UI::Cad),
+              "D4: programmets setUI(Cad) syns i pluginen");
     }
 
     // ---- D5. Språket.

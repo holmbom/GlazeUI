@@ -82,10 +82,10 @@ void ToolTipBody::draw(const Ctx& c)
         Draw::rect(c, b, 0.0f, col.panel, Pen{col.buttonBorder, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline": konturen är formen, och ytan är fönstrets
+    // CAD — "Outline": konturen är formen, och ytan är fönstrets
     // egen bakgrund (`windowBg`). Plattan svävar över godtyckligt innehåll
     // och måste vara läsbar där; ingen ny ton, bara ingen genomlysning.
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, 0.0f, col.windowBg,
                    Pen{col.buttonBorder, m.borderWidth});
         break;

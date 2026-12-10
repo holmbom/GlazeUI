@@ -323,7 +323,7 @@ gfx::Color errorText(const Ctx& c)
 // KNAPPEN per UI i knappens färgroller, platt (ingen skugga, ingen laminering):
 //   vila       `button`, kanten `buttonBorder` (Slate `border`)
 //   hover      `buttonHover`, i Slate kanten `accent`
-//   tryck      `buttonPress`; Glaze sänker innehållet, Minimalistic tänder
+//   tryck      `buttonPress`; Glaze sänker innehållet, Cad tänder
 //              kanten i `accent`
 //   inaktiv    `buttonDisabled`, kanten `border`, text och bild dämpade
 void drawCellButton(const Ctx& c, const gfx::Rectf& cell, const std::string& text,
@@ -353,7 +353,7 @@ void drawCellButton(const Ctx& c, const gfx::Rectf& cell, const std::string& tex
                           : b,
                       ct);
         break;
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, rad, fyll,
                    Pen{!enabled  ? col.border
                        : pressed ? col.accent

@@ -257,8 +257,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `applyDesignTag` sätter det **APP-GLOBALA** utseendet i ordningen
   **UI → Theme → Style**; ordningen är bärande eftersom `setUI` återställer
   de två andra axlarna till familjens defaults — och det ÄR semantiken för
-  en partiell tagg (bara `ui=Minimalistic` ⇒ Minimalistics defaults, aldrig
-  verktygets palett på Minimalistics form). Odekodbart värde ⇒ logg + axeln
+  en partiell tagg (bara `ui=Cad` ⇒ Cads defaults, aldrig
+  verktygets palett på Cads form). Odekodbart värde ⇒ logg + axeln
   behandlas som osatt; ett `style`-index utanför intervallet loggas INNAN
   `styleAt`s tysta klampning tar över.
 - **`apply_props.h/.cpp`** — `bld::applyProp` + `bld::applyCall`: modellens
@@ -795,7 +795,7 @@ Grammatiken:
 "// glazeui-design:" WS ( nyckel "=" värde WS* )*
 nyckel  = [a-z]+
 värde   = alla tecken UTOM blanksteg
-ui=Glaze|Slate|Minimalistic · theme=<familj>(<namn>) · style=<index>
+ui=Glaze|Slate|Cad · theme=<familj>(<namn>) · style=<index>
 lang=<BCP-47-tagg>   sv · en · nb · fi — RITBORDETS språk (SPRÅKPAKET §5d)
 ```
 
@@ -806,7 +806,7 @@ lang=<BCP-47-tagg>   sv · en · nb · fi — RITBORDETS språk (SPRÅKPAKET §5
 - **Värden får inte innehålla blanksteg** — raden splittas på whitespace, så
   `theme=slate( Teal )` är tre fält och inte ett värde.
 - `theme` bär sin FAMILJ i värdet därför att namnrymden är per UI:
-  `slate(Neutral)` och `minimalistic(Neutral)` är två olika paletter. Att
+  ett temanamn betyder något bara i sin familj (`slate(Teal)`, `cad(Graphite)`). Att
   korsa familjer är tillåtet och användarens val — namnrymden hålls isär i
   UPPSLAGET (`themeAt(ui, i)`), inte av en vakt.
 - Okänd NYCKEL ignoreras vid avkodning men **skrivs tillbaka** (regel 4).

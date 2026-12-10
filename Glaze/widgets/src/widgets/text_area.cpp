@@ -601,7 +601,7 @@ void TextArea::draw(const Ctx& c)
     // ritar Panel ovanpå (`drawAfterChildren`), i fältets högerkant där
     // `padRight` lämnar plats åt dem.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default: {
         const textfield::Selection sel = textfield::drawSurface(

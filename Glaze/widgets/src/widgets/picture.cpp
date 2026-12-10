@@ -87,19 +87,19 @@ void Picture::draw(const Ctx& c)
     const gfx::Rectf ib = imageBounds(c);
 
     switch (c.ui) {
-    // GLAZE och MINIMALISTIC faller igenom till Slate, och det är ett
+    // GLAZE och CAD faller igenom till Slate, och det är ett
     // BESLUT.
     //
     // Bilden är APPENS material, inte ramverkets. En Glaze-kontur eller ett
     // laminerat ljusfält över en bild vore ramverket som ritar på innehållet
     // — precis det princip 1 säger att chromet aldrig får göra. Och
-    // Minimalistics "kanten är formen" har inget att göra på något som redan
+    // Cads "kanten är formen" har inget att göra på något som redan
     // HAR en form: bilden ÄR sin egen avgränsning.
     //
     // Det finns alltså inte bara ingen anledning att avvika — det vore
     // aktivt fel i två av tre familjer att göra det.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
 
     // SLATE — INNEHÅLL: en bildruta ritar BILDEN. En ram runt den hade
     // konkurrerat med innehållet (princip 1) och lagt en Glaze-kant på

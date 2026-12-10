@@ -28,7 +28,7 @@ float luminance(gfx::Color c);
 float contrast(gfx::Color a, gfx::Color b);
 
 // Kulörvinkeln (grader) en genererad palett byggs ur — samma vinklar som
-// `Theme::slate(Hue)`/`Theme::minimalistic(Hue)`. Neutral svarar 0 (mättnaden
+// `Theme::slate(Hue)`. Neutral svarar 0 (mättnaden
 // nollas där, så vinkeln spelar ingen roll).
 float hueDegrees(Hue h);
 

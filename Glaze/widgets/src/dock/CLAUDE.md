@@ -186,7 +186,7 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
   samma rektar och flaggor som musvägen, så de kan inte glida isär; helpern
   äger bara ritningen. En knapp med TOM rekt finns inte (stängknappen utan
   `closable`, knappnålen på en flytande panel). `freestanding` ger den fria
-  panelen kanten runt om i Slate och Minimalistic; Glaze ramar alltid in.
+  panelen kanten runt om i Slate och Cad; Glaze ramar alltid in.
   Ett TÄNT tecken ritas om i full textfärg ovanpå vilotecknet, klippt till
   knappens ruta. `panelGlyphColor` är tecknens vilofärg — och `FloatingPanel`s
   greppets, som är panelens eget och ritas efter rubriken (likaså

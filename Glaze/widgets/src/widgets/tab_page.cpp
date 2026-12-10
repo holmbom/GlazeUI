@@ -35,13 +35,13 @@ bool TabPage::setProp(const std::string& key, const std::string& value)
 // YTAN ÄR FLIKKONTROLLENS (headern): sidan ritar bara sin ram, när den är
 // satt, och då exakt som en Panel. ALLA TRE grenarna gör samma sak, och det
 // är ett beslut och inte en lucka — flikkontrollen har redan fyllt och ramat
-// in visningsytan i familjens form, och Minimalistics panelfyllning hade
+// in visningsytan i familjens form, och Cads panelfyllning hade
 // bara lagt samma färg en gång till ovanpå.
 void TabPage::draw(const Ctx& c)
 {
     switch (c.ui) {
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         if (isBorder())

@@ -196,7 +196,7 @@ protected:
     // `checkGap` när kryssen syns, annars ingen.
     float leadW(const Ctx& c) const override;
 
-    // Märkena i radrubrikens remsa: kryssrutan och Minimalistics
+    // Märkena i radrubrikens remsa: kryssrutan och Cads
     // valstreck, i rubrikens färger — remsan tonas aldrig av valet.
     void drawRowHeaderMarks(const Ctx& c, int position, int row,
                             gfx::Color fg) const override;

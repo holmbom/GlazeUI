@@ -137,7 +137,7 @@ void Progress::draw(const Ctx& c)
                    isEnabled() ? col.accentSurface : col.textDim);
         break;
 
-    // MINIMALISTIC — SPÅRET ÄR ETT STRECK,
+    // CAD — SPÅRET ÄR ETT STRECK,
     // ordagrant samma form som sliderns: hårlinje i full längd, den
     // passerade delen i `accent` ovanpå. Ingen ränna, ingen kontur, ingen
     // radie — en förloppsindikator är en LINJE som fylls, och det räcker.
@@ -151,7 +151,7 @@ void Progress::draw(const Ctx& c)
     //   vila       streck `border`, fyllning `accent`
     //   hover/tryck/fokus  —
     //   inaktiv    fyllningen `textDim`; obestämt läge animerar inte
-    case UI::Minimalistic: {
+    case UI::Cad: {
         const float y = b.y + b.h / 2.0f;
         Draw::line(c, b.x, y, b.x + b.w, y, Pen{col.border, m.borderWidth});
         Draw::line(c, fill.x, y, fill.x + fill.w, y,

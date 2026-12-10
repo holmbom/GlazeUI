@@ -94,7 +94,7 @@ struct Anchors {
 // SYSKONANKARE — placera en kant mot en ANNAN
 // WIDGET i stället för mot förälderns kant. Ett spikat `x = 210` uttrycker
 // en POSITION, och en position är bara sann i EN Style: Slates knapphöjd
-// är 26.7 px och Minimalistics 18, så vid stilbyte stämmer talet inte och
+// är 26.7 px och Cads 18, så vid stilbyte stämmer talet inte och
 // felet KASKADERAR åt höger. Syskonankaret uttrycker RELATIONEN — "8 px
 // efter knapp7" — och den är sann i varje Style, eftersom positionen
 // härleds ur grannens FAKTISKA, stil-mätta rect vid varje `resolve()`.

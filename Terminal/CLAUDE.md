@@ -179,7 +179,7 @@ Widgeten (`glaze::Terminal`, `include/glaze_terminal/terminal.h` +
   `tests/terminal_probe` (S1–S6: storleken, rått läge, taket och den delade
   hämtningen, kill() inom 2 s, miljön).
 - **`tests/terminal_ui_gate`** — registret, tangentkodningen, inklistringen,
-  kontrasten i alla tjugo paletter × två lägen, och i ett dolt fönster
+  kontrasten i alla tolv paletter × två lägen, och i ett dolt fönster
   routingen mot proben, markeringen, följningen och 2026.
 - **`roundtrip_gate`** (blocket "terminal"), **`preview_gate`**
   (`fallTerminal`, matrisen, Panel-oraklet), **`terminal_fixture`**

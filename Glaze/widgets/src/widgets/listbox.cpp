@@ -631,7 +631,7 @@ void ListBox::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline" i listform: INGEN radfyllning för valet,
+    // CAD — "Outline" i listform: INGEN radfyllning för valet,
     // som markeras med ett accent-STRECK i vänsterkanten (`rowMarkerW`).
     // Samma markör som PropertyGrids aktiva rad — en rad är ingen
     // kontroll, så "fyllning betyder tillstånd" gäller inte här och får
@@ -647,7 +647,7 @@ void ListBox::draw(const Ctx& c)
     //   fokus    fristående ring (halv tjocklek — stilens focusWidth); med
     //            flerval en hårlinje runt den aktuella raden
     //   inaktiv  markör och text `textDim`, kanten `border`
-    case UI::Minimalistic:
+    case UI::Cad:
         if (ownsSurface())
             Draw::rect(c, b, 0.0f, col.panel);
         Draw::clip(c, in);

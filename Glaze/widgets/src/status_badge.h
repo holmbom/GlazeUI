@@ -47,7 +47,7 @@ protected:
         // grenarna STÅR här är poängen (regel 3): identisk ritning i tre
         // familjer ska vara skrivet, inte underförstått.
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
         case UI::Slate:
         default:
             return gfx::Sizef{c.style->msgIconSize, c.style->msgIconSize};
@@ -58,7 +58,7 @@ protected:
     {
         switch (c.ui) {
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
         case UI::Slate:
         default:
             Draw::circle(c, c.bounds(), surface(c));

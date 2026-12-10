@@ -84,7 +84,7 @@ public:
 
 protected:
     // Popupen ligger på ett EGET OS-fönster och har ingenting bakom sig att
-    // lysa igenom — därför fyller även Minimalistic sin yta här.
+    // lysa igenom — därför fyller även Cad sin yta här.
     bool ownsSurface() const override { return true; }
 
     // INGET HÖGERTRYCKSVAL: listans högertryck
@@ -406,7 +406,7 @@ void Dropdown::draw(const Ctx& c)
                         Pen{col.accent, m.focusWidth});
         break;
 
-    // MINIMALISTIC — "Outline": BARA en kant, ingen `panel`-fyllning
+    // CAD — "Outline": BARA en kant, ingen `panel`-fyllning
     // — samma beslut som TextInput, och de
     // två måste tas tillsammans: två fält bredvid varandra där bara det ena
     // har yta läser som att det andra är avstängt.
@@ -417,7 +417,7 @@ void Dropdown::draw(const Ctx& c)
     //   tryck      kanten står kvar i `accent` medan listan är ÖPPEN
     //   fokus      fristående ring (halv tjocklek)
     //   inaktiv    kant `border`, text och chevron dimmade
-    case UI::Minimalistic:
+    case UI::Cad:
         // FÄLTYTAN FYLLS I VILA — se button.cpp. Annars vore en stängd
         // lista osynlig utom sin kant och sin chevron. `panel` är samma yta som TextInput
         // använder: de två ÄR samma sorts fält och ska se lika ut.

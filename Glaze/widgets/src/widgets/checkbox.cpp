@@ -143,7 +143,7 @@ void Checkbox::draw(const Ctx& c)
                         Pen{col.accent, m.focusWidth});
         break;
 
-    // MINIMALISTIC — "Outline", men med passets DJÄRVASTE drag
+    // CAD — "Outline", men med passets DJÄRVASTE drag
     //. Familjens första regel är "ingen egen
     // yta i vila"; dess andra är "FYLLNING BETYDER TILLSTÅND". Ikryssad ÄR
     // ett tillstånd — därför är det enda stället där regel två slår regel
@@ -169,7 +169,7 @@ void Checkbox::draw(const Ctx& c)
     //   mellanläge är ETT TILLSTÅND som ikryssad: rutan fylls på
     //              samma sätt och strecket ritas i `onAccent` — Windows 11
     //              ritar mellanläget så
-    case UI::Minimalistic: {
+    case UI::Cad: {
         // YTAN FYLLS I VILA — se button.cpp. Den IKRYSSADE
         // rutan bär sin accentyta, och den TOMMA rutan får en
         // vilofärg, så en okryssad ruta inte är ett hål i fönstret.

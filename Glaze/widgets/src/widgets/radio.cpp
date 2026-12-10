@@ -222,7 +222,7 @@ void Radio::draw(const Ctx& c)
                         Pen{col.accent, m.focusWidth});
         break;
 
-    // MINIMALISTIC — "Outline": ringen HAR ingen egen yta i vila, kanten är
+    // CAD — "Outline": ringen HAR ingen egen yta i vila, kanten är
     // formen.
     //
     // RINGEN STÅR STILL, och det är skillnaden mot kryssrutan i samma
@@ -239,7 +239,7 @@ void Radio::draw(const Ctx& c)
     //   tryck      `buttonPress` — aldrig en förskjutning
     //   fokus      fristående ring runt RINGEN, halv tjocklek
     //   inaktiv    kant `border`, prick `textDim`, ingen fyllning
-    case UI::Minimalistic:
+    case UI::Cad:
         // YTAN FYLLS I VILA — se button.cpp. `boxFill()` bär
         // hela tillståndstabellen, så hover/tryck/inaktiv är oförändrade;
         // det som tillkommer är vilofärgen `button`.

@@ -353,7 +353,7 @@ protected:
     float cellPadX(const Ctx& c) const override;
 
     void draw(const Ctx& c) override;
-    // Radvalets märke i radrubrikens remsa — Minimalistics streck.
+    // Radvalets märke i radrubrikens remsa — Cads streck.
     void drawRowHeaderMarks(const Ctx& c, int position, int row,
                             gfx::Color fg) const override;
     bool keyDown(gfx::Key k, std::uint32_t mods) override;

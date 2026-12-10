@@ -265,7 +265,7 @@ target_link_libraries(menu_gate PRIVATE glaze)
 #              anchors-semantiken är oförändrad — allt HEADLESS, för
 #              `Widget::resolve()` är const, stateless och kräver varken
 #              fönster eller renderer. FÖRSTA fallet är stilbytet: samma
-#              träd i Slate och Minimalistic ger 8 px gap i BÅDA medan
+#              träd i Slate och Cad ger 8 px gap i BÅDA medan
 #              knapparna byter storlek, alltså strömmens motivering i
 #              mätbar form. TIMEOUT:en är en del av grinden — en cykel i
 #              uppslaget hade visat sig som ett häng och inte som ett fel.
@@ -1627,7 +1627,7 @@ endif()
 #                   den delade hämtningen, kill() och miljön. Länkar BARA
 #                   glaze_terminal. 77 = ingen process gick att starta.
 # terminal_ui_gate  WIDGETEN: registret, tangentkodningen, inklistringen,
-#                   färgernas kontrast i alla tjugo paletter och i ett DOLT
+#                   färgernas kontrast i alla tolv paletter och i ett DOLT
 #                   fönster routingen mot proben, markeringen, följningen och
 #                   2026. 77 = ingen display eller ingen process.
 # terminal_probe    hjälpprogrammet de två kör i pty:n (ingen grind själv).

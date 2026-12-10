@@ -156,7 +156,7 @@ struct Draw {
     // hämtar ur en widgets Style-fält: `Draw` innehåller inga mått och får
     // därför inte heller VETA om `sheenLower`. Anroparen skickar sina två
     // andelar och sina två färger; är färgerna genomskinliga (Slate,
-    // Minimalistic) blir anropet en synlig no-op och behöver ingen vakt.
+    // Cad) blir anropet en synlig no-op och behöver ingen vakt.
     //
     // Låg fart är inte ett problem: två klipp + två rektanglar, och bara på
     // ytor som faktiskt lamineras.

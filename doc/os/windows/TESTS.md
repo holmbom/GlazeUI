@@ -347,7 +347,7 @@ kulle, fem lådor, två textfält på ritytan och verktygsknappen
   ångrar sedan som vanligt.
 - [ ] **Grupp 29 i galleriet — höjden är RÄKNAD, inte renderad** (210 px,
   räknad i Slates radhöjd i `widget_gallery.cpp`). *Vad man gör:* `demo
-  --gallery` → "Text och listor", byt UI (Glaze/Slate/Minimalistic) och
+  --gallery` → "Text och listor", byt UI (Glaze/Slate/Cad) och
   språk (sv/en/nb/fi) i startfönstret. *Rätt utfall:* inget klipps i
   gruppen och sidan rullar inte (gruppen slutar i höjd med grupp 3);
   lösenordsfältet visar prickar, "Visa lösenordet" visar texten; dra skiktet
@@ -703,7 +703,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
 - [ ] **Om-dialogen, i alla tre UI.** *Vad man gör:* `demo` → Arkiv → Nytt
   fönster → "Om…"; tryck Return, öppna igen och tryck numpadens Enter, öppna
   igen och tryck Escape; öppna en fjärde gång och Tab till Avbryt. Byt UI i
-  startfönstret (Glaze, Slate, Minimalistic) och gör om. *Rätt utfall:*
+  startfönstret (Glaze, Slate, Cad) och gör om. *Rätt utfall:*
   Return och numpad-Enter svarar OK, Escape Avbryt (tipsraden i andra
   fönstret säger vilket); OK står på accentytan när dialogen öppnas, och
   accentfyllningen flyttar till Avbryt när den får fokus — och tillbaka till
@@ -758,7 +758,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
 - [ ] **Galleriets nya och växta grupper — RÄKNADE, inte renderade.** *Vad
   man gör:* `demo --gallery`; fliken Grundläggande (grupp 31 under g2),
   Tabeller och träd (32 under g13, 33 under g18) och Väljare (g22 och g23
-  med en rad till, 34 i tredje kolumnen); byt UI (Glaze/Slate/Minimalistic)
+  med en rad till, 34 i tredje kolumnen); byt UI (Glaze/Slate/Cad)
   och språk (finskan är längst) i startfönstret. *Rätt utfall:* ingen grupp
   klipper sitt innehåll eller sin fot, ingen fot går ut genom gruppens
   högerkant, och sidorna rullar inte (g32 och g33 slutar vid g3:s underkant).
@@ -767,7 +767,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
   sedan i "Alla lager". *Rätt utfall:* av → på → streck → av; "Alla lager"
   visar strecket när ett av två lager är kryssat och bocken när båda är det,
   och ett klick i den kryssar alla eller inga; den inaktiverade visar ett
-  tonat streck i alla tre UI (Minimalistic fyller rutan).
+  tonat streck i alla tre UI (Cad fyller rutan).
 - [ ] **Flervalet i listan och datagriden, med MUSEN.** *Vad man gör:* grupp
   32 och 33: klick, Ctrl+klick, Shift+klick, Ctrl+Shift+klick, Shift+pil,
   Ctrl+pil följt av Ctrl+Space, Ctrl+A; tryck på en VALD rad och släpp.
@@ -938,7 +938,7 @@ Ingen Windows-kod rörs: beteendet går genom `AppWindow::refit`/`effMin*`
 - **Maximera** — *Gör:* olåst: maximera och återställ. *Rätt utfall:*
   maximeringen går, och tillbaka står dialogen i sin storlek med golvet kvar.
 - **Etikettkolumnen** — *Gör:* startfönstrets språk fi, sedan stil
-  Minimalistic, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
+  Cad, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
   i BÅDA ramarna ("Postinumero ja -toimipaikka") och fälten står i linje
   under varandra i Kontakt och Adress.
 
@@ -950,7 +950,7 @@ D3D11:s DirectWrite-fonter (fet, kursiv, Consolas) genom fönstrets `FontSet`
 Koden: `Glaze/widgets/src/widgets/markdown_view.cpp`, `Glaze/widgets/src/markdown/`.
 
 - **Grupp 37** — *Gör:* `demo --gallery` → fliken Text, rulla till grupp 37,
-  i Slate, Glaze och Minimalistic. *Rätt utfall:* rubrikerna i tre storlekar
+  i Slate, Glaze och Cad. *Rätt utfall:* rubrikerna i tre storlekar
   och fetstil; kursiv; koden i Consolas på SAMMA baslinje som texten
   runt den; citatstrecket, linjen, tabellen och bilderna (info-ikonen och
   kugghjulet) syns.

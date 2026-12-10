@@ -29,7 +29,7 @@ En kontroll ritar mer än sin rektangel. Fokusringen, skuggan och glorian ligger
 UTANFÖR den yta layouten ger widgeten, och ramverket reserverar upp till
 `Style::overdraw` = **6 px** runt varje widget för dem:
 
-| Effekt | Slate | Glaze | Minimalistic |
+| Effekt | Slate | Glaze | Cad |
 |---|---|---|---|
 | Fokusring (`focusOffset` + `focusWidth`) | 1 + 1 = **2 px** runt om | 3 + 1 = **4 px** | 2 + 1 = **3 px** |
 | Knappens och tummens skugga (`buttonShadowDy`/`Blur`) | — | **~4 px** nedåt | — |
@@ -76,7 +76,7 @@ Tre regler håller skalan ren:
   avstånd överallt gör en skärm platt och svårläst — det är det vanligaste
   felet efter trängseln.
 
-Samma tal gäller alla tre ritningarna. I Minimalistic (18 px höga kontroller)
+Samma tal gäller alla tre ritningarna. I Cad (18 px höga kontroller)
 blir det luftigare, och det är meningen — byt aldrig tal efter `ui()`.
 
 ## Situationerna
@@ -131,7 +131,7 @@ statusradens fält. Grupper i ett verktygsfält skiljs med en `Separator`.
 
 - **Höjden kommer ur stilen.** Sätt aldrig `height` på `Button`, `TextInput`,
   `Dropdown`, `SpinBox`, `Checkbox`, `Radio` eller en `Label` — den är 27 px i
-  Slate och Glaze men 18 i Minimalistic, och ett spikat tal är fel i två av tre.
+  Slate och Glaze men 18 i Cad, och ett spikat tal är fel i två av tre.
 - **Bredden:** knappar i en rad lika breda (minst 88 i en dialog); fält i en
   kolumn lika breda eller sträckta till samma kant; ett fält aldrig smalare än
   det som ska skrivas i det (ett postnummer är smalt, en sökväg sträcks).
@@ -171,7 +171,7 @@ statusradens fält. Grupper i ett verktygsfält skiljs med en `Separator`.
   läge.
 - **Pröva i alla tre ritningarna och båda lägena** innan du är klar —
   glaze-render på `.glazeui`-filen med designraden ändrad (`ui=Slate`,
-  `ui=Glaze`, `ui=Minimalistic`) visar på en sekund om något krockar.
+  `ui=Glaze`, `ui=Cad`) visar på en sekund om något krockar.
 
 ## Glyfer och ikoner
 

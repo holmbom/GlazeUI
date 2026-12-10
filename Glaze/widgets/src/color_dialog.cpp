@@ -69,7 +69,7 @@ protected:
         // exakt den färg man får. Konturen är kontrollkanten, så en vit ruta
         // syns mot en vit yta.
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
         case UI::Slate:
         default:
             if (alfa_)

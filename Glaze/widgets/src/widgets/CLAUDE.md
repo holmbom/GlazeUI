@@ -66,14 +66,14 @@ Rotens hårda regel 3 (UI/Theme/Style/Draw). Konsekvenser som gäller VARJE fil 
   skriven fyra-tillstånds-tabell som KOMMENTAR i varje cpp. Rör du en
   `case UI::Slate:` — uppdatera tabellen i samma ändring.
 - **ALLA TRE RITNINGARNA:** varje `draw()` har en `case UI::Glaze:` OCH en
-  `case UI::Minimalistic:`. Formspråken: Glaze
+  `case UI::Cad:`. Formspråken: Glaze
   ("Soft Laminate" — **lamineringen KRÄVER konturen**) och
-  Minimalistic ("Outline" —
+  Cad ("Outline" —
   ingen yta i vila, fyllning betyder tillstånd, spår är streck).
   `contentSize()` har med flit BARA `case UI::Slate: default:` (axelregeln är
   gemensam). **En widget som ritas LIKADANT i två familjer skriver ändå sin
   `case`, med skälet i klartext** — att text är text i varje formspråk är ett
-  BESLUT, och beslut hör hemma i filen. Minimalistic ritar FÄRRE och ANDRA
+  BESLUT, och beslut hör hemma i filen. Cad ritar FÄRRE och ANDRA
   lager än en fylld familj, och det går inte att uttrycka i en `Style`-tabell
   — därför är ritningsvalet en switch.
 
@@ -119,7 +119,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   fyra rader (skugga, fylld+konturad rekt, innehåll, fokusring);
   **`case UI::Glaze:`** lägger till `Draw::laminate` (ljusfälten ur
   `sheen`/`sheenHigh`) och `contentRect()` (innehållet sjunker vid tryck);
-  **`case UI::Minimalistic:`** tar BORT — ingen fyllning i vila, kanten ur
+  **`case UI::Cad:`** tar BORT — ingen fyllning i vila, kanten ur
   `buttonBorder` är formen och går mot `accent` vid tryck, och trycket syns i
   FYLLNADEN (1 px är en artondel av en 18 px knapp). `contentSize()` delas av
   alla tre. **En inaktiv knapps IKON tonas** (`Content::imgEnabled` →
@@ -129,7 +129,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   i `tool_button.cpp`. Tryck tar bort både skugga och laminering, hela
   tryckrörelsen i Glaze. **STANDARDKNAPPEN** (`shownAsDefault()`):
   `fillColor` tar accentytans tre tillstånd, `labelColor` `onAccent`; Glaze
-  laminerar INTE (2,91:1), och Minimalistics kant tar fyllnadens färg. Slate
+  laminerar INTE (2,91:1), och Cads kant tar fyllnadens färg. Slate
   har ingen accentyta: en vanlig platta med konturen i `accent`, och med fokus
   bär ringen markeringen. **TEXTFÄRGEN** (`setColor(std::optional<gfx::Color>)`, B7)
   på Button/Checkbox/Radio: `labelColor` = `onAccent` på standardknappen,
@@ -139,7 +139,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `clicked()` = `onClick` + `closeWithResult` med svaret; `performClick()`
   vaktar aktiveringen. Checkboxen bär samma tre former: Glaze lamineras rutan
   (och **bocken är `text`, inte `accent` — 2.40:1 på den laminerade kroppen i
-  mörkt läge**), Minimalistic fyller den MARKERADE rutan (ikryssad eller
+  mörkt läge**), Cad fyller den MARKERADE rutan (ikryssad eller
   mellanläget) med `accentSurface` och ritar märket i `onAccent` — familjens
   enda ställe där "fyllning betyder tillstånd" slår "ingen yta i vila". Märket
   är `Draw::check` eller mellanlägets `Draw::checkDash` (privata `drawMark`) i en
@@ -178,7 +178,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   **`Style::panelRadius`** (rundade hörn kräver rundat barnklipp), och
   `clipRadius()`/`innerRadius()` är KONCENTRISKA (`panelRadius − panelInset`
   när ramen finns). Värdet är **0 i alla tre stiltabellerna**, och att
-  **Glaze-grenen faller igenom till Slate** är ett VAL. Minimalistic ritar
+  **Glaze-grenen faller igenom till Slate** är ett VAL. Cad ritar
   ingen fyllning alls — bara hårlinjen när `border`.
 - **`group_box.cpp`** — GRUPPRAMEN (post 13). `draw()` är tre
   rader — ytan `panel`, ramen `border` med en LUCKA (`Draw::frameGap`) och
@@ -265,7 +265,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   överkant är öppen under den (`Draw::frameGap`) — LUCKAN ÄR FLIKENS INSIDA,
   mellan dess sidlinjer (`Draw::penWidth`), så linjerna möts i slutna hörn;
   Glaze med `buttonBorder` och den TÄNDA ovalda fliken laminerad med kontur,
-  Slate med `border` och en `panelHeader`-platta (knappens hover syns inte mot fönstrets bakgrund i ljust läge). Minimalistic har INGEN
+  Slate med `border` och en `panelHeader`-platta (knappens hover syns inte mot fönstrets bakgrund i ljust läge). Cad har INGEN
   flikform: rubriker i rad, den valda med `rowMarkerW`-strecket i underkanten
   och texten i `accent` (menyradens recept), ytan `panel` med hel kant.
   Stängknappen följer verktygsknappens recept och ✕ är `tabCloseGlyph`;
@@ -285,16 +285,16 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   filerna i SAMMA ändring (härledningen får skilja sig — Panel vet vilken
   AXEL som dras). `value()` KLAMPAR VID LÄSNING (FAS1_B_WIDGETS, som
   reglaget). **Slates tumme är `border`/`textDim`**, Glaze ritar
-  `accentSurface` och Minimalistic ritar INGEN RÄNNA alls.
+  `accentSurface` och Cad ritar INGEN RÄNNA alls.
 - **`textinput.cpp`** — fältet, selektionen i tre segment och careten. **`readOnly`** spärrar allt som ÄNDRAR
   texten och behåller allt som LÄSER den: `wantsTextInput()` blir false (släcker textflödet OCH caret-timern, och
   "text vinner över genvägen" gäller då inte), `keyDown` svarar tidigt på Backspace/Delete/Ctrl+X/Ctrl+V medan
   navigering, Ctrl+A och Ctrl+C faller igenom. Ytan byter till `fieldReadOnly` i alla tre grenarna — i
-  **Minimalistic** familjens ENDA fältfyllning, INNANFÖR kanten (grindat `buttonBorder` ≥ 3:1 mot den). Vidare:
+  **Cad** familjens ENDA fältfyllning, INNANFÖR kanten (grindat `buttonBorder` ≥ 3:1 mot den). Vidare:
   caret/anchor, `keyDown`/`textInput`/`mouseDown`/`mouseDrag`, horisontell scroll (`ensureCaretVisible`,
   `scrollX_` logisk) och `caretBlink` (invaliderar ENDAST `caretRect`); textmätningen via `Draw`. Innehållet ritas
   av **`drawContent(c, selFill, selText)`**, DELAD av alla tre ritningarna — selektionsPARET skickas in
-  (Slate/Glaze `accent`+`windowBg`, Minimalistic `accentSurface`+`onAccent`). **Ytan per familj, fokusringen,
+  (Slate/Glaze `accent`+`windowBg`, Cad `accentSurface`+`onAccent`). **Ytan per familj, fokusringen,
   markeringens rad, caretens bredd, UTF-8-gränserna, filtret, historiken och genvägsfrågan bor i
   `../text_field.cpp`**, som det flerradiga fältet också läser; `draw()` har kvar sin `switch (c.ui)`.
   **EN REDIGERINGSVÄG**: varje ändring går genom `replace(b, e, ins, kind)`, som registrerar steget (utom i
@@ -388,7 +388,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   stegar i RADER. Radens INNEHÅLL ritas av `drawRow`, DELAD av alla tre — det
   som skiljer familjerna är MARKERINGEN: Slate fyller den valda raden med
   `rowSelected` (text `onRowSelected`), Glaze med det GRINDADE `accentSurface`/
-  `onAccent` (OLAMINERAT), Minimalistic `rowMarkerW`-strecket. Hover är
+  `onAccent` (OLAMINERAT), Cad `rowMarkerW`-strecket. Hover är
   `buttonHover` och SVAG — spegelvänt mot popupen. Kryssets färg följer RADENS
   textfärg. DISABLED har en egen gren per UI (`textDim` + `buttonDisabled`).
   **FLERVALET** är listvyns: `selected_` parallell med `items_`,
@@ -475,7 +475,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `rowRemoved` FÖRE den nya ordningen (sorteringen läser subklassens tillstånd), landar den aktuella på samma
   plats (förbi tomrader) och rapporterar raderna en försvunnen kategori dolde. **GEOMETRIN** utgår från
   `scrollViewport` (raderna under huvudet); `rowRect` är det SYNLIGA bandet (markeringen fyller det man ser och
-  Minimalistics markör står kvar vid vänsterkanten när man rullar i sidled), `cellRect` följer den horisontella
+  Cads markör står kvar vid vänsterkanten när man rullar i sidled), `cellRect` följer den horisontella
   scrollen, och scrollen läses alltid KLAMPAD. `clipRect` är raderna, så datagridens editorer aldrig ritas över
   huvudet. `contentExtent` är bara radernas och kolumnernas. Hjulet stegar i RADER lodrätt och i `wheelStep`
   vågrätt. **IKONSTORLEKEN** (0 = AUTO): kroken **`baseRowH`** (`listRowH`/DataGrids `gridRowH`), och `rowH` =
@@ -498,7 +498,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `c.area` och `resolve()`.
 - **`column_panel.cpp`** — KOLUMNHUVUDET för Table och TreeView (loggraderna säger `ColumnPanel(namn)`).
   **HUVUDET** (`drawHeader`, per UI): Slate och Glaze en remsa i `windowBg` (barernas yta — Glaze med linjerna i
-  den bestämda `buttonBorder`), Minimalistic ingen yta; sorteringspilen är dropdownens chevron i `textDim`, och
+  den bestämda `buttonBorder`), Cad ingen yta; sorteringspilen är dropdownens chevron i `textDim`, och
   avdelaren TÄNDS i `accent`/`focusWidth` under pekaren och medan den dras. **RUBRIKERNA PÅ FLERA RADER**:
   `headerH` är `tableHeaderH` för EN rad och en `Draw::lineHeight` till per rad; `headerLineCount` är det satta
   talet eller AUTO:s, CACHAT i `HeaderCache` mot fontpekaren OCH radhöjden, skalan, `cellPadX`,
@@ -539,7 +539,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   kroken `rowReplaced(rad)`, `setCell` lämnar färgen.
 - **`list_view.cpp`** — LISTVYN: valet och de tre recepten — samma som
   ListBox (Slate `rowSelected`/`onRowSelected`, Glaze `accentSurface`/`onAccent`
-  olaminerat, Minimalistic `rowMarkerW`-strecket, hover `buttonHover`,
+  olaminerat, Cad `rowMarkerW`-strecket, hover `buttonHover`,
   inaktiv `buttonDisabled`/`textDim`), plus en hårlinje runt den AKTUELLA
   raden i radens textfärg när listan har fokus OCH flerval. Ramen ritas EFTER
   radloopen, annars hade nästa rads fyllning täckt dess underkant. Radloopen
@@ -626,7 +626,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   rutnätet `border`, inget för kategori- och tomrader. Det som skiljer familjerna
   är den AKTUELLA cellen, som listvyns val: Slate `rowSelected`/`onRowSelected`, Glaze
   `accentSurface`/`onAccent` olaminerat med ramen i `buttonBorder`,
-  Minimalistic `rowMarkerW`-strecket och texten i `accent`; resten av en rad
+  Cad `rowMarkerW`-strecket och texten i `accent`; resten av en rad
   bär appens färger (cellens, annars radens — `drawCell(…, på && !markerad)`,
   som också fyller cellens bakgrund), också i en skrivskyddad kolumn; med
   radrubriker (REQ8 7) är kolumn 0 en rubrik (`editable(0)` false,
@@ -689,7 +689,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `enabledChanged` stänger redigeringen och fäller in en inaktiv grid
   (`rebuildVisible` läser `isEnabled()`), som ritas med `textDim` och
   värdekolumnen på `fieldReadOnly`. Glaze markerar aktiv rad med
-  `accentSurface` + `onAccent`, Minimalistic med `rowMarkerW`-strecket.
+  `accentSurface` + `onAccent`, Cad med `rowMarkerW`-strecket.
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.
@@ -718,10 +718,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   hjulsteg går genom `stepFromUser` = `userSet` + commit. Scrollbaren har
   samma par utan fokusdelen.
   Ritgrenarna: Link är Slate även i Glaze (en länk är TEXT), men
-  Minimalistic drar bort understrykningen i vila och tänder den vid hover —
+  Cad drar bort understrykningen i vila och tänder den vid hover —
   det håller bara därför att `link` är grindad ≥ 4.5:1 och ensam skiljer
   länken från vanlig text. Slidern lamineras i Glaze (tumme + kontur +
-  `sliderShadow*`, EGNA skuggfält och inte knappens) medan Minimalistic gör
+  `sliderShadow*`, EGNA skuggfält och inte knappens) medan Cad gör
   spåret till ett STRECK och tummen till en fylld `accentSurface`-cirkel
   **med hårlinje** (fyllningen ensam når inte 3:1 mot bakgrunden).
 - **`progress.cpp`** — den enda som rör hård regel 1: obestämt läge
@@ -762,11 +762,11 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   (`clusterHot` — macOS-beteendet), utan hårdkodade färger.
   **TECKNET är utbrutet till `drawGlyphs(c, pen, restoreFill)`**, delat av
   alla tre ritningarna: plattan (Slate fylld · Glaze fylld + laminerad +
-  hårlinje `border` · Minimalistic ingen platta, bara en hårlinjeruta vid
+  hårlinje `border` · Cad ingen platta, bara en hårlinjeruta vid
   hover) ritas av respektive gren, glyfen av den gemensamma metoden.
   `restoreFill` är det som ligger BAKOM knappen och som återställ-glyfens
   främre ruta fylls med — `titlebar` i Slate/Glaze, **`windowBg` i
-  Minimalistic** vars bar är fylld i just den. Får den fel värde blir det en
+  Cad** vars bar är fylld i just den. Får den fel värde blir det en
   färgplätt mitt i namnlisten; bar.cpp och den här filen är ETT paket.
   TRAFIKLJUSEN ritas likadant i alla tre — de speglar en macOS-KONVENTION,
   och en gul ring betyder inte "minimera".
@@ -776,7 +776,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   inte barn, så `titleRect` är EN sanning som ritningen och hit-testen
   (`titleAt` via `Draw::project`) delar. Recepten per UI: Slate fyller den
   ÖPPNA rubriken med `accent`, Glaze med det grindade `accentSurface`/
-  `onAccent`, Minimalistic fyller inte alls utan markerar med ett
+  `onAccent`, Cad fyller inte alls utan markerar med ett
   `rowMarkerW`-streck i underkanten — samma stark/svag-par som en listrad,
   och INGA nya temaroller. Klick togglar (deferred, Dropdown-ordningen),
   hover på annan rubrik BYTER meny medan en är öppen. Menyernas innehåll
@@ -846,7 +846,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `tests/colorpicker_gate.cpp`.
 - **`date_picker.cpp`** — DATUMVÄLJAREN. Den stängda kontrollen är TALFÄLTETS form: fältet (`Field : TextInput`) i
   `childArea()` (allt utom knappen och `dateGap`), och kompositen ritar bara KNAPPEN — talfältets platta per
-  familj (Glaze laminerad, Minimalistic kant, Slate hårlinje som tänds i `accent`) med `Icon::Calendar`. ÖPPEN
+  familj (Glaze laminerad, Cad kant, Slate hårlinje som tänds i `accent`) med `Icon::Calendar`. ÖPPEN
   kalender = `buttonPress`. Medan popupen är öppen når tangenterna aldrig `Field` (ägarfönstret skickar dem till
   popupen), som öppnar på Ned/F4 (efter en commit av texten), COMMITTAR texten på Enter (som sedan svarar false)
   och fokusförlust (`commitText(postad)` + `fireChange`), och sväljer allt utom siffror och `-` (med `showTime`
@@ -860,7 +860,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `väljMarkören`, så musen och tangenterna delar övergången); tangenttabellen per läge står vid klassen. Vyns
   tillstånd är LÄGET, MARKÖREN och den VISADE månaden (följer markören); varje öppning börjar bland dagarna, och
   valet, dagens datum och gränserna sätts vid öppning. **Fyra kanaler per ruta** (`ritaRuta`, samma för dagar och
-  översikter): vald = fyllning (Glaze/Minimalistic `accentSurface` + `onAccent`, Slate `accent` + `windowBg`),
+  översikter): vald = fyllning (Glaze/Cad `accentSurface` + `onAccent`, Slate `accent` + `windowBg`),
   dagens = talet och en hårlinjering i `accent`, markören = fokusringen INNANFÖR rutan (bara med fokus), pekaren
   = `buttonHover`. Utanför månaden eller gränserna: talet i `textDim`. Popupens Tab STÄNGER (vyn är dess enda
   stopp). Valet köar STÄNGNINGEN FÖRE händelsen (menyns ordning). Storleken mäts ur ägarens Ctx och sätts FÖRE
@@ -881,7 +881,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `button.cpp`-mallen utan platta i vila; plattan finns när knappen är aktiv OCH tänd (hover, tryck, öppen
   meny) eller ikryssad, och **ikryssat läge är `buttonPress` med kanten i `accent`** — färgade ikoner
   försvinner på den fyllda accentytan, och `accent` är grindad ≥ 3:1 som tillståndsmarkering. Glaze
-  laminerar den tända plattan, Minimalistic fyller bara vid tillstånd; inaktiv ikon tonas med OPACITET,
+  laminerar den tända plattan, Cad fyller bara vid tillstånd; inaktiv ikon tonas med OPACITET,
   aldrig en slöja. `clicked()` växlar FÖRE `onClick`. **RULLGARDINEN** (DOCKNING E4a): med poster delas
   ytan i innehållet och `arrowRect` (EN geometri för ritningen och den delade knappens träff i
   `mouseDown`); pilen står i textens färg och skiljelinjen i `border` bara där plattan finns. `mouseDown`

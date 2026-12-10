@@ -442,7 +442,7 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //   GLAZE         samma form med familjens BESTÄMDA kant (`buttonBorder`)
 //                 runt flik och yta, och den tända fliken är en tänd
 //                 Glaze-platta: `buttonHover`, laminerad, med kontur.
-//   MINIMALISTIC  ingen flikform alls — flikarna är rubriker i en rad, den
+//   CAD  ingen flikform alls — flikarna är rubriker i en rad, den
 //                 valda bär radens accentstreck (`rowMarkerW`) i underkanten
 //                 och texten i `accent`, menyradens recept. Ytan är `panel`
 //                 med en hel hårlinje runt om.
@@ -453,7 +453,7 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //   vald     se ovan
 //   fokus    ingen ring — den valda fliken är markeringen
 //   inaktiv  all text `textDim`, ingen hover, kanterna i `border` och
-//            Minimalistics streck i `textDim`
+//            Cads streck i `textDim`
 void TabControl::draw(const Ctx& c)
 {
     const gfx::Rectf              b    = c.bounds();
@@ -519,7 +519,7 @@ void TabControl::draw(const Ctx& c)
                 Draw::frame(c, k, m.cornerRadius,
                             Pen{col.buttonBorder, m.borderWidth});
                 break;
-            case UI::Minimalistic:
+            case UI::Cad:
                 Draw::rect(c, k, m.cornerRadius, platta,
                            Pen{nere ? col.accent : col.buttonBorder,
                                m.borderWidth});
@@ -537,7 +537,7 @@ void TabControl::draw(const Ctx& c)
     };
 
     switch (c.ui) {
-    case UI::Minimalistic: {
+    case UI::Cad: {
         Draw::rect(c, f, 0.0f, col.panel,
                    Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         Draw::clip(c, s);

@@ -148,7 +148,7 @@ protected:
         // textfärg (`labelColor`), så pilen syns också när knappen har fokus
         // och därmed ritas som standard på accentytan.
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
         case UI::Slate:
         default:
             Draw::icon(c, ruta, icon_, Pen{labelColor(c), c.style->iconStroke});

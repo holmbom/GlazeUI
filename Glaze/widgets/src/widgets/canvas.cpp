@@ -353,7 +353,7 @@ void Canvas::draw(const Ctx& c)
     // ska synas mot vilket innehåll som helst) och fokusringen utanför. En
     // PLATT yta: raka hörn och ingen kant.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         Draw::rect(c, b, rad, background(c));

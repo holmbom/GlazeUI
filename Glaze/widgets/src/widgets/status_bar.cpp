@@ -93,7 +93,7 @@ protected:
         // separatorns — samma penna och luft som en `Separator` i en `Bar`,
         // så ett fält och en separator i samma rad ser likadana ut.
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
         case UI::Slate:
         default:
             if (grannFöre())

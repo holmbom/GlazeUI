@@ -230,7 +230,7 @@ void fallJusteringen()
     const std::pair<glaze::UI, const char*> familjer[] = {
         {glaze::UI::Slate, "Slate"},
         {glaze::UI::Glaze, "Glaze"},
-        {glaze::UI::Minimalistic, "Minimalistic"}};
+        {glaze::UI::Cad, "Cad"}};
     for (const auto& [ui, namn] : familjer) {
         const glaze::Style& st = glaze::defaultStyle(ui);
         glaze::Ctx          c{};

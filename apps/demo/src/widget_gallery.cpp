@@ -132,7 +132,7 @@ glaze::Panel* WidgetGallery::grupp(glaze::Widget* sida, std::uint32_t rubrik,
 
     // Separatorn ANKRAS under rubriken i stället för att få ett spikat
     // y-tal: rubrikens höjd kommer ur Style, och Slates radhöjd är inte
-    // Minimalistics. Ett tal hade varit rätt i exakt en stil — vilket är
+    // Cads. Ett tal hade varit rätt i exakt en stil — vilket är
     // hela skälet att syskonankaret finns.
     auto* s      = p->add<glaze::Separator>();
     s->x         = 8;
@@ -1130,7 +1130,7 @@ WidgetGallery::WidgetGallery()
         // Under filväljarfältet i fjärde kolumnen (g21 slutar på 274) och
         // ned till g3:s underkant, 496 — så sidan inte börjar rulla.
         // 210 HÖG, RÄKNAT i Slates och Glazes radhöjd (14.72 — den högsta;
-        // Minimalistics 12.16 ger 20 px luft över): rubrik och skiljelinje
+        // Cads 12.16 ger 20 px luft över): rubrik och skiljelinje
         // 34.72, fältraden 10 + 27.32, delaren 8 + 84 och foten 8 + två
         // rader. Talen är stilens; måttet är räknat och inte provat renderat
         // i alla tre UI och fyra språk (skrivet så, det är provningens rad).
@@ -1228,7 +1228,7 @@ WidgetGallery::WidgetGallery()
         // så får VARJE fält sin AUTO-höjd (`textAreaRows` rader ur stilen)
         // och inget spikat mått — en stapel av fyra hade inte rymts i en
         // kolumn i Glaze och Slate. Fälten står under varandra med
-        // syskonankare, så Minimalistics lägre rader inte gapar.
+        // syskonankare, så Cads lägre rader inte gapar.
         auto* g = grupp(sText, demo::str::G24Ant, "g24", 328, 236, 620, 260);
 
         auto fält = [&](const std::string& namn, float x,

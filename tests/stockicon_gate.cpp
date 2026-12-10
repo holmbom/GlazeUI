@@ -133,7 +133,7 @@ const char* uiNamn(glaze::UI ui)
     switch (ui) {
     case glaze::UI::Glaze:        return "Glaze";
     case glaze::UI::Slate:        return "Slate";
-    case glaze::UI::Minimalistic: return "Minimalistic";
+    case glaze::UI::Cad: return "Cad";
     }
     return "?";
 }
@@ -265,7 +265,7 @@ void kantFall(glaze::StockIcon ikon, int px, glaze::IconStyle stil,
 void k1()
 {
     constexpr glaze::UI kUI[] = {glaze::UI::Glaze, glaze::UI::Slate,
-                                 glaze::UI::Minimalistic};
+                                 glaze::UI::Cad};
     constexpr glaze::IconStyle kStilar[] = {glaze::IconStyle::Mono,
                                                  glaze::IconStyle::Color};
     using I = glaze::StockIcon;

@@ -640,7 +640,7 @@ class MenuPresentation;
 // INNEHÅLL och dess HÖJD. Recepten är därmed ListBoxens, oförändrade:
 // Slate fyller den armerade raden med `rowSelected` och texten blir `onRowSelected`,
 // Glaze använder det GRINDADE paret `accentSurface`/`onAccent`,
-// Minimalistic ritar `rowMarkerW`-strecket och accent-text. INGA nya
+// Cad ritar `rowMarkerW`-strecket och accent-text. INGA nya
 // temaroller behövdes.
 class MenuRows final : public ListBox {
 public:
@@ -740,7 +740,7 @@ protected:
     bool uniformRows() const override { return !anySep_; }
 
     // Popupen ÄR ett eget OS-fönster och har ingenting bakom sig att lysa
-    // igenom — därför fyller även Minimalistic sin yta här.
+    // igenom — därför fyller även Cad sin yta här.
     bool ownsSurface() const override { return true; }
 
     // Dock::Fill styr storleken — måttet används aldrig, och menyns höjd

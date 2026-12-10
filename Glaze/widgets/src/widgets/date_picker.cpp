@@ -477,12 +477,12 @@ void CalendarView::ritaRuta(const Ctx& c, const gfx::Rectf& r,
     bool        fylld = false;
     if (vald) {
         switch (c.ui) {
-        // GLAZE och MINIMALISTIC: accentYTAN med `onAccent` — det grindade
-        // paret (ListBoxens Glaze-rad, kryssrutans Minimalistic-fyllning:
+        // GLAZE och CAD: accentYTAN med `onAccent` — det grindade
+        // paret (ListBoxens Glaze-rad, kryssrutans Cad-fyllning:
         // "fyllning betyder tillstånd"). Ingen laminering — en ruta har
         // ingen kontur att bära den.
         case UI::Glaze:
-        case UI::Minimalistic:
+        case UI::Cad:
             fyll = col.accentSurface;
             tal  = col.onAccent;
             break;
@@ -1208,14 +1208,14 @@ void DatePicker::draw(const Ctx& c)
         ikon(på ? col.text : col.textDim);
         break;
 
-    // MINIMALISTIC — "Outline": kanten är formen, fyllningen tillståndet;
+    // CAD — "Outline": kanten är formen, fyllningen tillståndet;
     // en öppen kalender bär kanten i `accent` (talfältets tryck).
     //
     //   vila       `button` + kant `buttonBorder`
     //   hover      `buttonHover`
     //   öppen      `buttonPress`, kanten `accent`
     //   inaktiv    `buttonDisabled`, kant `border`, ikonen `textDim`
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, kn, rad, kropp);
         Draw::frame(c, kn, rad,
                     Pen{!på     ? col.border

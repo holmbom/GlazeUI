@@ -171,14 +171,14 @@ void CaptionButton::draw(const Ctx& c)
         break;
     }
 
-    // MINIMALISTIC — glyfknapp UTAN platta:
+    // CAD — glyfknapp UTAN platta:
     // bara glyfen, och hover ritas som en HÅRLINJERUTA. Familjens grundsats
     // ("ingen egen yta i vila, kanten är formen") gäller chromet också — en
     // fylld hover-platta i en namnlist som själv är ofylld hade varit den
     // enda färgade ytan i hela fönstret.
     //
     // Återställ-glyfens överlapp fylls i `windowBg` och inte i `titlebar`:
-    // Minimalistics bar ÄR `windowBg`, och `titlebar` där hade lämnat en
+    // Cads bar ÄR `windowBg`, och `titlebar` där hade lämnat en
     // färgplätt mitt i den. Bar, CaptionButton och chromets färgsättning är
     // ETT paket (se bar.cpp).
     //
@@ -189,7 +189,7 @@ void CaptionButton::draw(const Ctx& c)
     //   tryck      rutan går till `accent`, som knappens tryckta kant
     //   fokus      — (INTE fokuserbar)
     //   inaktiv    ingen ruta
-    case UI::Minimalistic: {
+    case UI::Cad: {
         if (shape_ == Shape::Circle) {
             drawTrafficLight(c);
             break;
@@ -259,7 +259,7 @@ Pen CaptionButton::glyphPen(const Ctx& c) const
 //
 // `restoreFill` är färgen den FRÄMRE rutan i återställ-glyfen fylls med för
 // att dölja överlappet mot den bakre. Den måste vara VAD SOM FAKTISKT LIGGER
-// BAKOM knappen — `titlebar` i Slate/Glaze, `windowBg` i Minimalistic vars
+// BAKOM knappen — `titlebar` i Slate/Glaze, `windowBg` i Cad vars
 // bar är fylld i just den färgen. Får den fel värde blir det en färgplätt
 // mitt i namnlisten.
 void CaptionButton::drawGlyphs(const Ctx& c, const Pen& pen,

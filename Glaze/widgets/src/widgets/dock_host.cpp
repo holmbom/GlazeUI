@@ -1315,9 +1315,9 @@ void DockHost::frameStep()
 
 // De fyra tillstånden (princip 7):
 //   vila     arbetsytan `appWorkspace`; handtagsremsan `windowBg` med
-//            handtagen som plattor i `panel` (Minimalistic: bara konturen);
+//            handtagen som plattor i `panel` (Cad: bara konturen);
 //            flikraden `windowBg` med den VISADE fliken som en del av panelen
-//            (`panel`, öppen mot den — Minimalistic: radens accentstreck)
+//            (`panel`, öppen mot den — Cad: radens accentstreck)
 //   hover    handtaget och den ovalda fliken får `buttonHover` (Glaze
 //            laminerad, med kontur); skiktet tänds (sash.cpp)
 //   tryck    handtaget `buttonPress` — också den ÖPPNA overlayns handtag, som
@@ -1493,12 +1493,12 @@ void DockHost::draw(const Ctx& c)
         break;
     }
 
-    // MINIMALISTIC — "Outline": ingen yta i
+    // CAD — "Outline": ingen yta i
     // vila. Handtaget är en kontur, och en tänd eller tryckt del fyllning
     // innanför den; den visade fliken bär radens accentstreck (`rowMarkerW`)
     // mot innehållet och texten i `accent` — flikkontrollens och menyradens
     // recept.
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, 0.0f, col.appWorkspace);
         bandytor();
         handtagsremsor();

@@ -117,7 +117,7 @@
 #
 # DET SOM INTE STÅR HÄR, med skäl:
 #   * `name`-rader, assetnycklar, dock-värden och genvägar — inte UI-text.
-#   * EGENNAMN i listor (Glaze · Slate · Minimalistic) och API-namn
+#   * EGENNAMN i listor (Glaze · Slate · Cad) och API-namn
 #     (Custom · Information · OKCancel · None · Left …) — de heter samma
 #     sak på varje språk, och att översätta ett typnamn hade gjort demon
 #     falsk om vad API:t heter.

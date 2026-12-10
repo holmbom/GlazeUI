@@ -361,9 +361,9 @@ void MenuBar::draw(const Ctx& c)
                 Draw::rect(c, r, m.cornerRadius, col.buttonHover);
             break;
 
-        // MINIMALISTIC fyller inte — den markerar med ett STRECK i
+        // CAD fyller inte — den markerar med ett STRECK i
         // underkanten, familjens rad-markör (`rowMarkerW`) lagd på tvären.
-        case UI::Minimalistic:
+        case UI::Cad:
             if (het)
                 Draw::rect(c, {r.x, r.y + r.h - m.rowMarkerW, r.w,
                                m.rowMarkerW},
@@ -380,7 +380,7 @@ void MenuBar::draw(const Ctx& c)
         }
 
         return !på                        ? col.textDim
-               : c.ui == UI::Minimalistic ? (het ? col.accent : col.text)
+               : c.ui == UI::Cad ? (het ? col.accent : col.text)
                : (öppen ? (c.ui == UI::Glaze ? col.onAccent : col.windowBg)
                         : col.text);
     };

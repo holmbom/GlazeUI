@@ -747,7 +747,7 @@ int ColumnPanel::dividerAt(const Ctx& c, float mx) const
 //                 en liten bar ovanpå listan), hårlinje `border` mot raderna
 //   GLAZE         samma remsa, men linjerna i den BESTÄMDA `buttonBorder`
 //                 som listans kontur (familjens kant bär formen)
-//   MINIMALISTIC  ingen yta i vila — huvudet är sin text och sin linje
+//   CAD  ingen yta i vila — huvudet är sin text och sin linje
 //
 //   vila     rubrik `text`, pil `textDim`, avdelare `border`
 //   hover    rubriken (när sorterbar) `buttonHover`, avdelaren `accent`
@@ -861,7 +861,7 @@ void ColumnPanel::drawHeader(const Ctx& c) const
 void ColumnPanel::drawHeaderSurface(const Ctx& c, const gfx::Rectf& r) const
 {
     switch (c.ui) {
-    case UI::Minimalistic:
+    case UI::Cad:
         break;   // ingen yta i vila — familjens grundsats
     case UI::Glaze:
     case UI::Slate:

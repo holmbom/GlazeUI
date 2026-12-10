@@ -60,7 +60,7 @@
 //   * `childRemoved` utan "valet följer sidan" (H4)
 //   * `childAdded` som inte synkar (H3: valet före sidorna gäller inte)
 //   * ett tryck på stängknappen som också väljer fliken (F7)
-//   * Minimalistics streck på varje flik i stället för den valda (R2)
+//   * Cads streck på varje flik i stället för den valda (R2)
 //   * radförskjutningen bortplockad (R4: den valda fliken utanför raden)
 //   * rubrikerna ritas inte alls (R1, R2, R3, R5 — och pixel_gate fäller
 //     samma sabotage på den inaktiverade flikkontrollens av/på i Slate)
@@ -493,26 +493,26 @@ void fallRitningen()
               "R1: Slate — varje sidas rubrik ritas, i text");
     }
 
-    // ---- MINIMALISTIC — ingen flikform: den valda bär radens streck i
+    // ---- CAD — ingen flikform: den valda bär radens streck i
     //      underkanten och rubriken i accent.
     {
-        Ritfixtur fx(glaze::UI::Minimalistic, 300);
+        Ritfixtur fx(glaze::UI::Cad, 300);
         const glaze::Theme::Variant& v =
-            glaze::defaultTheme(glaze::UI::Minimalistic).light;
+            glaze::defaultTheme(glaze::UI::Cad).light;
         fx.tc.setSelectedIndex(2);
-        fx.rita(glaze::UI::Minimalistic, v);
+        fx.rita(glaze::UI::Cad, v);
         const float      mw = fx.stil.rowMarkerW;
         const gfx::Rectf t  = fx.flik(2);
         check(fx.rec.harFyll({t.x, t.h - mw, t.w, mw}, v.colors.accent),
-              "R2: Minimalistic — strecket under den VALDA fliken");
+              "R2: Cad — strecket under den VALDA fliken");
         check(!fx.rec.harFyll({fx.flik(0).x, t.h - mw, fx.flik(0).w, mw},
                               v.colors.accent) &&
                   !fx.rec.harFyll({fx.flik(1).x, t.h - mw, fx.flik(1).w, mw},
                                   v.colors.accent),
-              "R2: Minimalistic — inget streck under de ovalda");
+              "R2: Cad — inget streck under de ovalda");
         check(fx.rec.textFärg("Gamma", v.colors.accent) &&
                   fx.rec.textFärg("Alfa", v.colors.text),
-              "R2: Minimalistic — den valda rubriken i accent, de andra i text");
+              "R2: Cad — den valda rubriken i accent, de andra i text");
     }
 
     // ---- GLAZE — Slates form; rubrikerna i text.
@@ -873,7 +873,7 @@ void fallMedFonster()
 //       kant ska se ut som raden längst ned, och där ska linjen synas mot
 //       ytan. En saknad övre halva ska fälla.
 //   P2  HÖRNEN ÄR SLUTNA där den valda flikens sidlinjer möter ramens
-//       överkant (Slate och Glaze — Minimalistic har ingen flikform):
+//       överkant (Slate och Glaze — Cad har ingen flikform):
 //       hörnpixeln har linjens färg och inte ytans. Mäts där geometrin står
 //       på HELA pixlar (1,0 och 1,5 med fixturens mått, prövat i grinden).
 //       På en bråkdelsposition är hörnet kantutjämnat, och "slutet" hade
@@ -1044,7 +1044,7 @@ void mät(Fonster& w, const std::string& namn)
 
     // ---- P2. Hörnen vid den valda (mittersta) fliken — förväntat värde ur
     //          KONTRAKTET: flikarna står på `tabMinW` med `tabGap` före var.
-    if (w.ui() == glaze::UI::Minimalistic)
+    if (w.ui() == glaze::UI::Cad)
         return;
     const gfx::Rectf r  = w.mitt.resolve(w.mitt.behaviorCtx());
     const float      tx = r.x + (2.0f * st.tabGap + st.tabMinW) * s;   // flik 1
@@ -1089,8 +1089,8 @@ void fallPixlar()
         os = p.window().uiScale() / gfx::userScale();
     }
     const glaze::UI ui[]   = {glaze::UI::Slate, glaze::UI::Glaze,
-                              glaze::UI::Minimalistic};
-    const char*     uiN[]  = {"Slate", "Glaze", "Minimalistic"};
+                              glaze::UI::Cad};
+    const char*     uiN[]  = {"Slate", "Glaze", "Cad"};
     const float     skala[] = {1.0f, 1.25f, 1.5f};
     for (int u = 0; u < 3; ++u)
         for (float mål : skala) {

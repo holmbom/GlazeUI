@@ -101,10 +101,10 @@ private:
     // Själva TECKNET (─ / ▢ / ✕), utan platta. Delas av alla tre
     // ritningarna — glyferna är samma tecken överallt, det är UNDERLAGET
     // som skiljer familjerna (Slate fylld platta, Glaze laminerad platta,
-    // Minimalistic hårlinjeruta). `restoreFill` är färgen återställ-glyfens
+    // Cad hårlinjeruta). `restoreFill` är färgen återställ-glyfens
     // främre ruta fylls med för att dölja överlappet, och den MÅSTE vara
     // det som faktiskt ligger bakom knappen: `titlebar` i Slate/Glaze,
-    // `windowBg` i Minimalistic (vars bar är fylld i just den).
+    // `windowBg` i Cad (vars bar är fylld i just den).
     void drawGlyphs(const Ctx& c, const Pen& pen,
                     gfx::Color restoreFill) const;
     Pen  glyphPen(const Ctx& c) const;   // chrome-rollerna för kind/tillstånd

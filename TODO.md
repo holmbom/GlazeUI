@@ -62,7 +62,7 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   Pixelfel som mått; terräng, meshar och punktmoln som ritytan själv delar och förenklar; och instansanrop för former som delar mesh. Minneskontot och det rumsliga trädet per körning är grunden.
 - 💭 🎨 **CAD-gränssnittet: Minimalistic blir Cad, menyfliksfält och sidopaneler, visat i demoCad** — [doc/research/CAD_UI.md](doc/research/CAD_UI.md)
   Erik 2026-12-10: Minimalistic skrivs om och döps om till `UI::Cad`, för ett program likt AutoCAD — striktare layout, ett menyfliksfält i flikar och grupper som fäller ihop sig, sidopaneler med hopfällbara avsnitt.
-  Nästan 100 % AutoCAD-stil i `apps/demoCad`, som bara är gränssnittet, utan funktion bakom knapparna. Tre beslut kvar i djupdykningen.
+  95 % AutoCAD-stil men GlazeUI, i `apps/demoCad` som bara är gränssnittet. Byggt: namnbytet och temat Graphite (grenen `graphite`); Cads mått ingår i omskrivningen.
 - 🟠 **Windows- och Mac-testet** — [doc/os/](doc/os/)
   Kvar är rader som kräver hårdvara eller handtest: mus, skärmskalning och VS Code på Windows; andra skärm, PC-tangentbord och Intel-Mac på macOS.
   Stängs när `doc/os/windows/TESTS.md` och `doc/os/macos/TESTS.md` är TOMMA.
@@ -76,15 +76,9 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
 
 **Erik 2026-08-21:** *"UI, Tema och Style. Det är ett senare, men jag är hyffsat nöjd med hur det ser ut."* Färger, kontraster, måttabeller och tjocklekar hör HIT — saknade förmågor och saknade komponenter gör det inte. **Blockerar ingenting:** en widget hämtar sina färger ur `c.theme->colors.*` och sina mått ur `c.style->*` oavsett vilka värden som står där. **Referensbilderna hör också hit:** fixturfönster → PNG mot facit kan inte grindas förrän designen är låst — att allt RITAR mäter `pixel_gate` redan.
 
-- 🐛 🎨 **Minimalistic-Neutral: `accent` och `link` fem steg från `textDim`**
-  Inaktiverad Link (mörkt) och inaktiverad Progress (båda lägena) ser AKTIVA ut.
-  Står som KÄNT i grindens `kKändaFel` — raden är självutlöpande och fäller grinden den dag paletten rättas.
 - 🎨 **Paletten: `button` ÄR `panel`**
-  `c.button = c.panel;` ⇒ 1.00:1 i **19 av 20 teman**, i Minimalistic också, inte bara Slate.
+  `c.button = c.panel;` ⇒ 1.00:1 i Slates **tio teman** (Lavender och Graphite skiljer dem).
   Följd: overlay-scrolltummen är osynlig, och `buttonHover`/`button` mäter 1.04–1.11 utan att `contrast_gate` ser det.
-- 🎨 **Minimalistics måttabell**
-  Familjen ärver Slates tal: `checkSize` 18 = hela knapphöjden, `listRowH` 26 = 44 % högre än knappen.
-  Kräver att formen ses renderad — en tätare siffra är annars en ogrindad gissning.
 
 ## Fas 2 — GlazeBuilder
 

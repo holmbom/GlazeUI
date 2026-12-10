@@ -103,12 +103,12 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
         Draw::frame(c, b, 0.0f, Pen{col.frame, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline": ytan är
+    // CAD — "Outline": ytan är
     // `panel` (familjen fyller sina paneler), rubrikraden är `panelHeader`
     // med hårlinjen under, och den tända plattan är fyllningen innanför en
     // kant: `buttonBorder` vid hover, `accent` vid tryck (verktygsknappens
     // recept). En fritt stående panel får dessutom kanten `border` runt om.
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, 0.0f, col.panel);
         Draw::rect(c, h, 0.0f, col.panelHeader);
         linjeUnder(col.border);

@@ -22,7 +22,7 @@
 //
 // YTAN ÄR FLIKKONTROLLENS. Sidan ritar ingenting själv — flikkontrollen
 // fyller och ramar in hela visningsytan, också när sidan saknas — utom sin
-// ram när `setBorder(true)` är satt, och då som en Panel. Minimalistics
+// ram när `setBorder(true)` är satt, och då som en Panel. Cads
 // panelfyllning (panel.cpp) hade legat ovanpå flikkontrollens yta i samma
 // färg.
 //

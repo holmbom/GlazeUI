@@ -580,7 +580,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
                    Pen{glazeEdge, m.borderWidth});
         return Selection{col.accent, col.windowBg};
 
-    // MINIMALISTIC — "Outline": fältet är BARA en kant
+    // CAD — "Outline": fältet är BARA en kant
     // — men YTAN FYLLS I VILA (se
     // button.cpp): `fieldFill` bär båda färgerna (`fieldReadOnly` respektive
     // `panel`), så ett vanligt fält inte är ett hål med en kant runt. De två
@@ -606,7 +606,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
     //              precis här "kanten ÄR formen" är känsligast, och därför
     //              grindas `buttonBorder` mot `fieldReadOnly` på 3:1
     //              (tests/contrast_gate.cpp).
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, m.cornerRadius, fieldFill,
                    Pen{glazeEdge, m.borderWidth});
         return Selection{col.accentSurface, col.onAccent};

@@ -94,7 +94,7 @@ std::string ToolFloatHeader::title() const
 //              fönstrets gradient inte syns genom den) med en hårlinje under,
 //              titeln i `text`, korset i `textDim`
 //   hover      plattan `buttonHover` (familjens form), korset i `text`
-//   tryck      plattan `buttonPress` (Minimalistic: kanten i `accent`)
+//   tryck      plattan `buttonPress` (Cad: kanten i `accent`)
 //   inaktiv    fältet är inaktiverat — titeln `textDim`, korset `border`,
 //              inga plattor och ingen träff
 // Ingen fokus: rubriken är chrome.
@@ -135,10 +135,10 @@ void ToolFloatHeader::draw(const Ctx& c)
         }
         break;
 
-    // MINIMALISTIC — "Outline": ytan är
+    // CAD — "Outline": ytan är
     // `panelHeader` med hårlinjen under rubriken, och den tända plattan är
     // fyllningen innanför en kant (`buttonBorder`, `accent` vid tryck).
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, 0.0f, col.panelHeader);
         linjeUnder(col.border);
         if (het || nere)

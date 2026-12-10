@@ -517,7 +517,7 @@ void SpinBox::draw(const Ctx& c)
         pilar(på ? col.text : col.textDim);
         break;
 
-    // MINIMALISTIC — "Outline": KANTEN är formen, och fyllningen säger
+    // CAD — "Outline": KANTEN är formen, och fyllningen säger
     // tillståndet. Plattan fylls i vila som
     // familjens knappar; trycket bär kanten i `accent`.
     //
@@ -526,7 +526,7 @@ void SpinBox::draw(const Ctx& c)
     //   hover      halvan `buttonHover`
     //   tryck      halvan `buttonPress`, kanten `accent`
     //   inaktiv    `buttonDisabled`, kant `border`, hakar `textDim`
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, st, rad, på ? col.button : col.buttonDisabled);
         halva(upp, Part::Up, col.buttonHover, col.buttonPress);
         halva(ner, Part::Down, col.buttonHover, col.buttonPress);

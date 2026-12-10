@@ -24,7 +24,7 @@ constexpr gfx::Color rgb(std::uint32_t v)
 // De SEX KULÖRERNA är familjegeneratorns vinklar (`color::hueDegrees`) — rött
 // är samma rött som temats statusroller, oavsett appens hue. Mättnaden är EN,
 // ljusheten följer läget: mörkare mot en ljus yta och ljusare mot en mörk, så
-// att varje kulör håller 3:1 mot bakgrunden i alla tjugo paletter i båda
+// att varje kulör håller 3:1 mot bakgrunden i alla tolv paletter i båda
 // lägena (terminal_ui_gate F mäter det). Ljust läge är det svåra: grönt och
 // cyan är ljusast vid samma HSL-ljushet, och 0,34 är det som håller dem.
 constexpr float kHueSat    = 0.70f;

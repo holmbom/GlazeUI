@@ -1046,7 +1046,7 @@ under BÅDA drivrutinerna.
 - **Maximera** — *Gör:* olåst: maximera och återställ. *Rätt utfall:*
   maximeringen går, och tillbaka står dialogen i sin storlek med golvet kvar.
 - **Etikettkolumnen** — *Gör:* startfönstrets språk fi, sedan stil
-  Minimalistic, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
+  Cad, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
   i båda ramarna och fälten står i linje i Kontakt och Adress.
 
 ## Markdown-vyn — formaterad text i en rullande yta (TODO 103, REQ7_MARKDOWN, 2026-10-14)
@@ -1057,7 +1057,7 @@ FreeType/fontconfig-fonterna (fet, kursiv, DejaVu Sans Mono) under BÅDA drivrut
 Koden: `Glaze/widgets/src/widgets/markdown_view.cpp`, `Glaze/widgets/src/markdown/`.
 
 - **Grupp 37** — *Gör:* `demo --gallery` → fliken Text, rulla till grupp 37,
-  i Slate, Glaze och Minimalistic. *Rätt utfall:* rubrikerna i tre storlekar
+  i Slate, Glaze och Cad. *Rätt utfall:* rubrikerna i tre storlekar
   och fetstil; kursiv; koden i DejaVu Sans Mono på SAMMA baslinje som texten
   runt den; citatstrecket, linjen, tabellen och bilderna (info-ikonen och
   kugghjulet) syns.
@@ -1454,7 +1454,7 @@ vWorld.xy)`; `kPointsGlsl*`: `vClipPx` (noperspective) och `vAnchor`),
 
 - **Panelrubriken och PropertyGrids typade rader** (delad kod): rollen
   `panelHeader` och griden med kryssruta, färg, tal och rubrikrader.
-  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Minimalistic,
+  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Cad,
   ljust och mörkt; öppna färgväljaren i en rullad grid (Wayland:
   popupkontraktet).
   *Rätt utfall:* rubrikraden syns mot panelen, färgpopupen öppnas under cellen

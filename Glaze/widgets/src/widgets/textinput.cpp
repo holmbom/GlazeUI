@@ -448,7 +448,7 @@ void TextInput::draw(const Ctx& c)
     // är prejudikatet). Det här fältet äger INNEHÅLLET: en rad, justerad
     // och vågrätt scrollad.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default: {
         const textfield::Selection sel = textfield::drawSurface(

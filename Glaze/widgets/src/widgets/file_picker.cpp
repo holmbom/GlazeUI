@@ -271,11 +271,11 @@ void FilePicker::draw(const Ctx& c)
     switch (c.ui) {
     // Kompositen har INGEN egen yta i någon familj, och det är ett beslut:
     // fältet och knappen är riktiga barn som ritar sig med sin familjs form
-    // — Glazes laminerade knapp, Slates platta, Minimalistics kant — och en
+    // — Glazes laminerade knapp, Slates platta, Cads kant — och en
     // yta bakom dem hade bara syntes i luften mellan dem. (pixel_gate har den
     // därför bland sina rena layoutwidgetar, med skälet utskrivet.)
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         break;

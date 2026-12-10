@@ -67,7 +67,7 @@ constexpr Style kSlateRegular{
     /* wheelStep      */ 40.0f,
 
     // ⚠ POSITIONELL LITERAL — kSlateRegular är den ENDA i filen (Glaze och
-    // Minimalistic constexpr-kopierar och muterar PER NAMN och är därför
+    // Cad constexpr-kopierar och muterar PER NAMN och är därför
     // säkra). En rad på fel plats KOMPILERAR och förskjuter allt efter sig
     // tyst. `panelRadius` står här därför att den står FÖRST i sin grupp i
     // style.h — ordningen måste vara densamma i båda filerna.
@@ -76,7 +76,7 @@ constexpr Style kSlateRegular{
     /* gridRowH       */ 26.0f,
     /* gridNameW      */ 110.0f,
     /* gridPadX       */ 8.0f,
-    /* rowMarkerW     */ 2.0f,   // ritas bara av Minimalistic — se style.h
+    /* rowMarkerW     */ 2.0f,   // ritas bara av Cad — se style.h
 
     // HÄRLEDD, inte vald: kapselns ände är en halvcirkel med radien
     // capsuleH/2 = 13, och den ska ha SAMMA luft mot fönsterhörnet som mot
@@ -362,7 +362,7 @@ constexpr Style kSlateRegular{
 
     // ---- Lösenordsfältet. SIST i tabellen.
     /* passwordMask */ "\xE2\x80\xA2",   // "•" U+2022 — skälet står i style.h;
-                                         // Glaze och Minimalistic ärver det
+                                         // Glaze och Cad ärver det
 
     // ---- Dockningen, forts.. SIST i tabellen, precis som fälten.
     /* dockHandleH     */ 24.0f,  // = dockHeaderH: ett infällt handtag är
@@ -398,7 +398,7 @@ constexpr Style kSlateRegular{
     /* dragScrollStep    */ 8.0f,  // 8 px per 30 ms ≈ tio rader i sekunden:
     /* dragScrollMs      */ 30,    // jämnt, och går att hinna släppa
     /* textAreaTabSpaces */ 4,     // en editors förval — Glaze och
-                                   // Minimalistic ärver det
+                                   // Cad ärver det
 
     // ---- Markdown-vyn. SIST i tabellen, precis som fälten.
     /* subheadingFontSize   */ gfx::fontsize::kUiSubheading, // H2: mellan
@@ -455,7 +455,7 @@ constexpr Style kSlateRegular{
     /* scrollbarAutoHideMs */ 1000, // en sekund efter den senaste rullningen
                                     // eller pekarens rörelse; pekaren på
                                     // remsan håller den kvar. Glaze och
-                                    // Minimalistic ärver det
+                                    // Cad ärver det
 
     // ---- Tabellens kategorier och cellknappar. SIST i tabellen, som fälten.
     /* tableCategoryIndent */ 16.0f, // = `treeIndent`: en kategoris rader
@@ -474,7 +474,7 @@ constexpr Style kSlateRegular{
 // widgeten säger något annat med dock/anchors eller ett satt mått. Fyra
 // olika tal hade antytt en precision som inte finns. De hör hemma i
 // tabellen (och inte som ett delat fält) just för att en tätare stil ska
-// kunna korta dem var för sig — Minimalistic är den självklara platsen.
+// kunna korta dem var för sig — Cad är den självklara platsen.
 
 // Glaze::Regular — GLAZE-ritningens storlek: tydlig men
 // modern, generös luft.
@@ -587,7 +587,7 @@ constexpr Style kGlazeRegular = [] {
     return m;
 }();
 
-// Minimalistic::Regular — "Outline"-ritningens storlek.
+// Cad::Regular — "Outline"-ritningens storlek.
 // Desktop-täthet på riktigt: en
 // verktygsrad ska rymma tre gånger så mycket. Att den är hälften så hög som
 // Slates Regular är inget att jämföra — de tillhör olika ritningar.
@@ -597,7 +597,7 @@ constexpr Style kGlazeRegular = [] {
 // fontstorleken måste med i tabellen är hela skälet till att `uiFontSize`
 // finns: med font 13 (radhöjd 14.72) hade höjd 18 gett 1.6 px luft TOTALT
 // och knappen läst som en etikett med bakgrund.
-constexpr Style kMinimalisticRegular = [] {
+constexpr Style kCadRegular = [] {
     Style m = kSlateRegular;
 
     m.uiFontSize     = gfx::fontsize::kUiCompact;   // radhöjd 12.16 — mätt
@@ -645,7 +645,7 @@ constexpr Style kMinimalisticRegular = [] {
     // ---- Verktygsfältet — desktop-tätheten igen. Samma
     // HÄRLEDNING som Slates par: ikonen (16) är högre än radhöjden vid
     // font 10 (12.16), så knappen blir 16 + 2 × 2 = 20 och remsan
-    // 20 + 2 × 2 = 24 — en remsa i Minimalistic ska rymma tre gånger så
+    // 20 + 2 × 2 = 24 — en remsa i Cad ska rymma tre gånger så
     // mycket, inte vara en Slate-remsa med mindre text.
     m.toolBarH       = 24.0f;
     m.toolBarPadX    = 2.0f;
@@ -676,13 +676,13 @@ constexpr Style kMinimalisticRegular = [] {
 
     // ---- Trädet — familjens täthet, samma härledning som Slates
     // par: barnets pil står under förälderns text. Raderna själva ärver
-    // `listRowH` (Minimalistics måttabell är utseendepassets).
+    // `listRowH` (Cads måttabell är utseendepassets).
     m.treeIndent    = 12.0f;
     m.treeExpanderW = 12.0f;
     m.tableCategoryIndent = 12.0f;   // = `treeIndent`, som i Slate
 
     // ---- Tabellen — huvudet följer RADERNA, och de ärver
-    // Slates `listRowH`/`gridRowH` (Minimalistics måttabell är
+    // Slates `listRowH`/`gridRowH` (Cads måttabell är
     // utseendepassets). Ett tätare huvud över luftiga rader hade sett ut
     // som en annan widget. Standardbredden krymper med fonten (10 mot 13):
     // samma ord tar mindre plats.
@@ -709,7 +709,7 @@ constexpr Style kMinimalisticRegular = [] {
 
     // ---- Flikarna — familjens täthet: radhöjden 12.16 + ~4.9
     // luft per sida, och fonten 10 gör en flik smalare. Ingen radie: en
-    // Minimalistic-flik är ingen platta utan en rubrik med ett streck under
+    // Cad-flik är ingen platta utan en rubrik med ett streck under
     // (tab_control.cpp), och flikarna står kant i kant som menyradens.
     m.tabHeaderH = 22.0f;
     m.tabPadX    = 8.0f;
@@ -841,7 +841,7 @@ const Style& styleAt(UI u, int index)
         index = 0;
     switch (u) {
     case UI::Glaze:         return kGlazeRegular;
-    case UI::Minimalistic:  return kMinimalisticRegular;
+    case UI::Cad:  return kCadRegular;
     case UI::Slate:
     default:                return kSlateRegular;
     }

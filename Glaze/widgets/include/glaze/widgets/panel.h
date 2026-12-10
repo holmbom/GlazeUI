@@ -176,7 +176,7 @@ private:
     Draw::ScrollMetrics scrollMetrics(const Ctx& c, bool vertical) const;
     gfx::Pointf         localPoint(const Ctx& c, float mx, float my) const;
 
-    // Overlay-tummens RITNING per UI (Glaze lamineras, Minimalistic går i
+    // Overlay-tummens RITNING per UI (Glaze lamineras, Cad går i
     // textfärgerna, Slate i `border`/`textDim`). Egen metod så remsloopens
     // geometri och grepp bara finns EN gång — och färgerna är ett KONTRAKT
     // med scrollbar.cpp: samma färg för samma tillstånd, bytta i samma

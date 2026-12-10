@@ -28,7 +28,7 @@ tre-fils-modellen och de hårda reglerna.
   lagringen).
   **De fyra utseende-väljarna** (2026-08-12) visar att axlarna är skilda:
   `temaDd` = LÄGET (System/Ljust/Mörkt), `uiDd` = RITNINGEN
-  (Glaze/Slate/Minimalistic), `themeDd` = FÄRGEN och `styleDd` = MÅTTEN.
+  (Glaze/Slate/Cad), `themeDd` = FÄRGEN och `styleDd` = MÅTTEN.
   De två sista fylls ur det VALDA UI:t (`glaze::themeCount/themeAt` resp.
   `styleCount/styleAt`) — teman och styles hör till sitt UI, det finns
   ingen global lista. `uiDdChanged` kallar `setUI` (som återställer de två
@@ -66,7 +66,7 @@ tre-fils-modellen och de hårda reglerna.
   (`kompBild → valA → valB → skjut → skjutVarde → forlopp → obestamd`).
   Panelerna ankras mot varandra: `prova` under `utseende`, `komp` bredvid
   `utseende`, `panel` bredvid `prova` och under `komp`.
-  **Poängen är stilbytet, och den är verifierad renderad:** i Minimalistic
+  **Poängen är stilbytet, och den är verifierad renderad:** i Cad
   är knapparna ~18 px höga mot Slates ~27 och märkbart smalare — med
   `x = 160` gapade raden, med ankaret står de 12 px isär i BÅDA. Ett spikat
   tal är en POSITION och sann i exakt en Style; ett ankare är en RELATION
@@ -148,7 +148,7 @@ tre-fils-modellen och de hårda reglerna.
   oförändrade, och det är räknat och inte gissat: en Top-carve flyttar
   `area.y` men lämnar `area.y + area.h` orörd, så de botten-ankrade
   knapparna står stilla och klientstorleken behöver inte ändras. Verifierat
-  RENDERAT (glaze-render) i Slate och Minimalistic vid minimimåttet.
+  RENDERAT (glaze-render) i Slate och Cad vid minimimåttet.
 - **`widget_gallery.h/.cpp`** — **galleriet: alla widgets, var och en i
   minst TVÅ tillstånd** (normalt + inaktiverat), öppnat från startsidans
   `galleriBtn` ("Alla widgets…") eller direkt med **`demo --gallery`**.
@@ -954,7 +954,7 @@ Erik E9: *"demot ska ha all text som ändras … appen ska ju demo:a vad som
   (`"Reglage: " + värde`, `"Hej " + namn + "!"`). `syncSprak()` delas av
   `onLoad` och kroken, så start och drift inte kan glida isär.
 - **DET SOM MEDVETET INTE ÖVERSÄTTS:** egennamn i listor (Glaze · Slate ·
-  Minimalistic), API-namn (Custom · Information · OKCancel · None · Left …),
+  Cad), API-namn (Custom · Information · OKCancel · None · Left …),
   tal (0.8 · 1.0 · 1.25), `name`-rader, assetnycklar, dock-värden och
   GENVÄGAR (`"Ctrl+N"` är den KANONISKA serialiseringsformen och får aldrig
   översättas — visningen översätts av ramverket).

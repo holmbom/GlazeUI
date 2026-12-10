@@ -1359,7 +1359,7 @@ void TreeView::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline" i trädform, ListBoxens recept: INGEN yta i
+    // CAD — "Outline" i trädform, ListBoxens recept: INGEN yta i
     // vila och ingen radfyllning för valet, som markeras med ett accent-
     // STRECK i vänsterkanten (`rowMarkerW`) och accentfärgad text. En rad
     // är ingen kontroll, så "fyllning betyder tillstånd" får inte lånas.
@@ -1372,7 +1372,7 @@ void TreeView::draw(const Ctx& c)
     //   fokus    fristående ring (stilens halva tjocklek); med flerval en
     //            hårlinje runt den aktuella raden
     //   inaktiv  markör, text och pil i `textDim`/`border`, kanten `border`
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::clip(c, in);
         for (int i = första; i < int(rad.size()); ++i) {
             const gfx::Rectf r = rowRect(c, i);

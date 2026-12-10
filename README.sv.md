@@ -27,7 +27,7 @@ vilken källfil som helst.
   inmatningsruta, ritade av GlazeUI och aldrig av OS:et.
 - **Rityta:** en 2D- och 3D-scen med kamera: former i lager på GPU:n, text
   och bilder, meshar, punktmoln, terräng, egna shaderprogram och plockning.
-- **Utseende:** tre UI-familjer (Glaze, Slate, Minimalistic), var och en med
+- **Utseende:** tre UI-familjer (Glaze, Slate, Cad), var och en med
   egna teman, ljust och mörkt läge och storlekar, plus en valfri gradient på
   fönstret.
 - **Språk:** ramverkets texter finns inbyggda på svenska, engelska, norska

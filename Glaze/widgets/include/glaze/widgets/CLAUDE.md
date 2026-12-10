@@ -147,7 +147,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   ur sender), fokuserbar, Space togglar (Enter går till standardknappen).
   **TRE LÄGEN** (FAS1_B_WIDGETS): `CheckState`; `setThreeState` styr BARA
   användarens cykel av → på → mellanläge, `isChecked()` är sann också i
-  mellanläget. Minimalistic FYLLER den markerade rutan — familjens enda
+  mellanläget. Cad FYLLER den markerade rutan — familjens enda
   undantag från "ingen yta i vila". **`setColor`** som Buttons (REQ3): bara
   texten (`labelColor`), rutan och märket följer temat.
 - **`textinput.h`** — `TextInput`: enradigt textfält. **`align`**
@@ -365,7 +365,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `setProvisionalIndex` gör det aldrig. `handleStripFirst(c, mx, my, down)`
   kapslar PropertyGrids remsa-först-mönster åt subklasser, och
   `ownsSurface()` är den ENDA skillnaden mellan en fristående lista och
-  dropdownens popup (Minimalistic fyller ingen yta i vila — utom när
+  dropdownens popup (Cad fyller ingen yta i vila — utom när
   widgeten ÄR fönstret). De SKRIVNA BEGRÄNSNINGARNA (autostorlek, rullning,
   ellips, sidbläddring) står i headern.
   **SNABBMENYN** (REQ3_TRAD_LISTOR_FALT): `rowAt(localX, localY)` i LOGISKA px
@@ -481,7 +481,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   radens del, och `drawRowHeaders` (en gång per ritning, bredvid
   `drawHeader`) ritar remsan med huvudets yta och hårlinjer, namnen genom
   `drawCell(…, false)` och subklassens märken i `drawRowHeaderMarks`
-  (listvyns kryssruta, Minimalistics valstreck). Remsan tonas aldrig av val,
+  (listvyns kryssruta, Cads valstreck). Remsan tonas aldrig av val,
   hover eller appfärger. **BREDD EFTER INNEHÅLLET**: `cellContentW` är DATAradernas bredaste cell
   (också dolda, så en fällning aldrig ändrar en bredd) ur en cache PER CELL (`cellW_` mot font, stil,
   skala och ikonstorlek) — kroken `cellContentWidth` mäter en inaktuell cell (indrag, zon och ikon i
@@ -561,7 +561,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   med REDIGERBARA celler. Den AKTUELLA cellen behåller markeringens färger, resten bär appens
   (`drawCell(…, appColors)`). Med **radrubriker** är kolumn 0 en rubrik: `editable(0)` är false,
   `firstColumn()` håller den aktuella cellen borta från den, och `drawRowHeaderMarks` ritar
-  Minimalistics radvalsstreck i remsan.
+  Cads radvalsstreck i remsan.
   **EDITORERNA ÄR RIKTIGA BARN, exakt tre**: privata nästlade `TextEditor : TextInput` (fritext och
   tal), `ChoiceEditor : Dropdown` och `ColorEditor : ColorPicker` (talfältets `Field`-prejudikat — en
   tangent går bara till den FOKUSERADE widgeten), ägda, dolda i vila och oåtkomliga för `unadopt`

@@ -190,7 +190,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   listan men ännu inte förstört.
 - **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och
   `DockHost`: `sash::draw` (familjernas form — Glaze en greppstav på en
-  hårlinje, Slate/Minimalistic en linje som tänds i `accent`),
+  hårlinje, Slate/Cad en linje som tänds i `accent`),
   `sash::cursor` (↔/↕), och de två räknestegen `paneFromPointer` (pekaren
   → rutans mått, med greppets offset så skiktet inte hoppar) och
   `clampPane` (minimimåtten; den fasta rutans vinner när båda inte ryms).
@@ -406,7 +406,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   öppna streck `line`; proportionerna står här och bara här.
 - **`style.cpp`** — MÅTT-tabellerna + uppslaget `styleCount/styleAt/
   defaultStyle(UI)`: HÄR bor varje tal som styr utseendet, i logiska px, per UI
-  (`kSlateRegular` / `kGlazeRegular` / `kMinimalisticRegular`). Ett mått som
+  (`kSlateRegular` / `kGlazeRegular` / `kCadRegular`). Ett mått som
   FLERA widgets läser får inte heta `<widget>…` (`sheenLower`/`sheenUpper` i
   den delade sektionen — fem widgets laminerar); omvänt fick sliderns tumme
   EGNA `sliderShadowDy/Blur`. `kSlateRegular` är BASEN och skrivs ut i sin
@@ -917,11 +917,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   tangentnamnet efter dem översätts). `MenuPath` med sin PRIVATA validator och
   `menuTokenMatches` bor också här.
 - **`theme.cpp`** — `Theme::resolve()` (System → `gfx::systemTheme()` per
-  anrop) + de två HANDSKRIVNA paletterna (`glazeDefault()` "Lavender" — varje
-  färg grindad, mätvärdet i kommentaren — och `slateDefault()` "Windows", med
-  trafikljusen lika i båda lägena; Windows är REFERENSEN och grindas inte). **PALETTGENERATORN**
-  (`Theme::slate(Hue)`/`Theme::minimalistic(Hue)`): `color::hsl` (färghjälparna bor i **`color.cpp`**, publika i glaze/color.h) + en
-  LJUSHETSTRAPPA (`struct Ladder`, en per familj och läge) som mappar hue →
+  anrop) + de tre HANDSKRIVNA paletterna (`glazeDefault()` "Lavender" och
+  `graphite()` "Graphite" — varje färg grindad, mätvärdet i kommentaren,
+  Graphite också av `contrast_gate` — och `slateDefault()` "Windows", med
+  trafikljusen lika i alla; Windows är REFERENSEN och grindas inte). **PALETTGENERATORN**
+  (`Theme::slate(Hue)`): `color::hsl` (färghjälparna bor i **`color.cpp`**, publika i glaze/color.h) + en
+  LJUSHETSTRAPPA (`struct Ladder`, en per läge) som mappar hue →
   hel `Theme`; Neutral är samma funktion med mättnad 0. Trappan skrivs och
   kommenteras, hexvärdena är dess utfall, och `contrast_gate` mäter dem. TVÅ
   saker avgörs av MÄTNING, för de beror på kulören: `onAccent` är den av
@@ -929,9 +930,9 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   flyttar ALLTID BORT från den (annars landar hover i dödbandet runt
   luminans 0.19 där ingendera når 4.5:1). `themeCount/themeAt/defaultTheme`
   mappar UI → temalistan (index 0 = default). Nya roller: rot-CLAUDE.md
-  (SIST i `Colors`, i båda handskrivna och i generatorn); de HÄRLEDDA räknas
+  (SIST i `Colors`, i de tre handskrivna och i generatorn); de HÄRLEDDA räknas
   i **`deriveRoles()`** (kapseln, `fieldReadOnly`, `dropHint` =
-  `accentSurface` med `kDropHintAlpha`, `canvasGrid`, `stock*`, `panelHeader`) i ETT anrop från alla tre ställena —
+  `accentSurface` med `kDropHintAlpha`, `canvasGrid`, `stock*`, `panelHeader`) i ETT anrop från alla fyra ställena —
   en glömd härledd roll blir svart. **`deriveStatus()`**
   (`warningSurface`/`onWarning`/`errorSurface`/`onError`) är den enda som
   INTE läser paletten: FASTA vinklar (amber 44°, röd 358°) vid en ljushet,

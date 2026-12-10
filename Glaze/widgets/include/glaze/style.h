@@ -37,20 +37,21 @@ namespace glaze {
 //                 ljusfält + bestämd kontur. Lamineringen KRÄVER en kontur —
 //                 den drar ytan mot den ljusa änden, så kanten måste bära formen.
 //                 Teman: "Lavender" (ETT). Styles: "Regular".
-//   Minimalistic  "Outline": ytan är fönstrets, kanten ÄR formen. Fyllning
-//                 betyder TILLSTÅND, spår är streck och inte rännor. Teman:
-//                 de nio hues. Styles: "Regular".
+//   Cad           ritningen för RITPROGRAM (hette Minimalistic). Ritar i dag
+//                 Minimalistics "Outline" — ytan är fönstrets, kanten ÄR
+//                 formen, fyllning betyder TILLSTÅND — och skrivs om till ett
+//                 platt, tätt formspråk med hårlinjer (doc/research/CAD_UI.md).
+//                 Teman: "Graphite" (ETT). Styles: "Regular".
 //
 // **VARJE UI ÄGER SINA EGNA teman och styles — namnrymden är per UI, inte
 // global**. Namn får därför SAMMANFALLA och betyda olika
-// saker: "Regular" finns tre gånger (höjd 27 i Slate, 27.3 i Glaze, 18 i
-// Minimalistic) och "Neutral" två (Slate ritar fyllda ytor där Minimalistic
-// ritar kanter, så samma mättnad ger ett annat intryck). De jämförs aldrig
+// saker: "Regular" finns tre gånger (höjd 20.7 i Slate, 27.3 i Glaze, 18 i
+// Cad). De jämförs aldrig
 // med varandra — ett namn är bara meningsfullt TILLSAMMANS med sitt UI, och
 // därför går varje uppslag via UI:t.
 //
 // **ALLA TRE RITNINGARNA ÄR GENOMGÅNGNA.** Varje widget med
-// en `draw()` har en `case UI::Glaze:` OCH en `case UI::Minimalistic:` i sin
+// en `draw()` har en `case UI::Glaze:` OCH en `case UI::Cad:` i sin
 // egen cpp, tillsammans med Slates `default:`, och Dropdown
 // har dem i BÅDA sina draw-funktioner (fältet och popup-listans rader).
 // `default:` är alltså bara Slates gren plus vaktposten för ett okänt värde.
@@ -59,7 +60,7 @@ namespace glaze {
 // Separator, Picture i alla tre; Link och Panel i Glaze). De står ändå som
 // egna `case`-rader med SKRIVET skäl — att text är text i alla formspråk är
 // ett beslut, inte en lucka, och beslut ska stå i filen.
-enum class UI { Glaze, Slate, Minimalistic };
+enum class UI { Glaze, Slate, Cad };
 
 // Alla mått i LOGISKA px (× Ctx::scale sker inne i Draw — aldrig i
 // widget-kod). Nya fält läggs till i takt med att widgets konverteras;
@@ -78,7 +79,7 @@ struct Style {
                           // kompakt Style måste kunna sänka den. Fasadens
                           // konstant förblir enda SIFFERkällan — Glazes
                           // och Slates Regular sätter fältet till den, och
-                          // bara Minimalistics avviker. Fonten laddas om
+                          // bara Cads avviker. Fonten laddas om
                           // när fältet ändras (AppWindow::reloadFont).
 
     float headingFontSize;// RUBRIKENS storlek (`Label::Role::Heading`).
@@ -185,7 +186,7 @@ struct Style {
     float gridPadX;       // textens indrag i en cell
     float rowMarkerW;     // en RADS vänstermarkör — PropertyGrids
                           // aktiva rad och Dropdown-listans valda rad, som är
-                          // samma sak sedd två gånger. Minimalistic får inte
+                          // samma sak sedd två gånger. Cad får inte
                           // markera en rad med en fyllning (fyllning betyder
                           // tillstånd på en KONTROLL, och en rad är ingen
                           // kontroll), så markeringen blev ett accent-streck i
@@ -261,7 +262,7 @@ struct Style {
     // gäller knappen OCH sliderns tumme, men det betyder inte att de måste
     // dela tal: en 16 px tumme och en 27 px knapp tål olika mycket, och ett
     // delat fält hade gjort den ena omöjlig att justera utan att röra den
-    // andra. 0 = ingen skugga (Slate och Minimalistic).
+    // andra. 0 = ingen skugga (Slate och Cad).
     float sliderShadowDy;
     float sliderShadowBlur;
 
@@ -290,9 +291,9 @@ struct Style {
     // förskjuter varje efterföljande mått.
     //
     // Alla tre familjerna har SAMMA tal, och det är
-    // skrivet med flit: `kGlazeRegular`/`kMinimalisticRegular` är DELTAN av
+    // skrivet med flit: `kGlazeRegular`/`kCadRegular` är DELTAN av
     // Slate och ärver därför värdena. Avvikande mått per familj läggs till
-    // när formen kräver det — precis som Minimalistics övriga mått.
+    // när formen kräver det — precis som Cads övriga mått.
     float msgIconSize;    // badgens diameter (kvadratisk ruta)
     float msgPad;         // marginalen runt hela innehållet
     float msgGap;         // luft ikon <-> text och text <-> knapprad
@@ -449,7 +450,7 @@ struct Style {
     float splitterThick;    // skiktets tjocklek = dess GREPPYTA (det är
                             // mellanrummet mellan rutorna, inte en linje)
     float splitterGripLen;  // greppets längd mitt på skiktet; 0 = inget
-                            // grepp, bara linjen (Slate, Minimalistic)
+                            // grepp, bara linjen (Slate, Cad)
 
     // ---- DEN DOCKNINGSBARA PANELEN (DockPanel/DockHost)
     float dockHeaderH;      // rubrikradens höjd — och den hopfällda
@@ -840,7 +841,7 @@ struct Style {
 //
 //   Glaze::Regular         knapphöjd 27.3, radie 6, font 13
 //   Slate::Regular         knapphöjd 20.7, radie 4, font 13   (BASEN)
-//   Minimalistic::Regular  knapphöjd 18,   radie 3, font 10
+//   Cad::Regular  knapphöjd 18,   radie 3, font 10
 //
 // Att en axel finns men bara har ett val är information, inte brus — och
 // när en familj får sin andra storlek är det bara en rad till i tabellen.

@@ -390,7 +390,7 @@
 //   * hur panelerna, flikarna och handtagen SER UT utöver "rätt yta ändras"
 //     — utseendet ögnas med --png, och pixel_gate mäter att varje panel ritar
 //     i varje palett. F16 mäter ringens FÄRGPUNKT i den UI som gäller, inte
-//     dess form i Glaze och Minimalistic, och inte handtagsgrenen (ett
+//     dess form i Glaze och Cad, och inte handtagsgrenen (ett
 //     handtagsklick flyttar fokus in i panelen, så ringen syns inte där).
 //   * backendernas egna mus-events — grinden matar ingången direkt.
 //   * loggtexten (`gfx::log` har ingen fångst) — texten är
@@ -2121,8 +2121,8 @@ void fallMedFonster()
         // handtag överst och indikatorn mitt i ett drag.
         if (!g_pngDir.empty()) {
             const glaze::UI uier[] = {glaze::UI::Slate, glaze::UI::Glaze,
-                                      glaze::UI::Minimalistic};
-            const char*     namn[] = {"Slate", "Glaze", "Minimalistic"};
+                                      glaze::UI::Cad};
+            const char*     namn[] = {"Slate", "Glaze", "Cad"};
             auto spara = [&](const std::string& fil) {
                 w.window().renderFrame();
                 std::vector<std::uint8_t> rgba;

@@ -88,6 +88,7 @@
 //     --png  skriv normalbilden per palett, att ÖGNA (inte en del av grinden)
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -135,19 +136,10 @@ struct KäntFel {
     const char* palett;
     const char* skäl;
 };
-constexpr KäntFel kKändaFel[] = {
-    // Minimalistics länk bär sitt tillstånd i FÄRGEN ensam (ingen
-    // understrykning i vila), och i Neutral mörkt ligger `link` #adadad och
-    // `textDim` #a8a8a8 fem steg isär: en inaktiverad länk ser aktiv ut.
-    // Palettens sak, alltså utseendet.
-    {"av", "glaze::Link", "Minimalistic-Neutral-mörkt",
-     "link #adadad mot textDim #a8a8a8"},
-    // Samma palettegenskap: Minimalistic-Neutral har `accent` fem steg från
-    // `textDim` i BÅDA lägena (#666666/#616161 ljust, #adadad/#a8a8a8
-    // mörkt), och den inaktiva Progress-fyllningen ÄR `textDim`.
-    {"av", "glaze::Progress", "Minimalistic-Neutral-",
-     "accent mot textDim, fem steg isär"},
-};
+// TOM i dag: Minimalistic-Neutrals två (länken och Progress, `accent` och
+// `link` fem steg från `textDim`) löpte ut när Graphite ersatte familjen. En
+// std::array och inte en C-array, för en tom C-array kompilerar inte.
+constexpr std::array<KäntFel, 0> kKändaFel{};
 
 int  g_fel     = 0;
 bool g_verbose = false;
@@ -536,7 +528,7 @@ const char* uiNamn(glaze::UI u)
     switch (u) {
     case glaze::UI::Glaze:        return "Glaze";
     case glaze::UI::Slate:        return "Slate";
-    case glaze::UI::Minimalistic: return "Minimalistic";
+    case glaze::UI::Cad: return "Cad";
     }
     return "?";
 }
@@ -1019,7 +1011,7 @@ int main(int argc, char** argv)
     int  paletter          = 0;
     bool förutsättningKlar = false;
     for (const glaze::UI ui :
-         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic}) {
+         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad}) {
         for (int s = 0; s < glaze::styleCount(ui); ++s) {
             // NYA fönster per (UI, stil): måtten styr chromets höjd och
             // därmed fönstrets storlek, och utseendet sätts FÖRE show() —

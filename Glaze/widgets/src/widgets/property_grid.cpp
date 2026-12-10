@@ -763,11 +763,11 @@ void PropertyGrid::drawRow(const Ctx& c, int i, const gfx::Rectf& r) const
                 Draw::rect(c, {r.x, r.y, nw, r.h}, 0.0f, col.accentSurface);
                 namn = col.onAccent;
                 break;
-            // MINIMALISTIC — ett accent-STRECK i vänsterkanten (`rowMarkerW`)
+            // CAD — ett accent-STRECK i vänsterkanten (`rowMarkerW`)
             // och namnet i `accent`: fyllning betyder tillstånd hos
             // KONTROLLER, och en rad i en lista är ingen kontroll. Samma
             // markör som Dropdown-listans valda rad.
-            case UI::Minimalistic:
+            case UI::Cad:
                 Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f, col.accent);
                 namn = col.accent;
                 break;
@@ -860,14 +860,14 @@ void PropertyGrid::draw(const Ctx& c)
     // klipps mot samma gemensamma innerform (att runda kolumnerna var för sig
     // hade rundat den INRE skarven — fel geometri, inte bara fel utseende), och
     // ramen är panel-familjens kant. Kolumnerna lamineras inte: de är ytor man
-    // läser i, inte kroppar man påverkar. MINIMALISTIC: inga kolumnfyllningar —
+    // läser i, inte kroppar man påverkar. CAD: inga kolumnfyllningar —
     // "ytor separeras med en LINJE, inte med en fyllning" gäller griden hårdast,
     // som bara är rader och kolumner — men ytan fylls i panelens färg, annars
     // låg radernas markering direkt på fönstret.
     // INAKTIV: värdekolumnen på `fieldReadOnly`, som ett inaktivt fält — annars
     // såg en inaktiv grid aktiv ut (texten dämpas i `drawRow`/`drawCell`).
     switch (c.ui) {
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, m.panelRadius, col.panel);
         Draw::frame(c, b, m.panelRadius, Pen{col.border, m.borderWidth});
         break;

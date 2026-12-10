@@ -1125,7 +1125,7 @@ Layoutfälten är RÅA fältrader (allt annat tillstånd är settrar):
 
 ### Fallgropar
 - För tätt: fokusringen (upp till 4 px) och Glazes skugga ritas UTANFÖR widgetens yta och kapas av en klippande förälder — håll minst 8 px mellan klickbara kontroller och mot kanten. Vilka tal man väljer står i [UI_GUIDELINES.md](UI_GUIDELINES.md).
-- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 18 i Minimalistic) — ankra mot grannen, så följer layouten stilbytet.
+- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 18 i Cad) — ankra mot grannen, så följer layouten stilbytet.
 - Syskonankare träffar bara TIDIGARE syskon i adopt-ordningen; framåtreferens, självreferens och okänt namn faller TYST tillbaka på `x`/`y`. Kontrollera ordningen och att målet har `name`.
 - Containrar och listor (`Panel`, `ListBox`, `ListView`, `TreeView`, `PropertyGrid`, `Splitter`, `TabControl` …) har ingen autostorlek — ge dem mått eller docka/sträck dem.
 - Ett dolt ankarmål räknas ändå (följaren lämnar ett hål, också när föräldern räknas ur innehållet); en dold dockad remsa skär ingenting.
@@ -5860,22 +5860,22 @@ scen.onTick = [this](glaze::Widget* s, glaze::TickArgs& e) { scenTick(s, e); };
 
 <!-- END:canvas-first-person -->
 
-<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode dark-mode mörkt-läge palett colors färger slate minimalistic hue designrad -->
+<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode dark-mode mörkt-läge palett colors färger slate cad graphite hue designrad -->
 ## Utseendet — UI, Theme, Style och läget (`appearance`)
 
-**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, dark-mode, mörkt-läge, palett, colors, färger, slate, minimalistic, hue, designrad
+**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, dark-mode, mörkt-läge, palett, colors, färger, slate, cad, graphite, hue, designrad
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [style.h](Glaze/widgets/include/glaze/style.h), [theme.h](Glaze/widgets/include/glaze/theme.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [CLAUDE.md](CLAUDE.md) (hård regel 3)
 
 Utseendet är tre oberoende axlar plus läget, och det är APP-GLOBALT: en setter på vilket fönster som helst ritar om alla öppna fönster. **UI** väljer ritningen (formen), **Theme** paletten (alla färger, en ljus och en mörk variant), **Style** måtten i logiska px (även UI-fontens storlek), **ThemeMode** System/Light/Dark. Varje UI äger sina egna teman och styles — uppslaget går alltid via UI:t.
 
 ### API
-- `enum class UI { Glaze, Slate, Minimalistic };` · `void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `UI ui() const;`
+- `enum class UI { Glaze, Slate, Cad };` · `void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `UI ui() const;`
 - `void setTheme(const Theme& t);` · `const Theme& theme() const;` · `void setColorsLight(const Theme::Colors& c);` · `void setColorsDark(const Theme::Colors& c);`
 - `void setStyle(const Style& s);` · `const Style& style() const;` · `void setThemeMode(ThemeMode m);` · `enum class ThemeMode { System, Light, Dark };`
-- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` — Slate: "Windows" + nio hues, Minimalistic: nio hues, Glaze: "Lavender". Index 0 = förval.
+- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` — Slate: "Windows" + nio hues, Glaze: "Lavender", Cad: "Graphite". Index 0 = förval.
 - FÖNSTRETS GRADIENT, av som förval: `struct WindowGradient { Corner topLeft, topRight, bottomRight, bottomLeft, topLeftDark, topRightDark, bottomRightDark, bottomLeftDark; bool active() const; };` · `WindowGradient::Corner tint(gfx::Color c, float strength = 1.0f);` · `WindowGradient::Corner tintAccent(float strength);` — färgen och styrkan (0–1) mot temats `windowBg`, och ett hörn som inte är satt är bakgrunden. Ljust och mörkt läge har var sin uppsättning. `App::setWindowGradient(const WindowGradient& g)` gäller alla fönster, `AppWindow::setWindowGradient(std::optional<WindowGradient> g)` ett fönster: en egen går före appens, också en tom som stänger av, och `std::nullopt` följer appens igen. Den platta formen: `setGradientCorner(WindowCorner w, gfx::Color c, float strength = 1.0f)` · `setGradientAccent(WindowCorner w, float strength)`, med `enum class WindowCorner { TopLeft, TopRight, BottomRight, BottomLeft, TopLeftDark, TopRightDark, BottomRightDark, BottomLeftDark }`.
 - `int styleCount(UI u);` · `const Style& styleAt(UI u, int index);` · `const Style& defaultStyle(UI u);` — i dag en per UI, alla heter "Regular".
-- `static const Theme& slate(Hue h);` · `static const Theme& minimalistic(Hue h);` · `enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };`
+- `static const Theme& slate(Hue h);` · `static const Theme& graphite();` · `enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };` — kulörerna är Slates.
 
 ### Exempel
 ```cpp
@@ -5912,14 +5912,14 @@ setGradientAccent(glaze::WindowCorner::BottomRight, 0.08f);
 ```
 Appens globala gradient har ingen form i filen. För övrigt ingen sats — `setUI` i genererad kod vore per-fönster-tema bakvägen och är förkastat. Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser (ritbordets utseende, inte appens):
 ```cpp
-// glazeui-design: ui=Minimalistic theme=minimalistic(Violet) style=0 lang=sv
+// glazeui-design: ui=Cad theme=cad(Graphite) style=0 lang=sv
 ```
-Nycklar: `ui=Glaze|Slate|Minimalistic`, `theme=<familj>(<Namn>)`, `style=<index>`, `lang=sv|en|nb|fi`. Inga blanksteg i värdena, högst en designrad per fil.
+Nycklar: `ui=Glaze|Slate|Cad`, `theme=<familj>(<Namn>)`, `style=<index>`, `lang=sv|en|nb|fi`. Inga blanksteg i värdena, högst en designrad per fil.
 
 ### Fallgropar
 - Ordningen: `setUI` först, sedan `setTheme`/`setStyle` — `setUI` skriver över de två andra.
 - Förvalet är `UI::Glaze` med "Lavender" och läget `System`, som följer OS:ets ljus/mörkt även i drift.
-- Namn får sammanfalla mellan UI:n och betyda olika saker ("Regular" finns tre gånger, "Neutral" två) — identifiera ett tema med UI + namn, och jämför `Style::name` med `std::string_view` (det är en `const char*`).
+- Namn får sammanfalla mellan UI:n och betyda olika saker ("Regular" finns tre gånger) — identifiera ett tema med UI + namn, och jämför `Style::name` med `std::string_view` (det är en `const char*`).
 - Egna färger i en app: ändra rollerna i `Theme::Colors` (`setColorsLight`/`setColorsDark`), aldrig hårdkodade färger i en widget. De inbyggda paletterna är kontrastgrindade; dina egna är det inte.
 - Några roller HÄRLEDS ur en färdig palett i stället för att skrivas ut — bland dem `panelHeader`, rubrikraden i dockningspanelerna, ett flytande verktygsfälts rubrik och en `PropertyGrid`s rubrikrader (en ton av `text` mot `panel`, så raden syns mot panelen i varje tema). Utgå från ett temas färger (`win.theme().light.colors`) och ändra det du vill; en `Colors` byggd från noll har dessa roller genomskinliga.
 - Designraden styr bara previewn. Ska appen se likadan ut i drift anropar den `setUI`/`setTheme` själv, t.ex. i `onLoad`.
@@ -6003,7 +6003,7 @@ void Meter::draw(const glaze::Ctx& c)   // MÅTTEN ur c.style, FÄRGERNA ur c.th
     const gfx::Rectf fill{b.x, b.y, b.w * value_, b.h};
     const glaze::Pen pen{hotBorder(c), c.style->borderWidth};
     switch (c.ui) {
-    case glaze::UI::Minimalistic:                            // kanten är formen
+    case glaze::UI::Cad:                            // kanten är formen
         glaze::Draw::rect(c, fill, c.style->cornerRadius, c.theme->colors.accent);
         glaze::Draw::frame(c, b, c.style->cornerRadius, pen);
         break;

@@ -633,12 +633,12 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `class Theme`. Två HANDSKRIVNA paletter: **`slateDefault()`** =
   "Windows" (Win11-gråskalan, REFERENSEN — grindas inte) och
   **`glazeDefault()`** = "Lavender" (husets violetta palett, KNAPP.md; Glaze
-  har med flit BARA det temat). Två GENERERADE familjer: **`Theme::slate(Hue)`** och
-  **`Theme::minimalistic(Hue)`** — nio paletter var, byggda ur en
+  har med flit BARA det temat) och **`graphite()`** = "Graphite" (Cads
+  palett, blågrå ytor och en mörkare arbetsyta; Cad har med flit BARA det
+  temat, och den GRINDAS av `tests/contrast_gate.cpp` med familjens krav).
+  En GENERERAD familj: **`Theme::slate(Hue)`** — nio paletter byggda ur en
   ljushetstrappa i theme.cpp och grindade av `tests/contrast_gate.cpp`.
-  Namnrymden är PER UI: "Neutral" för Slate och för Minimalistic är två
-  olika paletter, eftersom Slate ritar fyllda ytor där Minimalistic ritar
-  kanter. Fria funktioner **`themeCount(UI)`/`themeAt(UI, i)`/
+  Namnrymden är PER UI: ett tema slås upp via sin ritning. Fria funktioner **`themeCount(UI)`/`themeAt(UI, i)`/
   `defaultTheme(UI)`** är EN sanning om vilka teman en ritning har (index
   0 = default). `Variant light/dark` bär `Colors`; `resolve(mode)` frågar
   `gfx::systemTheme()` per repaint i System. Rollerna (namnen i theme.h) täcker
@@ -654,10 +654,10 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   inte disabled-tillståndet, för fältytan ÄR redan `panel`; härledd som
   kapselrollerna, halvvägs mellan `windowBg` och `appWorkspace`, och grindad
   `text ≥ 4.5:1` + `buttonBorder ≥ 3:1` — texten ska LÄSAS, och i
-  Minimalistic ÄR kanten hela fältet). Sedan **STATUSROLLERNA**
+  Cad ÄR kanten hela fältet). Sedan **STATUSROLLERNA**
   (warningSurface/onWarning/errorSurface/onError — meddelanderutans badge; de
   ENDA roller som inte följer familjens kulör eller läget; härledda i
-  `deriveStatus()`, `on*` MÄTT som `onAccent`, ≥ 4.5:1 i alla tjugo teman i
+  `deriveStatus()`, `on*` MÄTT som `onAccent`, ≥ 4.5:1 i alla tolv teman i
   contrast_gate). Slutligen **länken** (link/linkHover — en länk är
   inte alltid `accent`; paletten ska kunna välja fritt), **`dropHint`**
   (dockningens släppindikator: `accentSurface` med alfa 0.25, HÄRLEDD i
@@ -673,7 +673,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (`ColorPalette` — färgerna + rutnätets `columns`), INNEHÅLL som är detsamma
   i varje tema och läge; färger, och därför här och inte i widgeten.
 - **`style.h`** — RITNINGSVALET och ALLA mått. **`enum class UI { Glaze,
-  Slate, Minimalistic }`** (Slate = basen och `default:`-grenen, en designad
+  Slate, Cad }`** (Slate = basen och `default:`-grenen, en designad
   bas i fyra klasser Yta/Platta/Fält/Spår; **VARJE `draw()` har alla tre
   grenarna, och samma ritning i två familjer är ett SKRIVET beslut i cpp:n**)
   (VALET — app-globalt, bärs i `Ctx::ui`; varje widget switchar på den själv,
@@ -730,7 +730,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   ur `color*`/`date*`/`cal*` FÖRE visningen; Glaze ärver Slates filväljarmått
   med flit. **`passwordMask`** (`const char*` — "•" U+2022, ETT glyfsteg per
   kodpunkt, får aldrig vara tom). Nya fält läggs SIST i structen och i
-  `kSlateRegular` (en positionell literal; Glaze och Minimalistic kopierar
+  `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
 - **`draw.h`** — RITANDET: `struct Draw` (statiska primitiver), `Pen` (kontur;

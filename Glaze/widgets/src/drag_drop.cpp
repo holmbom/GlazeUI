@@ -807,11 +807,11 @@ void AppWindow::drawDragFeedback(Ctx c)
                    Pen{col.buttonBorder, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline": konturen är formen. Ytan fylls ändå med
+    // CAD — "Outline": konturen är formen. Ytan fylls ändå med
     // fönstrets EGEN bakgrund — plattan svävar över godtyckligt innehåll
     // och måste vara läsbar där, och `windowBg` är ytan familjen redan
     // ritar allt mot. Ingen ny ton, bara ingen genomlysning.
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, platta, m.cornerRadius, col.windowBg,
                    Pen{col.buttonBorder, m.borderWidth});
         break;
