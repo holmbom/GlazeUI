@@ -898,7 +898,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   är EN väg (trycket, Escape, `openFlyout`/`closeFlyout`, minimeringen), `syncLift` lyfter den valda fliken medan den är
   ute eller på väg (`RibbonTab::liftFor`, friend), `flyoutCheck` är lämna-prövningen (`overlay_watch.h`: pekaren
   geometriskt över raden eller fliken, fokus i fliken, ett tryck i fältet, popuper i fliken) och glidningen stegas i
-  `frameStep` → `stepFlyout`. Fliken: `levels(c, bredd)` och placeringen i rad; ritar ingenting (skrivet beslut, pixel_gate
+  `frameStep` → `stepFlyout`. FORMEN: `shownContentH` är innehållets höjd som det visas (helt, en rubrik- eller
+  knapprad, inget), `isCompact()` läses av fliken (`levels` → alla `kCollapsed`) och gruppen (`isCollapsed`, den
+  kompakta ritningen och bredden i `widthAt`), `stepMinimize` är knappens steg och `openFormMenu` formmenyn
+  (`formMenu_`, radioposter och växlingens kryss). Fliken: `levels(c, bredd)` och placeringen i rad; ritar ingenting (skrivet beslut, pixel_gate
   `renLayout`) UTOM utfälld, då fältets yta; `liftedRect` är den del som glidit fram; `levels` tar sist steget
   `kCollapsed`. Den HOPFÄLLDA gruppen: `isCollapsed(c)` läses ur gruppens egen innerbredd (aldrig ur `childArea`),
   `childArea` är tom inne och utfällningens innerrekt ute (`flyoutLocal`, klämd mot flikens högerkant), så verktygen

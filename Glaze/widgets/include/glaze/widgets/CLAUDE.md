@@ -923,7 +923,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   svarar verktyget med dess form (`itemSizeFor`) — placering, ritning och träff ur samma indata; storleken är ett anrop
   med barnet (`setItemSize(barn, RibbonSize)`), en satt `width` kollapsar inte, och dialogstartaren fyrar `onLaunch`.
   I det MINIMERADE fältet fäller ett tryck på en flik ut den OVANPÅ syskonen (fliken lyfts, `Widget::setLifted`;
-  `openFlyout`/`closeFlyout`, glidningen `ribbonAnimMs`, lämna-prövningen `ribbonHideDelayMs`, Escape).
+  `openFlyout`/`closeFlyout`, glidningen `ribbonAnimMs`, lämna-prövningen `ribbonHideDelayMs`, Escape). MINIMERINGENS
+  FORM (`RibbonMinimizeForm` Tabs/Titles/Buttons, `setMinimizeCycle`): de kompakta formerna är en rad rubriker eller
+  knappar under flikarna, där varje grupp fäller ut sig själv; knappen växlar och en ▾ bredvid öppnar formmenyn.
   Kollapsens sista steg gör en grupp till en KNAPP (`RibbonGroup::kCollapsed`, bilden `setImg`, förval det första
   verktygets) som fäller ut gruppen under sig, lyft, utan glidning; högst en åt gången i fliken. FLER VERKTYG:
   `setExpanderStart(barn)` flyttar verktygen från barnet till en utfällning under gruppen (Medium-rader), rubrikradens ▾

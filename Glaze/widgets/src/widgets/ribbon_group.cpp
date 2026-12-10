@@ -28,6 +28,24 @@ RibbonGroup::RibbonGroup(TrText t) : text_(std::move(t))
     leaveTimer_.onTick = [this] { leaveCheck(); };
 }
 
+namespace {
+
+// Fältet gruppen står i (flikens förälder), eller nullptr fristående.
+const Ribbon* bandFör(const Widget& g)
+{
+    const Widget* flik = g.parent();
+    return flik ? dynamic_cast<const Ribbon*>(flik->parent()) : nullptr;
+}
+
+// Fältets KOMPAKTA form, eller Tabs när fältet inte är kompakt.
+RibbonMinimizeForm kompakt(const Widget& g)
+{
+    const Ribbon* b = bandFör(g);
+    return b && b->isCompact() ? b->minimizeForm() : RibbonMinimizeForm::Tabs;
+}
+
+} // namespace
+
 // ---------------------------------------------------------- tillståndet
 
 void RibbonGroup::setImg(ImageSource img)
@@ -282,9 +300,18 @@ RibbonGroup::Utlägg RibbonGroup::layout(const Ctx& c, int level) const
 // och verktygen ritas i den största form som ryms i den.
 float RibbonGroup::widthAt(const Ctx& c, int level) const
 {
+    const auto&              m    = *c.style;
+    const RibbonMinimizeForm form = kompakt(*this);
+    if (level >= kCollapsed && form != RibbonMinimizeForm::Tabs) {
+        // DET KOMPAKTA FÄLTET: rubriken med ▾, i knappformen med den lilla
+        // bilden före — en satt bredd gäller inte där.
+        float w = Draw::measure(c, text()).w + m.toolArrowW + 2.0f * m.toolButtonPadX;
+        if (form == RibbonMinimizeForm::Buttons)
+            w += m.iconFallback + m.iconGap;
+        return w + 2.0f * m.ribbonGroupPadX;
+    }
     if (width > 0.0f)
         return width;
-    const auto& m = *c.style;
     if (level >= kCollapsed) {
         // KNAPPEN: bilden över rubriken, minst ett stort verktygs bredd.
         const gfx::Sizef ct = Draw::measure(c, buttonContent(c));
@@ -312,6 +339,8 @@ int RibbonGroup::levelFor(const Ctx& c, float innerW) const
 
 bool RibbonGroup::isCollapsed(const Ctx& c) const
 {
+    if (kompakt(*this) != RibbonMinimizeForm::Tabs)
+        return true;   // fältet minimerat till rubriker eller knappar
     if (width > 0.0f)
         return false;
     const gfx::Rectf r = resolve(c);
@@ -341,7 +370,10 @@ gfx::Rectf RibbonGroup::flyoutLocal(const Ctx& c, const gfx::Rectf& r) const
     float       x       = 0.0f;
     if (x + fw > höger)
         x = std::max(vänster, höger - fw);
-    return gfx::Rectf{x, r.h / s, fw, r.h / s};
+    // Under knappen, i gruppens FULLA höjd — knappen i det kompakta fältet är
+    // lägre än gruppen.
+    const float hel = 2.0f * m.ribbonGroupPadY + 3.0f * m.ribbonRowH + m.ribbonTitleH;
+    return gfx::Rectf{x, r.h / s, fw, hel};
 }
 
 // GRUPPENS RAM: dess yta, eller den hopfällda gruppens utfällning; tom när
@@ -611,15 +643,30 @@ void RibbonGroup::draw(const Ctx& c)
 
     const float lx = b.x + b.w - Draw::penWidth(c, Pen{linje, m.borderWidth});
     if (isCollapsed(c)) {
-        const gfx::Rectf k = Draw::inset(b, m.ribbonGroupPadY);
+        const gfx::Rectf         k    = Draw::inset(b, m.ribbonGroupPadY);
+        const RibbonMinimizeForm form = kompakt(*this);
+        const float              pil  = m.toolArrowW;
+        const float              g    = m.toolArrowGlyph;
+        const float              gh   = m.toolArrowGlyphH;
+        const Pen                pp{på ? col.text : col.textDim, m.borderWidth};
         tabrow::drawButtonPlate(c, k, hovered() && hotButton_, open_, på);
-        const float pil = m.toolArrowW;
-        Draw::content(c, {k.x, k.y, k.w, std::max(0.0f, k.h - pil)}, buttonContent(c));
-        const float g  = m.toolArrowGlyph;
-        const float gh = m.toolArrowGlyphH;
-        Draw::chevron(c,
-                      {k.x + (k.w - g) / 2.0f, k.y + k.h - pil + (pil - gh) / 2.0f, g, gh},
-                      Dir::Down, Pen{på ? col.text : col.textDim, m.borderWidth});
+        if (form == RibbonMinimizeForm::Tabs) {
+            // Den hopfällda gruppen: bilden över rubriken och ▾ under.
+            Draw::content(c, {k.x, k.y, k.w, std::max(0.0f, k.h - pil)}, buttonContent(c));
+            Draw::chevron(c,
+                          {k.x + (k.w - g) / 2.0f, k.y + k.h - pil + (pil - gh) / 2.0f, g, gh},
+                          Dir::Down, pp);
+        } else {
+            // Det kompakta fältet: [liten bild] rubriken ▾ på en rad.
+            Content ct{form == RibbonMinimizeForm::Buttons ? shownImage() : ImageSource{},
+                       text(), på ? col.text : col.textDim, ImagePos::Left, m.iconGap,
+                       form == RibbonMinimizeForm::Buttons ? m.iconFallback : 0.0f};
+            ct.imgEnabled = på;
+            Draw::content(c, {k.x, k.y, std::max(0.0f, k.w - pil), k.h}, ct);
+            Draw::chevron(c,
+                          {k.x + k.w - pil + (pil - g) / 2.0f, k.y + (k.h - gh) / 2.0f, g, gh},
+                          Dir::Down, pp);
+        }
         Draw::line(c, lx, b.y + m.ribbonGroupPadY, lx, b.y + b.h - m.ribbonGroupPadY,
                    Pen{linje, m.borderWidth});
         if (!open_)

@@ -72,8 +72,11 @@
 #
 # Id 440–449 är MENYFLIKSFÄLTETS: minimeringsknappens tooltip i sina två
 # lägen (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" —
-# Windows ord; "Minimize the Ribbon"/"Expand the Ribbon"), och 442 gruppens ▾
-# som fäller ut fler verktyg ("Fler verktyg"/"More tools").
+# Windows ord; "Minimize the Ribbon"/"Expand the Ribbon"), 442 gruppens ▾
+# som fäller ut fler verktyg ("Fler verktyg"/"More tools") och 443–446
+# minimeringens lägen i knappens meny ("Minimera till flikar", "… till
+# grupprubriker", "… till gruppknappar", "Växla mellan alla" — "Minimize to
+# Tabs", "… to Panel Titles", "… to Panel Buttons", "Cycle through All").
 #
 # Id 81–83: meddelanderutans "Abort" (81 — att låna `Cancel` är fel på
 # engelska och finska), filstorlekens byte-enhet (82 — "B", men finskans tavu
@@ -223,6 +226,10 @@ id 430 "Ogiltigt värde"
 id 440 "Minimera menyfliksområdet"
 id 441 "Expandera menyfliksområdet"
 id 442 "Fler verktyg"
+id 443 "Minimera till flikar"
+id 444 "Minimera till grupprubriker"
+id 445 "Minimera till gruppknappar"
+id 446 "Växla mellan alla"
 
 # ---------------------------------------------------------------- engelska
 lang en English
@@ -331,6 +338,10 @@ id 430 "Invalid value"
 id 440 "Minimize the Ribbon"
 id 441 "Expand the Ribbon"
 id 442 "More tools"
+id 443 "Minimize to Tabs"
+id 444 "Minimize to Panel Titles"
+id 445 "Minimize to Panel Buttons"
+id 446 "Cycle through All"
 
 # ------------------------------------------------- norska (bokmål: nb)
 lang nb Norsk bokmål
@@ -439,6 +450,10 @@ id 430 "Ugyldig verdi"
 id 440 "Minimer båndet"
 id 441 "Utvid båndet"
 id 442 "Flere verktøy"
+id 443 "Minimer til faner"
+id 444 "Minimer til gruppetitler"
+id 445 "Minimer til gruppeknapper"
+id 446 "Veksle mellom alle"
 
 # ----------------------------------------------------------------- finska
 lang fi Suomi
@@ -547,3 +562,7 @@ id 430 "Virheellinen arvo"
 id 440 "Pienennä valintanauha"
 id 441 "Laajenna valintanauha"
 id 442 "Lisää työkaluja"
+id 443 "Pienennä välilehdiksi"
+id 444 "Pienennä ryhmien otsikoiksi"
+id 445 "Pienennä ryhmäpainikkeiksi"
+id 446 "Vaihda kaikkien välillä"

@@ -93,7 +93,7 @@ int Ribbon::selectedIndex() const
 
 bool Ribbon::showsTab(const RibbonTab& t) const
 {
-    const bool ute = !minimized_ || flyOpen_ || flyNow_ > 0.0f;
+    const bool ute = !minimized_ || isCompact() || flyOpen_ || flyNow_ > 0.0f;
     return ute && t.isVisible() && tab(selectedIndex()) == &t;
 }
 
@@ -117,6 +117,20 @@ void vaktaFokus(Ribbon& r)
 
 } // namespace
 
+namespace {
+
+// Grupperna läser fältets form — rita om flikarna och deras grupper.
+void ritaOmFlikarna(Ribbon& r)
+{
+    for (Widget* ch : r.children()) {
+        ch->invalidate();
+        for (Widget* g : ch->children())
+            g->invalidate();
+    }
+}
+
+} // namespace
+
 void Ribbon::setMinimized(bool on)
 {
     if (minimized_ == on)
@@ -124,8 +138,74 @@ void Ribbon::setMinimized(bool on)
     setFlyout(false, false);   // en utfällning hör till det minimerade fältet
     minimized_ = on;
     vaktaFokus(*this);
+    ritaOmFlikarna(*this);
     invalidate();
     relayoutSiblings();   // höjden ändrades — syskonen flyttar
+}
+
+void Ribbon::setMinimizeForm(RibbonMinimizeForm f)
+{
+    if (form_ == f)
+        return;
+    setFlyout(false, false);
+    form_ = f;
+    if (!minimized_)
+        return;   // formen gäller nästa minimering
+    vaktaFokus(*this);
+    ritaOmFlikarna(*this);
+    invalidate();
+    relayoutSiblings();   // höjden ändrades
+}
+
+void Ribbon::setMinimizeCycle(bool on)
+{
+    cycle_ = on;
+}
+
+// KNAPPENS STEG: helt ↔ formen, eller med växlingen helt → flikar → rubriker →
+// knappar → helt (formen står då på flikar inför nästa varv).
+void Ribbon::stepMinimize()
+{
+    if (!cycle_) {
+        setMinimized(!minimized_);
+        return;
+    }
+    if (!minimized_) {
+        setMinimizeForm(RibbonMinimizeForm::Tabs);
+        setMinimized(true);
+    } else if (form_ == RibbonMinimizeForm::Tabs) {
+        setMinimizeForm(RibbonMinimizeForm::Titles);
+    } else if (form_ == RibbonMinimizeForm::Titles) {
+        setMinimizeForm(RibbonMinimizeForm::Buttons);
+    } else {
+        setMinimized(false);
+        setMinimizeForm(RibbonMinimizeForm::Tabs);
+    }
+}
+
+// FORMMENYN: formerna som radioposter (ett val minimerar till formen) och
+// växlingen som en kryssruta.
+void Ribbon::openFormMenu(const Ctx& c)
+{
+    formMenu_.items.clear();
+    const RibbonMinimizeForm former[] = {RibbonMinimizeForm::Tabs,
+                                         RibbonMinimizeForm::Titles,
+                                         RibbonMinimizeForm::Buttons};
+    const std::uint32_t      texter[] = {str::RibbonToTabs, str::RibbonToTitles,
+                                         str::RibbonToButtons};
+    for (std::size_t i = 0; i < std::size(former); ++i) {
+        const RibbonMinimizeForm f = former[i];
+        formMenu_.addRadio(tr(texter[i]), minimized_ && form_ == f).onClick = [this, f] {
+            setMinimizeForm(f);
+            setMinimized(true);
+        };
+    }
+    formMenu_.addSeparator();
+    formMenu_.addCheck(tr(str::RibbonCycle), cycle_).onClick = [this] {
+        setMinimizeCycle(!cycle_);
+    };
+    const gfx::Rectf r = resolve(c);
+    formMenu_.popupAtRect(*this, Draw::project(c, r, formArrowRect(c, Draw::bounds(c, r))));
 }
 
 // ---------------------------------------------------------------- utfällningen
@@ -148,7 +228,7 @@ void Ribbon::closeFlyout()
 
 void Ribbon::setFlyout(bool open, bool glide)
 {
-    if (open && (!minimized_ || selectedIndex() < 0))
+    if (open && (!minimized_ || isCompact() || selectedIndex() < 0))
         return;   // inget att fälla ut
     const float mål = open ? 1.0f : 0.0f;
     if (flyOpen_ == open && flyNow_ == mål && !flyGlides_)
@@ -196,7 +276,7 @@ void Ribbon::stepFlyout()
 // eller på väg; alla andra flikar är sänkta.
 void Ribbon::syncLift()
 {
-    const bool ute  = minimized_ && (flyOpen_ || flyNow_ > 0.0f);
+    const bool ute  = minimized_ && !isCompact() && (flyOpen_ || flyNow_ > 0.0f);
     const int  vald = selectedIndex();
     int        n    = 0;
     for (Widget* ch : children())
@@ -301,6 +381,21 @@ bool Ribbon::setProp(const std::string& key, const std::string& value)
         setMinimized(propparse::parseBool(value));
         return true;
     }
+    if (key == "minimizeForm") {
+        if (value == "tabs")
+            setMinimizeForm(RibbonMinimizeForm::Tabs);
+        else if (value == "titles")
+            setMinimizeForm(RibbonMinimizeForm::Titles);
+        else if (value == "buttons")
+            setMinimizeForm(RibbonMinimizeForm::Buttons);
+        else
+            return false;
+        return true;
+    }
+    if (key == "minimizeCycle") {
+        setMinimizeCycle(propparse::parseBool(value));
+        return true;
+    }
     return Widget::setProp(key, value);   // basen SIST — konventionen
 }
 
@@ -315,6 +410,24 @@ float Ribbon::contentH(const Ctx& c) const
 {
     const auto& m = *c.style;
     return 2.0f * m.ribbonGroupPadY + 3.0f * m.ribbonRowH + m.ribbonTitleH;
+}
+
+// Innehållets höjd SOM DET VISAS: helt, en rad rubriker, en rad knappar eller
+// inget (minimerat till flikar).
+float Ribbon::shownContentH(const Ctx& c) const
+{
+    const auto& m = *c.style;
+    if (!minimized_)
+        return contentH(c);
+    switch (form_) {
+    case RibbonMinimizeForm::Titles:
+        return m.ribbonTitleH + 2.0f * m.ribbonGroupPadY;
+    case RibbonMinimizeForm::Buttons:
+        return m.ribbonRowH + 2.0f * m.ribbonGroupPadY;
+    case RibbonMinimizeForm::Tabs:
+    default:
+        return 0.0f;
+    }
 }
 
 namespace {
@@ -336,7 +449,23 @@ gfx::Rectf Ribbon::rowRect(const Ctx& c, const gfx::Rectf& b) const
 {
     const auto [v, h] = ikonensPlats(*this, c);
     const float rad   = tabRowHeight(c);
-    return gfx::Rectf{b.x + v, b.y, std::max(0.0f, b.w - v - h - rad), rad};
+    const float pil   = c.style->toolArrowW;
+    return gfx::Rectf{b.x + v, b.y, std::max(0.0f, b.w - v - h - rad - pil), rad};
+}
+
+// Formmenyns pil: en remsa `toolArrowW` bred till vänster om knappen.
+gfx::Rectf Ribbon::formArrowRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    const gfx::Rectf k   = minimizeRect(c, b);
+    const float      pil = c.style->toolArrowW;
+    return gfx::Rectf{k.x - pil, k.y, pil, k.h};
+}
+
+bool Ribbon::formArrowAt(const Ctx& c, float mx, float my) const
+{
+    const gfx::Rectf r = resolve(c);
+    return formArrowRect(c, Draw::bounds(c, r))
+        .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
 gfx::Rectf Ribbon::minimizeRect(const Ctx& c, const gfx::Rectf& b) const
@@ -349,7 +478,7 @@ gfx::Rectf Ribbon::minimizeRect(const Ctx& c, const gfx::Rectf& b) const
 gfx::Rectf Ribbon::contentRect(const Ctx& c, const gfx::Rectf& b) const
 {
     const float rad = tabRowHeight(c);
-    return gfx::Rectf{b.x, b.y + rad, b.w, minimized_ ? 0.0f : contentH(c)};
+    return gfx::Rectf{b.x, b.y + rad, b.w, shownContentH(c)};
 }
 
 std::vector<gfx::Rectf> Ribbon::tabRects(const Ctx& c, const gfx::Rectf& b) const
@@ -397,8 +526,13 @@ bool Ribbon::minimizeAt(const Ctx& c, float mx, float my) const
 gfx::Rectf Ribbon::placeChild(const Widget& child, const Ctx& c) const
 {
     const float y = c.area.y + tabRowHeight(c) * c.scale;
-    if (const auto* t = dynamic_cast<const RibbonTab*>(&child); t && showsTab(*t))
-        return gfx::Rectf{c.area.x, y, c.area.w, contentH(c) * c.scale};
+    if (const auto* t = dynamic_cast<const RibbonTab*>(&child); t && showsTab(*t)) {
+        // Minimerat till flikar står den utfällda fliken i full höjd under
+        // raden; annars i innehållets höjd som det visas.
+        const bool  utfälld = minimized_ && !isCompact();
+        const float h       = utfälld ? contentH(c) : shownContentH(c);
+        return gfx::Rectf{c.area.x, y, c.area.w, h * c.scale};
+    }
     return gfx::Rectf{c.area.x, y, 0.0f, 0.0f};
 }
 
@@ -417,9 +551,9 @@ gfx::Sizef Ribbon::contentSize(const Ctx& c) const
         const float rad = tabRowHeight(c);
         gfx::Sizef  s{width, height};
         if (s.h <= 0.0f)
-            s.h = rad + (minimized_ ? 0.0f : contentH(c));
+            s.h = rad + shownContentH(c);
         if (s.w <= 0.0f) {
-            float w = c.style->tabGap + rad;
+            float w = c.style->tabGap + rad + c.style->toolArrowW;
             for (int i : visibleTabs()) {
                 const RibbonTab* t = tab(i);
                 w += tabrow::naturalWidth(c, rad, {&t->text(), {}, false}, false) +
@@ -511,17 +645,18 @@ void Ribbon::draw(const Ctx& c)
 
     const std::vector<gfx::Rectf> rekt = tabRects(c, b);
     const std::vector<int>        syns = visibleTabs();
-    const int vald = minimized_ && !flyOpen_ ? -1 : selectedIndex();
+    const int vald = minimized_ && !isCompact() && !flyOpen_ ? -1 : selectedIndex();
     int                           pos  = -1;
     for (std::size_t i = 0; i < syns.size(); ++i)
         if (syns[i] == vald)
             pos = int(i);
 
-    if (!minimized_)
+    const bool yta = !minimized_ || isCompact();
+    if (yta)
         drawSurface(c, contentRect(c, b), på);
     // Linjen under flikraden — överst i innehållet, eller i radens nederkant
-    // när fältet är minimerat.
-    const float y = minimized_ ? b.y + rad - lw : b.y + rad;
+    // när fältet är minimerat till flikar.
+    const float y = yta ? b.y + rad : b.y + rad - lw;
     if (lucka && pos >= 0) {
         const gfx::Rectf& t  = rekt[std::size_t(pos)];
         const float       x0 = t.x + lw, x1 = t.x + t.w - lw;
@@ -557,6 +692,14 @@ void Ribbon::draw(const Ctx& c)
     Draw::chevron(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - gh) / 2.0f, g, gh},
                   minimized_ ? Dir::Down : Dir::Up,
                   Pen{tabrow::glyphColor(c, på && het, på), m.borderWidth});
+
+    // Formmenyns pil: flikradens platta vid hover och medan menyn är öppen.
+    const gfx::Rectf a    = Draw::inset(formArrowRect(c, b), m.tabCloseInset);
+    const bool       aHet = hovered() && hoverArrow_;
+    tabrow::drawButtonPlate(c, a, aHet, formMenu_.isOpen(), på);
+    const float acx = a.x + a.w / 2.0f, acy = a.y + a.h / 2.0f;
+    Draw::chevron(c, {acx - m.chevronW, acy - m.chevronH, 2.0f * m.chevronW, 2.0f * m.chevronH},
+                  Dir::Down, Pen{tabrow::glyphColor(c, på && aHet, på), m.borderWidth});
 }
 
 // ---------------------------------------------------------------- beteendet
@@ -611,6 +754,14 @@ void Ribbon::mouseDown(const Ctx& c, float mx, float my)
         invalidate();
         return;
     }
+    if (formArrowAt(c, mx, my)) {
+        if (formMenu_.isOpen())
+            formMenu_.close();
+        else
+            openFormMenu(c);
+        invalidate();
+        return;
+    }
     const int t = tabAt(c, mx, my);
     if (t < 0)
         return;
@@ -622,7 +773,7 @@ void Ribbon::mouseDown(const Ctx& c, float mx, float my)
     selectFromUser(t);
     if (!vakt.ok())
         return;   // handlern rev fältet
-    if (minimized_)
+    if (minimized_ && !isCompact())
         setFlyout(true, true);
 }
 
@@ -646,7 +797,7 @@ bool Ribbon::mouseUp(const Ctx& c, float mx, float my)
         return false;
     invalidate();
     if (isEnabled() && minimizeAt(c, mx, my))
-        setMinimized(!minimized_);
+        stepMinimize();
     return false;
 }
 
@@ -662,10 +813,12 @@ void Ribbon::mouseMove(const Ctx& c, float mx, float my)
 {
     const int  t = tabAt(c, mx, my);
     const bool k = minimizeAt(c, mx, my);
-    if (t == hoverTab_ && k == hoverMin_)
+    const bool a = formArrowAt(c, mx, my);
+    if (t == hoverTab_ && k == hoverMin_ && a == hoverArrow_)
         return;
-    hoverTab_ = t;
-    hoverMin_ = k;
+    hoverTab_   = t;
+    hoverMin_   = k;
+    hoverArrow_ = a;
     invalidate();
 }
 

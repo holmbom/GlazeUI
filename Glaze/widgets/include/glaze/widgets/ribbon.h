@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/menu.h"
 #include "glaze/timer.h"
 
 // Ribbon — MENYFLIKSFÄLTET (CAD_UI steg 6; ritprogrammens ribbon). En
@@ -35,6 +36,15 @@
 // DRIFTTILLSTÅND: den sparas inte och fyrar inget utöver flikbytets `onChange`.
 // `openFlyout()`/`closeFlyout()` gör samma sak från koden.
 //
+// MINIMERINGENS FORM (`setMinimizeForm`): vad det minimerade fältet visar —
+// `Tabs` bara flikraden (förval, med utfällningen ovan), `Titles` gruppernas
+// rubriker i en rad under flikarna och `Buttons` grupperna som små knappar.
+// I de två KOMPAKTA formerna är varje grupp en knapp som fäller ut gruppen
+// under sig (den hopfällda gruppens utfällning). Knappen längst till höger
+// växlar mellan helt och formen — eller, med `setMinimizeCycle(true)`, stegar
+// genom alla fyra (helt → flikar → rubriker → knappar → helt) — och den lilla
+// ▾ bredvid öppnar en meny med formerna och växlingen.
+//
 // ANVÄNDAREN byter flik med ett tryck och, med fältet i fokus, Vänster/Höger
 // och Home/End (stannar i kanten) — ETT tabbstopp, `onChange` en gång per
 // byte, aldrig av sättaren.
@@ -47,6 +57,9 @@
 namespace glaze {
 
 class RibbonTab;
+
+// Vad det minimerade fältet visar (se ovan).
+enum class RibbonMinimizeForm { Tabs, Titles, Buttons };
 
 class Ribbon : public Widget {
 public:
@@ -72,12 +85,20 @@ public:
     // sin yta (`RibbonTab::liftedRect`).
     float flyoutFraction() const { return flyNow_; }
 
+    // MINIMERINGENS FORM och VÄXLINGEN (setter-fält); KOMPAKT = minimerat till
+    // rubriker eller knappar — grupperna läser det (`RibbonGroup::isCollapsed`).
+    void               setMinimizeForm(RibbonMinimizeForm f);
+    RibbonMinimizeForm minimizeForm() const { return form_; }
+    void               setMinimizeCycle(bool on);
+    bool               minimizeCycle() const { return cycle_; }
+    bool isCompact() const { return minimized_ && form_ != RibbonMinimizeForm::Tabs; }
+
     // ANVÄNDAREN bytte flik (den nya ur sender).
     Handler<ChangeArgs> onChange;
 
     bool focusable() const override { return true; }
 
-    // setProp-egenskaper: selectedIndex, minimized.
+    // setProp-egenskaper: selectedIndex, minimized, minimizeForm, minimizeCycle.
     bool setProp(const std::string& key, const std::string& value) override;
 
     // Containerkrokarna — fältet PLACERAR den valda fliken och klipper.
@@ -137,12 +158,19 @@ private:
     std::vector<int> visibleTabs() const;
 
     // GEOMETRIN i widget-lokala LOGISKA px ur ytan `b`:
-    //   flikraden    överst, `tabHeaderH`, minus den stora ikonens plats och
-    //                minimeringsknappens kvadrat
-    //   innehållet   under raden: gruppernas höjd (tom när minimerat)
+    //   flikraden    överst, `tabHeaderH`, minus den stora ikonens plats,
+    //                formmenyns pil och minimeringsknappens kvadrat
+    //   innehållet   under raden: gruppernas höjd, i de kompakta formerna en
+    //                rad rubriker eller knappar, tom minimerat till flikar
     float                   contentH(const Ctx& c) const;
+    float                   shownContentH(const Ctx& c) const;
     gfx::Rectf              rowRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf              minimizeRect(const Ctx& c, const gfx::Rectf& b) const;
+    gfx::Rectf              formArrowRect(const Ctx& c, const gfx::Rectf& b) const;
+    bool                    formArrowAt(const Ctx& c, float mx, float my) const;
+    // Knappens steg: helt ↔ formen, eller genom alla fyra med växlingen.
+    void                    stepMinimize();
+    void                    openFormMenu(const Ctx& c);
     gfx::Rectf              contentRect(const Ctx& c, const gfx::Rectf& b) const;
     std::vector<gfx::Rectf> tabRects(const Ctx& c, const gfx::Rectf& b) const;
 
@@ -167,6 +195,12 @@ private:
     bool          flyGlides_ = false;   // en glidning pågår
     bool          stepPosted_ = false;  // ett steg väntar i svansen
     Timer         leaveTimer_;          // lämna-prövningen
+
+    // MINIMERINGENS FORM, växlingen, formmenyns pil och menyn.
+    RibbonMinimizeForm form_     = RibbonMinimizeForm::Tabs;
+    bool               cycle_    = false;
+    bool               hoverArrow_ = false;
+    Menu               formMenu_;
 };
 
 } // namespace glaze

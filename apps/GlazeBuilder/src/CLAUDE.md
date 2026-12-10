@@ -621,7 +621,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   utanför en flikkontroll är sidan en panel, inne i en placeras den av den;
   ärver `glaze::Panel` och därmed clip/border, och sidans `text` är FLIKENS
   rubrik). Sidorna uttrycks med trädbyggets `adopt`, och `preview_gate`s `fallFlikar` kör kedjan;
-  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`; `Ribbon`/`RibbonTab`/`RibbonGroup` ärver Widget, och gruppens `setItemSize(barn, glaze::RibbonSize::…)` och `setExpanderStart(barn)` slår barnet med `argBarn`; gruppens setter-fält `img` (bildvärdets former via `sättBild`) och `expanderPinned` (Bool) (`fallMenyfliksfalt`).
+  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`; `Ribbon`/`RibbonTab`/`RibbonGroup` ärver Widget, och gruppens `setItemSize(barn, glaze::RibbonSize::…)` och `setExpanderStart(barn)` slår barnet med `argBarn`; gruppens setter-fält `img` (bildvärdets former via `sättBild`) och `expanderPinned` (Bool), och fältets `minimizeForm` (Enum `Tabs;Titles;Buttons`, prefix `glaze::RibbonMinimizeForm::`) och `minimizeCycle` (Bool) (`fallMenyfliksfalt`).
   FILVÄLJARFÄLTET (post 25): `FilePicker` (auto × auto — talfältets form,
   bredden ur `filePickerDefaultW`, höjden ur fältet; ärver `glaze::Widget`,
   setter-fälten `path` (Text) och `mode` (Enum `Open;Save;Folder` med

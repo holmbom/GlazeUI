@@ -21,6 +21,9 @@
 //          bara flikraden, användarens byte fyrar `onChange` en gång,
 //          dubbelklicket och knappen växlar minimeringen, och i det minimerade
 //          fältet fäller ett tryck på en flik ut den utan att fältet växer.
+//   B6     MINIMERINGENS FORMER: rubriker och knappar är en rad under
+//          flikarna med grupperna som knappar, och växlingen stegar helt →
+//          flikar → rubriker → knappar → helt.
 //   U1–U4  UTFÄLLNINGEN, i ett dolt fönster: fliken lyfts ovanpå ytan under
 //          fältet utan att ytan flyttar, verktyget i utfällningen träffas och
 //          den tomma ytan tar trycket, en annan flik byter, Escape fäller in,
@@ -434,6 +437,43 @@ void fallFaltet()
     b.openFlyout();
     b.setMinimized(false);
     check(!b.isFlyoutOpen(), "B5 ett fält som fälls ut stänger utfällningen");
+
+    // B6 — MINIMERINGENS FORMER: rubriker och knappar är en rad under
+    // flikarna, och grupperna står där som knappar; växlingen stegar genom alla.
+    auto* g  = start->add<glaze::RibbonGroup>("Rita");
+    verktyg(*g, "Linje");
+    b.setSelectedIndex(0);
+    b.setMinimizeForm(glaze::RibbonMinimizeForm::Titles);
+    b.setMinimized(true);
+    const float rubrikRad = st.ribbonTitleH + 2.0f * st.ribbonGroupPadY;
+    check(b.isCompact() && nära(Meter::measure(b, c).h, rad + rubrikRad) &&
+              b.showsTab(*start),
+          "B6 rubrikerna: en rad under flikarna, fliken visas",
+          tal(Meter::measure(b, c).h));
+    // Gruppens Ctx: flikens yta (fliken placeras av fältet).
+    glaze::Ctx gc6 = c;
+    gc6.area       = plats(b, *start, c);
+    check(g->isCollapsed(gc6) && start->levels(c, 1000.0f) ==
+                                     std::vector<int>{glaze::RibbonGroup::kCollapsed},
+          "B6 i det kompakta fältet är gruppen en knapp, hur brett det än är");
+    b.setMinimizeForm(glaze::RibbonMinimizeForm::Buttons);
+    check(nära(Meter::measure(b, c).h, rad + st.ribbonRowH + 2.0f * st.ribbonGroupPadY),
+          "B6 knapparna: en rad knappar under flikarna", tal(Meter::measure(b, c).h));
+    b.setMinimized(false);
+    b.setMinimizeCycle(true);
+    const float kx6 = r.x + r.w - rad / 2.0f;
+    std::vector<std::string> steg;
+    for (int i = 0; i < 4; ++i) {
+        b.mouseDown(c, kx6, y);
+        b.mouseUp(c, kx6, y);
+        steg.push_back(!b.isMinimized() ? "helt"
+                       : b.minimizeForm() == glaze::RibbonMinimizeForm::Tabs   ? "flikar"
+                       : b.minimizeForm() == glaze::RibbonMinimizeForm::Titles ? "rubriker"
+                                                                               : "knappar");
+    }
+    check(steg == std::vector<std::string>{"flikar", "rubriker", "knappar", "helt"},
+          "B6 växlingen: helt → flikar → rubriker → knappar → helt");
+    b.setMinimizeCycle(false);
 }
 
 // ------------------------------------------------------------ U utfällningen

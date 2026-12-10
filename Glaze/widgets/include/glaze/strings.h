@@ -258,11 +258,16 @@ inline constexpr std::uint32_t RibbonMinimize = 440;  // "Minimera menyfliksomr�
 inline constexpr std::uint32_t RibbonExpand   = 441;  // "Expandera menyfliksområdet"
 // GRUPPENS ▾ — rubrikradens knapp som fäller ut fler verktyg under gruppen.
 inline constexpr std::uint32_t RibbonMore     = 442;  // "Fler verktyg"
+// MINIMERINGENS LÄGEN — menyn bakom minimeringsknappens ▾.
+inline constexpr std::uint32_t RibbonToTabs    = 443;  // "Minimera till flikar"
+inline constexpr std::uint32_t RibbonToTitles  = 444;  // "Minimera till grupprubriker"
+inline constexpr std::uint32_t RibbonToButtons = 445;  // "Minimera till gruppknappar"
+inline constexpr std::uint32_t RibbonCycle     = 446;  // "Växla mellan alla"
 
 // NÄSTA LEDIGA ID ÄR 84 (blocket 160–199 är dockningens; 167 nästa där —
 // 255–269 färgväljarens och färgdialogens, 257 nästa där — 400–409 utskriftens, 407 nästa
 // där — 420–429 verktygsfältets överflöde, 422 nästa där — 430–439
-// egenskapslistans, 431 nästa där — och 440–449 menyfliksfältets, 443 nästa
+// egenskapslistans, 431 nästa där — och 440–449 menyfliksfältets, 447 nästa
 // där).
 // Talet står som en KOMMENTAR och inte som en konstant: `lang_gate` del 2
 // läser den här filen som TEXT och kräver att varje

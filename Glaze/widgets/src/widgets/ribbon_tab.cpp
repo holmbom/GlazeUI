@@ -63,6 +63,10 @@ std::vector<int> RibbonTab::levels(const Ctx& c, float w) const
         if (ch->isVisible())
             if (const auto* g = dynamic_cast<const RibbonGroup*>(ch))
                 grupper.push_back(g);
+    // Det KOMPAKTA fältet (minimerat till rubriker eller knappar): varje grupp
+    // är sin rubrik eller knapp.
+    if (const auto* band = dynamic_cast<const Ribbon*>(parent()); band && band->isCompact())
+        return std::vector<int>(grupper.size(), RibbonGroup::kCollapsed);
     std::vector<int>   nivå(grupper.size(), 0);
     std::vector<float> bredd(grupper.size());
     float              summa = 0.0f;

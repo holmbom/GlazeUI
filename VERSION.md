@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Menyfliksfältet: minimeringens fyra lägen — helt, flikar, grupprubriker och gruppknappar (`setMinimizeForm`, `setMinimizeCycle`), med en meny bakom knappens ▾.
 - **New** — Menyfliksfältet: gruppens ▾ fäller ut fler verktyg under gruppen (`setExpanderStart`), och knappnålen fäster dem (`setExpanderPinned`).
 - **New** — Menyfliksfältet: en grupp som inte ryms blir en knapp (`RibbonGroup::kCollapsed`, `setImg`) som fäller ut gruppens verktyg under sig.
 - **New** — Menyfliksfältet: i det minimerade fältet fäller ett tryck på en flik ut den ovanpå innehållet (`openFlyout`/`closeFlyout`, `Style::ribbonAnimMs`/`ribbonHideDelayMs`); i Cad står innehållet på fönstrets yta.

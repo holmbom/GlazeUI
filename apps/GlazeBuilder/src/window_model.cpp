@@ -1254,6 +1254,8 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // storlek är gruppens Call (`setItemSize(barn, glaze::RibbonSize::…)`).
     {"glaze::Ribbon",        "selectedIndex", false},
     {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::Ribbon",        "minimizeForm",  false},
+    {"glaze::Ribbon",        "minimizeCycle", false},
     {"glaze::RibbonTab",     "text",          false},
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},

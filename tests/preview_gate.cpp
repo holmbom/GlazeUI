@@ -2354,6 +2354,8 @@ const Vantad kVantadMatris[] = {
     // Storlekarna är gruppens Call (fallMenyfliksfalt).
     {"glaze::Ribbon",        "selectedIndex", false},
     {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::Ribbon",        "minimizeForm",  false},
+    {"glaze::Ribbon",        "minimizeCycle", false},
     {"glaze::RibbonTab",     "text",          false},
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},
@@ -2958,7 +2960,10 @@ void fallFlikremsa()
 // värde eller fel antal argument är en OPAK rad och gruppen orörd.
 void fallMenyfliksfalt()
 {
-    auto b = build("glaze::Ribbon", {{"selectedIndex", "1"}, {"minimized", "true"}});
+    auto b = build("glaze::Ribbon",
+                   {{"selectedIndex", "1"}, {"minimized", "true"},
+                    {"minimizeForm", "glaze::RibbonMinimizeForm::Titles"},
+                    {"minimizeCycle", "true"}});
     auto t = build("glaze::RibbonTab", {{"text", "\"Start\""}, {"contextual", "true"}});
     auto g = build("glaze::RibbonGroup",
                    {{"text", "\"Rita\""}, {"dialogLauncher", "true"}});
@@ -2969,6 +2974,9 @@ void fallMenyfliksfalt()
           "menyfliksfält: registret ger riktiga Ribbon/RibbonTab/RibbonGroup", "");
     if (!band || !flik || !grupp)
         return;
+    check(band->minimizeForm() == glaze::RibbonMinimizeForm::Titles &&
+              band->minimizeCycle() && band->isCompact(),
+          "menyfliksfält: minimeringens form och växlingen når fältet", "");
     check(band->isMinimized() && flik->text() == "Start" && flik->isContextual() &&
               grupp->text() == "Rita" && grupp->hasDialogLauncher(),
           "menyfliksfält: setter-fälten når widgetarna", "");
