@@ -108,6 +108,8 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // ett översättnings-id visas skrivskyddat (översättningsspärren nedan gäller
     // varje Prop vars värde är `glaze::tr(N)`, inte bara `text`).
     {nullptr, "toolTip",   FieldKind::Text, "", ""},
+    {nullptr, "toolTipDescription", FieldKind::Text, "", ""},
+    {nullptr, "toolTipImage", FieldKind::Raw, "", ""},
     // PEKAREN — basens egenskap, alla typer. Valen är
     // `gfx::PointerShape`s poster; `resetCursor()` (tillbaka till typens
     // egen) är en Call och har ingen panelrad.

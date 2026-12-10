@@ -2450,6 +2450,8 @@ const Vantad kVantadMatris[] = {
     {"glaze::Widget",        "allowDrop",     true},
     // TOOLTIPEN: basens textfält — VARJE inbyggd typ.
     {"glaze::Widget",        "toolTip",       true},
+    {"glaze::Widget",        "toolTipDescription", true},
+    {"glaze::Widget",        "toolTipImage",  true},
     // DE ICKE-VISUELLA MEDLEMMARNA —
     // exakta: timerns två värden och ikonens fem.
     {"glaze::Timer",         "interval",      false},
@@ -6235,6 +6237,24 @@ void fallTooltip()
         check(b.text() == "Knapp" && b.toolTipToken().id() == 3,
               "tooltip: knappens text står kvar när tooltipen får ett id",
               b.text());
+    }
+    // DEN RIKA TOOLTIPEN — beskrivningen som literal och tr-id, bilden i
+    // bildvärdets former.
+    {
+        auto w = build("glaze::ToolButton",
+                       {{"toolTipDescription", "\"Skapar raka linjer.\""},
+                        {"toolTipImage", "glaze::stockIcon(glaze::StockIcon::Line, "
+                                         "32, glaze::IconStyle::Auto)"}});
+        check(w && w->toolTipDescription() == "Skapar raka linjer." &&
+                  w->toolTipImage().valid(),
+              "tooltip: den rika delen (beskrivning och bild) når widgeten", "");
+        if (w) {
+            bld::applyProp(*w, {"toolTipDescription", "glaze::tr(2)"}, "preview_gate");
+            check(w->toolTipDescriptionToken().id() == 2,
+                  "tooltip: beskrivningen tar glaze::tr(N)", "");
+            bld::applyProp(*w, {"toolTipImage", "{}"}, "preview_gate");
+            check(!w->toolTipImage().valid(), "tooltip: bilden {} tar bort den", "");
+        }
     }
     check(bld::isSetterField("glaze::Spacer", "toolTip") &&
               bld::isSetterField("glaze::TreeView", "toolTip") &&

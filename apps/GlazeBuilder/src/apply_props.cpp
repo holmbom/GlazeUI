@@ -31,7 +31,8 @@ namespace {
 bool ärTextfält(const std::string& field)
 {
     return field == "text" || field == "title" || field == "toolTip" ||
-           field == "placeholder" || field == "dialogTitle";
+           field == "toolTipDescription" || field == "placeholder" ||
+           field == "dialogTitle";
 }
 
 // Ett textfälts värde på previewns widget eller komponent (`Mål` har `name`,
@@ -259,6 +260,15 @@ void applyProp(glaze::Widget& w, const Prop& p, const char* origin)
     // för varje bild i grammatiken, programikonens och cellernas) och går direkt
     // till typens `setImg` (`sättBild`). Annars hade raden blivit opak, och
     // previewn visat en tom knapp för en form appen ritar.
+    // DEN RIKA TOOLTIPENS BILD — basens, på varje widget, i bildvärdets
+    // former (`glaze::img(…)`, standard- och appikonerna, `{}` = ingen).
+    if (p.field == "toolTipImage") {
+        glaze::ImageSource bild{};
+        if (argImg(p.value, bild)) {
+            w.setToolTipImage(bild);
+            return;
+        }
+    }
     if (p.field == "img") {
         std::string lista, nyckel;
         if (parseImgCall(p.value, lista, nyckel)) {

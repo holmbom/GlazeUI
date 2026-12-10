@@ -125,6 +125,17 @@ bool Widget::setProp(const std::string& key, const std::string& value)
         setToolTip(value);
         return true;
     }
+    if (key == "toolTipDescription") {
+        setToolTipDescription(value);
+        return true;
+    }
+    if (key == "toolTipImage") {
+        AssetHandle h;
+        if (!parseImg(value, h))
+            return false;
+        setToolTipImage(h);
+        return true;
+    }
     // PEKARENS FORM — basens, som tooltipen. Värdet är
     // enumens namn med typens prefix eller utan (`gfx::PointerShape::Hand`,
     // `PointerShape::Hand`, `Hand`, och previewns gemena `hand`):
@@ -307,6 +318,26 @@ void Widget::setToolTip(TrText t)
     if (toolTip_ == t)
         return;
     toolTip_ = std::move(t);
+    if (AppWindow* f = liveOwner())
+        f->toolTipChanged(*this);
+}
+
+// Den RIKA tooltipens delar — samma regel som rubriken: en visad tooltip som
+// inte längre stämmer stängs, och nästa vila visar den nya.
+void Widget::setToolTipDescription(TrText t)
+{
+    if (toolTipDesc_ == t)
+        return;
+    toolTipDesc_ = std::move(t);
+    if (AppWindow* f = liveOwner())
+        f->toolTipChanged(*this);
+}
+
+void Widget::setToolTipImage(ImageSource img)
+{
+    if (toolTipImg_ == img)
+        return;
+    toolTipImg_ = std::move(img);
     if (AppWindow* f = liveOwner())
         f->toolTipChanged(*this);
 }

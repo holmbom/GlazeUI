@@ -266,7 +266,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   sanning, delad av builderns preview och glaze-render (APP_API steg 1).
   `applyProp` känner basfälten direkt, **`name`** (den gamla nyckeln `id` är
   en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall` — och bildvärdets ÖVRIGA former (`glaze::stockIcon(…)`, `glaze::drawnIcon(…)`, `{}`) via `argImg` → `sättBild`, typen `setImg` på Button, ToolButton, Picture, DockPanel och Expander (`preview_gate` `fallBildfaltet`),
-  **TEXTFÄLTEN `text`/`title`/`toolTip`/`placeholder`/`dialogTitle` genom EN regel,
+  **TEXTFÄLTEN `text`/`title`/`toolTip`/`toolTipDescription`/`placeholder`/`dialogTitle` genom EN regel,
   `applyTextField`** (🐛 58, också i setter-fallbacken och för komponenterna):
   en literal genom `setProp`, `glaze::tr(N)` genom den VIRTUELLA
   `setTextToken` — ALDRIG `setProp` med den upplösta strängen (previewn får
@@ -697,7 +697,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   kunna den. Drag-and-drop-paret (post 21) står som `{nullptr, "allowDrag"/
   "allowDrop", Bool}` — basens egenskaper, alltså varje typ, och Bool och
   inte Raw eftersom värdet bara kan vara `true`/`false`. Tooltipen
-  (post 14) står som `{nullptr, "toolTip", Text}` — samma textrad som
+  (post 14) står som `{nullptr, "toolTip", Text}` (den rika: `toolTipDescription` Text, `toolTipImage` Raw) — samma textrad som
   `text`, så ett tr-värde visas UPPLÖST och skrivskyddat med id:t bredvid,
   precis som en översatt `text`. Pekaren (FONSTER_OCH_TIMER) står som
   `{nullptr, "cursor", Enum}` med de elva formerna och prefixet

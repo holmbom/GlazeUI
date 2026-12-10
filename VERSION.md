@@ -39,6 +39,7 @@ versionen sätts.
 - **New** — Menyfliksfältet: `glaze::Ribbon`, `glaze::RibbonTab` och `glaze::RibbonGroup`. Verktygen är riktiga barn i tre storlekar (`setItemSize(barn, glaze::RibbonSize::Large/Medium/Small)`), grupperna kollapsar från höger när fältet är för smalt, fältet kan minimeras till flikraden, flikar kan vara kontextuella och en grupp kan ha en dialogstartare (`onLaunch`).
 - **New** — `ToolButton` ritas i en grupps form (stor ikon över texten, ikon och text, bara ikonen), och `ribbonExtent` är måttet för en form.
 - **New** — `AppIcon::rowBeside()` svarar med en `Widget` och känner menyfliksfältets flikrad — den stora programikonen står bredvid den.
+- **New** — Den rika tooltipen: `setToolTipDescription(…)` och `setToolTipImage(…)` på varje widget. Med en beskrivning blir tooltipens text en fet rubrik, beskrivningen står under den och bilden sist. Båda finns i `.glazeui`.
 
 ## 0.12.0
 

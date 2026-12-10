@@ -1393,6 +1393,10 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // `Widget::setProp` känner nyckeln och `Widget::setTextToken` tar ett
     // översättnings-id, på varje glaze-typ.
     {"glaze::Widget",        "toolTip",       true},
+    // DEN RIKA TOOLTIPEN — beskrivningen (text, tr-id) och bilden, basens som
+    // rubriken.
+    {"glaze::Widget",        "toolTipDescription", true},
+    {"glaze::Widget",        "toolTipImage",  true},
     // DE ICKE-VISUELLA MEDLEMMARNA. Timerns två värden
     // och systemfältsikonens fem — bilderna är handtag som AppIcons
     // (`ikon.setIcon(glaze::img("lista", "nyckel"));`), resten ett värde var.

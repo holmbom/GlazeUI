@@ -36,19 +36,37 @@ public:
     }
     const std::string& text() const { return text_.str(); }
 
+    // DEN RIKA DELEN: en beskrivning under rubriken och en bild sist. Tomma
+    // = den enkla tooltipen (texten i vanlig vikt).
+    void setRich(TrText beskrivning, ImageSource bild)
+    {
+        desc_ = std::move(beskrivning);
+        img_  = std::move(bild);
+        invalidate();
+    }
+
     // Plattans mått i LOGISKA px för en text: textblocket brutet mot
     // `toolTipMaxW` plus luften runt om. SAMMA uträkning som `draw()`
     // bryter efter, så fönstret och texten aldrig blir oense — publik för
     // fönstret, som måste känna storleken INNAN popupen visas (en
     // xdg-popup får sin storlek vid mappningen och kan inte växa efteråt).
     static gfx::Sizef measure(const Ctx& c, const std::string& text);
+    // Den RIKA plattan: rubriken i fetstil, beskrivningen bruten mot
+    // `toolTipMaxW` och bilden, staplade med `toolTipPadY` emellan.
+    static gfx::Sizef measure(const Ctx& c, const std::string& rubrik,
+                              const std::string& beskrivning,
+                              const ImageSource& bild);
 
 protected:
     gfx::Sizef contentSize(const Ctx& c) const override;
     void       draw(const Ctx& c) override;
 
 private:
-    TrText text_;
+    bool rik() const { return !desc_.str().empty() || img_.valid(); }
+
+    TrText      text_;
+    TrText      desc_;
+    ImageSource img_{};
 };
 
 // TOOLTIPFÖNSTRET — `Dropdown::ListWindow`s form: Chrome::None + popup-

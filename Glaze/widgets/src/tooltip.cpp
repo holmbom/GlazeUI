@@ -29,6 +29,7 @@
 
 #include "tooltip.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "glaze/app.h"
@@ -45,6 +46,54 @@ gfx::Sizef ToolTipBody::measure(const Ctx& c, const std::string& text)
     return gfx::Sizef{t.w + 2.0f * m.toolTipPadX, t.h + 2.0f * m.toolTipPadY};
 }
 
+namespace {
+
+// Den RIKA plattans block i logiska px: rubriken (fet), beskrivningen och
+// bilden — EN uträkning för mätningen och ritningen. Bilden krymps
+// proportionellt till `toolTipMaxW`.
+struct RikaBlock {
+    gfx::Sizef rubrik, beskrivning, bild;
+};
+
+RikaBlock rikaBlock(const Ctx& c, const std::string& rubrik,
+                    const std::string& beskrivning, const ImageSource& bild)
+{
+    const auto& m   = *c.style;
+    const Ctx   fet = Draw::withFont(c, gfx::FontFamily::UI, gfx::FontStyle::Bold);
+    RikaBlock   b;
+    b.rubrik = Draw::measureWrapped(fet, rubrik, m.toolTipMaxW);
+    if (!beskrivning.empty())
+        b.beskrivning = Draw::measureWrapped(c, beskrivning, m.toolTipMaxW);
+    if (bild.valid()) {
+        gfx::Sizef s = Draw::imageSize(c, bild);
+        if (s.w <= 0.0f || s.h <= 0.0f)
+            s = gfx::Sizef{bild.sizeClass(), bild.sizeClass()};
+        if (s.w > m.toolTipMaxW && s.w > 0.0f)
+            s = gfx::Sizef{m.toolTipMaxW, s.h * m.toolTipMaxW / s.w};
+        b.bild = s;
+    }
+    return b;
+}
+
+} // namespace
+
+gfx::Sizef ToolTipBody::measure(const Ctx& c, const std::string& rubrik,
+                                const std::string& beskrivning,
+                                const ImageSource& bild)
+{
+    if (beskrivning.empty() && !bild.valid())
+        return measure(c, rubrik);
+    const auto&     m = *c.style;
+    const RikaBlock b = rikaBlock(c, rubrik, beskrivning, bild);
+    float w = std::max({b.rubrik.w, b.beskrivning.w, b.bild.w});
+    float h = b.rubrik.h;
+    if (b.beskrivning.h > 0.0f)
+        h += m.toolTipPadY + b.beskrivning.h;
+    if (b.bild.h > 0.0f)
+        h += m.toolTipPadY + b.bild.h;
+    return gfx::Sizef{w + 2.0f * m.toolTipPadX, h + 2.0f * m.toolTipPadY};
+}
+
 gfx::Sizef ToolTipBody::contentSize(const Ctx& c) const
 {
     switch (c.ui) {
@@ -56,7 +105,7 @@ gfx::Sizef ToolTipBody::contentSize(const Ctx& c) const
         gfx::Sizef s{width, height};
         if (s.w > 0.0f && s.h > 0.0f)
             return s;
-        const gfx::Sizef m = measure(c, text());
+        const gfx::Sizef m = measure(c, text(), desc_.str(), img_);
         if (s.w <= 0.0f) s.w = m.w;
         if (s.h <= 0.0f) s.h = m.h;
         return s;
@@ -97,10 +146,32 @@ void ToolTipBody::draw(const Ctx& c)
     // fönstrets, som efter avrundning till hela pixlar kan vara en bråkdel
     // smalare och då hade brutit en rad till. Blocket står vänsterställt
     // och centreras i höjdled (Draw::textWrapped).
-    Draw::textWrapped(c,
-                      {b.x + m.toolTipPadX, b.y + m.toolTipPadY,
-                       m.toolTipMaxW, b.h - 2.0f * m.toolTipPadY},
-                      text(), col.text);
+    if (!rik()) {
+        Draw::textWrapped(c,
+                          {b.x + m.toolTipPadX, b.y + m.toolTipPadY,
+                           m.toolTipMaxW, b.h - 2.0f * m.toolTipPadY},
+                          text(), col.text);
+        return;
+    }
+    // DEN RIKA PLATTAN — rubriken i fetstil, beskrivningen och bilden
+    // uppifrån, vänsterställda, med `toolTipPadY` emellan; brutna mot samma
+    // bredd som mätningen.
+    const RikaBlock rb  = rikaBlock(c, text(), desc_.str(), img_);
+    const Ctx       fet = Draw::withFont(c, gfx::FontFamily::UI, gfx::FontStyle::Bold);
+    const float     x   = b.x + m.toolTipPadX;
+    float           y   = b.y + m.toolTipPadY;
+    Draw::textWrapped(fet, {x, y, m.toolTipMaxW, rb.rubrik.h}, text(), col.text);
+    y += rb.rubrik.h;
+    if (rb.beskrivning.h > 0.0f) {
+        y += m.toolTipPadY;
+        Draw::textWrapped(c, {x, y, m.toolTipMaxW, rb.beskrivning.h}, desc_.str(),
+                          col.text);
+        y += rb.beskrivning.h;
+    }
+    if (rb.bild.h > 0.0f) {
+        y += m.toolTipPadY;
+        Draw::glyph(c, {x, y, rb.bild.w, rb.bild.h}, img_);
+    }
 }
 
 // =============================================================== FÖNSTRET
@@ -290,9 +361,16 @@ void AppWindow::toolTipShow(Widget* src)
     // STORLEKEN FÖRE VISNINGEN: en xdg-popup får sin storlek vid
     // mappningen och kan inte växa efteråt. Mätt med DET HÄR fönstrets font
     // — tooltipen skapar sin egen i samma stil och skala.
+    // DEN RIKA DELEN hör till widgetens EGEN tooltip — en del-tooltip ur
+    // `toolTipAt` (en annan text) är ren text.
+    const bool  egen = tip_.text == src->toolTipToken();
+    const TrText      beskrivning = egen ? src->toolTipDescriptionToken() : TrText{};
+    const ImageSource bild        = egen ? src->toolTipImage() : ImageSource{};
     const Ctx        c = makeCtx();
-    const gfx::Sizef m = ToolTipBody::measure(c, tip_.text.str());
+    const gfx::Sizef m =
+        ToolTipBody::measure(c, tip_.text.str(), beskrivning.str(), bild);
     tipWin_->body().setText(tip_.text);
+    tipWin_->body().setRich(beskrivning, bild);
     tipWin_->setClientSize(static_cast<int>(std::ceil(m.w)),
                            static_cast<int>(std::ceil(m.h)));
     // ANKARET är PEKARENS ZON: från `toolTipOffsetUp` ovanför spetsen till

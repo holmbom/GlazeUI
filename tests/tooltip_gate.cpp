@@ -26,6 +26,10 @@
 //                24: panelrubrikens KNAPPAR är delar av panelen —
 //                knappnålen på en fäst panel säger "Dölj automatiskt"
 //                (`str::DockAutoHide`), stängknappen "Stäng".
+//                DEN RIKA TOOLTIPEN (H3, R1–R3): beskrivningen och bilden
+//                på basen, plattan i den rika storleken, en ändring som
+//                gömmer den visade — och en del-tooltip som förblir ren
+//                text också när widgeten har en beskrivning (fall 20).
 //
 // Kedjan körs som `App::post`-steg (dnd_gate-mönstret): stängningen är
 // UPPSKJUTEN till pump-svansen, så ett steg som gömmer tooltipen ser
@@ -58,6 +62,9 @@
 //     (fall 23)
 //   * `DockPanel::toolTipAt` borttagen, eller knappnålens text omvänd (fall
 //     24: panelen har ingen egen tooltip, respektive "Fäst" på en fäst panel)
+//   * den rika delen skickas med också för en del-tooltip (fall 20: plattan
+//     blir högre än handtagets titel), eller inte alls (R1)
+//   * beskrivningens sättare som inte meddelar fönstret (R2)
 //
 // VAD DEN INTE MÄTER, skrivet så anspråket inte överdrivs:
 //   * VAR popupen hamnar på skärmen — fasaden har ingen läsare för ett
@@ -145,6 +152,33 @@ void fallBasen()
           "H2: …och den egna texten går fortfarande sin väg");
     check(!p.setTextToken("finnsInte", glaze::tr(1)),
           "H2: en okänd nyckel är fortfarande false (opak rad)");
+
+    // ---- H3. DEN RIKA TOOLTIPEN: beskrivningen (ett token som rubriken) och
+    //          bilden på basen, textformen via setProp och översättnings-id:t
+    //          via setTextToken på VARJE registrerad typ.
+    glaze::Panel r;
+    check(r.toolTipDescription().empty() && !r.toolTipImage().valid(),
+          "H3: ingen beskrivning och ingen bild som default");
+    r.setToolTipDescription("Skapar raka linjer.");
+    check(r.toolTipDescription() == "Skapar raka linjer.",
+          "H3: setToolTipDescription/toolTipDescription", r.toolTipDescription());
+    check(r.setProp("toolTipDescription", "Via setProp") &&
+              r.toolTipDescription() == "Via setProp",
+          "H3: beskrivningens textform via basens setProp",
+          r.toolTipDescription());
+    r.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Line, 32,
+                                       glaze::IconStyle::Color));
+    check(r.toolTipImage().valid() && r.toolTipImage().sizeClass() == 32.0f,
+          "H3: setToolTipImage/toolTipImage");
+    r.setToolTipImage({});
+    check(!r.toolTipImage().valid(), "H3: en tom bild tar bort den");
+    for (const std::string& typ : glaze::registeredWidgetTypes()) {
+        std::unique_ptr<glaze::Widget> w = glaze::makeWidget(typ);
+        check(w && w->setTextToken("toolTipDescription", glaze::tr(3)) &&
+                  w->toolTipDescriptionToken().id() == 3,
+              "H3: " + typ +
+                  ": setTextToken(\"toolTipDescription\", tr) når basen");
+    }
 }
 
 // ============================================================= MED FÖNSTER
@@ -160,6 +194,7 @@ struct Vard : glaze::AppWindow {
     glaze::Label    kortad, ryms;
     glaze::Panel    panel;
     glaze::Button   knappC;   // i panelen, UTAN egen tooltip
+    glaze::Button   rik;      // DEN RIKA: rubrik, beskrivning och bild
     glaze::Dropdown lista;
     // TOOLTIP PER DEL: två infällda paneler är två HANDTAG i
     // samma värd — värden är källan, texten är delens (panelens titel).
@@ -200,6 +235,13 @@ struct Vard : glaze::AppWindow {
                         "tooltip och därför måste brytas på ordgräns — flera "
                         "gånger om, faktiskt, för att det ska synas tydligt.");
         lägg(lang, "lang", 10, 260);
+        rik.setText("R");
+        rik.setToolTip("Linje");
+        rik.setToolTipDescription("Skapar raka linjesegment. Varje segment är "
+                                  "ett eget objekt som kan redigeras för sig.");
+        rik.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Line, 32,
+                                             glaze::IconStyle::Color));
+        lägg(rik, "rik", 120, 110);
 
         lägg(panel, "panel", 200, 10);
         panel.width  = 150;
@@ -229,6 +271,7 @@ struct Vard : glaze::AppWindow {
         root().adopt(knappAv);
         root().adopt(sprak);
         root().adopt(lang);
+        root().adopt(rik);
         root().adopt(panel);
         panel.adopt(knappC);
         root().adopt(lista);
@@ -240,6 +283,9 @@ struct Vard : glaze::AppWindow {
         dockTvå.name    = "dockTva";
         dockEtt.setCollapsed(true);   // vänsterkantens handtag, uppifrån
         dockTvå.setCollapsed(true);
+        // En BESKRIVNING på värden: handtagens tooltip är DELAR (en annan text
+        // än värdens egen), och en del-tooltip är ren text (fall 20).
+        dockVärd.setToolTipDescription("Värdens beskrivning");
         root().adopt(dockVärd);
         dockVärd.adopt(dockEtt);
         dockVärd.adopt(dockTvå);
@@ -643,6 +689,60 @@ void fallMedFonster()
         w.flytta(w.mitt(w.etikett));
         nästa();
     });
+    // ---- R1. DEN RIKA TOOLTIPEN: rubriken, beskrivningen och bilden i EN
+    //          platta, i den rika mätningens storlek och högre än rubriken
+    //          ensam.
+    steg.push_back([&] {
+        w.flytta(w.mitt(w.rik));
+        w.vila();
+        glaze::ToolTipWindow* p = w.popup();
+        check(w.toolTipWidget() == &w.rik && p && p->body().text() == "Linje",
+              "R1: den rika visas med rubriken som text", w.visad());
+        if (p) {
+            const glaze::Ctx c = w.rik.behaviorCtx();
+            const gfx::Sizef m = glaze::ToolTipBody::measure(
+                c, "Linje", w.rik.toolTipDescription(), w.rik.toolTipImage());
+            const gfx::Sizef enkel = glaze::ToolTipBody::measure(c, "Linje");
+            check(p->clientSize().w == std::ceil(m.w) &&
+                      p->clientSize().h == std::ceil(m.h),
+                  "R1: fönstret har den rika plattans storlek",
+                  std::to_string(p->clientSize().w) + "x" +
+                      std::to_string(p->clientSize().h));
+            check(m.h > enkel.h + 32.0f && m.w <= std::ceil(
+                      w.style().toolTipMaxW + 2.0f * w.style().toolTipPadX),
+                  "R1: plattan rymmer beskrivningen och bilden inom brytbredden",
+                  std::to_string(m.w) + "x" + std::to_string(m.h));
+        }
+        nästa();
+    });
+    // ---- R2. En ny beskrivning medan den visas gömmer den …
+    steg.push_back([&] {
+        w.rik.setToolTipDescription("Kort.");
+        check(w.toolTipWidget() == nullptr,
+              "R2: ny beskrivning medan den visas ⇒ den gamla stängs",
+              w.visad());
+        nästa();
+    });
+    // ---- R3. … och nästa vila visar den nya; en borttagen bild gömmer också.
+    steg.push_back([&] {
+        w.flytta(w.mitt(w.rik, 1.0f));
+        w.vila();
+        glaze::ToolTipWindow* p = w.popup();
+        if (p) {
+            const gfx::Sizef m = glaze::ToolTipBody::measure(
+                w.rik.behaviorCtx(), "Linje", "Kort.", w.rik.toolTipImage());
+            check(p->clientSize().h == std::ceil(m.h),
+                  "R3: nästa vila visar den nya beskrivningen",
+                  std::to_string(p->clientSize().h));
+        } else {
+            check(false, "R3: nästa vila visar den nya beskrivningen", w.visad());
+        }
+        w.rik.setToolTipImage({});
+        check(w.toolTipWidget() == nullptr, "R3: en borttagen bild gömmer",
+              w.visad());
+        w.flytta(w.mitt(w.etikett));
+        nästa();
+    });
     // ---- 20. TOOLTIP PER DEL: ett handtag visar panelens
     //          titel — källan är värden, texten delens (`toolTipAt`).
     steg.push_back([&] {
@@ -652,6 +752,16 @@ void fallMedFonster()
                   w.popup()->body().text() == "Panel ett",
               "20: handtaget visar panelens titel",
               w.popup() ? w.popup()->body().text() : w.visad());
+        if (glaze::ToolTipWindow* p = w.popup()) {
+            const gfx::Sizef m =
+                glaze::ToolTipBody::measure(w.dockVärd.behaviorCtx(), "Panel ett");
+            check(p->clientSize().w == std::ceil(m.w) &&
+                      p->clientSize().h == std::ceil(m.h),
+                  "20: en del-tooltip är ren text — värdens beskrivning följer "
+                  "inte med",
+                  std::to_string(p->clientSize().w) + "x" +
+                      std::to_string(p->clientSize().h));
+        }
         nästa();
     });
     // ---- 21. ETT ANNAT HANDTAG i samma widget: samma källa, en ANNAN text ⇒

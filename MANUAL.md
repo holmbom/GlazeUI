@@ -4701,16 +4701,20 @@ Fallgropar:
 
 <!-- END:print -->
 
-<!-- BEGIN:tooltip | tooltip tooltips verktygstips hjälptext hover-text settooltip tooltipwidget hint tips förklaring -->
+<!-- BEGIN:tooltip | tooltip tooltips verktygstips hjälptext hover-text settooltip tooltipwidget hint tips förklaring rik-tooltip rich-tooltip beskrivning description settooltipdescription settooltipimage supertip -->
 ## Tooltips — `setToolTip` på varje widget (`tooltip`)
 
-**Alias:** tooltip, tooltips, verktygstips, hjälptext, hover-text, settooltip, tooltipwidget, hint, tips, förklaring
+**Alias:** tooltip, tooltips, verktygstips, hjälptext, hover-text, settooltip, tooltipwidget, hint, tips, förklaring, rik tooltip, rich tooltip, beskrivning, description, setToolTipDescription, setToolTipImage, supertip
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [widget.h](Glaze/widgets/include/glaze/widget.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [tooltip.cpp](Glaze/widgets/src/tooltip.cpp)
 
 Tooltipen är en egenskap på BASEN, ingen egen komponent: varje widget kan ha en. När pekaren VILAR över widgeten i `Style::toolTipDelayMs` visas en platta under pekaren — ett popup-fönster, så det fungerar även på Wayland — och den göms vid rörelse ut, klick, tangent, hjul och fokusförlust. Texten är en `TrText`, så `glaze::tr(id)` följer språket.
 
+DEN RIKA TOOLTIPEN (ett ritprograms verktygstips): med en BESKRIVNING blir texten en RUBRIK i fetstil och beskrivningen står under den; en BILD står sist. Utan beskrivning och bild är det den vanliga plattan.
+
 ### API
 - `void setToolTip(TrText t);` · `const std::string& toolTip() const` · `const TrText& toolTipToken() const` — tom text = ingen tooltip.
+- `void setToolTipDescription(TrText t);` · `const std::string& toolTipDescription() const` · `const TrText& toolTipDescriptionToken() const` — beskrivningen under rubriken, bruten vid `Style::toolTipMaxW`.
+- `void setToolTipImage(ImageSource img);` · `const ImageSource& toolTipImage() const` — bilden sist i plattan, i sin naturliga storlek (krympt till brytbredden om den är bredare); `{}` = ingen.
 - `Widget* toolTipWidget() const` (AppWindow) — vems tooltip som visas just nu, annars `nullptr`.
 - `virtual TrText toolTipAt(const Ctx& c, float x, float y) const` — tooltip PER DEL för en egen widget vars delar är data (handtag, rader): basen svarar med `toolTipToken()`, en override med delens text under pekaren (fysiska px, widgetens behavior-Ctx). Källan är widget OCH text — två delar är två källor. `PropertyGrid` är ett exempel: varje rad har sin `toolTip`, och ett ogiltigt värde visar felets text före radens.
 - `Style::toolTipDelayMs` · `Style::toolTipReshowMs` — fördröjningen och den kortare väntan när pekaren går direkt till nästa; stilens tal, inte per widget.
@@ -4721,6 +4725,8 @@ void toolTips(glaze::Button& save, glaze::Panel& tools)
 {
     save.setToolTip("Spara filen — Ctrl+S");   // tom text = ingen tooltip
     tools.setToolTip(glaze::tr(1205));         // barn utan egen tooltip visar panelens
+    save.setToolTipDescription("Sparar ritningen. Första gången frågar den efter ett namn.");
+    save.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Save, 32, glaze::IconStyle::Color));
     if (glaze::AppWindow* w = save.appWindow())
         if (w->toolTipWidget() == &save)       // vems tooltip visas just nu?
             gfx::log("visar: %s", save.toolTip().c_str());
@@ -4732,6 +4738,8 @@ Ett setter-fält på varje typ, literal eller översatt:
 ```cpp
     save.setToolTip("Spara filen — Ctrl+S");
     side.setToolTip(glaze::tr(1205));
+    save.setToolTipDescription("Sparar ritningen.");
+    save.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Save, 32, glaze::IconStyle::Color));
 ```
 
 ### Fallgropar
@@ -4739,7 +4747,10 @@ Ett setter-fält på varje typ, literal eller översatt:
 - En INAKTIVERAD widget visar sin tooltip — det är där förklaringen behövs ("kräver en öppen fil").
 - Efter klick eller tangent visas den inte igen förrän pekaren lämnat widgeten.
 - Byts texten medan tooltipen visas stängs den; nästa vila visar den nya. (En dels text ur `toolTipAt` som byts syns först vid nästa vila.)
-- Ren text, ingen formatering; lång text bryts på ordgräns vid `Style::toolTipMaxW`.
+- Ingen formatering utöver den rika plattans fetstilta rubrik; lång text bryts på ordgräns vid `Style::toolTipMaxW`.
+- Beskrivningen och bilden hör till widgetens EGEN tooltip. En del-tooltip ur `toolTipAt` (ett handtag, en rad) är alltid ren text, och en widget UTAN egen `toolTip` visar inga av dem — rubriken är det som gör en tooltip.
+- Ändras beskrivningen eller bilden medan tooltipen visas stängs den, som för texten.
+- Bilden visas direkt med resten, inte i ett andra steg efter en längre vila: en popup kan inte växa efter att den visats (Wayland).
 - En egen widget som överrider `setTextToken` måste avsluta med `return Widget::setTextToken(key, value);`, annars blir `setToolTip(glaze::tr(…))` opak i previewn.
 <!-- END:tooltip -->
 

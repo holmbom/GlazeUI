@@ -146,6 +146,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     (popup-fönstret, fördröjningen, tystnaden) bor i `src/tooltip.cpp`.
     **`toolTipAt(c, x, y)`** (DOCKNING E1) är tooltipen PER DEL — källan är
     widget OCH text, så två delar är två källor (kontraktet i widget.h).
+    **DEN RIKA TOOLTIPEN** (CAD_UI steg 7): `setToolTipDescription(TrText)` och `setToolTipImage(ImageSource)` gör
+    `toolTip` till en fet RUBRIK med beskrivningen och bilden under; bara för widgetens EGEN tooltip, aldrig en del.
   - **PEKAREN** (FONSTER_OCH_TIMER) — **`setCursor(gfx::PointerShape)`**/
     **`resetCursor()`**/`cursor()` (`std::optional` — ingen = typens
     `cursorAt`). Slår widgetens egen form, för widgeten SJÄLV (aldrig ärvd av

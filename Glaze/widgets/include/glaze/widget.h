@@ -1171,6 +1171,21 @@ public:
     const std::string& toolTip() const { return toolTip_.str(); }
     const TrText&      toolTipToken() const { return toolTip_; }
 
+    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, AutoCADs verktygstips): med en
+    // BESKRIVNING blir `toolTip` en RUBRIK i fetstil, och beskrivningen står
+    // under den, bruten vid `Style::toolTipMaxW`; en BILD (`ImageSource`, en
+    // asset eller en standardikon) står sist, i sin naturliga storlek. Båda
+    // hör till widgetens EGEN tooltip — en del-tooltip ur `toolTipAt` är ren
+    // text. Utan rubrik visas ingenting (tom `toolTip` = ingen tooltip).
+    // Setter-fält i `.glazeui` som `toolTip`. SKRIVEN GRÄNS: bilden visas
+    // direkt, inte i ett andra steg efter en längre vila som AutoCADs — en
+    // popup kan inte växa efter att den visats (Wayland).
+    void               setToolTipDescription(TrText t);
+    const std::string& toolTipDescription() const { return toolTipDesc_.str(); }
+    const TrText&      toolTipDescriptionToken() const { return toolTipDesc_; }
+    void               setToolTipImage(ImageSource img);
+    const ImageSource& toolTipImage() const { return toolTipImg_; }
+
     // TOOLTIP PER DEL — tooltipen vid (x, y), FYSISKA
     // fönsterkoordinater som mus-krokarnas, med widgetens behavior-Ctx
     // (`ctxFor`). Basen svarar med widgetens egen (`toolTipToken()`) var
@@ -1434,6 +1449,10 @@ public:
     {
         if (key == "toolTip") {
             setToolTip(value);
+            return true;
+        }
+        if (key == "toolTipDescription") {
+            setToolTipDescription(value);
             return true;
         }
         return false;
@@ -3040,6 +3059,8 @@ private:
     // AppWindow (friend), som invaliderar widgeten när den ändras.
     // TOOLTIPEN — bara texten bor här; visningen är fönstrets.
     TrText     toolTip_;
+    TrText     toolTipDesc_;   // den rika tooltipens beskrivning
+    ImageSource toolTipImg_{}; // och bild
     // PEKARENS FORM — satt av appen, tom = `cursorAt`.
     // Fönstret läser den (friend) i `AppWindow::updateCursor`.
     std::optional<gfx::PointerShape> cursor_;

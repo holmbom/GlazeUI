@@ -21,7 +21,8 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   sökrutan, hjälpen), programmenyn på den stora programikonen, menyfliksfältet
   `menyband` (fliken Start med grupperna Rita, Ändra, Kommentarer, Lager med
   dialogstartare, Block och Verktyg; de andra flikarna tomma; den kontextuella
-  Textredigerare synlig för looken), dockningsytan `vard` (Egenskaper till
+  Textredigerare synlig för looken; ritverktygen har RIKA tooltips — rubrik och
+  beskrivning, Linje också en bild), dockningsytan `vard` (Egenskaper till
   vänster med kategorier, Lager och Verktygspaletter som flikar till höger —
   paletten är en rullande `StackPanel` med fyra `Expander`-avsnitt (Rita, Ändra,
   Kommentarer och ett fällt Block), vart och ett med en vågrät stapel
