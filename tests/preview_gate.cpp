@@ -398,6 +398,18 @@ void fallBasfalt()
     check(w->anchors.left && !w->anchors.top && !w->anchors.right &&
               w->anchors.bottom,
           "basfält: anchors", "");
+
+    // PANELENS YTA — en valfri färg med alfa som Call-sats; en bar
+    // klammerlista är opak och lämnar ytan orörd.
+    auto* p = dynamic_cast<glaze::Panel*>(w.get());
+    const auto anrop = [&](const char* a) {
+        return bld::applyCall(*w, {"setBackground", a}, "preview_gate");
+    };
+    check(p && anrop("gfx::Color{188, 190, 192, 200}") && p->background() &&
+              p->background()->a == 200 && !anrop("{1, 2, 3}") &&
+              p->background()->r == 188 && anrop("std::nullopt") &&
+              !p->background(),
+          "panel: setBackground(gfx::Color{…}) med alfa och std::nullopt", "");
 }
 
 // Strängliteral avciteras, enum → sista segmentet gement (setProp-formen).

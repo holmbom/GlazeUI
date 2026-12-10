@@ -2488,6 +2488,7 @@ Container-primitivet: barnen placeras FÖRÄLDER-RELATIVT (x/y/dock/anchors räk
 
 ### API
 - `void setBorder(bool on)` / `bool isBorder() const` — förval av.
+- `void setBackground(std::optional<gfx::Color>)` / `background()` — ytan i appens färg, MED alfa (en halvgenomskinlig panel över en rityta visar det under sig), ritad också utan ram; `std::nullopt` = familjens yta. Gäller panelens egen ritning — listorna, griddarna och fälten ritar sin yta själva. I `.glazeui`: `panel.setBackground(gfx::Color{188, 190, 192, 200});`.
 - `void setClip(bool on)` — klipp barnen (förval på); läses med `clipsChildren()`.
 - `void setScrollbarVisibility(glaze::ScrollbarVisibility v)` / `void clearScrollbarVisibility()` / `ScrollbarVisibility scrollbarVisibility() const` (ärvt från `Widget`) — om rullningslisterna SYNS. Rullningen (hjul, drag, tangenter, `setScroll`) fungerar alltid:
   - `Auto` (förval) — listorna visas när innehållet rullar och när pekaren rör sig över ytan, och försvinner `Style::scrollbarAutoHideMs` (1 s) efter det senaste;

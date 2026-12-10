@@ -49,6 +49,7 @@ void CallsFixture::initializeComponent()
     panel.onClick = [this] { medArgument(1); };
     panel.name = "panel";
     panel.setBorder(true);
+    panel.setBackground(gfx::Color{188, 190, 192, 200});
     panel.setScrollbarVisibility(glaze::ScrollbarVisibility::Visible);
     panel.setAllowDrop(true);
 

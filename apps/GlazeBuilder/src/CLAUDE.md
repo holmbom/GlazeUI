@@ -340,7 +340,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   sist via `argImg`),
   `setChecked(int,bool)` (ListBox) och `setColor(gfx::Color{…})` (Label);
   knapparnas `setColor(std::optional<gfx::Color>)` (Button/Checkbox/Radio, REQ3)
-  tar EXAKT ett argument i `argValfriFärg`s tre former — en bar `{200, 0, 0}` är opak.
+  tar EXAKT ett argument i `argValfriFärg`s tre former — en bar `{200, 0, 0}` är opak; panelens
+  `setBackground(std::optional<gfx::Color>)` likadant (alfan med — ritytan har sin egen `setBackground`).
   **TRÄDET** har samma sorts gren med en STIG där listan har ett index:
   `addNode`/`setNode` (2–4 argument: stig, text, bild, färg)/`setNodes`/
   `removeNode`/`moveNode`/`setExpanded`/`setAllowDropInto`, `moveNodes`

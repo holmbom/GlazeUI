@@ -617,7 +617,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   och tummens sida följer med. **`dragScroll`** (REQ3): autoskrollen inom
   `dragScrollZone` från rullningsytans kant, åt ett håll med spelrum — varje
   subklass ärver den; skyddade `inRowColumn` är radlistornas träffväg (remsan och
-  sidramen är ingen rad). `setProp`: border/clip.
+  sidramen är ingen rad). **`setBackground(std::optional<gfx::Color>)`** — appens yta med alfa i alla tre
+  familjer, ritad också utan ram (bara panelens egen `draw`; subklasser med egen yta läser den inte).
+  `setProp`: border/clip/background (`#RRGGBB(AA)`, tom = ingen).
 - **`group_box.h`** — `GroupBox : Widget`, GRUPPRAMEN (wxStaticBox, WinForms GroupBox): rubriken I
   KANTEN (`Draw::frameGap`). **INTE en Panel** (beslut): den scrollar aldrig, klipper alltid, och innerytan
   har rubrikbandet upptill — reserverat också med tom rubrik. Rubriken är `text` (TrText, inget

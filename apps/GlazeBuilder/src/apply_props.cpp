@@ -3480,6 +3480,24 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         return *t;
 #endif
 
+    // PANELENS YTA — `panel.setBackground(gfx::Color{…});` (med alfa) eller
+    // `std::nullopt`/`{}`; en bar klammerlista kompilerar inte till en optional
+    // och är opak. Ritytan har en egen `setBackground` (ritytegrenen).
+    if (call.method == "setBackground") {
+        if (auto* p = dynamic_cast<glaze::Panel*>(&w)) {
+            std::optional<gfx::Color> färg;
+            if (argValfriFärg(delaArgument(call.args), 0, färg) &&
+                delaArgument(call.args).size() == 1) {
+                p->setBackground(färg);
+                return true;
+            }
+            gfx::log("%s(%s): opak setBackground-rad (en gfx::Color{…}, "
+                     "std::nullopt eller {})",
+                     origin, w.name.c_str());
+            return false;
+        }
+    }
+
     bool b = false;
     if (call.method == "setIndeterminate" && argBool(call.args, b)) {
         if (auto* p = dynamic_cast<glaze::Progress*>(&w)) {
