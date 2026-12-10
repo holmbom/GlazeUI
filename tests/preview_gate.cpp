@@ -2129,9 +2129,10 @@ void fallNamnlist()
     check(g && dynamic_cast<glaze::ToolButton*>(g.get())->glyphOnly(),
           "namnlist: glyphOnly-fältet når knappen");
 
-    auto t = build("glaze::TopBar", {{"showTitle", "false"}});
-    check(t && !dynamic_cast<glaze::TopBar*>(t.get())->showTitle(),
-          "namnlist: showTitle-fältet når namnlisten");
+    auto t = build("glaze::TopBar", {{"showTitle", "false"}, {"centerTitle", "true"}});
+    check(t && !dynamic_cast<glaze::TopBar*>(t.get())->showTitle() &&
+              dynamic_cast<glaze::TopBar*>(t.get())->centerTitle(),
+          "namnlist: showTitle- och centerTitle-fälten når namnlisten");
 
     auto m = build("glaze::MenuBar", {{"inTitleBar", "true"}});
     check(m && dynamic_cast<glaze::MenuBar*>(m.get())->inTitleBar(),
@@ -2216,6 +2217,7 @@ const Vantad kVantadMatris[] = {
     // bools, alla exakta typer.
     {"glaze::ToolButton",    "glyphOnly",     false},
     {"glaze::TopBar",        "showTitle",     false},
+    {"glaze::TopBar",        "centerTitle",   false},
     {"glaze::MenuBar",       "inTitleBar",    false},
     // VERKTYGSFÄLTETS BAND — exakt.
     {"glaze::ToolBar",       "band",          false},

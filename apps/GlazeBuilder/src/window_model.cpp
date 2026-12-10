@@ -1057,6 +1057,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // namnlisten adopteras med `topBar.adopt(x);` och väljer sida med det
     // råa fältet `dock`.
     {"glaze::TopBar",        "showTitle",     false},
+    {"glaze::TopBar",        "centerTitle",   false},
     {"glaze::MenuBar",       "inTitleBar",    false},
     // VERKTYGSFÄLTETS BAND — ett heltal, setter-fält som
     // flikkontrollens `selectedIndex`. Kanten är det råa layoutfältet `dock`.

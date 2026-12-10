@@ -840,7 +840,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   INTE fokuserbar. `setProp`: kind/shape (`"style"` = äldre alias).
 - **`top_bar.h`** — `TopBar : Bar`, den RIKTIGA namnlisten: värdefältet
   `AppWindow::topBar`, standardbarnen byggda vid `Chrome::Custom`. Bär menyer och
-  glyfer med `addStart`/`addEnd` (sidan är barnets `dock`) och `setShowTitle`;
+  glyfer med `addStart`/`addEnd` (sidan är barnets `dock`), `setShowTitle` och `setCenterTitle` (titeln mitt i
+  fönstret när den ryms där, annars mitt i luckan; av som förval);
   namngivna pekare `titleLabel`/
   `minButton`/`maxButton`/`closeButton` (null när de saknas). Överrider
   `topRadius()` med `AppWindow::cornerRadius()` — namnlisten ligger mot

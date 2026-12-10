@@ -2262,6 +2262,21 @@ void fallNamnlisten()
     okNära(t.x + t.w / 2.0f, (s.x + s.w + g.x) / 2.0f,
            "med menyer: titeln mitt mellan startgruppen och slutgruppen");
 
+    // MITT I FÖNSTRET (`setCenterTitle`): när titeln ryms där står den mitt i
+    // baren trots grupperna, och utan rum står den mitt i luckan som förut.
+    // Sabotage: grenen borta (titeln kvar i luckan), villkoret utan marginalen.
+    tb.setCenterTitle(true);
+    t = ytan(titel, 800);
+    okNära(t.x + t.w / 2.0f, 400.0f, "centerTitle: titeln mitt i fönstret");
+    win.setTitle("En mycket lång titel som inte ryms i namnlisten alls");
+    const gfx::Rectf tl = ytan(titel, 420);
+    const gfx::Rectf sl = ytan(*start, 420);
+    const gfx::Rectf gl = ytan(*slut, 420);
+    okNära(tl.x + tl.w / 2.0f, (sl.x + sl.w + gl.x) / 2.0f,
+           "centerTitle utan rum: mitt i luckan som förut");
+    win.setTitle("Titel");
+    tb.setCenterTitle(false);
+
     // TRÅNGT: en lång titel kortas och håller avståndet på båda sidor.
     win.setTitle("En mycket lång titel som inte ryms i namnlisten alls");
     const float smal = 420.0f;

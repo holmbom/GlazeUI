@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Namnlisten: `TopBar::setCenterTitle` ställer titeln mitt i fönstret också när namnlisten bär menyer och glyfer, så länge den ryms där.
 - **New** — Cad: flikkontrollens och flikremsans liggande flikar är sneda dokumentflikar kant i kant på en mörk rad, den valda med fet rubrik (`Style::tabSlant`/`tabSelectedBold`, `Draw::slanted`).
 - **New** — Flikarna: `TabControl` får `+` (`setShowAddButton`, `onAdd`), och både `TabControl` och `TabStrip` en ☰-knapp med en meny över alla flikar (`setShowListButton`).
 - **New** — Cad: kategoriraderna med fet rubrik och pilen till höger, och egenskapslistans kategorier som fristående block (`Style::gridCategoryGap`/`gridBlockInset`/`gridRowIndent`).

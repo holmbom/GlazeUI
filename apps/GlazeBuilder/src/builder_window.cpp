@@ -204,6 +204,7 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::ToolButton", "glyphOnly", FieldKind::Bool, "true;false", ""},
     // NAMNLISTEN — titelns synlighet och menyradens plats.
     {"glaze::TopBar",     "showTitle",  FieldKind::Bool, "true;false", ""},
+    {"glaze::TopBar",     "centerTitle", FieldKind::Bool, "true;false", ""},
     {"glaze::MenuBar",    "inTitleBar", FieldKind::Bool, "true;false", ""},
     // IKONENS SIDA — Buttons rad, 0 = AUTO.
     {"glaze::ToolButton", "iconSize",  FieldKind::Number, "", ""},
