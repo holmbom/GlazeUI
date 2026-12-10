@@ -369,6 +369,18 @@ void CadWindow::initializeComponent()
     egenskapsGrid.setColumnSizing(0, glaze::ColumnSizing::AutoMin);
     egenskapsGrid.dock = glaze::Dock::Fill;
 
+    referenser.name = "referenser";
+    referenser.setText("Externa referenser");
+    referenser.setImg(glaze::stockIcon(glaze::StockIcon::Link, 16, glaze::IconStyle::Auto));
+    referenser.setPinned(false);
+    referenser.width = 260;
+
+    referensText.name = "referensText";
+    referensText.setText("Inga externa referenser i ritningen.");
+    referensText.setRole(glaze::Label::Role::Dim);
+    referensText.x = 8;
+    referensText.y = 8;
+
     lager.name = "lager";
     lager.setText("Lager");
     lager.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
@@ -411,6 +423,11 @@ void CadWindow::initializeComponent()
     paletter.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
     paletter.dock = glaze::Dock::Right;
     paletter.width = 360;
+
+    palettFlikar.name = "palettFlikar";
+    palettFlikar.setTabs({{"Modellering"}, {"Kommentarer"}, {"Tabeller"}, {"Arkitektur"}});
+    palettFlikar.setAlignment(glaze::TabStrip::Alignment::Right);
+    palettFlikar.dock = glaze::Dock::Right;
 
     palettStapel.name = "palettStapel";
     palettStapel.setSpacing(glaze::Gap::None);
@@ -732,9 +749,12 @@ void CadWindow::initializeComponent()
     root().adopt(vard);
     vard.adopt(egenskaper);
     egenskaper.adopt(egenskapsGrid);
+    vard.adopt(referenser);
+    referenser.adopt(referensText);
     vard.adopt(lager);
     lager.adopt(lagerLista);
     vard.adopt(paletter);
+    paletter.adopt(palettFlikar);
     paletter.adopt(palettStapel);
     palettStapel.adopt(avsnittRita);
     avsnittRita.adopt(ritaRad);
@@ -802,7 +822,7 @@ void CadWindow::initializeComponent()
 
     verktygGrupp.setItemSize(matKnapp, glaze::RibbonSize::Large);
 
-    vard.dockPanel(paletter, lager, glaze::Dock::Fill);
+    vard.dockPanel(paletter, lager, glaze::Dock::Bottom);
 
     lager.activate();
 }

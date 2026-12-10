@@ -192,8 +192,9 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   på en hårlinje, Slate/Cad en linje som tänds i `accent`), `sash::cursor` (↔/↕), `paneFromPointer` (med
   greppets offset, så skiktet inte hoppar) och `clampPane` (den fasta rutans minimimått vinner).
 - **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
-  bredderna och vattenfyllningen (`layout`), stängknappen och rubrikens yta, formen per familj med SIDAN
-  mot innehållet (`Side` Below/Above) och knapparnas platta — så de två aldrig ritar eller krymper olika.
+  bredderna och vattenfyllningen (`layout`, stående som en transponerad rad), stängknappen och rubrikens yta, formen
+  per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
+  knapparnas platta — så de två aldrig ritar eller krymper olika.
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`number_text.h`** (INTERN) — talet som text för `SpinBox` och de typade cellerna: `isNumberChar`,
   `filterNumberChars` (talfältens tangentfilter), `parseUser`, `effective` (klampning, avrundning, −0 → 0),

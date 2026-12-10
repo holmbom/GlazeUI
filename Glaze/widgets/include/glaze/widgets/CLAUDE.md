@@ -662,8 +662,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   staplar (`dockPanel(p, mål, var)`), remsor i en ordning användaren kan
   ändra (`dockPanel(p, kant)` = ytterst; barnordningen är z-ordningen och
   flyttas aldrig), och allt annat är HUVUDYTAN. En INFÄLLD eller ONÅLAD panel
-  är ett HANDTAG utanför panelremsorna (stående: ikon eller första tecknet,
-  titeln via `toolTipAt`); en onålad fälls ut som OVERLAY (`frontChild`)
+  är ett HANDTAG utanför panelremsorna (ikonen och titeln — stående vriden —, titeln
+  också via `toolTipAt`); en onålad fälls ut som OVERLAY (`frontChild`), i Cad också vid VILA på handtaget
+  (`Style::dockHoverOpenMs`)
   ovanpå huvudytan utan att trycka undan den, högst en åt gången, och fälls in
   när pekaren (geometriskt, `AppWindow::mousePosition`), fokus, ett tryck och
   popuperna alla lämnat den (en upprepad `glaze::Timer` var
@@ -710,8 +711,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
 - **`tab_strip.h`** — `TabStrip : Widget`, FLIKREMSAN (CAD_UI steg 5; Qt QTabBar): en rad flikar UTAN sidor —
   flikarna är DATA (`Tab { TrText text; ImageSource img; }`) i kollektionsvokabulären (`addTab`/`setTab`/
   `setTabs` + `removeTab`), och vad ett byte betyder är appens. Flikkontrollens val, tangenter och ✕
-  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`) och `Alignment` Top/Bottom (vilken sida innehållet
-  står på — fliken öppnar sig dit). Remsan ändrar aldrig sina flikar själv. Reglerna i headern.
+  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`) och `Alignment` Top/Bottom/Left/Right (vilken sida remsan
+  står på — fliken öppnar sig mot innehållet; Left/Right STÅENDE, rubriken vriden, Upp/Ner byter). Remsan ändrar
+  aldrig sina flikar själv. Reglerna i headern.
 - **`property_grid.h`** — `PropertyGrid : Panel`: tvåkolumners egenskaps-
   lista (namn | värde). Rader är DATA (`Row` — 19 fält i den designerade
   init-ordningen: name, value (alltid TEXT), choices, readOnly, tag (OPAK),

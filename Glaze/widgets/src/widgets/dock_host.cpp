@@ -75,18 +75,15 @@ bool liggerUnder(const Widget& w, const Widget& förfader)
     return false;
 }
 
-// Titelns FÖRSTA TECKEN — en hel UTF-8-sekvens, aldrig en halv.
-std::string förstaTecknet(const std::string& s)
-{
-    return s.substr(0, textfield::nextBoundary(s, 0));
-}
-
 } // namespace
 
 DockHost::DockHost() : model_(std::make_unique<detail::DockModel>())
 {
     // LÄMNA-PRÖVNINGEN — timern går bara medan en overlay är öppen.
     hideTimer_.onTick = [this] { hideCheck(); };
+    // VILAN PÅ ETT HANDTAG — en gång per vila, bara medan pekaren står där.
+    hoverTimer_.setSingleShot(true);
+    hoverTimer_.onTick = [this] { hoverOpen(); };
 }
 
 // I cpp:n av unique_ptr-skälet: modellen, posterna och spöket är
@@ -1283,6 +1280,15 @@ void DockHost::frameStep()
     // Ett BURET drag vars tryck försvann utan att en krok hörde det —
     // avslutas först, så platshållaren inte ritas för ett drag som inte lever.
     checkCarry();
+    // HOVERN SOM LÄMNADE VÄRDEN: pekaren gick till ett barn eller ut, och
+    // `mouseMove` hörde det inte (den kommer bara till widgeten under
+    // pekaren). Fönstret ritar om värden vid bytet, och här glöms delen — så
+    // nästa ankomst till ett handtag är en NY ankomst och startar vilan.
+    if (!hovered() && (hover_.part != Part::None || hoverOpen_)) {
+        hover_     = Hit{};
+        hoverOpen_ = nullptr;
+        hoverTimer_.stop();
+    }
     // Fälten ändrades utanför en handler (ett rått `dock`) — modellen följer
     // nu, och nästa bild ritar om hela värden mot den.
     if (syncModel())
@@ -1391,19 +1397,25 @@ void DockHost::draw(const Ctx& c)
         }
     };
     // Flikens och handtagets INNEHÅLL — ikonen och titeln, kortad med
-    // ellips; ett stående handtag har ingen plats för text (ingen roterad
-    // text) och visar ikonen eller titelns första tecken.
+    // ellips. Ett STÅENDE handtag (CAD_UI steg 8) har samma ordning längs
+    // kanten: ikonen överst och titeln VRIDEN under den, uppifrån och ned.
     auto innehåll = [&](const DockPanel& p, const gfx::Rectf& r, float pad,
                         bool stående, gfx::Color färg) {
-        const float ikon  = std::min(m.iconFallback, r.h);
+        const float ikon  = std::min(m.iconFallback, stående ? r.w : r.h);
         const bool  aktiv = på && p.isEnabled();
         if (stående) {
-            if (p.img().valid())
-                Draw::stateGlyph(c, {r.x + (r.w - ikon) / 2.0f,
-                                     r.y + (r.h - ikon) / 2.0f, ikon, ikon},
-                                 p.img(), aktiv);
-            else
-                Draw::text(c, r, förstaTecknet(p.text()), färg, Align::Center);
+            gfx::Rectf t{r.x, r.y + pad, r.w, std::max(0.0f, r.h - 2.0f * pad)};
+            if (!p.img().valid()) {
+                Draw::textTurned(c, t, p.text(), färg, gfx::TextTurn::Down,
+                                 Align::Center);
+                return;
+            }
+            Draw::stateGlyph(c, {r.x + (r.w - ikon) / 2.0f, t.y, ikon, ikon},
+                             p.img(), aktiv);
+            t.y += ikon + m.iconGap;
+            t.h = std::max(0.0f, t.h - ikon - m.iconGap);
+            Draw::textTurned(c, t, p.text(), färg, gfx::TextTurn::Down,
+                             Align::Left);
             return;
         }
         gfx::Rectf t{r.x + pad, r.y, std::max(0.0f, r.w - 2.0f * pad), r.h};
@@ -2687,6 +2699,8 @@ void DockHost::mouseDown(const Ctx& c, float x, float y)
         userActivate(*h.panel, false);
         break;
     case Part::Handle:
+        hoverOpen_ = nullptr;   // klicket tar över vilan
+        hoverTimer_.stop();
         pressHandle_ = h.panel;
         pressInside_ = true;
         selectKbdItem(true, h.panel);
@@ -3008,6 +3022,43 @@ void DockHost::mouseMove(const Ctx& c, float x, float y)
     invalidateHit(c, hover_);
     hover_ = h;
     invalidateHit(c, hover_);
+    armHoverOpen(c);
+}
+
+// VILAN startar när pekaren KOMMER till ett onålat handtag (en rörelse inom
+// det startar inte om tiden — `mouseMove` svarar tidigt), och allt annat
+// stoppar den: ett annat handtag, en annan del, ett tryck, en öppen overlay
+// för panelen. Regel 1: timern går bara medan en vila väntar.
+void DockHost::armHoverOpen(const Ctx& c)
+{
+    DockPanel* p  = hover_.part == Part::Handle ? hover_.panel : nullptr;
+    const int  ms = c.style->dockHoverOpenMs;
+    if (!p || ms <= 0 || p->isPinned() || p == overlayPanel() || pressed()) {
+        hoverOpen_ = nullptr;
+        hoverTimer_.stop();   // no-op när den inte går
+        return;
+    }
+    hoverOpen_ = p;
+    hoverTimer_.setInterval(std::max(ms, Timer::kMinIntervalMs));
+    hoverTimer_.start();   // en ny vila: tiden räknas från nu
+}
+
+// Timern löste ut: panelen fälls ut som overlay om pekaren STÅR på samma
+// handtag nu — en vila som slutade någon annanstans fäller ingenting. Ingen
+// fokusflytt in i panelen (pekaren, inte tangentbordet, öppnade den), och en
+// körd `onChange` ritar om fönstret, som efter ett klick (en timers handler
+// invaliderar ingenting själv).
+void DockHost::hoverOpen()
+{
+    DockPanel* const p = hoverOpen_;
+    hoverOpen_         = nullptr;
+    if (!p || !owns(p) || !isEnabled() || !hovered() || pressed() ||
+        hover_.part != Part::Handle || hover_.panel != p || !p->isEnabled() ||
+        p->isPinned() || p == overlayPanel())
+        return;
+    if (userExpand(*p, false))
+        if (AppWindow* f = appWindow())
+            f->invalidate();
 }
 
 gfx::PointerShape DockHost::cursorAt(const Ctx& c, float x, float y) const

@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "../font_fallback.h"
+#include "../text_turn.h"
 #include "../scene_clip.h"
 #include "d3d11_drop.h"
 #include "d3d11_touchpad.h"
@@ -301,6 +302,10 @@ public:
     // Ritar UTF-8-text med övre vänstra hörnet i (x, y); returnerar bredden.
     float draw(D3dRenderer& r, float x, float y,
                const std::string& utf8, Color color);
+    // Samma rad VRIDEN ett kvarts varv (`Renderer::drawTextTurned`):
+    // (x, y) är det vridna blockets hörn, regeln i ../text_turn.h.
+    float drawTurned(D3dRenderer& r, float x, float y, const std::string& utf8,
+                     Color color, TextTurn turn);
 
     Sizef measure(const std::string& utf8) const override;
     float height() const override;
@@ -458,6 +463,8 @@ public:
                       Color c) override;
     float drawText(Font& f, float x, float y,
                    const std::string& utf8, Color c) override;
+    float drawTextTurned(Font& f, float x, float y, const std::string& utf8,
+                         Color c, TextTurn turn) override;
     std::unique_ptr<Font> loadFont(const std::string& path,
                                    float sizePt) override;
     std::unique_ptr<Font> loadFont(FontFamily family, float sizePt,
@@ -518,6 +525,10 @@ public:
     // Intern ritväg för glyf-quads (anropas av D3dFont::draw).
     void texturedQuad(ID3D11ShaderResourceView* srv,
                       const Rectf& dst, const Rectf& uv, Color c);
+    // En glyf VRIDEN (../text_turn.h): samma tillstånd som `texturedQuad`,
+    // uv i de fyra hörnen.
+    void texturedQuadTurned(ID3D11ShaderResourceView* t,
+                            const detail::TurnedGlyph& g, Color c);
 
     ID3D11Device*        device()  { return device_.Get(); }
     ID3D11DeviceContext* context() { return context_.Get(); }

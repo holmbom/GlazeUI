@@ -346,12 +346,22 @@ target_link_libraries(unadopt_gate PRIVATE glaze)
 add_executable(clip_gate clip_gate.cpp)
 target_link_libraries(clip_gate PRIVATE glaze)
 
+# turn_gate  DEN VRIDNA TEXTENS grind (CAD_UI steg 8): `drawTextTurned` är
+#            `drawText`s glyfer vridna pixel för pixel — samma text rak och
+#            vriden i ett dolt fönster, rotationen räknad i grinden — och
+#            `Draw::textTurned`s placering och kortning. clip_gate-vägen och
+#            clip_gate-beslutet (ingen SKIP_RETURN_CODE).
+add_executable(turn_gate turn_gate.cpp)
+target_link_libraries(turn_gate PRIVATE glaze)
+
 add_test(NAME contrast_gate COMMAND contrast_gate)
 add_test(NAME gradient_gate COMMAND gradient_gate)
 set_tests_properties(gradient_gate PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME version_gate COMMAND version_gate)
 add_test(NAME clip_gate COMMAND clip_gate)
 set_tests_properties(clip_gate PROPERTIES TIMEOUT 30)
+add_test(NAME turn_gate COMMAND turn_gate)
+set_tests_properties(turn_gate PROPERTIES TIMEOUT 30)
 add_test(NAME layout_gate COMMAND layout_gate)
 set_tests_properties(layout_gate PROPERTIES TIMEOUT 20)
 add_test(NAME measure_gate COMMAND measure_gate)

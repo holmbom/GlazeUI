@@ -230,7 +230,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vägrar den som försvar bakom —, `writeBackBars` skriver kant och packat
   band. OVERLAYN: `overlayPanel()` prövar `overlay_`, `syncOverlay` håller EN
   åt gången, `frontChild()` ger den, `hideCheck` (pekaren GEOMETRISKT) går på
-  `hideTimer_`, glidningen stegas en gång per bild i svansen. FLYTANDE:
+  `hideTimer_`, glidningen stegas en gång per bild i svansen. VILAN (`dockHoverOpenMs`, Cad): `armHoverOpen` ur
+  `mouseMove` startar `hoverTimer_` när pekaren KOMMER till ett onålat handtag, `hoverOpen` fäller ut om den
+  står kvar, och `frameStep` glömmer `hover_` när värden inte längre är hovrad (en pekare som gick via ett barn
+  hördes aldrig — dock_gate V2). STÅENDE HANDTAG ritar ikonen överst och titeln vriden. FLYTANDE:
   `panelFloatingChanged`/`barFloatingChanged` (tillståndet först),
   `syncFloats` i svansen (ett hinder väntar utan logg),
   `floatingItemDestroyed` (ett dött objekt släpps NU), `pruneModel`,
@@ -259,7 +262,9 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
 - **`tab_strip.cpp`** — FLIKREMSAN: datan, valet (läst klampat; följer en borttagen flik), baslinjen mot
   innehållet på `Alignment`-sidan, `+` efter den sista fliken (`addRect`) och musen (valet vid trycket, ✕ och
-  `+` vid ett släpp över samma knapp, `pressStill_`). Flikarna är flikradens. Grind: `tabstrip_gate`.
+  `+` vid ett släpp över samma knapp, `pressStill_`). STÅENDE (`vertical()`, Left/Right): samma geometri längs
+  höjden — `rowRect`, `addRect` och måttets axlar byts, flikarna är flikradens `layout(…, true)`. Flikarna är
+  flikradens. Grind: `tabstrip_gate` (T7 stående).
 - **`scrollbar.cpp`** — fristående listen: `track`/`thumb`/`localPos` i
   logiska px, tumdrag (dragOff mot hopp), rännklick sidvis, hjul. Tummen
   kommer ur SAMMA `Draw::scrollThumb` som ritar den.

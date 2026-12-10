@@ -308,7 +308,7 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::TabStrip",   "selectedIndex", FieldKind::Integer, "", ""},
     {"glaze::TabStrip",   "closable",      FieldKind::Bool, "true;false", ""},
     {"glaze::TabStrip",   "showAddButton", FieldKind::Bool, "true;false", ""},
-    {"glaze::TabStrip",   "alignment",     FieldKind::Enum, "Top;Bottom",
+    {"glaze::TabStrip",   "alignment",     FieldKind::Enum, "Top;Bottom;Left;Right",
      "glaze::TabStrip::Alignment::"},
     {"glaze::Ribbon",     "selectedIndex", FieldKind::Integer, "", ""},
     {"glaze::Ribbon",     "minimized",     FieldKind::Bool, "true;false", ""},

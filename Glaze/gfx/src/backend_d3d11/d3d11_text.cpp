@@ -595,6 +595,44 @@ float D3dFont::draw(D3dRenderer& r, float x, float y,
     return pen;
 }
 
+// RADEN VRIDEN ett kvarts varv: `draw`s glyfer och fästning, lagda i det
+// RAKA blockets lokala px och vridna med ../text_turn.h. Blocket är i hela
+// px — hörnet som `draw` fäster baslinjen, bredden och höjden avrundade — så
+// den vridna raden är den raka raden vriden, pixel för pixel (turn_gate).
+float D3dFont::drawTurned(D3dRenderer& r, float x, float y,
+                      const std::string& utf8, Color color, TextTurn turn)
+{
+    if (!own_.face || utf8.empty())
+        return 0.0f;
+
+    const float bx     = std::floor(x + 0.5f);
+    const float by     = std::floor(y + 0.5f);
+    const float blockB = std::floor(measure(utf8).w + 0.5f);
+    const float blockH = std::floor(height_ + 0.5f);
+    const float baseY  = std::floor(ascent_ + 0.5f);
+
+    float pen = 0.0f;
+    const char* p   = utf8.data();
+    const char* end = p + utf8.size();
+    while (p < end) {
+        const char32_t cp = nextCodepoint(p, end);
+        const Glyph*   g  = getGlyph(cp);
+        if (!g)
+            continue;
+        if (g->w > 0.0f) {
+            const Rectf glyf{std::floor(pen + g->bearingX + 0.5f),
+                             baseY + g->bearingY, g->w, g->h};
+            const Rectf uv{g->u0, g->v0, g->u1 - g->u0, g->v1 - g->v0};
+            r.texturedQuadTurned(
+                atlasSrv_.Get(),
+                detail::turnGlyph(bx, by, blockB, blockH, glyf, uv, turn),
+                color);
+        }
+        pen += g->advance;
+    }
+    return pen;
+}
+
 // Den upplösta glyfens design-advance — rasteriserar ALDRIG. Grunden för
 // hela mät-API:t; samma glyf som drawText ritar (reservens cache), så en
 // saknad glyf mäts som det som faktiskt ritas.

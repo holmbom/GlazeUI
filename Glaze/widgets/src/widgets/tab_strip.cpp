@@ -132,12 +132,14 @@ void TabStrip::setShowAddButton(bool on)
     relayoutSiblings();
 }
 
+// Liggande ↔ stående byter remsans AUTO-mått, så syskonen läggs om.
 void TabStrip::setAlignment(Alignment a)
 {
     if (alignment_ == a)
         return;
     alignment_ = a;
     invalidate();
+    relayoutSiblings();
 }
 
 bool TabStrip::setProp(const std::string& key, const std::string& value)
@@ -162,6 +164,10 @@ bool TabStrip::setProp(const std::string& key, const std::string& value)
             setAlignment(Alignment::Top);
         else if (value == "bottom")
             setAlignment(Alignment::Bottom);
+        else if (value == "left")
+            setAlignment(Alignment::Left);
+        else if (value == "right")
+            setAlignment(Alignment::Right);
         else
             return false;
         return true;
@@ -171,8 +177,17 @@ bool TabStrip::setProp(const std::string& key, const std::string& value)
 
 // ---------------------------------------------------------------- geometrin
 
+bool TabStrip::vertical() const
+{
+    return alignment_ == Alignment::Left || alignment_ == Alignment::Right;
+}
+
 gfx::Rectf TabStrip::rowRect(const Ctx&, const gfx::Rectf& b) const
 {
+    if (vertical()) {
+        const float knapp = addButton_ ? b.w : 0.0f;
+        return gfx::Rectf{b.x, b.y, b.w, std::max(0.0f, b.h - knapp)};
+    }
     const float knapp = addButton_ ? b.h : 0.0f;
     return gfx::Rectf{b.x, b.y, std::max(0.0f, b.w - knapp), b.h};
 }
@@ -180,14 +195,16 @@ gfx::Rectf TabStrip::rowRect(const Ctx&, const gfx::Rectf& b) const
 std::vector<gfx::Rectf> TabStrip::tabRects(const Ctx& c,
                                            const gfx::Rectf& b) const
 {
-    const gfx::Rectf   s = rowRect(c, b);
+    const gfx::Rectf   s     = rowRect(c, b);
+    const bool         stå   = vertical();
+    const float        tjock = stå ? s.w : s.h;
     std::vector<float> bredd;
     bredd.reserve(tabs_.size());
     for (const Tab& t : tabs_)
         bredd.push_back(
-            tabrow::naturalWidth(c, s.h, {&t.text.str(), t.img}, closable_));
-    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_),
-                          selectedIndex());
+            tabrow::naturalWidth(c, tjock, {&t.text.str(), t.img}, closable_));
+    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, tjock, closable_),
+                          selectedIndex(), stå);
 }
 
 // `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför ytan —
@@ -197,6 +214,13 @@ gfx::Rectf TabStrip::addRect(const Ctx& c, const gfx::Rectf& b,
 {
     if (!addButton_)
         return gfx::Rectf{};
+    if (vertical()) {
+        const float efter = tabs.empty() ? b.y
+                                         : tabs.back().y + tabs.back().h +
+                                               c.style->tabGap;
+        const float y     = std::min(efter, b.y + b.h - b.w);
+        return gfx::Rectf{b.x, y, b.w, b.w};
+    }
     const float efter = tabs.empty() ? b.x
                                      : tabs.back().x + tabs.back().w +
                                            c.style->tabGap;
@@ -228,7 +252,7 @@ int TabStrip::closeAt(const Ctx& c, float mx, float my) const
         return -1;
     const gfx::Rectf r = resolve(c);
     const gfx::Rectf k = tabrow::closeRect(
-        c, tabRects(c, Draw::bounds(c, r))[std::size_t(t)]);
+        c, tabRects(c, Draw::bounds(c, r))[std::size_t(t)], vertical());
     return k.contains(Draw::localX(c, r, mx), Draw::localY(c, r, my)) ? t : -1;
 }
 
@@ -247,19 +271,23 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
     switch (c.ui) {
     case UI::Slate:
     default: {
-        // AXELREGELN: höjden är flikradens (`tabHeaderH`), AUTO-bredden
-        // flikarnas naturliga bredder med luckorna och `+`-knappen.
+        // AXELREGELN: tjockleken är flikradens (`tabHeaderH`), AUTO-längden
+        // flikarnas naturliga bredder med luckorna och `+`-knappen — liggande
+        // höjd × bredd, stående bredd × höjd.
         gfx::Sizef  s{width, height};
-        const float h = c.style->tabHeaderH;
-        if (s.h <= 0.0f)
-            s.h = h;
-        if (s.w <= 0.0f) {
+        const float h   = c.style->tabHeaderH;
+        const bool  stå = vertical();
+        float&      tjock = stå ? s.w : s.h;
+        float&      längd = stå ? s.h : s.w;
+        if (tjock <= 0.0f)
+            tjock = h;
+        if (längd <= 0.0f) {
             float w = c.style->tabGap;
             for (const Tab& t : tabs_)
                 w += tabrow::naturalWidth(c, h, {&t.text.str(), t.img},
                                           closable_) +
                      c.style->tabGap;
-            s.w = w + (addButton_ ? h : 0.0f);
+            längd = w + (addButton_ ? h : 0.0f);
         }
         return s;
     }
@@ -287,7 +315,6 @@ void TabStrip::draw(const Ctx& c)
     const auto&                   m    = *c.style;
     const auto&                   col  = c.theme->colors;
     const bool                    på   = isEnabled();
-    const bool                    nedåt = alignment_ == Alignment::Top;
     const std::vector<gfx::Rectf> tabs = tabRects(c, b);
 
     gfx::Color linjeFärg = col.border;
@@ -300,9 +327,27 @@ void TabStrip::draw(const Ctx& c)
     default:
         break;
     }
-    const float linje = Draw::penWidth(c, Pen{linjeFärg, m.borderWidth});
-    Draw::rect(c, {b.x, nedåt ? b.y + b.h - linje : b.y, b.w, linje}, 0.0f,
-               linjeFärg);
+    // Baslinjen på INNEHÅLLETS sida.
+    const float      linje = Draw::penWidth(c, Pen{linjeFärg, m.borderWidth});
+    tabrow::Side     sida  = tabrow::Side::Below;
+    gfx::Rectf       bas{b.x, b.y + b.h - linje, b.w, linje};
+    switch (alignment_) {
+    case Alignment::Bottom:
+        sida = tabrow::Side::Above;
+        bas  = {b.x, b.y, b.w, linje};
+        break;
+    case Alignment::Left:
+        sida = tabrow::Side::Right;
+        bas  = {b.x + b.w - linje, b.y, linje, b.h};
+        break;
+    case Alignment::Right:
+        sida = tabrow::Side::Left;
+        bas  = {b.x, b.y, linje, b.h};
+        break;
+    case Alignment::Top:
+        break;
+    }
+    Draw::rect(c, bas, 0.0f, linjeFärg);
 
     std::vector<tabrow::Tab> innehåll;
     innehåll.reserve(tabs_.size());
@@ -318,7 +363,7 @@ void TabStrip::draw(const Ctx& c)
     st.hovered    = hovered();
     st.pressed    = pressed();
     st.closable   = closable_;
-    st.side       = nedåt ? tabrow::Side::Below : tabrow::Side::Above;
+    st.side       = sida;
     tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
 
     if (addButton_) {
@@ -353,7 +398,7 @@ bool TabStrip::selectFromUser(int index)
 }
 
 // Pilarna stannar i kanten, Ctrl-varianterna går runt om (flikkontrollens
-// tabell). Alt är menyernas och appens.
+// tabell); en stående remsa tar också Upp och Ner. Alt är menyernas och appens.
 bool TabStrip::keyDown(gfx::Key k, std::uint32_t mods)
 {
     const int n = tabCount();
@@ -375,7 +420,15 @@ bool TabStrip::keyDown(gfx::Key k, std::uint32_t mods)
             return false;
         mål = cycled(k == gfx::Key::PageDown ? 1 : -1);
         break;
+    case gfx::Key::Up:
+        if (!vertical())
+            return false;
+        [[fallthrough]];
     case gfx::Key::Left:  mål = std::max(sel - 1, 0); break;
+    case gfx::Key::Down:
+        if (!vertical())
+            return false;
+        [[fallthrough]];
     case gfx::Key::Right: mål = std::min(sel + 1, n - 1); break;
     case gfx::Key::Home:  mål = 0; break;
     case gfx::Key::End:   mål = n - 1; break;

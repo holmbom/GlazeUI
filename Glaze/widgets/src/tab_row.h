@@ -19,8 +19,14 @@ namespace glaze::tabrow {
 // VAR INNEHÅLLET STÅR i förhållande till raden. `Below`: raden står ovanför
 // sitt innehåll och den valda fliken öppnar sig NEDÅT i det (flikkontrollen,
 // filflikar). `Above`: raden står under innehållet och fliken öppnar sig UPPÅT
-// (Modell/Layout under en ritning).
-enum class Side { Below, Above };
+// (Modell/Layout under en ritning). `Right` och `Left` (CAD_UI steg 8) är
+// STÅENDE flikar: raden står till vänster respektive höger om sitt innehåll,
+// flikarna staplas uppifrån och den valda öppnar sig åt innehållet. En stående
+// flik är `layout`s rekt TRANSPONERAD — samma bredder blir längder — och
+// rubriken läses uppifrån och ned (`gfx::TextTurn::Down`) på båda sidorna.
+enum class Side { Below, Above, Right, Left };
+
+inline bool isVertical(Side s) { return s == Side::Right || s == Side::Left; }
 
 // En fliks innehåll: rubriken och en valfri bild före den. `accent` ritar
 // rubriken i `accent` (menyfliksfältets KONTEXTUELLA flikar).
@@ -40,14 +46,18 @@ float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable);
 // de LIKA LÅNGT (de längsta först, vattenfyllning) ned mot `minW` — räcker inte
 // ens det förskjuts raden så att den VALDA fliken slutar vid radens högerkant.
 // Tillståndslöst: allt räknas ur bredderna, valet och raden vid varje fråga.
+// `vertical`: raden är en kolumn — samma räkning längs höjden, flikarna
+// uppifrån och den valda vid kolumnens nederkant när den förskjuts.
 std::vector<gfx::Rectf> layout(const Ctx& c, const gfx::Rectf& s,
                                const std::vector<float>& natural, float minW,
-                               int selected);
+                               int selected, bool vertical = false);
 
-// Stängknappen: en kvadrat lika hög som fliken längst till höger, minus
-// `tabCloseInset`. Rubrikens yta: fliken minus luften (och kvadraten).
-gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t);
-gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& t, bool closable);
+// Stängknappen: en kvadrat lika hög som fliken längst till höger (stående:
+// lika bred som fliken längst ned), minus `tabCloseInset`. Rubrikens yta:
+// fliken minus luften (och kvadraten) längs raden.
+gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t, bool vertical = false);
+gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& t, bool closable,
+                     bool vertical = false);
 
 // Det ritningen läser ur widgetens tillstånd.
 struct State {

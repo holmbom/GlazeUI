@@ -460,11 +460,12 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   (gestens ankare). Backenden SLÅR IHOP plattformens källor (macOS magnify +
   rotate, Windows Direct Manipulation + råa HID-kontakter) till en sekvens.
   Inga nya virtuella: eventen är data från varje backends väg (src/CLAUDE.md). **DRAG FRÅN ANDRA PROGRAM** (SIST efter `Tray`): `DragEnter`/`DragOver`/`DragLeave`/`Drop` med `Event::dropId` (besöket) och `dropActions` (OS:ets mask i kDrop*-bitar; i Drop svaret OS:et fick, 0 = nej) — enter, over och leave levereras SYNKRONT genom drophandlern och aldrig via kön, Drop köas efter att lasten publicerats. **`drop.h`**: `kDropCopy/Move/Link` (= `glaze::DragEffect`s bitar), `kMimeUriList`/`kMimeText`, `DropPayload {formats, complete}` (`complete` false = bara formaten, Linux före släppet), `setDropHandler` (glaze::App installerar sin), `dropPayload(id, ut)` (de två senaste besöken) och `fileUriList`/`filesFromUriList` (RFC 2483, operativsystemets sökvägsform; en webblänk och en annan värd hoppas över). Inget tillstånd i headern — lagret i `src/drop.cpp`.
-- **`renderer.h`** — abstrakt `gfx::Renderer`: `clear`/`fillRect`/`strokeRect`/
-  `line`/`drawText`/`fillQuadCorners`/`fillRectCorners` (fyra hörnfärger, rutnät) + de rikare primitiven `fillRoundedRect`/
-  `strokeRoundedRect(…, width)`/`dropShadow`/`innerShadow` (fysiska px;
-  radius klampas till halva kortsidan; D3D11 ritar dem analytiskt med SDF,
-  backends utan SDF-stöd tesselerar) + font-fabrikerna `loadFont(path, …)`
+- **`renderer.h`** — abstrakt `gfx::Renderer`: `clear`/`fillRect`/`strokeRect`/`line`/`drawText`/`fillQuadCorners`/
+  `fillRectCorners` (fyra hörnfärger, rutnät) + **`drawTextTurned(font, x, y, text, färg, TextTurn)`** (CAD_UI steg 8 — `drawText`s
+  glyfer vridna ett kvarts varv PIXEL FÖR PIXEL, uv-hörnen omkastade och ingen omsampling; (x, y) är det vridna blockets hörn,
+  blocket radhöjden × textbredden avrundade; regeln i src/text_turn.h, grind `turn_gate`) + de rikare primitiven `fillRoundedRect`/
+  `strokeRoundedRect(…, width)`/`dropShadow`/`innerShadow` (fysiska px; radius klampas till halva kortsidan; D3D11 ritar dem
+  analytiskt med SDF, backends utan SDF-stöd tesselerar) + font-fabrikerna `loadFont(path, …)`
   (godtycklig .ttf — stilen är filens egen) och `loadFont(FontFamily, …,
   FontStyle)` (systemfont via katalogen i den begärda stilen, eller den
   NÄRMASTE inom samma familj — `Font::style()` säger vilken; stilen är
@@ -618,18 +619,14 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   **`customDrawOk`** (Custom-reglerna, se `program.h` ovan) och **`meshVerdict`**
   (svansen den och `meshDrawOk` delar: djuploggen eller orsaken, en gång per bit).
 - **`null_renderer.h`** (CANVAS_2D T11, etapp 0) — `NullRenderer`/
-  `NullFont`/`NullImage`/`NullGpuBuffer`/`NullRenderTarget`: varje ren
-  virtuell som no-op som HÅLLER kontraktet (fabrikerna ger ogiltiga objekt,
-  aldrig nullptr; NullFonten svarar självkonsekvent med glyfer av bredd
-  noll, stilen Regular och ingen rasterisering). Header-only och fri från
-  backend-typer. Grindarnas test-renderare och testfonter ärver härifrån och
-  överskuggar BARA det de spelar in — en ny ren virtuell kostar de tre
-  backendarna plus EN rad här. Produktionskoden har den på ETT ställe:
-  Linux-proxyns `renderer()` utan inre fönster (före init, efter `shutdown()`).
-  CANVAS_3D etapp 0: `NullRenderTarget` svarar ett prov och inget djup,
-  `supportedSamples` 1, `readTarget` och `beginOffscreen` false — och
-  `using Renderer::createRenderTarget;` bär bekvämligheten vidare. Etapp 1:
-  `createProgram` ger en `NullShaderProgram` — ogiltig, och felet säger att NullRenderer inte kompilerar.
+  `NullFont`/`NullImage`/`NullGpuBuffer`/`NullRenderTarget`: varje ren virtuell som no-op som HÅLLER kontraktet
+  (fabrikerna ger ogiltiga objekt, aldrig nullptr; NullFonten svarar självkonsekvent med glyfer av bredd noll, stilen
+  Regular och ingen rasterisering). Header-only och fri från backend-typer. Grindarnas test-renderare och testfonter
+  ärver härifrån och överskuggar BARA det de spelar in — en ny ren virtuell kostar de tre backendarna plus EN rad här.
+  Produktionskoden har den på ETT ställe: Linux-proxyns `renderer()` utan inre fönster (före init, efter
+  `shutdown()`). CANVAS_3D etapp 0: `NullRenderTarget` svarar ett prov och inget djup, `supportedSamples` 1,
+  `readTarget` och `beginOffscreen` false — och `using Renderer::createRenderTarget;` bär bekvämligheten vidare. Etapp
+  1: `createProgram` ger en `NullShaderProgram` — ogiltig, och felet säger att NullRenderer inte kompilerar.
 - **`image.h`** — abstrakt `gfx::Image`: `width`/`height`/`valid` + sedan
   CANVAS_2D etapp 3 de rena virtuella **`format()`** (`ImageFormat {Rgba8,
   R8}` — R8 är data för scenens program och ritas som GRÅSKALA;
@@ -678,6 +675,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
     `fitWidth(utf8, maxW)` (hur många hela tecken ryms). Skapas av sin
     `Renderer`, ritas via `Renderer::drawText` — fonten hör till renderern
     (glyf-texturer lever i backendens renderresurser).
+  - **`TextTurn {Up, Down}`** (CAD_UI steg 8): `drawTextTurned`s riktning — Up läses nedifrån och upp, Down uppifrån och ned.
   - **Ritytans text (CANVAS_2D etapp 5):** `FontStyle {Regular, Bold,
     Italic, BoldItalic}` + `isBold`/`isItalic`/`fontStyle(bold, italic)`,
     `GlyphRaster` (en glyf som täckning i fontens storlek: mått, hörnet

@@ -23,6 +23,11 @@ enum class FontFamily { UI, Mono };
 // → fet → kursiv → vanlig), och ritytan syntetiserar resten.
 enum class FontStyle : std::uint8_t { Regular, Bold, Italic, BoldItalic };
 
+// TEXTEN VRIDEN ETT KVARTS VARV (`Renderer::drawTextTurned`, CAD_UI steg 8 —
+// stående rubriker och flikar). `Up` läses NEDIFRÅN OCH UPP (raden vriden
+// moturs), `Down` UPPIFRÅN OCH NED (medurs).
+enum class TextTurn : std::uint8_t { Up, Down };
+
 constexpr bool isBold(FontStyle s)
 {
     return s == FontStyle::Bold || s == FontStyle::BoldItalic;

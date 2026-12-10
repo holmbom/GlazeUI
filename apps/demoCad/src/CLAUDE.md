@@ -23,10 +23,12 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   dialogstartare, Block och Verktyg; de andra flikarna tomma; den kontextuella
   Textredigerare synlig för looken; ritverktygen har RIKA tooltips — rubrik och
   beskrivning, Linje också en bild), dockningsytan `vard` (Egenskaper till
-  vänster med kategorier, Lager och Verktygspaletter som flikar till höger —
-  paletten är en rullande `StackPanel` med fyra `Expander`-avsnitt (Rita, Ändra,
-  Kommentarer och ett fällt Block), vart och ett med en vågrät stapel
-  ikonknappar,
+  vänster med kategorier, "Externa referenser" onålad vid vänsterkanten (ett
+  stående handtag med titeln vriden, som fälls ut vid vila), Lager över
+  Verktygspaletter till höger — paletten har stående flikar i ytterkanten (en
+  `TabStrip` med `Alignment::Right`) och är en rullande `StackPanel` med fyra
+  `Expander`-avsnitt (Rita, Ändra, Kommentarer och ett fällt Block), vart och
+  ett med en vågrät stapel ikonknappar,
   Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
   rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
   navigeringsfält och Modell/Layout-raden — en `TabStrip` under ritningen) och statusraden. `.cpp` bär bara

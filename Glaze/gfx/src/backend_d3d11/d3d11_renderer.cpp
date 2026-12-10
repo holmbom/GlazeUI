@@ -1626,6 +1626,14 @@ float D3dRenderer::drawText(Font& f, float x, float y,
     return static_cast<D3dFont&>(f).draw(*this, x, y, utf8, c);
 }
 
+float D3dRenderer::drawTextTurned(Font& f, float x, float y,
+                                  const std::string& utf8, Color c,
+                                  TextTurn turn)
+{
+    // Samma font som drawText — casten är säker per konstruktion.
+    return static_cast<D3dFont&>(f).drawTurned(*this, x, y, utf8, c, turn);
+}
+
 void D3dRenderer::texturedQuad(ID3D11ShaderResourceView* srv,
                                const Rectf& dst, const Rectf& uv, Color c)
 {
@@ -1633,6 +1641,25 @@ void D3dRenderer::texturedQuad(ID3D11ShaderResourceView* srv,
     // uttryckligen, oberoende av vad en bild före dem samplades med.
     setState(srv, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, ImageFilter::Nearest);
     quad(dst, uv, c);
+}
+
+// En VRIDEN glyf (../text_turn.h): samma tillstånd som texturedQuad — NEAREST,
+// glyferna 1:1 — och quadens två trianglar med uv i de fyra hörnen, i quadens
+// ordning (övre vänstra, övre högra, nedre vänstra; övre högra, nedre högra,
+// nedre vänstra).
+void D3dRenderer::texturedQuadTurned(ID3D11ShaderResourceView* t, const detail::TurnedGlyph& g,
+                                  Color c)
+{
+    setState(t, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, ImageFilter::Nearest);
+    const std::uint32_t col = pack(c);
+    const float x1 = g.dst.x, y1 = g.dst.y;
+    const float x2 = g.dst.x + g.dst.w, y2 = g.dst.y + g.dst.h;
+    batch_.push_back({x1, y1, g.u[0], g.v[0], col});
+    batch_.push_back({x2, y1, g.u[1], g.v[1], col});
+    batch_.push_back({x1, y2, g.u[2], g.v[2], col});
+    batch_.push_back({x2, y1, g.u[1], g.v[1], col});
+    batch_.push_back({x2, y2, g.u[3], g.v[3], col});
+    batch_.push_back({x1, y2, g.u[2], g.v[2], col});
 }
 
 // ---------------------------------------------------------------- fonter

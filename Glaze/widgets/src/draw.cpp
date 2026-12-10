@@ -790,6 +790,27 @@ void Draw::textElided(const Ctx& c, const gfx::Rectf& r, const std::string& s,
     Draw::text(c, r, Draw::elide(c, s, r.w), col, align);
 }
 
+// Det VRIDNA blocket är radens höjd brett och textens bredd högt (fysiska px,
+// fasadens kontrakt) — centrerat tvärs rutan, och längs den efter `align` i
+// läsriktningen.
+void Draw::textTurned(const Ctx& c, const gfx::Rectf& r, const std::string& s,
+                      gfx::Color col, gfx::TextTurn turn, Align align)
+{
+    const std::string t = Draw::elide(c, s, r.h);
+    if (t.empty())
+        return;
+    const gfx::Rectf pr  = phys(c, r);
+    const gfx::Sizef m   = c.font->measure(t);
+    const float      fri = pr.h - m.w;
+    const bool       upp = turn == gfx::TextTurn::Up;
+    float            y   = pr.y + fri / 2.0f;
+    if (align == Align::Left)
+        y = upp ? pr.y + fri : pr.y;
+    else if (align == Align::Right)
+        y = upp ? pr.y : pr.y + fri;
+    c.r->drawTextTurned(*c.font, pr.x + (pr.w - m.h) / 2.0f, y, t, col, turn);
+}
+
 // GLORIAN. Ett Ctx vars `box` är förskjuten ritar allt det ritar
 // förskjutet — `phys` lägger på `c.box` — så en kopia per punkt på ringen är
 // hela mekanismen. Punkterna ligger en fysisk px isär längs omkretsen (2πr),

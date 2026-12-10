@@ -38,17 +38,22 @@
 //
 // SIDAN (`Alignment`): `Top` = remsan står OVANFÖR sitt innehåll och fliken
 // öppnar sig nedåt (filflikar), `Bottom` = UNDER det och fliken öppnar sig uppåt
-// (Modell/Layout). Baslinjen mot innehållet ritas på den sidan.
+// (Modell/Layout). Baslinjen mot innehållet ritas på den sidan. `Left` och
+// `Right` (CAD_UI steg 8) är STÅENDE flikar — en ritpalett med flikar i kanten:
+// remsan står till vänster respektive höger om innehållet, flikarna staplas
+// uppifrån, rubriken läses uppifrån och ned och `+` står under den sista; Upp
+// och Ner byter flik som Vänster och Höger.
 //
 // DEN FULLA RADEN: flikarna krymper lika långt mot `tabMinW` (ellips), och räcker
-// det inte förskjuts raden så att den VALDA syns hel. Höjden är `tabHeaderH`,
-// AUTO-bredden flikarnas och knappens.
+// det inte förskjuts raden så att den VALDA syns hel. Tjockleken är
+// `tabHeaderH` (höjden liggande, bredden stående), AUTO-längden flikarnas och
+// knappens.
 
 namespace glaze {
 
 class TabStrip : public Widget {
 public:
-    enum class Alignment { Top, Bottom };
+    enum class Alignment { Top, Bottom, Left, Right };
 
     struct Tab {
         TrText      text;
@@ -90,7 +95,8 @@ public:
     bool focusable() const override { return true; }
 
     // setProp-egenskaper: selectedIndex, closable, showAddButton, alignment
-    // ("top"/"bottom"). Flikarna är Call-satser (en lista har ingen textform).
+    // ("top"/"bottom"/"left"/"right"). Flikarna är Call-satser (en lista har
+    // ingen textform).
     bool setProp(const std::string& key, const std::string& value) override;
 
 protected:
@@ -110,8 +116,10 @@ private:
     // GEOMETRIN — EN sanning i widget-lokala LOGISKA px som tar ytan `b`:
     //   flikraden  ytan minus `+`-knappens kvadrat (när den visas)
     //   flikarna   flikradens regler (src/tab_row.h)
-    //   knappen    en kvadrat lika hög som remsan direkt efter den sista fliken,
-    //              aldrig utanför ytan
+    //   knappen    en kvadrat lika tjock som remsan direkt efter den sista
+    //              fliken, aldrig utanför ytan
+    // Stående (`Left`/`Right`) gäller samma sak längs höjden.
+    bool                    vertical() const;
     gfx::Rectf              rowRect(const Ctx& c, const gfx::Rectf& b) const;
     std::vector<gfx::Rectf> tabRects(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf              addRect(const Ctx& c, const gfx::Rectf& b,

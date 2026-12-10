@@ -1580,3 +1580,20 @@ pixelfästningen är inte byggda eller sedda här.
 - [ ] **Fokusringen på kanten i Cad** (`Widget::drawFocusRing`,
   `focusOffset` 0). *Test:* Tab genom ett formulär i Cad. *Rätt utfall:*
   kantens hårlinje blir accentfärgad, ingen ring utanför kontrollen.
+- [ ] **Den vridna texten** (CAD_UI steg 8 — `Renderer::drawTextTurned`, BLINT
+  skriven i `linux_text.cpp` (`FtFont::drawTurned`) och `linux_renderer.cpp`
+  (`GlRenderer::drawTextTurned`, `texturedQuadTurned`); regeln i `Glaze/gfx/src/text_turn.h`).
+  *Test:* `turn_gate` i sviten. *Rätt utfall:* grön — samma text rak och
+  vriden (Up och Down, Slates och Cads font) är pixel för pixel lika, och
+  `Draw::textTurned` lägger bläcket inom rutan i läsriktningen.
+- [ ] **Stående flikar och handtag** (TabStrip `Alignment::Left/Right`,
+  dockningens stående handtag med titeln vriden). *Test:* galleriets grupp 32
+  och demoCad (Verktygspaletternas flikar, "Externa referenser" vid
+  vänsterkanten) i alla tre ritningar, skala 1 och 2. *Rätt utfall:* titlarna
+  läses uppifrån och ned, skarpa (FreeTypes glyfer, ingen suddig omsampling),
+  centrerade i flikens bredd.
+- [ ] **Vilan på handtaget i Cad** (`Style::dockHoverOpenMs` 300,
+  `DockHost::armHoverOpen`/`hoverOpen`). *Test:* demoCad, låt pekaren vila på
+  "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
+  utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
+  passerar fäller ingenting. dock_gate V1–V3 i sviten.

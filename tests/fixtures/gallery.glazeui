@@ -1421,6 +1421,37 @@ void WidgetGallery::initializeComponent()
     bandTxt.x = 8;
     bandTxt.y = 214;
 
+    grpStaende.x = 3804;
+    grpStaende.y = 360;
+    grpStaende.width = 304;
+    grpStaende.height = 324;
+    grpStaende.setBorder(true);
+
+    staRub.setText("32 · Stående flikar");
+    staRub.x = 8;
+    staRub.y = 6;
+
+    staV.setTabs({{"Rita"}, {"Ändra", glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto)}, {"Kommentarer"}});
+    staV.setSelectedIndex(1);
+    staV.setAlignment(glaze::TabStrip::Alignment::Left);
+    staV.x = 8;
+    staV.y = 30;
+    staV.height = 260;
+
+    staH.setTabs({{"Modell"}, {"Layout1"}});
+    staH.setClosable(true);
+    staH.setShowAddButton(true);
+    staH.setAlignment(glaze::TabStrip::Alignment::Right);
+    staH.x = 268;
+    staH.y = 30;
+    staH.height = 260;
+    staH.disable();
+
+    staTxt.setText("Vänster / höger, stängbar med +, av");
+    staTxt.setRole(glaze::Label::Role::Dim);
+    staTxt.x = 8;
+    staTxt.y = 298;
+
     stangBtn.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     sldN.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { sldChanged(s, e); };
     grid1.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { gridChanged(s, e); };
@@ -1728,6 +1759,11 @@ void WidgetGallery::initializeComponent()
     bandD.adopt(bandDStart);
     bandD.adopt(bandDVy);
     grpBand.adopt(bandTxt);
+    root().adopt(grpStaende);
+    grpStaende.adopt(staRub);
+    grpStaende.adopt(staV);
+    grpStaende.adopt(staH);
+    grpStaende.adopt(staTxt);
 
     bandRita.setItemSize(bandLinje, glaze::RibbonSize::Large);
     bandRita.setItemSize(bandCirkel, glaze::RibbonSize::Large);

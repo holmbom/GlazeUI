@@ -26,6 +26,7 @@
 
 #include "../scene_clip.h"
 #include "../font_fallback.h"
+#include "../text_turn.h"
 #include "gfx/platform.h"   // ScreenInfo — `LinuxDisplay::placementScreens`
 #include "gfx/renderer.h"
 #include "gfx/text.h"
@@ -271,6 +272,10 @@ public:
     // Intern ritväg — anropas av GlRenderer::drawText.
     float draw(GlRenderer& r, float x, float y,
                const std::string& utf8, Color color);
+    // Samma rad VRIDEN ett kvarts varv (`Renderer::drawTextTurned`):
+    // (x, y) är det vridna blockets hörn, regeln i ../text_turn.h.
+    float drawTurned(GlRenderer& r, float x, float y, const std::string& utf8,
+                     Color color, TextTurn turn);
 
     Sizef measure(const std::string& utf8) const override;
     float height() const override;
@@ -442,6 +447,8 @@ public:
                       Color c) override;
     float drawText(Font& f, float x, float y,
                    const std::string& utf8, Color c) override;
+    float drawTextTurned(Font& f, float x, float y, const std::string& utf8,
+                         Color c, TextTurn turn) override;
     std::unique_ptr<Font> loadFont(const std::string& path,
                                    float sizePt) override;
     std::unique_ptr<Font> loadFont(FontFamily family, float sizePt,
@@ -493,6 +500,9 @@ public:
     void destroyTexture(GlTexture t);
     void texturedQuad(GlTexture t, const Rectf& dst, const Rectf& uv,
                       Color c);                       // mode 0 (R8-mask)
+    // En glyf VRIDEN (../text_turn.h): samma tillstånd som `texturedQuad`,
+    // uv i de fyra hörnen.
+    void texturedQuadTurned(GlTexture t, const detail::TurnedGlyph& g, Color c);
     // En bilds quad i mode 5–7 (RGBA rakt av / premultiplicerad / R8 som
     // gråskala) med bildens filter — se drawImage i linux_image.cpp.
     void imageQuad(GlTexture t, const Rectf& dst, const Rectf& uv,

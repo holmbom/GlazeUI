@@ -736,7 +736,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
   fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
   fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
-  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*`. Nya fält läggs SIST i structen och i
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*`; `dockHoverOpenMs` (vilan på ett onålat handtag, Cad). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
@@ -781,7 +781,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (`measure` ×2 / **`measureWrapped`** / `imageSize` (bildens naturliga mått,
   pixlar / skala — en Bitmap/RenderTexture ur handtaget UTAN uppladdning,
   ogiltig ⇒ {0,0}) / `lineHeight` / **`ascent`** (baslinjen — blandade fonter på EN rad) / **`withFont(c, familj, stil, storlek)`** (REQ9_TERMINAL B14: Ctx:t med Mono/fet/kursiv eller en fri storlek ur fönstrets textfonter — utan dem, eller i världsenheter, svarar den `c`) /
-  `prefixWidth` / `byteIndexAtX`),
+  `prefixWidth` / `byteIndexAtX`; **`textTurned`** — texten vriden ett kvarts varv i en stående ruta, CAD_UI steg 8),
   klipp (`clip` / `endClip`), rymd (`inset` / `project` / `bounds` / `localX`
   / `localY`) och rullningslisterna (`ScrollMetrics` + `scrollThumb` /
   `scrollThumbDraw` — Scrollbar och Panels overlay-remsor ritar SAMMA pixlar ⇒

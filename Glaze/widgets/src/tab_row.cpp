@@ -45,11 +45,26 @@ float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable)
                     2.0f * c.style->tabPadX + innehållsBredd(c, tab) + knapp);
 }
 
-std::vector<gfx::Rectf> layout(const Ctx& c, const gfx::Rectf& s,
+namespace {
+
+gfx::Rectf transponerad(const gfx::Rectf& r) { return {r.y, r.x, r.h, r.w}; }
+
+} // namespace
+
+std::vector<gfx::Rectf> layout(const Ctx& c, const gfx::Rectf& s0,
                                const std::vector<float>& natural, float minW,
-                               int selected)
+                               int selected, bool vertical)
 {
-    const auto& m = *c.style;
+    // En kolumn räknas som en rad med axlarna bytta — en sanning för båda.
+    if (vertical) {
+        std::vector<gfx::Rectf> ut =
+            layout(c, transponerad(s0), natural, minW, selected, false);
+        for (gfx::Rectf& r : ut)
+            r = transponerad(r);
+        return ut;
+    }
+    const gfx::Rectf& s = s0;
+    const auto&       m = *c.style;
     const int   n = int(natural.size());
     std::vector<gfx::Rectf> ut;
     if (n == 0)
@@ -95,15 +110,23 @@ std::vector<gfx::Rectf> layout(const Ctx& c, const gfx::Rectf& s,
     return ut;
 }
 
-gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t)
+gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t, bool vertical)
 {
+    if (vertical)
+        return Draw::inset(gfx::Rectf{t.x, t.y + t.h - t.w, t.w, t.w},
+                           c.style->tabCloseInset);
     return Draw::inset(gfx::Rectf{t.x + t.w - t.h, t.y, t.h, t.h},
                        c.style->tabCloseInset);
 }
 
-gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& t, bool closable)
+gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& t, bool closable,
+                     bool vertical)
 {
-    const float pad   = c.style->tabPadX;
+    const float pad = c.style->tabPadX;
+    if (vertical) {
+        const float under = closable ? t.w : pad;
+        return gfx::Rectf{t.x, t.y + pad, t.w, std::max(0.0f, t.h - pad - under)};
+    }
     const float höger = closable ? t.h : pad;
     return gfx::Rectf{t.x + pad, t.y, std::max(0.0f, t.w - pad - höger), t.h};
 }
@@ -166,24 +189,52 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     const auto& m     = *c.style;
     const auto& col   = c.theme->colors;
     const bool  på    = st.enabled;
-    const bool  nedåt = st.side == Side::Below;
+    const bool  stå   = isVertical(st.side);
     const int   n     = int(std::min(tabs.size(), innehåll.size()));
 
     auto tänd = [&](int i) {
         return på && st.hovered && i == st.hover && i != st.selected;
     };
     // FLIKFORMEN: rundade hörn mot raden och en ÖPPEN kant mot innehållet — en
-    // rundad rekt som når en hel flikhöjd in i innehållet, klippt vid flikens
-    // kant, så bågarna och den kanten hamnar utanför klippet (kapselns
-    // teknik). Klippet sträcker sig en flik-storlek åt sidorna och bort från
-    // innehållet: måttet är flikens eget, inget tal.
+    // rundad rekt som når en hel flikhöjd (stående: flikbredd) in i
+    // innehållet, klippt vid flikens kant, så bågarna och den kanten hamnar
+    // utanför klippet (kapselns teknik). Klippet sträcker sig en flik-storlek
+    // åt sidorna och bort från innehållet: måttet är flikens eget, inget tal.
     auto flikKlipp = [&](const gfx::Rectf& t) {
-        Draw::clip(c, nedåt ? gfx::Rectf{t.x - t.w, t.y - t.h, 3.0f * t.w, 2.0f * t.h}
-                            : gfx::Rectf{t.x - t.w, t.y, 3.0f * t.w, 2.0f * t.h});
+        switch (st.side) {
+        case Side::Below:
+            Draw::clip(c, {t.x - t.w, t.y - t.h, 3.0f * t.w, 2.0f * t.h});
+            break;
+        case Side::Above:
+            Draw::clip(c, {t.x - t.w, t.y, 3.0f * t.w, 2.0f * t.h});
+            break;
+        case Side::Right:
+            Draw::clip(c, {t.x - t.w, t.y - t.h, 2.0f * t.w, 3.0f * t.h});
+            break;
+        case Side::Left:
+            Draw::clip(c, {t.x, t.y - t.h, 2.0f * t.w, 3.0f * t.h});
+            break;
+        }
     };
     auto form = [&](const gfx::Rectf& t) {
-        return nedåt ? gfx::Rectf{t.x, t.y, t.w, 2.0f * t.h}
-                     : gfx::Rectf{t.x, t.y - t.h, t.w, 2.0f * t.h};
+        switch (st.side) {
+        case Side::Above: return gfx::Rectf{t.x, t.y - t.h, t.w, 2.0f * t.h};
+        case Side::Right: return gfx::Rectf{t.x, t.y, 2.0f * t.w, t.h};
+        case Side::Left:  return gfx::Rectf{t.x - t.w, t.y, 2.0f * t.w, t.h};
+        case Side::Below:
+        default:          return gfx::Rectf{t.x, t.y, t.w, 2.0f * t.h};
+        }
+    };
+    // Cads ACCENTSTRECK mot innehållet.
+    auto streck = [&](const gfx::Rectf& t) {
+        const float w = m.tabMarkerW;
+        switch (st.side) {
+        case Side::Above: return gfx::Rectf{t.x, t.y, t.w, w};
+        case Side::Right: return gfx::Rectf{t.x + t.w - w, t.y, w, t.h};
+        case Side::Left:  return gfx::Rectf{t.x, t.y, w, t.h};
+        case Side::Below:
+        default:          return gfx::Rectf{t.x, t.y + t.h - w, t.w, w};
+        }
     };
     auto flik = [&](const gfx::Rectf& t, gfx::Color fyll) {
         flikKlipp(t);
@@ -197,11 +248,27 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     };
     // Rubriken — bilden och texten som ett block i mitten när de ryms, annars
     // bilden först och texten kortad med ellips.
+    // STÅENDE: bilden överst och texten vriden under den, uppifrån och ned.
     auto rubrik = [&](int i, gfx::Color fg) {
         const Tab&       tab  = innehåll[std::size_t(i)];
-        const gfx::Rectf r    = titleRect(c, tabs[std::size_t(i)], st.closable);
+        const gfx::Rectf r    = titleRect(c, tabs[std::size_t(i)], st.closable, stå);
         const std::string& text = tab.text ? *tab.text : std::string();
         const float      sida = bildSida(c, tab.img);
+        if (stå) {
+            constexpr gfx::TextTurn ned = gfx::TextTurn::Down;
+            if (sida <= 0.0f) {
+                Draw::textTurned(c, r, text, fg, ned, Align::Center);
+                return;
+            }
+            const float block = innehållsBredd(c, tab);
+            const float y     = block <= r.h ? r.y + (r.h - block) / 2.0f : r.y;
+            Draw::stateGlyph(c, {r.x + (r.w - sida) / 2.0f, y, sida, sida}, tab.img,
+                             på);
+            const float ty = y + sida + m.iconGap;
+            Draw::textTurned(c, {r.x, ty, r.w, std::max(0.0f, r.y + r.h - ty)},
+                             text, fg, ned, Align::Left);
+            return;
+        }
         if (sida <= 0.0f) {
             Draw::textElided(c, r, text, fg, Align::Center);
             return;
@@ -218,7 +285,7 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
         if (!st.closable ||
             (i != st.selected && !(på && st.hovered && i == st.hover)))
             return;
-        const gfx::Rectf k    = closeRect(c, tabs[std::size_t(i)]);
+        const gfx::Rectf k    = closeRect(c, tabs[std::size_t(i)], stå);
         const bool       nere = st.pressed && i == st.pressClose && st.pressStill;
         const bool       het  = st.hovered && i == st.hoverClose;
         drawButtonPlate(c, k, het, nere, på);
@@ -235,10 +302,7 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
             if (tänd(i))
                 Draw::rect(c, t, 0.0f, col.buttonHover);
             if (i == st.selected)
-                Draw::rect(c,
-                           {t.x, nedåt ? t.y + t.h - m.tabMarkerW : t.y, t.w,
-                            m.tabMarkerW},
-                           0.0f, på ? col.accent : col.textDim);
+                Draw::rect(c, streck(t), 0.0f, på ? col.accent : col.textDim);
             rubrik(i, !på ? col.textDim
                       : i == st.selected || innehåll[std::size_t(i)].accent
                           ? col.accent

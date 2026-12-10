@@ -372,17 +372,24 @@ struct Vard : glaze::AppWindow {
                     return t;
         return nullptr;
     }
-    // Mitten av handtag nummer `i` vid värdens vänsterkant (stående handtag
-    // är kvadrater med `dockHandleH` som sida, `dockHandleGap` isär).
+    // Mitten av handtag nummer `i` vid värdens vänsterkant: stående handtag
+    // är titelns längd plus `dockHandlePadX` på var sida (titeln vriden,
+    // CAD_UI steg 8), `dockHandleGap` isär.
     gfx::Pointf handtag(int i, float dy = 0.0f)
     {
-        const gfx::Rectf r  = dockVärd.resolve(dockVärd.behaviorCtx());
+        const glaze::Ctx c  = dockVärd.behaviorCtx();
+        const gfx::Rectf r  = dockVärd.resolve(c);
         const float      s  = window().uiScale();
         const float      HH = style().dockHandleH;
-        return gfx::Pointf{r.x + HH * s / 2.0f,
-                           r.y + (static_cast<float>(i) *
-                                      (HH + style().dockHandleGap) +
-                                  HH / 2.0f) * s + dy};
+        auto längd = [&](const glaze::DockPanel& p) {
+            return 2.0f * style().dockHandlePadX + glaze::Draw::measure(c, p.text()).w;
+        };
+        const glaze::DockPanel* p[] = {&dockEtt, &dockTvå};
+        float y = 0.0f;
+        for (int k = 0; k < i; ++k)
+            y += längd(*p[k]) + style().dockHandleGap;
+        y += längd(*p[i]) / 2.0f;
+        return gfx::Pointf{r.x + HH * s / 2.0f, r.y + y * s + dy};
     }
     std::string visad()
     {

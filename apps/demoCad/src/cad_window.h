@@ -90,9 +90,12 @@ private:
     glaze::DockHost vard;
     glaze::DockPanel egenskaper;
     glaze::PropertyGrid egenskapsGrid;
+    glaze::DockPanel referenser;
+    glaze::Label referensText;
     glaze::DockPanel lager;
     glaze::ListView lagerLista;
     glaze::DockPanel paletter;
+    glaze::TabStrip palettFlikar;
     glaze::StackPanel palettStapel;
     glaze::Expander avsnittRita;
     glaze::StackPanel ritaRad;

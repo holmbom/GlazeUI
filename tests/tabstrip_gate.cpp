@@ -20,10 +20,15 @@
 //   T5  TANGENTERNA: pilarna stannar i kanten, Ctrl-varianterna går runt om.
 //   T6  RITNINGEN i Cad, inspelad: baslinjen och den valda flikens accentstreck
 //       står mot INNEHÅLLET — nederkanten för `Top`, överkanten för `Bottom`.
+//   T7  STÅENDE FLIKAR (CAD_UI steg 8): `Left`/`Right` är T3–T6 med axlarna
+//       bytta — måttet, flikarna och knapparna längs höjden, Upp/Ner byter
+//       flik (och är inte en liggande remsas), strecket och baslinjen i
+//       höger- respektive vänsterkanten.
 //
 // SABOTAGE: en `removeTab` som inte flyttar valet (T2: "C" i stället för "B"),
 // `+` på fel plats (T4: inget onAdd), ett klick som fyrar för den valda (T4:
-// två onChange), strecket i fel kant (T6).
+// två onChange), strecket i fel kant (T6), en stående rad som läggs ut
+// liggande (T7) och stängknappen i högerkanten på en stående flik (T7).
 
 #include <cmath>
 #include <cstdio>
@@ -147,8 +152,12 @@ void fallRegistret()
           "T1 setProp: closable och showAddButton");
     check(t.setProp("alignment", "bottom") &&
               t.alignment() == glaze::TabStrip::Alignment::Bottom &&
-              !t.setProp("alignment", "left"),
-          "T1 setProp: alignment, och en okänd sida är false");
+              t.setProp("alignment", "left") &&
+              t.alignment() == glaze::TabStrip::Alignment::Left &&
+              t.setProp("alignment", "right") &&
+              t.alignment() == glaze::TabStrip::Alignment::Right &&
+              !t.setProp("alignment", "middle"),
+          "T1 setProp: alignment (fyra sidor), och en okänd sida är false");
     check(t.setProp("selectedIndex", "2") && !t.setProp("selectedIndex", "x"),
           "T1 setProp: selectedIndex, och skräp är false");
 }
@@ -352,6 +361,99 @@ void fallRitningen()
           "T6 Bottom: strecket och baslinjen mot innehållet OVANFÖR");
 }
 
+// ---------------------------------------------------------- T7 stående
+
+void fallStaende()
+{
+    FalskFont        f;
+    glaze::Ctx       c = ctxFör(glaze::UI::Slate, f);
+    using A            = glaze::TabStrip::Alignment;
+
+    // Måttet: T3:s tal med axlarna bytta.
+    glaze::TabStrip m0;
+    m0.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    m0.setAlignment(A::Left);
+    gfx::Sizef m = Meter::measure(m0, c);
+    check(nära(m.w, 28) && nära(m.h, 220),
+          "T7 autostorleken stående: radens tjocklek × flikarnas längd",
+          tal(m.w) + " × " + tal(m.h));
+    m0.setShowAddButton(true);
+    m0.setClosable(true);
+    m = Meter::measure(m0, c);
+    check(nära(m.w, 28) && nära(m.h, 220 + 28 + 3 * 16),
+          "T7 `+` och stängknapparna lägger till längden", tal(m.h));
+
+    // Musen: T4 längs höjden. Flikarna (stängbara) 2..84, 86..175, 177..266.
+    ProvRemsa t;
+    t.height = 400;
+    t.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    t.setClosable(true);
+    t.setShowAddButton(true);
+    t.setAlignment(A::Left);
+    int byten = 0, stängda = -1, nya = 0;
+    t.onChange   = [&] { ++byten; };
+    t.onTabClose = [&](glaze::Widget*, glaze::TabCloseArgs& e) { stängda = e.index; };
+    t.onAdd      = [&] { ++nya; };
+    t.mouseDown(c, 14, 100);   // flik 1
+    check(byten == 1 && t.selectedIndex() == 1,
+          "T7 ett tryck väljer fliken längs höjden");
+    // Flik 2:s stängknapp står NEDERST: {5, 266 − 28 + 5, 18, 18}.
+    t.mouseDown(c, 14, 252);
+    check(t.selectedIndex() == 1 && t.mouseUp(c, 14, 252) && stängda == 2,
+          "T7 stängknappen står i flikens nederkant", std::to_string(stängda));
+    t.mouseDown(c, 14, 220);   // samma flik, ovanför knappen
+    check(t.selectedIndex() == 2 && byten == 2,
+          "T7 ovanför stängknappen är fliken");
+    // `+` direkt under den sista: 266 + 2 = 268, en 28-kvadrat.
+    t.mouseDown(c, 14, 282);
+    check(t.mouseUp(c, 14, 282) && nya == 1, "T7 `+` står under den sista fliken");
+
+    // Tangenterna: Upp/Ner som Vänster/Höger — bara stående.
+    ProvRemsa k;
+    k.setTabs({{"A"}, {"B"}, {"C"}});
+    check(!k.keyDown(gfx::Key::Down, 0) && k.selectedIndex() == 0,
+          "T7 Ner är inte en liggande remsas");
+    k.setAlignment(A::Right);
+    check(k.keyDown(gfx::Key::Down, 0) && k.selectedIndex() == 1 &&
+              k.keyDown(gfx::Key::Up, 0) && k.selectedIndex() == 0 &&
+              k.keyDown(gfx::Key::Up, 0) && k.selectedIndex() == 0,
+          "T7 stående: Ner och Upp byter flik och stannar i kanten");
+
+    // Ritningen i Cad: strecket och baslinjen mot innehållet.
+    const glaze::Style& st = glaze::defaultStyle(glaze::UI::Cad);
+    Inspelning          rec;
+    glaze::Ctx          cc  = ctxFör(glaze::UI::Cad, f, &rec);
+    const auto&         col = cc.theme->colors;
+    ProvRemsa           d;
+    d.height = 300;
+    d.setTabs({{"Rita"}, {"Ändra"}});
+    d.setAlignment(A::Left);
+    cc.box        = d.resolve(cc);
+    const float b = st.tabHeaderH;
+    auto streck = [&](float x) {
+        for (const auto& y2 : rec.ytor)
+            if (y2.c == col.accent && nära(y2.r.x, x) &&
+                nära(y2.r.w, st.tabMarkerW) && y2.r.h > y2.r.w)
+                return true;
+        return false;
+    };
+    auto baslinje = [&](float x) {
+        for (const auto& y2 : rec.ytor)
+            if (y2.c == col.buttonBorder && nära(y2.r.x, x) &&
+                nära(y2.r.h, 300.0f))
+                return true;
+        return false;
+    };
+    d.draw(cc);
+    check(streck(b - st.tabMarkerW) && baslinje(b - 1.0f),
+          "T7 Left: strecket och baslinjen mot innehållet TILL HÖGER");
+    rec.ytor.clear();
+    d.setAlignment(A::Right);
+    d.draw(cc);
+    check(streck(0.0f) && baslinje(0.0f),
+          "T7 Right: strecket och baslinjen mot innehållet TILL VÄNSTER");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -368,6 +470,7 @@ int main(int argc, char** argv)
     fallMusen();
     fallTangenterna();
     fallRitningen();
+    fallStaende();
 
     std::printf("\n%s — %d fall, %d fel\n",
                 g_fails == 0 ? "TABSTRIP_GATE GRÖN" : "TABSTRIP_GATE FÄLLD",

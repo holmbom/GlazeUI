@@ -492,6 +492,10 @@ constexpr Style kSlateRegular{
     /* ribbonTitleH    */ 20.0f,     // radhöjden 14.72 + luft
     /* ribbonGroupPadX */ 4.0f,      // = gapXS: verktygen står tätt i en grupp
     /* ribbonGroupPadY */ 3.0f,
+
+    // ---- Dockningens handtag. Slate fäller ut vid KLICKET (Windows
+    // verktygsfönster gör det med ett klick; vila är inget löfte där).
+    /* dockHoverOpenMs */ 0,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -782,6 +786,11 @@ constexpr Style kCadRegular = [] {
     m.ribbonTitleH    = 18.0f;
     m.ribbonGroupPadX = 3.0f;
     m.ribbonGroupPadY = 2.0f;
+
+    // ---- Dockningens handtag: en dold palett fälls ut när pekaren VILAR
+    // på sitt handtag, som ett ritprograms paletter — kortare än tooltipens
+    // vila, längre än en pekare som passerar kanten på väg till ritytan.
+    m.dockHoverOpenMs = 300;
 
     return m;
 }();

@@ -289,6 +289,17 @@ struct Draw {
                            const std::string& s, gfx::Color col,
                            Align align = Align::Left);
 
+    // TEXTEN VRIDEN ETT KVARTS VARV i `r` (CAD_UI steg 8 — stående rubriker
+    // och flikar): raden löper längs rutans HÖJD, `gfx::TextTurn::Up` nedifrån
+    // och upp, `Down` uppifrån och ned, och står mitt i rutans bredd. `align`
+    // gäller LÄNGS raden, i läsriktningen: `Left` där raden börjar läsas
+    // (nedtill för Up, upptill för Down). Kortad med "…" mot rutans höjd som
+    // `textElided`. Glyferna är `text`s, vridna pixel för pixel
+    // (`Renderer::drawTextTurned`). Måttet är `measure` med axlarna bytta.
+    static void textTurned(const Ctx& c, const gfx::Rectf& r,
+                           const std::string& s, gfx::Color col,
+                           gfx::TextTurn turn, Align align = Align::Center);
+
     // Den kortade STRÄNGEN för bredden `maxW` (LOGISKA px) — exakt det
     // `textElided` ritar. Egen funktion så att en grind kan mäta kortningen
     // utan pixlar, och så att mätning och ritning aldrig kan glida isär.

@@ -445,6 +445,11 @@ private:
     glaze::RibbonTab bandDStart;
     glaze::RibbonTab bandDVy;
     glaze::Label bandTxt;
+    glaze::Panel grpStaende;
+    glaze::Label staRub;
+    glaze::TabStrip staV;
+    glaze::TabStrip staH;
+    glaze::Label staTxt;
     void initializeComponent();
 #pragma endregion
 

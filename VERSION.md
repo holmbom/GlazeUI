@@ -40,6 +40,9 @@ versionen sätts.
 - **New** — `ToolButton` ritas i en grupps form (stor ikon över texten, ikon och text, bara ikonen), och `ribbonExtent` är måttet för en form.
 - **New** — `AppIcon::rowBeside()` svarar med en `Widget` och känner menyfliksfältets flikrad — den stora programikonen står bredvid den.
 - **New** — Den rika tooltipen: `setToolTipDescription(…)` och `setToolTipImage(…)` på varje widget. Med en beskrivning blir tooltipens text en fet rubrik, beskrivningen står under den och bilden sist. Båda finns i `.glazeui`.
+- **New** — Vriden text: `Renderer::drawTextTurned` och `Draw::textTurned` ritar texten ett kvarts varv vriden (`gfx::TextTurn::Up`/`Down`), pixel för pixel samma glyfer som rak text.
+- **New** — `TabStrip::Alignment::Left`/`Right`: stående flikar i kanten av ett innehåll, med rubriken vriden.
+- **New** — Dockningens stående handtag visar titeln vriden (förut bara första tecknet), och i Cad fäller ett onålat handtag ut sin panel när pekaren vilar på det (`Style::dockHoverOpenMs`).
 
 ## 0.12.0
 

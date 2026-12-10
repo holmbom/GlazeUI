@@ -874,6 +874,10 @@ struct Style {
     float ribbonTitleH;          // grupprubrikens rad nederst
     float ribbonGroupPadX;       // gruppens luft i sidled (och mellan grupperna)
     float ribbonGroupPadY;       // gruppens luft ovanför raderna och under dem
+
+    // ---- Dockningens handtag (CAD_UI steg 8). BETEENDE, inget ritmått.
+    int dockHoverOpenMs;   // ett ONÅLAT handtag som pekaren vilar på fäller
+                           // ut sin panel efter så lång tid; 0 = bara klicket
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft
