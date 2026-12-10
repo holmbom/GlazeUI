@@ -1,7 +1,8 @@
 # demoCad — ett ritprograms GRÄNSSNITT i ritningen Cad (doc/research/CAD_UI.md).
 # Bara gränssnittet: ingen funktion bakom knapparna. Fönstret är en triplett
 # (`.glazeui` = genererad C++, kompilerad via glaze_add_window); ikonerna är
-# ramverkets standardikoner, så appen har ingen assets.bin, och texterna är
+# ramverkets standardikoner och appens RITADE (src/cad_icons.cpp,
+# GLAZE_REGISTER_ICON), så appen har ingen assets.bin, och texterna är
 # literaler, så den har ingen language.bin.
 set(CAD_WINDOWS "")
 glaze_add_window(CAD_WINDOWS
@@ -9,6 +10,7 @@ glaze_add_window(CAD_WINDOWS
 )
 add_executable(demoCad WIN32 MACOSX_BUNDLE
     src/main.cpp
+    src/cad_icons.cpp
     ${CAD_WINDOWS}
 )
 target_link_libraries(demoCad PRIVATE glaze)

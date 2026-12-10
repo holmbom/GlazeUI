@@ -342,30 +342,76 @@ void CadWindow::initializeComponent()
     vard.dock = glaze::Dock::Fill;
 
     egenskaper.name = "egenskaper";
-    egenskaper.setText("Egenskaper");
+    egenskaper.setText("EGENSKAPER");
     egenskaper.setImg(glaze::stockIcon(glaze::StockIcon::Properties, 16, glaze::IconStyle::Auto));
-    egenskaper.width = 280;
+    egenskaper.width = 310;
+
+    urvalsRad.name = "urvalsRad";
+    urvalsRad.setBackground(gfx::Color{0, 0, 0, 0});
+    urvalsRad.dock = glaze::Dock::Top;
+    urvalsRad.height = 30;
+
+    urvalByt.name = "urvalByt";
+    urvalByt.setImg(glaze::stockIcon(glaze::StockIcon::Swap, 16, glaze::IconStyle::Auto));
+    urvalByt.setGlyphOnly(true);
+    urvalByt.setToolTip("Växla urvalsläge");
+    urvalByt.y = 4;
+    urvalByt.anchors = {false, true, true, false};
+    urvalByt.right = 4;
+
+    urvalPeka.name = "urvalPeka";
+    urvalPeka.setImg(glaze::stockIcon(glaze::StockIcon::Pointer, 16, glaze::IconStyle::Auto));
+    urvalPeka.setGlyphOnly(true);
+    urvalPeka.setToolTip("Välj objekt");
+    urvalPeka.y = 4;
+    urvalPeka.anchors = {false, true, false, false};
+    urvalPeka.anchorRight = {"urvalByt", 4};
+
+    urvalFilter.name = "urvalFilter";
+    urvalFilter.setImg(glaze::stockIcon(glaze::StockIcon::Filter, 16, glaze::IconStyle::Auto));
+    urvalFilter.setGlyphOnly(true);
+    urvalFilter.setToolTip("Snabbval");
+    urvalFilter.y = 4;
+    urvalFilter.anchors = {false, true, false, false};
+    urvalFilter.anchorRight = {"urvalPeka", 4};
+
+    urvalVal.name = "urvalVal";
+    urvalVal.setItems({"Inget urval", "Linje (3)", "Text (1)"});
+    urvalVal.setSelectedIndex(0);
+    urvalVal.x = 4;
+    urvalVal.y = 4;
+    urvalVal.anchorRight = {"urvalFilter", 4};
 
     egenskapsGrid.name = "egenskapsGrid";
     egenskapsGrid.addRow({.name = "Allmänt", .kind = glaze::PropertyGrid::Kind::Category});
-    egenskapsGrid.addRow({"Färg", "Efter lager", {"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Vit"}});
-    egenskapsGrid.addRow({"Lager", "Väggar", {"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"}});
-    egenskapsGrid.addRow({"Linjetyp", "Efter lager", {"Efter lager", "Heldragen", "Streckad", "Mittlinje"}});
+    egenskapsGrid.addRow({"Färg", "Efter lager", {"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Magenta", "Vit", "Välj färg…"}});
+    egenskapsGrid.addRow({"Lager", "0", {"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"}});
+    egenskapsGrid.addRow({"Linjetyp", "Efter lager", {"Efter lager", "Efter block", "Heldragen", "Streckad", "Mittlinje"}});
     egenskapsGrid.addRow({.name = "Linjetypskala", .value = "1", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .decimals = 4});
-    egenskapsGrid.addRow({"Linjetjocklek", "Efter lager", {"Efter lager", "0.25 mm", "0.35 mm", "0.50 mm", "0.70 mm"}});
-    egenskapsGrid.addRow({.name = "Transparens", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .max = 90, .decimals = 0, .suffix = " %"});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .value = "Efter färg", .readOnly = true});
+    egenskapsGrid.addRow({"Linjetjocklek", "Efter lager", {"Efter lager", "Efter block", "Standard", "0,00 mm", "0,05 mm", "0,09 mm", "0,13 mm", "0,15 mm", "0,18 mm", "0,20 mm", "0,25 mm", "0,30 mm", "0,35 mm", "0,50 mm", "0,70 mm"}});
+    egenskapsGrid.addRow({"Transparens", "Efter lager", {"Efter lager", "Efter block", "0", "25", "50", "75"}});
+    egenskapsGrid.addRow({.name = "Tjocklek", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
     egenskapsGrid.addRow({.name = "3D-visualisering", .kind = glaze::PropertyGrid::Kind::Category});
     egenskapsGrid.addRow({"Material", "Efter lager", {"Efter lager", "Global", "Betong", "Trä"}});
-    egenskapsGrid.addRow({"Skuggor", "Kastar och tar emot", {"Kastar och tar emot", "Kastar", "Tar emot", "Ignorerar"}});
-    egenskapsGrid.addRow({.name = "Geometri", .kind = glaze::PropertyGrid::Kind::Category});
-    egenskapsGrid.addRow({.name = "Start X", .value = "1250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Start Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Start Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut X", .value = "6250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Längd", .value = "5000", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Vinkel", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 0, .suffix = "°"});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .value = "Efter färg", .readOnly = true});
+    egenskapsGrid.addRow({"Utskriftsstilstabell", "Ingen", {"Ingen", "Svartvit", "Gråskala"}});
+    egenskapsGrid.addRow({.name = "Tabellen kopplad till", .value = "Modell", .readOnly = true});
+    egenskapsGrid.addRow({.name = "Tabelltyp", .value = "Inte tillgänglig", .readOnly = true});
+    egenskapsGrid.addRow({.name = "Vy", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({.name = "Centrum X", .value = "23.6696", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Centrum Y", .value = "11.2227", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Centrum Z", .value = "0", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Höjd", .value = "25.4016", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Bredd", .value = "49.5448", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Övrigt", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({"Anteckningsskala", "1:1", {"1:1", "1:2", "1:10", "1:50", "1:100"}});
+    egenskapsGrid.addRow({"UCS-ikon på", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS-ikon i origo", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS per visningsfönster", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS-namn", ""});
+    egenskapsGrid.addRow({"Visuell stil", "2D-trådram", {"2D-trådram", "Konceptuell", "Realistisk", "Skuggad"}});
     egenskapsGrid.setColumnSizing(0, glaze::ColumnSizing::AutoMin);
     egenskapsGrid.dock = glaze::Dock::Fill;
 
@@ -749,6 +795,11 @@ void CadWindow::initializeComponent()
     menyband.adopt(textFlik);
     root().adopt(vard);
     vard.adopt(egenskaper);
+    egenskaper.adopt(urvalsRad);
+    urvalsRad.adopt(urvalByt);
+    urvalsRad.adopt(urvalPeka);
+    urvalsRad.adopt(urvalFilter);
+    urvalsRad.adopt(urvalVal);
     egenskaper.adopt(egenskapsGrid);
     vard.adopt(referenser);
     referenser.adopt(referensText);

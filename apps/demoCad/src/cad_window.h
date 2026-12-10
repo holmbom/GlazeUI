@@ -89,6 +89,11 @@ private:
     glaze::RibbonTab textFlik;
     glaze::DockHost vard;
     glaze::DockPanel egenskaper;
+    glaze::Panel urvalsRad;
+    glaze::ToolButton urvalByt;
+    glaze::ToolButton urvalPeka;
+    glaze::ToolButton urvalFilter;
+    glaze::Dropdown urvalVal;
     glaze::PropertyGrid egenskapsGrid;
     glaze::DockPanel referenser;
     glaze::Label referensText;
@@ -150,4 +155,13 @@ private:
 
     // Allt härunder är användarens — GlazeBuilder appendar bara handlers.
     void onLoad(glaze::Widget* sender, glaze::EventArgs& e);
+
+    // EGENSKAPSPALETTEN: valens bilder (färgrutor, linjeprov — `Bitmap`s, som
+    // `.glazeui` inte bär) och "Välj färg…", som öppnar färgdialogen och lägger
+    // den valda färgen i listan. `farg_` är radens senaste riktiga värde, så ett
+    // avbrutet val går tillbaka dit.
+    void fyllEgenskapsbilder();
+    void egenskapAndrad();
+    void valjFarg();
+    std::string farg_ = "Efter lager";
 };
