@@ -324,6 +324,12 @@ private:
     // knappen är inaktiv. `fg` är textfärgen — den väljs av ritgrenen.
     Content content(const Ctx& c, gfx::Color fg) const;
     Content content(const Ctx& c, gfx::Color fg, const Form& f) const;
+    // Texten i formen (`\n` bryter bara i den stora formen), om den bryter,
+    // och innehållet ritat — den stora formens rader under ikonen.
+    std::string shownText(const Form& f) const;
+    bool        multiLine(const Form& f) const;
+    void        drawContent(const Ctx& c, const gfx::Rectf& r, gfx::Color fg,
+                            const Form& f) const;
 
     // Glyfläget ritas (alla tre UI): ingen platta i vila, en rundad platta
     // under pekaren och trycket, glyfen i `accent` när läget är påslaget.

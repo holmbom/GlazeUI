@@ -30,6 +30,7 @@
 #include "glaze/widgets/tool_button.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "glaze/app_window.h"
 #include "glaze/draw.h"
@@ -175,19 +176,64 @@ Content ToolButton::content(const Ctx& c, gfx::Color fg) const
     return content(c, fg, Form{imagePos_, ownIconSide(c), !glyphOnly_, false});
 }
 
+// TEXTEN I FORMEN: i menyfliksfältets STORA form bryter en `\n` raden (texten
+// på två rader under ikonen); i alla andra former är den ett blanksteg.
+std::string ToolButton::shownText(const Form& f) const
+{
+    if (!f.showText)
+        return std::string();
+    std::string t = text();
+    if (!f.large)
+        std::replace(t.begin(), t.end(), '\n', ' ');
+    return t;
+}
+
+bool ToolButton::multiLine(const Form& f) const
+{
+    return f.large && f.showText && text().find('\n') != std::string::npos;
+}
+
 Content ToolButton::content(const Ctx& c, gfx::Color fg, const Form& f) const
 {
-    Content ct{img_, f.showText ? text() : std::string(), fg, f.pos,
-               c.style->iconGap, f.iconSide};
+    Content ct{img_, shownText(f), fg, f.pos, c.style->iconGap, f.iconSide};
     ct.imgEnabled = isEnabled();
     return ct;
 }
 
+// INNEHÅLLET i `r`: bild och text som ETT block (`Draw::content`) — utom den
+// stora formens text på flera rader: bilden överst, raderna centrerade under.
+void ToolButton::drawContent(const Ctx& c, const gfx::Rectf& r, gfx::Color fg,
+                             const Form& f) const
+{
+    if (!multiLine(f)) {
+        Draw::content(c, r, content(c, fg, f));
+        return;
+    }
+    const auto&      m    = *c.style;
+    const gfx::Sizef tx   = Draw::measureWrapped(c, text(), r.w);
+    const bool       bild = img_.valid();
+    const float      h    = (bild ? f.iconSide + m.iconGap : 0.0f) + tx.h;
+    float            y    = r.y + (r.h - h) / 2.0f;
+    if (bild) {
+        Draw::stateGlyph(c, {r.x + (r.w - f.iconSide) / 2.0f, y, f.iconSide, f.iconSide},
+                         img_, isEnabled());
+        y += f.iconSide + m.iconGap;
+    }
+    Draw::textWrapped(c, {r.x, y, r.w, tx.h}, text(), fg, Align::Center);
+}
+
 gfx::Sizef ToolButton::ribbonExtent(const Ctx& c, RibbonSize size) const
 {
-    const auto&      m  = *c.style;
-    const Form       f  = formFor(c, size);
-    const gfx::Sizef ct = Draw::measure(c, content(c, {}, f));
+    const auto& m = *c.style;
+    const Form  f = formFor(c, size);
+    gfx::Sizef  ct;
+    if (multiLine(f)) {
+        // Bredden är den bredaste raden eller ikonen; en rad bryts bara vid `\n`.
+        const float rader = Draw::measureWrapped(c, text(), std::numeric_limits<float>::max()).w;
+        ct = gfx::Sizef{std::max(rader, f.iconSide), 0.0f};
+    } else {
+        ct = Draw::measure(c, content(c, {}, f));
+    }
     if (f.large)
         return gfx::Sizef{std::max(m.ribbonLargeMinW, ct.w + 2.0f * m.toolButtonPadX),
                           3.0f * m.ribbonRowH};
@@ -335,7 +381,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
 
     // CAD — platt: ingen platta i vila (ikonen står på remsans yta), en platta
@@ -357,7 +403,7 @@ void ToolButton::draw(const Ctx& c)
                            m.borderWidth});
         else if (checked_)
             Draw::frame(c, b, m.cornerRadius, Pen{col.border, m.borderWidth});
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
 
     // SLATE — en PLATTA som bara finns när den behövs: menyradens
@@ -384,7 +430,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
     }
 

@@ -30,6 +30,8 @@
 //          och ett fält som fälls ut sänker fliken — utan spöken.
 //   U5     DEN HOPFÄLLDA GRUPPEN i ett smalt fält: knappen fäller ut verktygen
 //          under sig (lyft), verktyget träffas, ett tryck till fäller in.
+//   G6     TEXT PÅ TVÅ RADER: den stora formen bryter vid `\n` och mäts efter
+//          den bredaste raden; Medium läser `\n` som ett blanksteg.
 //   G5/U6  FLER VERKTYG (▾): verktygen från startbarnet räknas inte i gruppen,
 //          står utfällda som Medium-rader under den (klippet når dem), ▾ i
 //          rubrikraden fäller ut och in, knappnålen fäster.
@@ -259,6 +261,25 @@ void fallGruppen()
         gm.closeExpander();
         check(!gm.isExpanderOpen() && plats(gm, *m2, c).w == 0.0f,
               "G5 infälld: knappnålen släpper och raderna försvinner");
+    }
+
+    // G6 — TEXT PÅ TVÅ RADER: i den stora formen bryter `\n` raden, och
+    // bredden är den bredaste raden; i Medium är `\n` ett blanksteg.
+    {
+        glaze::ToolButton två;
+        två.setText("Lager-\negenskaper");
+        två.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+        glaze::ToolButton en;
+        en.setText("Lager- egenskaper");
+        en.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+        const float stor = två.ribbonExtent(c, glaze::RibbonSize::Large).w;
+        const float väntad =
+            std::max(st.ribbonLargeMinW, 10.0f * 7.0f + 2.0f * st.toolButtonPadX);
+        check(nära(stor, väntad), "G6 stor form: bredden är den bredaste raden",
+              tal(stor) + " mot " + tal(väntad));
+        check(nära(två.ribbonExtent(c, glaze::RibbonSize::Medium).w,
+                   en.ribbonExtent(c, glaze::RibbonSize::Medium).w),
+              "G6 mellanform: `\\n` är ett blanksteg");
     }
 
     // G4 — dialogstartaren: ett släpp över den fyrar onLaunch, utanför inte.

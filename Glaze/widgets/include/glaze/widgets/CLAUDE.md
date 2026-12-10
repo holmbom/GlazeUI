@@ -910,7 +910,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   på en knapp med poster), och skyddade **`showsArrow()`** svarar false för överflödsknappen.
   `setProp`: text, img, imagePos, checkable, checked, split, iconSize. Tooltipen är BASENS. **I EN
   `RibbonGroup`** ritas den i gruppens form (`form(c)` — Large: `ribbonLargeIcon` över texten, pilen i en remsa
-  under; Medium; Small: bara ikonen), och `ribbonExtent(c, storlek)` är måttet gruppen lägger ut med.
+  under; Medium; Small: bara ikonen), och `ribbonExtent(c, storlek)` är måttet gruppen lägger ut med. En `\n` i texten
+  bryter raden i Large-formen (`"Lager-\negenskaper"`, mätt efter den bredaste raden) och är ett blanksteg i alla andra.
   INTE HÄR: radiogrupper (`checkable` + `onClick`) och en meny som öppnas annat än under knappen.
 - **`ribbon.h`** + **`ribbon_tab.h`** + **`ribbon_group.h`** — MENYFLIKSFÄLTET (CAD_UI steg 6), tre
   widgets med RIKTIGA BARN (verktygsfältets väg — regel 8 gratis). `Ribbon` (Dock::Top ur konstruktorn) äger
