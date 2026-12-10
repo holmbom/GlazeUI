@@ -354,6 +354,13 @@ target_link_libraries(clip_gate PRIVATE glaze)
 add_executable(turn_gate turn_gate.cpp)
 target_link_libraries(turn_gate PRIVATE glaze)
 
+# lift_gate  DET LYFTA LAGRETS grind (`Widget::setLifted`): en utfällning ovanpå
+#            syskonen, klippt bara till sin lyfta yta, träffad först, och den
+#            partiella bilden lika med den fulla när den ritas om, sänks, döljs
+#            och lämnar fönstret. clip_gate-vägen och clip_gate-beslutet.
+add_executable(lift_gate lift_gate.cpp)
+target_link_libraries(lift_gate PRIVATE glaze)
+
 add_test(NAME contrast_gate COMMAND contrast_gate)
 add_test(NAME gradient_gate COMMAND gradient_gate)
 set_tests_properties(gradient_gate PROPERTIES SKIP_RETURN_CODE 77)
@@ -362,6 +369,8 @@ add_test(NAME clip_gate COMMAND clip_gate)
 set_tests_properties(clip_gate PROPERTIES TIMEOUT 30)
 add_test(NAME turn_gate COMMAND turn_gate)
 set_tests_properties(turn_gate PROPERTIES TIMEOUT 30)
+add_test(NAME lift_gate COMMAND lift_gate)
+set_tests_properties(lift_gate PROPERTIES TIMEOUT 30)
 add_test(NAME layout_gate COMMAND layout_gate)
 set_tests_properties(layout_gate PROPERTIES TIMEOUT 20)
 add_test(NAME measure_gate COMMAND measure_gate)

@@ -464,7 +464,19 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   behavior-krokarna får sitt Ctx därifrån, aldrig rå `makeCtx`. Ritningen tar
   `frontChildOf(w)` SIST, `widgetAtRec` FÖRST (E2); en TOM rekt (`hasArea`,
   REQ9 6) ritar inte sig själv (inte heller overlay-lagret, men klippen poppas)
-  — barnen ändå; `stepTree` kör `frameStep` före skadan. **TEXT VINNER ÖVER GENVÄGEN**: ett `KeyDown` som SKRIVER (bär `e.text`,
+  — barnen ändå; `stepTree` kör `frameStep` före skadan. **DET LYFTA LAGRET**:
+  vandringarna hoppar över ett lyft barn (`lifted_`), och de lyfta tas i egna
+  pass i trädordning (`liftedWidgets()`, cachad mot `liftGen_`, som
+  `liftedChanged` stegar): `drawLifted` (efter rotens innehåll, före
+  programikonen, klippt till `liftedClip`), `collectLiftedDamage` (förra och
+  nuvarande lyfta yta, `liftedLast_`, också när den flyttat utan att widgeten
+  ändrats; barnen klippta mot ytan) och `widgetAt`s pass (sist ritad först,
+  den lyfta ytan blockerar). `liftedCtx` är ritningens Ctx — förälderkedjans
+  `childArea` OCH `childTheme`, som `ctxFor` inte tar. `drawWidgetOverlays`
+  börjar klippkedjan vid den närmaste lyfta förfadern (`liftedDepth`) och
+  lägger senare lyfta i `täckt`; dragets ram stannar vid en lyft förfader.
+  En sänkt eller bortflyttad lyft lägger sin `liftedLast_` i `extraDamage_`.
+  **TEXT VINNER ÖVER GENVÄGEN**: ett `KeyDown` som SKRIVER (bär `e.text`,
   också i `KeyArgs::text`) i en fokuserad, synlig och aktiverad widget med
   `wantsTextInput()` når varken genvägarna, reserven eller standardknappen —
   AltGr+2 (`@`) kör ingen Ctrl+Alt+2; Ctrl+S, F5, Delete och Enter har ingen

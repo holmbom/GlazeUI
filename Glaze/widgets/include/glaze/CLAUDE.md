@@ -276,6 +276,13 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     (publik) stänger Tab-vägen in i barnen OVILLKORLIGT, till skillnad från `focusesChildren`: en inaktiv flik är inte dold. **`frontChild()`** (publik) — barnet
     som RITAS SIST och TRÄFFAS FÖRST utan att barnordningen rörs (dockningens overlay); ett
     svar som inte är ett barn ignoreras (`subtreeHasOpenPopup` är protected).
+    **`isLifted()`/`liftedRect(c)`** (publika) och **`setLifted(bool)`** (protected) —
+    DET LYFTA LAGRET: en widget som hänger UT över syskonen under föräldern (en
+    utfällning) ritas efter hela fönstrets innehåll, klipps bara till
+    `liftedRect ∩ innehållsytan` (förfädernas klipp gäller inte), träffas först
+    och blockerar i hela den lyfta ytan; `paintBounds`/`clipRect`/`childArea`
+    får nå ut i den. Bokföringen (`lifted_`, `liftedLast_`) och vandringarna i
+    ../../src/CLAUDE.md; previewn följer (`bld::drawPreviewLifted`).
     **`transferChild(w, to)`** FLYTTAR ett direkt barn, också till ett
     annat fönster: ÄGANDET följer med, och `unadopt`s fyra kontroller plus
     målets (inte föräldern, barnet eller dess delträd) prövas FÖRE varje

@@ -2446,7 +2446,9 @@ void AppWindow::renderContent(gfx::Window& win)
         // union gammal+ny yta per dirty widget, klippt mot
         // förälderkedjans klipp (start = klientytan).
         for (const auto& ch : root_.children())
-            collectDamage(*ch, isChromeRoot(*ch) ? cch : c, client, rects);
+            if (!ch->lifted_)
+                collectDamage(*ch, isChromeRoot(*ch) ? cch : c, client, rects);
+        collectLiftedDamage(c, cch, client, rects);
 
         // Finkorniga rects (Widget::invalidateRect — t.ex. caret-blinket):
         // konsumeras här, samma snap/klipp som per-widget-rects.
@@ -2491,10 +2493,11 @@ void AppWindow::renderContent(gfx::Window& win)
         drawWindowGradient(c, client);
         frame(c);
         // Programikonen sist: den stora står ovanpå raden bredvid sig, som kan ha
-        // lagts till efter den.
+        // lagts till efter den. De lyfta före den, ovanpå allt innehåll.
         for (const auto& ch : root_.children())
-            if (ch != &appIcon)
+            if (ch != &appIcon && !ch->lifted_)
                 drawTree(*ch, isChromeRoot(*ch) ? cch : c);
+        drawLifted(c, cch, nullptr);
         drawTree(appIcon, cch);
         recordDamage({client});
         return;
@@ -2510,8 +2513,9 @@ void AppWindow::renderContent(gfx::Window& win)
         drawWindowGradient(c, client);   // hela ytans gradient, klippt till recten
         frame(c);
         for (const auto& ch : root_.children())
-            if (ch != &appIcon)
+            if (ch != &appIcon && !ch->lifted_)
                 drawTreePartial(*ch, isChromeRoot(*ch) ? cch : c, dr);
+        drawLifted(c, cch, &dr);
         drawTreePartial(appIcon, cch, dr);
         c.r->popClip();
     }
@@ -2562,9 +2566,12 @@ void AppWindow::drawTree(Widget& w, const Ctx& c)
         if (doClip)
             c.r->pushClip(w.clipRect(c), w.clipRadius(c));
         // DET FRÄMRE BARNET ritas SIST — barnordningen står
-        // orörd, men just det här barnet hamnar överst.
+        // orörd, men just det här barnet hamnar överst. Ett LYFT barn ritas
+        // inte här utan i `drawLifted`.
         Widget* fram = frontChildOf(w);
         const auto rita = [&](Widget& ch) {
+            if (ch.lifted_)
+                return;
             Ctx tc = cc;
             if (const Theme::Variant* t = w.childTheme(ch, cc))
                 tc.theme = t;
@@ -2595,7 +2602,9 @@ void AppWindow::drawTreePartial(Widget& w, const Ctx& c, const gfx::Rectf& dmg)
     wc.box = w.resolve(c);   // se drawTree
     noteSize(w, wc.box, c.scale);   // före överlappsprovet, som i drawTree
 
-    const gfx::Rectf pb    = w.paintBounds(c);
+    // En LYFT widget ritar sin yta i hela den lyfta ytan (`liftedRect`).
+    const gfx::Rectf pb    = w.lifted_ ? unionRect(w.paintBounds(c), w.liftedRect(c))
+                                       : w.paintBounds(c);
     const bool       egen  = overlaps(pb, dmg);
     const bool       ritas = egen && hasArea(wc.box);   // se hasArea
     if (egen) {
@@ -2620,6 +2629,8 @@ void AppWindow::drawTreePartial(Widget& w, const Ctx& c, const gfx::Rectf& dmg)
             c.r->pushClip(w.clipRect(c), w.clipRadius(c));
         Widget* fram = frontChildOf(w);   // sist, som i drawTree
         const auto rita = [&](Widget& ch) {
+            if (ch.lifted_)
+                return;   // `drawLifted`
             Ctx tc = cc;
             if (const Theme::Variant* t = w.childTheme(ch, cc))
                 tc.theme = t;
@@ -2806,7 +2817,8 @@ void AppWindow::collectDamage(Widget& w, const Ctx& c,
     if (w.clipsChildren())
         acc = intersectRect(acc, snapOut(w.clipRect(c)));
     for (const auto& ch : w.children())
-        collectDamage(*ch, cc, acc, rects);
+        if (!ch->lifted_)   // `collectLiftedDamage`
+            collectDamage(*ch, cc, acc, rects);
 }
 
 // Damage-debug: kom ihåg vad som just ritades om så overlayen kan visa
@@ -2938,6 +2950,7 @@ void AppWindow::drawWidgetOverlays(const Ctx& c)
         return;
 
     const Ctx cch = chromeCtx(c);
+    const std::vector<Widget*>& lyfta = liftedWidgets();
     std::vector<Widget*> kedja;
     for (Widget* w : lager) {
         kedja.clear();
@@ -2947,19 +2960,44 @@ void AppWindow::drawWidgetOverlays(const Ctx& c)
             top = p;
         }
         Ctx wc = isChromeRoot(*top) ? cch : c;
-        const gfx::Rectf bas = wc.area;
-        c.r->pushClip(wc.area);
-        int nivåer = 1;
-        std::vector<gfx::Rectf> täckt;   // främre barn ovanför lagret
+        const gfx::Rectf yta = wc.area;
+        // Inne i en LYFT widget börjar klippet vid den — förfäderna ovanför
+        // den klipper inte, och dess lyfta yta är basen.
+        const int     djup = liftedDepth(*w);
+        const Widget* lyft = djup >= 0 ? lyfta[static_cast<std::size_t>(djup)] : nullptr;
+        gfx::Rectf    bas  = yta;
+        int           nivåer = 0;
+        bool          klipper = lyft == nullptr;
+        if (klipper) {
+            c.r->pushClip(yta);
+            nivåer = 1;
+        }
+        std::vector<gfx::Rectf> täckt;   // främre barn och lyfta ovanför lagret
         for (auto it = kedja.rbegin(); it != kedja.rend(); ++it) {
-            if ((*it)->clipsChildren()) {
+            if (*it == lyft) {
+                bas = intersectRect((*it)->liftedRect(wc), yta);
+                c.r->pushClip(bas);
+                ++nivåer;
+                klipper = true;
+            }
+            if (klipper && (*it)->clipsChildren()) {
                 c.r->pushClip((*it)->clipRect(wc), (*it)->clipRadius(wc));
                 ++nivåer;
             }
             wc.area = (*it)->childArea(wc);
             Widget* fram = frontChildOf(**it);
-            if (fram && fram->isVisible() && !iDelträdet(*w, *fram))
+            if (fram && fram->isVisible() && !fram->lifted_ && !iDelträdet(*w, *fram))
                 täckt.push_back(fram->resolve(wc));
+        }
+        if (lyft == w) {
+            bas = intersectRect(w->liftedRect(wc), yta);
+            c.r->pushClip(bas);
+            ++nivåer;
+        }
+        for (std::size_t i = static_cast<std::size_t>(djup + 1); i < lyfta.size(); ++i) {
+            Widget& l = *lyfta[i];
+            if (!iDelträdet(*w, l) && shownInTree(l))
+                täckt.push_back(liftedClip(l, liftedCtx(l, c, cch), c, cch));
         }
         wc.box = w->resolve(wc);
         // Utan yta inget lager (hasArea) — men klippnivåerna poppas nedan.
@@ -2994,10 +3032,25 @@ Widget* AppWindow::widgetAt(float mx, float my, const Ctx& c)
     const Ctx cch = chromeCtx(c);
     if (Widget* hit = widgetAtRec(appIcon, cch, mx, my))
         return hit;
+    // De LYFTA ligger ovanpå allt innehåll: sist ritad träffas först, och den
+    // lyfta ytan tar pekaren också där inget barn står.
+    const std::vector<Widget*>& lyfta = liftedWidgets();
+    for (auto it = lyfta.rbegin(); it != lyfta.rend(); ++it) {
+        Widget& l = **it;
+        if (!shownInTree(l))
+            continue;
+        const Ctx lc = liftedCtx(l, c, cch);
+        if (!liftedClip(l, lc, c, cch).contains(mx, my))
+            continue;
+        if (Widget* hit = widgetAtRec(l, lc, mx, my))
+            return hit;
+        return &l;
+    }
     const auto& top = root_.children();
     for (auto it = top.rbegin(); it != top.rend(); ++it)
-        if (Widget* hit = widgetAtRec(**it, isChromeRoot(**it) ? cch : c, mx, my))
-            return hit;
+        if (!(*it)->lifted_)
+            if (Widget* hit = widgetAtRec(**it, isChromeRoot(**it) ? cch : c, mx, my))
+                return hit;
     return nullptr;
 }
 
@@ -3013,13 +3066,14 @@ Widget* AppWindow::widgetAtRec(Widget& w, const Ctx& c, float mx, float my)
         (!w.clipsChildren() || w.clipRect(c).contains(mx, my))) {
         Ctx cc  = c;
         cc.area = w.childArea(c);
-        // Det främre barnet träffas FÖRST — det ritas överst.
+        // Det främre barnet träffas FÖRST — det ritas överst. De LYFTA
+        // träffas i `widgetAt`s eget pass.
         Widget* fram = frontChildOf(w);
-        if (fram)
+        if (fram && !fram->lifted_)
             if (Widget* hit = widgetAtRec(*fram, cc, mx, my))
                 return hit;
         for (auto it = w.children().rbegin(); it != w.children().rend(); ++it)
-            if (*it != fram)
+            if (*it != fram && !(*it)->lifted_)
                 if (Widget* hit = widgetAtRec(**it, cc, mx, my))
                     return hit;
     }
@@ -3032,6 +3086,148 @@ Widget* AppWindow::frontChildOf(const Widget& w)
 {
     Widget* fram = w.frontChild();
     return fram && fram->parent() == &w ? fram : nullptr;
+}
+
+// ------------------------------------------------------------ DET LYFTA LAGRET
+//
+// De lyfta (`Widget::isLifted`) hoppas över av de vanliga vandringarna och tas
+// i ETT eget pass efter innehållsträdet: ritningen (full och partiell), skadan
+// och träffen. Ctx:t är förälderkedjans som förut; bara klippet byts mot
+// `liftedClip`, och ordningen är listans (trädordningen — en lyft inne i en
+// annan lyft ritas efter den).
+
+void AppWindow::liftedChanged(Widget& w, bool leaving)
+{
+    ++liftGen_;
+    if ((leaving || !w.lifted_) && w.hasLiftedLast_) {
+        extraDamage_.push_back(w.liftedLast_);
+        w.hasLiftedLast_ = false;
+        needsRedraw_     = true;
+    }
+}
+
+const std::vector<Widget*>& AppWindow::liftedWidgets()
+{
+    if (liftCacheGen_ != liftGen_) {
+        liftedCache_.clear();
+        forEachWidget(root_, [this](Widget& w) {
+            if (w.lifted_)
+                liftedCache_.push_back(&w);
+        });
+        liftCacheGen_ = liftGen_;
+    }
+    return liftedCache_;
+}
+
+Ctx AppWindow::liftedCtx(const Widget& w, const Ctx& c, const Ctx& cch)
+{
+    std::vector<const Widget*> kedja;   // förfäderna under roten, närmast först
+    const Widget*              top = &w;
+    for (const Widget* p = w.parent(); p && p != &root_; p = p->parent()) {
+        kedja.push_back(p);
+        top = p;
+    }
+    Ctx lc = isChromeRoot(*top) ? cch : c;
+    for (std::size_t i = kedja.size(); i-- > 0;) {
+        const Widget& p     = *kedja[i];
+        const Widget& nästa = i == 0 ? w : *kedja[i - 1];
+        Ctx           cc    = lc;
+        cc.area             = p.childArea(lc);
+        if (const Theme::Variant* t = p.childTheme(nästa, cc))
+            cc.theme = t;   // drawTree:s regel för barnens tema
+        lc = cc;
+    }
+    return lc;
+}
+
+gfx::Rectf AppWindow::liftedClip(const Widget& w, const Ctx& lc, const Ctx& c,
+                                 const Ctx& cch) const
+{
+    const Widget* top = &w;
+    for (const Widget* p = w.parent(); p && p != &root_; p = p->parent())
+        top = p;
+    return intersectRect(w.liftedRect(lc), isChromeRoot(*top) ? cch.area : c.area);
+}
+
+int AppWindow::liftedDepth(const Widget& w)
+{
+    const std::vector<Widget*>& lyfta = liftedWidgets();
+    for (const Widget* x = &w; x; x = x->parent())
+        if (x->lifted_) {
+            const auto it = std::find(lyfta.begin(), lyfta.end(), x);
+            return it == lyfta.end() ? -1 : static_cast<int>(it - lyfta.begin());
+        }
+    return -1;
+}
+
+// Ritningen: full (`dmg` null) eller per skaderekt. Den yta som ritas
+// bokförs i `liftedLast_` — skadan läser den när ytan krymper, sänks eller
+// döljs.
+void AppWindow::drawLifted(const Ctx& c, const Ctx& cch, const gfx::Rectf* dmg)
+{
+    for (Widget* l : liftedWidgets()) {
+        if (!shownInTree(*l)) {
+            l->hasLiftedLast_ = false;
+            continue;
+        }
+        const Ctx        lc = liftedCtx(*l, c, cch);
+        const gfx::Rectf lr = liftedClip(*l, lc, c, cch);
+        l->liftedLast_      = lr;
+        l->hasLiftedLast_   = hasArea(lr);
+        if (!l->hasLiftedLast_ || (dmg && !overlaps(lr, *dmg)))
+            continue;
+        c.r->pushClip(lr);   // snittar med skaderektens klipp
+        if (dmg)
+            drawTreePartial(*l, lc, *dmg);
+        else
+            drawTree(*l, lc);
+        c.r->popClip();
+    }
+}
+
+// Skadan: den lyftas egen (förra och nuvarande yta, och den lyfta ytan när
+// den flyttat utan att widgeten ändrats — en förfader som flyttade) klippt
+// mot klientytan, barnen mot den lyfta ytan. En lyft som inte längre syns
+// skadar det den senast täckte och städas.
+void AppWindow::collectLiftedDamage(const Ctx& c, const Ctx& cch,
+                                    const gfx::Rectf& client,
+                                    std::vector<gfx::Rectf>& rects)
+{
+    for (Widget* l : liftedWidgets()) {
+        const Ctx        lc   = liftedCtx(*l, c, cch);
+        const bool       syns = shownInTree(*l);
+        const gfx::Rectf lr   = syns ? liftedClip(*l, lc, c, cch) : gfx::Rectf{};
+        const bool flyttad = syns && l->hasLiftedLast_ &&
+                             (lr.x != l->liftedLast_.x || lr.y != l->liftedLast_.y ||
+                              lr.w != l->liftedLast_.w || lr.h != l->liftedLast_.h);
+        if (l->dirty_ || flyttad || (!syns && l->hasLiftedLast_)) {
+            l->dirty_ = false;
+            gfx::Rectf dmg{};
+            bool       has = false;
+            const auto lägg = [&](const gfx::Rectf& r) {
+                dmg = has ? unionRect(dmg, r) : r;
+                has = true;
+            };
+            if (l->hasLastRect_)
+                lägg(l->lastRect_);
+            if (l->hasLiftedLast_)
+                lägg(l->liftedLast_);
+            if (syns) {
+                lägg(l->paintBounds(lc));
+                if (hasArea(lr))
+                    lägg(lr);
+            } else {
+                l->hasLastRect_   = false;
+                l->hasLiftedLast_ = false;
+            }
+            if (has) {
+                dmg = intersectRect(snapOut(dmg), client);
+                if (hasArea(dmg))
+                    rects.push_back(dmg);
+            }
+        }
+        collectDamage(*l, lc, syns ? intersectRect(lr, client) : client, rects);
+    }
 }
 
 // Ctx:t en widget resolvar mot: förälderkedjans childArea-vandring från

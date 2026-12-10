@@ -868,6 +868,14 @@ gfx::Sizef Widget::extentOf(const Ctx& c, std::optional<float> width,
 // (`HandlerGuard`).
 void Widget::setOwnerForTree(AppWindow* owner)
 {
+    // En LYFT widget som byter fönster: det gamla skadar ytan den täckte och
+    // båda bygger om sin lista över de lyfta.
+    if (lifted_ && owner != owner_) {
+        if (AppWindow* const gammal = liveOwner())
+            gammal->liftedChanged(*this, true);
+        if (owner)
+            owner->liftedChanged(*this);
+    }
     owner_     = owner;
     ownerLife_ = windowLife(owner);
     ++attachGen_;
@@ -1500,6 +1508,23 @@ gfx::Rectf Widget::paintBounds(const Ctx& c) const
     const gfx::Rectf r = resolve(c);
     const float      m = c.style->overdraw * c.scale;
     return gfx::Rectf{r.x - m, r.y - m, r.w + 2.0f * m, r.h + 2.0f * m};
+}
+
+gfx::Rectf Widget::liftedRect(const Ctx& c) const
+{
+    return resolve(c);
+}
+
+// Fönstret bokför de lyfta (en lista i trädordning) och skadar den yta en
+// sänkt widget senast täckte — förfädernas klipp hade lämnat den kvar.
+void Widget::setLifted(bool on)
+{
+    if (lifted_ == on)
+        return;
+    lifted_ = on;
+    if (AppWindow* const f = liveOwner())
+        f->liftedChanged(*this);
+    invalidate();
 }
 
 namespace {

@@ -4380,6 +4380,37 @@ void fallPreviewVandring()
               "vandring: ett främre barn som inte är ett barn ignoreras",
               ihop(logg));
     }
+
+    // 9. DET LYFTA BARNET (`Widget::setLifted`) ritas inte i trädet utan i
+    //    `drawPreviewLifted`, EFTER hela trädet och UTANFÖR förälderns klipp
+    //    — med ett eget klipp, den lyfta ytan. Samma ordning som
+    //    `AppWindow::drawLifted`. Sabotage: lyfta barn som inte hoppas över i
+    //    `drawPreviewTree` (L ritas två gånger), `drawPreviewLifted` utan
+    //    klippet (ingen klipp-rad före "draw L").
+    {
+        struct LyftSpår : SpårWidget {
+            void lyft() { setLifted(true); }
+        };
+        logg.clear();
+        auto f  = gör("F", true);
+        auto l  = std::make_unique<LyftSpår>();
+        l->logg = &logg;
+        l->id   = "L";
+        l->width  = 100.0f;
+        l->height = 50.0f;
+        auto s  = gör("S", false);
+        f->adopt(*l);
+        f->adopt(*s);
+        l->lyft();
+        bld::drawPreviewTree(*f, c);
+        check(ihop(logg) == "draw F | klipp | draw S | after S | klipp-av | after F",
+              "vandring: ett lyft barn hoppas över i trädet", ihop(logg));
+        logg.clear();
+        bld::drawPreviewLifted(*f, c);
+        check(ihop(logg) == "klipp | draw L | after L | klipp-av",
+              "vandring: det lyfta ritas efter trädet, i sitt eget klipp",
+              ihop(logg));
+    }
 }
 
 // ============================================== DRAG-AND-DROP

@@ -1332,10 +1332,35 @@ glaze::Widget* BuilderWindow::hitTestTree(glaze::Widget& w,
         cc.area = w.childArea(c);
         const auto& kids = w.children();
         for (auto it = kids.rbegin(); it != kids.rend(); ++it)
-            if (glaze::Widget* hit = hitTestTree(**it, cc, mx, my))
-                return hit;
+            if (!(*it)->isLifted())   // `hitTestPreview` tar de lyfta först
+                if (glaze::Widget* hit = hitTestTree(**it, cc, mx, my))
+                    return hit;
     }
     return w.resolve(c).contains(mx, my) ? &w : nullptr;
+}
+
+// Hela previewn: de LYFTA först (sist ritad träffas först, och den lyfta
+// ytan tar pekaren också där inget barn står), sedan rotens barn bakifrån.
+glaze::Widget* BuilderWindow::hitTestPreview(const glaze::Ctx& c, float mx, float my)
+{
+    const std::vector<glaze::Widget*> lyfta = bld::previewLifted(*previewRoot_);
+    for (auto it = lyfta.rbegin(); it != lyfta.rend(); ++it) {
+        glaze::Widget& l = **it;
+        if (!bld::previewShown(l, *previewRoot_))
+            continue;
+        const glaze::Ctx lc = bld::previewLiftedCtx(l, *previewRoot_, c);
+        if (!bld::previewLiftedClip(l, lc, c).contains(mx, my))
+            continue;
+        if (glaze::Widget* hit = hitTestTree(l, lc, mx, my))
+            return hit;
+        return &l;
+    }
+    const auto& kids = previewRoot_->children();
+    for (auto it = kids.rbegin(); it != kids.rend(); ++it)
+        if (!(*it)->isLifted())
+            if (glaze::Widget* hit = hitTestTree(**it, c, mx, my))
+                return hit;
+    return nullptr;
 }
 
 // Träffen kan vara en KOMPOSITS INREDNING: talfältets
@@ -2153,11 +2178,7 @@ bool BuilderWindow::event(const gfx::Event& e)
             const gfx::Rectf cv = canvasRect();
             if (!cv.contains(e.mouseX, e.mouseY))
                 return false;
-            glaze::Widget*   hit = nullptr;
-            const glaze::Ctx cc  = canvasCtx();
-            const auto&      kids = previewRoot_->children();
-            for (auto it = kids.rbegin(); it != kids.rend() && !hit; ++it)
-                hit = hitTestTree(**it, cc, e.mouseX, e.mouseY);
+            glaze::Widget* hit = hitTestPreview(canvasCtx(), e.mouseX, e.mouseY);
             linkFrom_ = hit ? nodeIndexFor(hit) : -1;
             linkX_    = e.mouseX;
             linkY_    = e.mouseY;
@@ -2243,13 +2264,7 @@ bool BuilderWindow::event(const gfx::Event& e)
             return true;
         }
 
-        glaze::Widget* hit = nullptr;
-        {
-            const glaze::Ctx c = canvasCtx();
-            const auto& kids = previewRoot_->children();
-            for (auto it = kids.rbegin(); it != kids.rend() && !hit; ++it)
-                hit = hitTestTree(**it, c, e.mouseX, e.mouseY);
-        }
+        glaze::Widget* hit = hitTestPreview(canvasCtx(), e.mouseX, e.mouseY);
         selected_ = hit ? nodeIndexFor(hit) : -1;
         refreshPropPanel();
 
@@ -2315,12 +2330,8 @@ bool BuilderWindow::event(const gfx::Event& e)
             linkFrom_      = -1;
             if (från < 0)
                 return false;
-            glaze::Widget*   hit = nullptr;
-            const glaze::Ctx cc  = canvasCtx();
-            const auto&      kids = previewRoot_->children();
-            for (auto it = kids.rbegin(); it != kids.rend() && !hit; ++it)
-                hit = hitTestTree(**it, cc, e.mouseX, e.mouseY);
-            const int till = hit ? nodeIndexFor(hit) : -1;
+            glaze::Widget* hit  = hitTestPreview(canvasCtx(), e.mouseX, e.mouseY);
+            const int      till = hit ? nodeIndexFor(hit) : -1;
             if (till < 0)
                 status_->setText("Ingen widget under släppet — kopplingen "
                                  "avbröts");
@@ -2413,7 +2424,9 @@ void BuilderWindow::frame(const glaze::Ctx& c)
     glaze::Ctx pc = c;
     pc.area       = cv;
     for (glaze::Widget* w : previewRoot_->children())
-        bld::drawPreviewTree(*w, pc);
+        if (!w->isLifted())
+            bld::drawPreviewTree(*w, pc);
+    bld::drawPreviewLifted(*previewRoot_, pc);
 
     // Markering: accentram + hörnhandtag. Ramen och handtagen räknas ur
     // SAMMA `selectionRect`/`handleRects` som hit-testen och draget —

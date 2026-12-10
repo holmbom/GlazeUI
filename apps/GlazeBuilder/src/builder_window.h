@@ -74,6 +74,9 @@ private:
     void rebuildPreview();
     glaze::Widget* hitTestTree(glaze::Widget& w, const glaze::Ctx& c,
                                float mx, float my);
+    // Hela previewns träff: de lyfta först (`bld::previewLifted`), sedan
+    // rotens barn — samma ordning som `AppWindow::widgetAt`.
+    glaze::Widget* hitTestPreview(const glaze::Ctx& c, float mx, float my);
     int nodeIndexFor(glaze::Widget* w) const;
 
     // Egenskapspanelen (PropertyGrid — ramverkswidgeten, generisk):

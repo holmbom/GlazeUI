@@ -565,7 +565,11 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `frameStep` (REQ9 6), `pushClip(w.clipRect(c), w.clipRadius(c))` (samma `Widget`-par;
   `KlippRenderer` loggar radierna, `"klipp r=12 r=4"` — maskerna YTTERSTA FÖRST,
   en rektangulär nivå tar ingen plats) och `frontChild()` SIST (DOCKNING E2, annars
-  hamnar en öppen overlay under huvudytan; `preview_gate` fall 8).
+  hamnar en öppen overlay under huvudytan; `preview_gate` fall 8). DET LYFTA LAGRET:
+  ett lyft barn hoppas över, och `drawPreviewLifted(rot, c)` ritar de lyfta efter
+  hela trädet i sitt eget klipp (`previewLifted`/`previewShown`/`previewLiftedCtx`/
+  `previewLiftedClip`, delade med `BuilderWindow::hitTestPreview`, som träffar dem
+  först); `preview_gate` fall 9.
 - **`component_tree.h/.cpp`** (FONSTER_OCH_TIMER B6) — `bld::buildComponents(
   model, origin)` → `std::vector<PreviewComponent {node, object}>`: de
   ICKE-VISUELLA medlemmarna (varken inbyggda eller adopterade) skapade ur
