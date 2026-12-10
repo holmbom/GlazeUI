@@ -43,6 +43,8 @@ versionen sätts.
 - **New** — Vriden text: `Renderer::drawTextTurned` och `Draw::textTurned` ritar texten ett kvarts varv vriden (`gfx::TextTurn::Up`/`Down`), pixel för pixel samma glyfer som rak text.
 - **New** — `TabStrip::Alignment::Left`/`Right`: stående flikar i kanten av ett innehåll, med rubriken vriden.
 - **New** — Dockningens stående handtag visar titeln vriden (förut bara första tecknet), och i Cad fäller ett onålat handtag ut sin panel när pekaren vilar på det (`Style::dockHoverOpenMs`).
+- **Fix** — En kontroll i namnlisten (ett sökfält, en rullgardin) fyllde hela remsans höjd; den står nu centrerad i sin egen höjd och blir aldrig högre än en verktygsknapp där.
+- **New** — Cad ritar ingen kapsel runt fönsterknapparna: bara tecknen, och den tända knappen är ett rakt fack.
 
 ## 0.12.0
 

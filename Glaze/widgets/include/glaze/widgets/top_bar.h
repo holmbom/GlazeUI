@@ -123,8 +123,9 @@ private:
     gfx::Rectf extrasRect(const Widget& child, const Ctx& c) const;
 
 protected:
-    // En kontroll behåller sin egen höjd; fönsterknapparna och menyerna fyller
-    // remsan.
+    // En kontroll behåller sin egen höjd, centrerad och aldrig högre än en
+    // verktygsknapp med en 16-ikon (verktygsknappar själva sin egen);
+    // fönsterknapparna, titeln och menyerna fyller remsan.
     std::pair<float, float> crossSpan(const Widget& child, const Ctx& c,
                                       bool row) const override;
 

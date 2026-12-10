@@ -12,6 +12,7 @@
 #include "glaze/draw.h"
 #include "glaze/widgets/caption_button.h"
 #include "glaze/widgets/label.h"
+#include "glaze/widgets/menu_bar.h"
 #include "glaze/widgets/spacer.h"
 #include "glaze/widgets/tool_button.h"
 
@@ -201,12 +202,27 @@ gfx::Rectf TopBar::extrasRect(const Widget& child, const Ctx& c) const
     return rekt(regionStart + (regionSlut - regionStart - l) / 2.0f, l);
 }
 
+// FÖNSTRETS namnlist: fönsterknapparna, titeln och menyerna FYLLER remsan —
+// de är namnlisten. Allt annat är en kontroll som STÅR i den (snabbåtkomstens
+// knappar, ett sökfält, en rullgardin): den behåller sin egen höjd, centrerad,
+// och ingen annan än en verktygsknapp blir högre än en verktygsknapp med en
+// 16-ikon (`toolBarH` − 2 × `toolBarPadY` — verktygsfältets härledda par), så
+// ett fält får samma luft över och under som knapparna bredvid det.
 std::pair<float, float> TopBar::crossSpan(const Widget& child, const Ctx& c,
                                           bool row) const
 {
-    if (isWindowBar() && dynamic_cast<const ToolButton*>(&child))
-        return naturalSpan(child, c, row);
-    return Bar::crossSpan(child, c, row);
+    if (!isWindowBar() || isStandard(child) ||
+        dynamic_cast<const MenuBar*>(&child))
+        return Bar::crossSpan(child, c, row);
+    const auto [pos, len] = naturalSpan(child, c, row);
+    const float tak =
+        (c.style->toolBarH - 2.0f * c.style->toolBarPadY) * c.scale;
+    if (dynamic_cast<const ToolButton*>(&child) || len <= tak)
+        return {pos, len};
+    const float areaPos = row ? c.area.y : c.area.x;
+    const float areaLen = row ? c.area.h : c.area.w;
+    const float l       = std::min(tak, areaLen);
+    return {areaPos + (areaLen - l) / 2.0f, l};
 }
 
 const Theme::Variant* TopBar::childTheme(const Widget& child, const Ctx& c) const

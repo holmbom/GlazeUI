@@ -740,7 +740,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
 - **`caption_button.cpp`** — kind/shape/restoreGlyph + setProp (alla tre
   nycklarna har en gren — settertabellen och previewn kräver det); klicket är
   basens `clicked()` → onClick. **`drawCapsule` ligger FÖRE `switch (c.ui)`**
-  — likadant i alla tre familjerna, för namnlisten ÄR chrome. Kapselns
+  — klustret är en regel, för namnlisten ÄR chrome; bara Glaze ritar kroppen,
+  och Cads tända fack är rakt (`cornerRadius`, ingen pille). Kapselns
   rundade ände görs UTAN per-hörn-radie — kroppen ritas som en rundad rekt
   som sträcks förbi facket åt de inre skarvarna och klipps med
   `Draw::clip` till det egna facket, så bågen hamnar utanför klippet där
