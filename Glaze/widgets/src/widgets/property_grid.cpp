@@ -199,9 +199,7 @@ protected:
         const auto&      m   = *c.style;
         const gfx::Rectf box = valuecell::boxRect(
             c, PropertyGrid::cellContent(c, c.bounds()), Align::Left);
-        Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                    m.checkRadius + m.focusOffset,
-                    Pen{c.theme->colors.accent, m.focusWidth});
+        drawFocusRing(c, box, m.checkRadius);
     }
 
     bool keyDown(gfx::Key k, std::uint32_t mods) override

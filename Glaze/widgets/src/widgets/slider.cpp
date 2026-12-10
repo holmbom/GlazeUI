@@ -217,9 +217,7 @@ void Slider::draw(const Ctx& c)
                     Pen{col.buttonBorder, m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
 
@@ -277,9 +275,7 @@ void Slider::draw(const Ctx& c)
                          m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
 
@@ -314,9 +310,7 @@ void Slider::draw(const Ctx& c)
         Draw::circle(c, th, thumbFill(c), Pen{hotBorder(c), m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
     }

@@ -138,9 +138,7 @@ void Checkbox::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
 
     // CAD — "Outline", men med passets DJÄRVASTE drag
@@ -192,9 +190,7 @@ void Checkbox::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
     }
 
@@ -223,9 +219,7 @@ void Checkbox::draw(const Ctx& c)
 
         // Ringen läggs runt RUTAN (som hover-markeringen), inte hela texten.
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
     }
 }

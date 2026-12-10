@@ -22,7 +22,7 @@ struct ButtonRow {
 };
 
 // KNAPPRADEN — bredderna i LOGISKA px med `Button`s egen formel (textens mått
-// + 2 × `buttonPadX`, höjden radhöjden + 2 × `buttonPadY`), golvad av
+// + 2 × `buttonPadX`, höjden `controlHeight` ur radhöjden och `buttonPadY`), golvad av
 // `msgBtnMinW` så "OK" inte blir en prick. Knapparna HÖGERSTÄLLS mot
 // höger-/nederkanten med KUMULATIVA offsets — samma `right` på alla hade lagt
 // dem OVANPÅ varandra — och anroparen har satt deras ankare (höger + nedåt).
@@ -31,7 +31,7 @@ inline ButtonRow placeButtonRow(const Ctx& c, const std::vector<Button*>& rad)
 {
     const Style& m = *c.style;
     ButtonRow    r;
-    r.h = Draw::lineHeight(c) + 2.0f * m.buttonPadY;
+    r.h = controlHeight(m, Draw::lineHeight(c), m.buttonPadY);
     std::vector<float> bredd;
     bredd.reserve(rad.size());
     for (Button* b : rad) {

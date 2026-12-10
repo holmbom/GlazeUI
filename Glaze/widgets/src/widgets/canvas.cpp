@@ -372,8 +372,7 @@ void Canvas::draw(const Ctx& c)
         Draw::frame(c, Draw::inset(b, m.focusWidth / 2.0f), rad,
                     Pen{col.accent, m.focusWidth});
     else
-        Draw::frame(c, Draw::inset(b, -m.focusOffset), rad + m.focusOffset,
-                    Pen{col.accent, m.focusWidth});
+        drawFocusRing(c, b, rad);
 }
 
 float Canvas::surfaceRadius(const Ctx& c) const

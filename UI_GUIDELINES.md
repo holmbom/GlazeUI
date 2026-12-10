@@ -31,7 +31,7 @@ UTANFÖR den yta layouten ger widgeten, och ramverket reserverar upp till
 
 | Effekt | Slate | Glaze | Cad |
 |---|---|---|---|
-| Fokusring (`focusOffset` + `focusWidth`) | 1 + 1 = **2 px** runt om | 3 + 1 = **4 px** | 2 + 1 = **3 px** |
+| Fokusring (`focusOffset` + `focusWidth`) | 1 + 1 = **2 px** runt om | 3 + 1 = **4 px** | **0** — ringen står PÅ kanten och ersätter hårlinjen |
 | Knappens och tummens skugga (`buttonShadowDy`/`Blur`) | — | **~4 px** nedåt | — |
 | Etikettens gloria (`setHalo`) | 1,5 px runt texten | 1,5 px | 1,5 px |
 
@@ -46,7 +46,7 @@ Två saker går fel när luften är mindre än så:
   sidan.
 
 Därav golvet: **8 px** till grannen och till en klippande kant. Det rymmer den
-största ringen (5 px) med 3 px kvar, så ringen alltid syns hel och aldrig
+största ringen (4 px) med 4 px kvar, så ringen alltid syns hel och aldrig
 rör något annat. `GroupBox` lägger sin egen luft innanför ramen (`groupPad`) —
 där börjar barnen på `(0, 0)`.
 

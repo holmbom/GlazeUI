@@ -1455,6 +1455,15 @@ std::optional<Point> Widget::fromWindow(gfx::Pointf window) const
 // Ytan som faktiskt ritas: resolve() + stilens overdraw-marginal (skugga,
 // fokusring — logiska px × scale). Damage-beräkningen och "skär widgeten
 // damage-recten?"-testet använder den här, aldrig resolve() rakt av.
+void Widget::drawFocusRing(const Ctx& c, const gfx::Rectf& shape,
+                           float shapeRadius)
+{
+    const auto& m = *c.style;
+    Draw::frame(c, Draw::inset(shape, -m.focusOffset),
+                std::max(0.0f, shapeRadius + m.focusOffset),
+                Pen{c.theme->colors.accent, m.focusWidth});
+}
+
 gfx::Rectf Widget::paintBounds(const Ctx& c) const
 {
     const gfx::Rectf r = resolve(c);

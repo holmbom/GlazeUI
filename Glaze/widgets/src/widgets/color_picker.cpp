@@ -335,7 +335,7 @@ gfx::Sizef ColorPicker::contentSize(const Ctx& c) const
         if (s.w > 0.0f && s.h > 0.0f)
             return s;
         if (s.w <= 0.0f) s.w = m.colorPickerDefaultW;
-        if (s.h <= 0.0f) s.h = Draw::lineHeight(c) + 2.0f * m.fieldPadY;
+        if (s.h <= 0.0f) s.h = controlHeight(m, Draw::lineHeight(c), m.fieldPadY);
         return s;
     }
     }
@@ -375,9 +375,7 @@ void ColorPicker::draw(const Ctx& c)
     };
     auto ring = [&] {
         if (focused() && på)
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
     };
 
     switch (c.ui) {

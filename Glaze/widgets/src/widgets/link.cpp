@@ -109,8 +109,7 @@ void Link::draw(const Ctx& c)
                        t.y + t.h + m.linkGap, Pen{col, m.linkUnderline});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), m.cornerRadius,
-                        Pen{c.theme->colors.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius - m.focusOffset);
         break;
 
     // GLAZE — faller igenom till Slate, och det är ett BESLUT.
@@ -139,8 +138,7 @@ void Link::draw(const Ctx& c)
                    t.y + t.h + m.linkGap, Pen{col, m.linkUnderline});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), m.cornerRadius,
-                        Pen{c.theme->colors.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius - m.focusOffset);
         break;
     }
 }

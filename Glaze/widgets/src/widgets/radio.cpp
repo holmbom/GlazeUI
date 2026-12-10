@@ -217,9 +217,7 @@ void Radio::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        box.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, box.w / 2.0f);
         break;
 
     // CAD — "Outline": ringen HAR ingen egen yta i vila, kanten är
@@ -257,9 +255,7 @@ void Radio::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        box.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, box.w / 2.0f);
         break;
 
     // SLATE — ringen är en PLATTA, samma grammatik
@@ -286,9 +282,7 @@ void Radio::draw(const Ctx& c)
 
         // Ringen läggs runt RINGEN (som checkboxens ruta), inte texten.
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        box.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, box.w / 2.0f);
         break;
     }
 }

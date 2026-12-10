@@ -351,9 +351,10 @@ gfx::Sizef Dropdown::contentSize(const Ctx& c) const
         // Radhöjden är TEXTSTORLEKENS, luften fältets.
         const auto& m = *c.style;
         return gfx::Sizef{width > 0.0f ? width : m.fieldDefaultW,
-                          height > 0.0f ? height
-                                        : Draw::lineHeight(textCtx(c)) +
-                                              2.0f * m.fieldPadY};
+                          height > 0.0f
+                              ? height
+                              : controlHeight(m, Draw::lineHeight(textCtx(c)),
+                                              m.fieldPadY)};
     }
     }
 }
@@ -401,9 +402,7 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
 
     // CAD — "Outline": BARA en kant, ingen `panel`-fyllning
@@ -441,9 +440,7 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
 
     // SLATE — ett FÄLT: skrivytan är `panel` och
@@ -481,9 +478,7 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
     }
 }

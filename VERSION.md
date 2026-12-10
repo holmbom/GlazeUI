@@ -22,6 +22,9 @@ versionen sätts.
 ## Nästa
 
 - **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.
+- **New** — `Widget::drawFocusRing(c, form, radie)`: fokusringen i EN regel för varje kontroll och en egen widget. `Style::focusOffset` 0 ställer ringen på kanten (den ersätter hårlinjen), negativt innanför; Cads ring står på kanten.
+- **New** — `Style::controlH` och `controlHeight(stil, innehåll, luft)`: ett golv för knappars och fälts höjd, så en stil kan ge ett radmått som ett heltal. 0 (Slate och Glaze) lämnar höjden som förut.
+- **New** — `Style::pixelSnap`: Draws rektanglar, konturer och raka linjer fästs på hela fysiska px. På i Cad, av i Slate och Glaze.
 - **New** — `Theme::graphite()`, "Graphite": Cads enda tema, handskrivet med ljust och mörkt läge och grindat av `contrast_gate`. `Theme::minimalistic(Hue)` och `minimalisticDefault()` är borttagna — de nio kulörerna är Slates.
 
 ## 0.12.0

@@ -108,11 +108,11 @@ void InputBoxWindow::layoutAndSize()
     prompt_->width = bredd;
 
     // Fältet — höjden SATT till fältets egen AUTO-höjd (textinput.cpp:
-    // radhöjden och `fieldPadY`; flerradsfältets `heightForRows` för stilens
+    // `controlHeight` ur radhöjden och `fieldPadY`; flerradsfältets `heightForRows` för stilens
     // `textAreaRows`), så summan nedan är fältets mått och ingen andra
     // uträkning av det.
     const float fältH = area_ ? area_->heightForRows(c, m.textAreaRows)
-                              : Draw::lineHeight(c) + 2.0f * m.fieldPadY;
+                              : controlHeight(m, Draw::lineHeight(c), m.fieldPadY);
     field_->x      = m.msgPad;
     field_->y      = m.msgPad + std::ceil(t.h) + m.msgGap;
     field_->width  = bredd;

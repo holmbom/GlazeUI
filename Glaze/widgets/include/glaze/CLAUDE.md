@@ -443,7 +443,12 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     RITADE vägen stegar den inte. För en widget som cachar sin ritning
     (ritytans 3D-mål), jämförbar inom samma fönster. Grind: `plumbing_gate`.
     Färgroller: `textColor(c)`/`hotBorder(c)` — de två tillstånds-valen varje
-    kontroll gör likadant.
+    kontroll gör likadant. **`drawFocusRing(c, form, radie)`** (PUBLIK statisk,
+    CAD_UI) — fokusringen runt en form, EN regel för varje kontroll och en egen
+    widget: `focusOffset` > 0 utanför, 0 på kanten (ersätter hårlinjen), < 0
+    innanför, radien koncentrisk och golvad vid 0, pennan `focusWidth` i
+    `accent`. De inre ringarna (ritytans platta yta, dockningen, datumcellen)
+    är egna med flit.
     Ägar-pekaren sätts av `adopt` (fristående = no-op-säkert).
   - `makeWidget(typnamn)` — en widget ur REGISTRET (utan egenskaper/events);
     `GLAZE_REGISTER_WIDGET("typnamn", Klass)` i widgetens EGEN cpp (libglaze
@@ -729,7 +734,11 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   av `Splitter` och `DockHost` (`src/sash.cpp`); en popups storlek räknas
   ur `color*`/`date*`/`cal*` FÖRE visningen; Glaze ärver Slates filväljarmått
   med flit. **`passwordMask`** (`const char*` — "•" U+2022, ETT glyfsteg per
-  kodpunkt, får aldrig vara tom). Nya fält läggs SIST i structen och i
+  kodpunkt, får aldrig vara tom). **DEN TÄTA RITNINGENS GOLV** (sist, CAD_UI):
+  **`controlH`** är kontrollhöjdens GOLV (0 = inget) och den fria funktionen
+  **`controlHeight(stil, innehåll, luft)`** EN regel för knappen, fältet,
+  rullgardinen, färgväljaren och dialogernas knapprad; **`pixelSnap`** låter
+  Draw fästa kanterna på hela fysiska px (på i Cad). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.

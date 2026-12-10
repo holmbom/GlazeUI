@@ -1447,8 +1447,7 @@ void TreeView::draw(const Ctx& c)
     }
 
     if (focused() && på)
-        Draw::frame(c, Draw::inset(b, -m.focusOffset), m.focusOffset,
-                    Pen{col.accent, m.focusWidth});
+        drawFocusRing(c, b, 0.0f);
 }
 
 // INSÄTTNINGSMARKERINGEN — trädets egen (`ownsDropIndicator`), för den

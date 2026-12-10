@@ -1836,6 +1836,18 @@ public:
     // genväg) och för att slå på OS:ets textinmatning.
     virtual bool wantsTextInput() const { return false; }
 
+    // FOKUSRINGEN runt en form — EN regel för varje kontroll, också en egen
+    // widget. `shape` är formen ringen följer (widget-lokala LOGISKA px, som
+    // `Draw`) och `shapeRadius` dess hörnradie. Stilen avgör var ringen står:
+    // `focusOffset` > 0 UTANFÖR kanten (Slate 1, Glaze 3), 0 PÅ kanten — ringen
+    // ersätter hårlinjen —, < 0 INNANFÖR. Radien följer koncentriskt och
+    // golvas vid 0; pennan `focusWidth` ritas innanför ringens rekt (fasadens
+    // `strokeRoundedRect`), så ringen sticker ut `focusOffset` px och ryms i
+    // `overdraw` (measure_gate). Färgen är `accent`. PUBLIK och statisk:
+    // textfältets delade ritning (src/text_field.cpp) är ingen medlem.
+    static void drawFocusRing(const Ctx& c, const gfx::Rectf& shape,
+                              float shapeRadius);
+
 protected:
     // Storlek i LOGISKA px; default `{width, height}` rakt av. Widgets med
     // auto-storlek (Label, Checkbox) mäter sin text här.

@@ -174,7 +174,7 @@ gfx::Sizef Button::contentSize(const Ctx& c) const
         // per UI hade kunnat glida isär från de andra.
         const gfx::Sizef m = Draw::measure(c, content(c));
         if (s.w <= 0.0f) s.w = m.w + 2.0f * c.style->buttonPadX;
-        if (s.h <= 0.0f) s.h = m.h + 2.0f * c.style->buttonPadY;
+        if (s.h <= 0.0f) s.h = controlHeight(*c.style, m.h, c.style->buttonPadY);
         return s;
     }
     }
@@ -224,8 +224,7 @@ void Button::draw(const Ctx& c)
         Draw::content(c, contentRect(c, b), content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        rad + m.focusOffset, Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
 
     // CAD — "Outline": knappen HAR ingen egen yta i vila. Kanten
@@ -261,8 +260,7 @@ void Button::draw(const Ctx& c)
         Draw::content(c, b, content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        rad + m.focusOffset, Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
 
     case UI::Slate:
@@ -280,8 +278,7 @@ void Button::draw(const Ctx& c)
         Draw::content(c, b, content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), rad + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
     }
 }

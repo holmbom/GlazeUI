@@ -52,7 +52,7 @@ protected:
             if (s.w > 0.0f && s.h > 0.0f)
                 return s;
             if (s.w <= 0.0f) s.w = m.msgBtnMinW;
-            if (s.h <= 0.0f) s.h = Draw::lineHeight(c) + 2.0f * m.buttonPadY;
+            if (s.h <= 0.0f) s.h = controlHeight(m, Draw::lineHeight(c), m.buttonPadY);
             return s;
         }
         }

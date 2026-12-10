@@ -385,9 +385,10 @@ gfx::Sizef TextInput::contentSize(const Ctx& c) const
         // i båda leden. Radhöjden är TEXTSTORLEKENS, luften fältets.
         const auto& m = *c.style;
         return gfx::Sizef{width > 0.0f ? width : m.fieldDefaultW,
-                          height > 0.0f ? height
-                                        : Draw::lineHeight(textCtx(c)) +
-                                              2.0f * m.fieldPadY};
+                          height > 0.0f
+                              ? height
+                              : controlHeight(m, Draw::lineHeight(textCtx(c)),
+                                              m.fieldPadY)};
     }
     }
 }

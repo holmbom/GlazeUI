@@ -103,7 +103,9 @@ struct Style {
     float borderWidth;    // ramtjocklek; 0 = HÅRLINJE (1 fysisk px oavsett
                           // skala — fasadens default). Sätt 1.0 i en stil
                           // som vill att ramen växer med skalan.
-    float focusOffset;    // fokusringens avstånd utanför kanten
+    float focusOffset;    // fokusringens avstånd UTANFÖR kanten — 0 på
+                          // kanten (ersätter hårlinjen), < 0 innanför
+                          // (`Widget::drawFocusRing`); ryms i `overdraw`
     float focusWidth;     // fokusringens tjocklek
 
     // ---- lamineringen (DELAD — inte Buttons)
@@ -828,7 +830,29 @@ struct Style {
     // `kSlateRegular`, av samma skäl som fälten ovan.
     float colorCellSwatchW;      // rutans bredd när cellen bara visar rutan;
                                  // höjden är `checkSize`
+
+    // ---- DEN TÄTA RITNINGENS GOLV (doc/research/CAD_UI.md). Sist i structen
+    // och i `kSlateRegular`, av samma skäl som fälten ovan.
+    float controlH;              // KONTROLLHÖJDENS GOLV: knappar och fält är
+                                 // minst så höga (`controlHeight` nedan), så
+                                 // en stil kan ge ETT radmått som ett heltal —
+                                 // radhöjden ur fonten är det aldrig. 0 = inget
+                                 // golv, höjden är radhöjden + 2 × luften
+    bool  pixelSnap;             // `Draw::rect`/`frame`/`line` fäster kanterna
+                                 // och pennan på HELA fysiska px — hårlinjerna
+                                 // i en tät ritning står skarpt. Av = fasadens
+                                 // flyttal rakt av (Slate och Glaze)
 };
+
+// KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft
+// (knappar, fält, rullgardiner, dialogernas knapprad): innehållets höjd +
+// 2 × luften, golvad av stilens `controlH`. Ett innehåll som är högre än
+// golvet (en knapp med stor ikon) växer förbi det. LOGISKA px in och ut.
+inline float controlHeight(const Style& s, float contentH, float padY)
+{
+    const float h = contentH + 2.0f * padY;
+    return s.controlH > h ? s.controlH : h;
+}
 
 // ------------------------------------------------------- UI -> dess styles
 //

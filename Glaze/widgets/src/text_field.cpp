@@ -645,9 +645,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
 void drawFocusRing(const Ctx& c, const gfx::Rectf& b)
 {
     const auto& m = *c.style;
-    Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                m.cornerRadius + m.focusOffset,
-                Pen{c.theme->colors.accent, m.focusWidth});
+    Widget::drawFocusRing(c, b, m.cornerRadius);
 }
 
 float caretWidth(const Ctx& c)

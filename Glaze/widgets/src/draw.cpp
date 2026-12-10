@@ -27,6 +27,30 @@ gfx::Rectf phys(const Ctx& c, const gfx::Rectf& r)
                       r.w * c.scale, r.h * c.scale};
 }
 
+// PIXELFÄSTNINGEN (`Style::pixelSnap`) — det ENDA Draw läser ur stilen, och det
+// hör till samma sak som DPI ovan: översättningen från logiska till FYSISKA px.
+// Ett mått läser Draw aldrig. Med flaggan får en rekt varje KANT avrundad för
+// sig (två grannar som möts i en kant möts också efteråt) och en penna en hel
+// bredd, minst en px. Utan den går talen rakt igenom, så Slate och Glaze ritar
+// exakt som förut. Ett Ctx utan stil (en grinds egen) fäster inte.
+bool fäster(const Ctx& c) { return c.style != nullptr && c.style->pixelSnap; }
+
+gfx::Rectf fäst(const Ctx& c, const gfx::Rectf& r)
+{
+    if (!fäster(c))
+        return r;
+    const float x0 = std::round(r.x), y0 = std::round(r.y);
+    return gfx::Rectf{x0, y0, std::round(r.x + r.w) - x0,
+                      std::round(r.y + r.h) - y0};
+}
+
+float fästPenna(const Ctx& c, float w)
+{
+    return fäster(c) ? std::max(1.0f, std::round(w)) : w;
+}
+
+float fästKoord(const Ctx& c, float v) { return fäster(c) ? std::round(v) : v; }
+
 // Pennans tjocklek i HELA fysiska px, minst en: ett tecken som ska sitta på
 // pixelrutnätet kan inte ha en halv pixel kvar på ena sidan.
 float helaPx(const Ctx& c, const Pen& pen)
@@ -207,7 +231,7 @@ std::vector<gfx::WrappedLine> ordrader(const Ctx& c, const std::string& p,
 void Draw::rect(const Ctx& c, const gfx::Rectf& r, float radius,
                 gfx::Color fill)
 {
-    c.r->fillRoundedRect(phys(c, r), radius * c.scale, fill);
+    c.r->fillRoundedRect(fäst(c, phys(c, r)), radius * c.scale, fill);
 }
 
 void Draw::rect(const Ctx& c, const gfx::Rectf& r, float radius,
@@ -240,14 +264,15 @@ void Draw::checker(const Ctx& c, const gfx::Rectf& r, float radius,
 void Draw::frame(const Ctx& c, const gfx::Rectf& r, float radius,
                  const Pen& pen)
 {
-    const gfx::Rectf pr  = phys(c, r);
+    const gfx::Rectf pr  = fäst(c, phys(c, r));
     const float      rad = radius * c.scale;
     // width 0 = hårlinje: fasadens default är 1 FYSISK px och ska INTE
     // skalas (se Pen i draw.h).
     if (pen.width <= 0.0f)
         c.r->strokeRoundedRect(pr, rad, pen.color);
     else
-        c.r->strokeRoundedRect(pr, rad, pen.color, pen.width * c.scale);
+        c.r->strokeRoundedRect(pr, rad, pen.color,
+                               fästPenna(c, pen.width * c.scale));
 }
 
 // Samma regel som `frame` ovan: hårlinjen är fasadens 1 FYSISKA px.
@@ -364,20 +389,26 @@ void Draw::line(const Ctx& c, float x1, float y1, float x2, float y2,
 
     const float w = pen.width * s;
     if (w <= 1.0f) {   // hårlinje — fasadens 1 fysiska px
-        c.r->line(px1, py1, px2, py2, pen.color);
+        // Fasaden lägger linjen i pixelcentrum (+0,5), så en fäst linje på
+        // heltalet y står på raden y.
+        c.r->line(fästKoord(c, px1), fästKoord(c, py1), fästKoord(c, px2),
+                  fästKoord(c, py2), pen.color);
         return;
     }
 
     // Axelparallellt: en FYLLD stav ger exakt bredd utan sömmar. Det är
     // vanligaste fallet (caption-glyfer, gridlinjer, understrykningar).
+    const float sw = fästPenna(c, w);
     if (px1 == px2) {
-        c.r->fillRect(gfx::Rectf{px1 - w / 2.0f, std::min(py1, py2), w,
-                                 std::abs(py2 - py1)}, pen.color);
+        c.r->fillRect(fäst(c, gfx::Rectf{px1 - sw / 2.0f, std::min(py1, py2),
+                                         sw, std::abs(py2 - py1)}),
+                      pen.color);
         return;
     }
     if (py1 == py2) {
-        c.r->fillRect(gfx::Rectf{std::min(px1, px2), py1 - w / 2.0f,
-                                 std::abs(px2 - px1), w}, pen.color);
+        c.r->fillRect(fäst(c, gfx::Rectf{std::min(px1, px2), py1 - sw / 2.0f,
+                                         std::abs(px2 - px1), sw}),
+                      pen.color);
         return;
     }
 

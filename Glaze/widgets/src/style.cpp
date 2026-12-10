@@ -466,6 +466,11 @@ constexpr Style kSlateRegular{
     // ---- Färgcellens ruta. SIST i tabellen, som fältet.
     /* colorCellSwatchW */ 56.0f,    // 4 × `checkSize` (14): lika hög som
                                      // rutan med hextext, fyra gånger så bred
+
+    // ---- Den täta ritningens golv. SIST i tabellen, som fälten.
+    /* controlH  */ 0.0f,            // inget golv: radhöjden + luften
+    /* pixelSnap */ false,           // fasadens flyttal — Slate och Glaze
+                                     // ritar som förut
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -622,11 +627,14 @@ constexpr Style kCadRegular = [] {
     m.spinChevronH    = 2.5f;
     m.toolArrowGlyphH = 6.0f;   // = familjens toolArrowGlyph
 
-    // Fokusringen halveras (2 → 1), samma beslut som Glaze tog och av samma
-    // skäl: ringen ligger UTANFÖR kontrollen och konkurrerar med allt runt
-    // omkring. Vid 18 px höjd väger den dessutom tyngre relativt kroppen.
+    // FOKUSRINGEN STÅR PÅ KANTEN (offset 0): den ersätter hårlinjen i
+    // `accent` i stället för att lägga en andra linje utanför — en tät
+    // ritning har kontroller kant i kant, och en ring utanför hade legat över
+    // grannen. Ingenting sticker då ut, så ringen ryms i varje `overdraw`.
     m.focusWidth     = 1.0f;
-    m.focusOffset    = 2.0f;
+    m.focusOffset    = 0.0f;
+    // HELA PIXLAR: Cads kanter och hårlinjer fästs på pixelrutnätet.
+    m.pixelSnap      = true;
 
     // PLATT hela vägen: Outline har varken lyft, skugga eller laminering,
     // och trycket syns i FYLLNADEN i stället för i en förskjutning — vid 18

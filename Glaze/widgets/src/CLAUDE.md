@@ -209,7 +209,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `scrollbarArm`/`scrollbarTimer`/`scrollbarPointer`); tiderna bär widgetarna, klockan `detail::scrollbarNowMs`.
 - **`text_field.h/.cpp`** (INTERN) — TEXTFÄLTET, delat av `TextInput` och `TextArea` (`sash.h`-prejudikatet):
   `drawSurface` (ytan och kanten per familj med `switch (c.ui)` och de fyra tillståndens tabeller; svaret är
-  markeringens färgpar), `drawFocusRing`, `drawRun` (EN textrad med valfri markering i tre segment — TextInputs rad
+  markeringens färgpar), `drawFocusRing` (= `Widget::drawFocusRing` med fältets hörnradie), `drawRun` (EN textrad med valfri markering i tre segment — TextInputs rad
   och varje rad i det flerradiga fältet), `caretWidth` (aldrig under en fysisk px), UTF-8-gränserna
   (`nextBoundary`/`prevBoundary`/`floorBoundary` — den sista för en position ur en ANNAN text, `setText` i båda
   fälten), `wordAt` (dubbelklickets ord: ordtecken — ASCII-alnum, `_`, allt utanför ASCII — blanktecken eller
@@ -370,7 +370,11 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   som argument. Det ENDA filen vet på egen hand är DPI: `phys()` är det enda
   stället widget-relativa LOGISKA px blir absoluta FYSISKA (`c.box` +
   `c.scale`), och det är därför ritkod aldrig innehåller `resolve()` eller `*
-  c.scale`. Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
+  c.scale`. **PIXELFÄSTNINGEN** är samma sak och det enda Draw läser ur stilen
+  (`Style::pixelSnap`, Cad): `fäst`/`fästPenna`/`fästKoord` ger `rect`,
+  `frame` och de raka linjerna kanter, pennor och hårlinjeändar på HELA
+  fysiska px (varje kant för sig); utan flaggan går talen rakt igenom, och ett
+  Ctx utan stil fäster inte (`measure_gate` G3). Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
   implementationen bär: `laminate` tar andelarna och färgerna som PARAMETRAR
   (Draw känner aldrig en widgets Style-fält); glyf-formernas proportioner är
   TECKNENS definition (rutan som skickas in är hela måttet); `elide` ritar en
