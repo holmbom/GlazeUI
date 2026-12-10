@@ -58,14 +58,11 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   För det som inte är en ritning (foton, logotyper): en bild per storlek och för ljust och mörkt läge, vald när den ritas, som de ritade ikonerna gör av sig själva.
 - 💡 🎨 **Ikonernas recept i två nivåer och lägets ton** — [stock_icon.cpp](Glaze/widgets/src/stock_icon.cpp)
   Ett recept för de små storlekarna och ett för de stora, och samma bild några procent nedtonad i mörkt läge och uppljusad i ljust, där bara konturen skiljer. Gäller standardikonerna och appens.
-- 💡 **Menyfliksfält: ett verktygsfält i flikar och grupper**
-  Ett fält överst i fönstret med flikar, där varje flik är en rad namngivna grupper med stora och små knappar, rullgardiner och andra kontroller — för appar med många kommandon. Grupperna viker ihop sig när bredden inte räcker.
-  Öppet: en egen widget eller en utbyggnad av `ToolBar` och `TabControl`, och hur den står mot namnlisten och menyraden.
-- 💡 🎨 **En tät ritning för appar med mycket att visa**
-  En fjärde ritning i Minimalistics anda — kanter i stället för ytor — med egna, tätare mått: lägre rader och kontroller, mindre luft, mindre text. För ritprogram och andra appar där innehållet behöver ytan.
-  Öppet: namnet, och om det är en egen ritning (`UI`) med sina teman eller en tät stil (`Style`) under Minimalistic.
 - 💡 **Automatisk detaljnivå i ritytan** — [canvas/](Glaze/widgets/src/canvas/)
   Pixelfel som mått; terräng, meshar och punktmoln som ritytan själv delar och förenklar; och instansanrop för former som delar mesh. Minneskontot och det rumsliga trädet per körning är grunden.
+- 💭 🎨 **CAD-gränssnittet: Minimalistic blir Cad, menyfliksfält och sidopaneler, visat i demoCad** — [doc/research/CAD_UI.md](doc/research/CAD_UI.md)
+  Erik 2026-12-10: Minimalistic skrivs om och döps om till `UI::Cad`, för ett program likt AutoCAD — striktare layout, ett menyfliksfält i flikar och grupper som fäller ihop sig, sidopaneler med hopfällbara avsnitt.
+  Nästan 100 % AutoCAD-stil i `apps/demoCad`, som bara är gränssnittet, utan funktion bakom knapparna. Tre beslut kvar i djupdykningen.
 - 🟠 **Windows- och Mac-testet** — [doc/os/](doc/os/)
   Kvar är rader som kräver hårdvara eller handtest: mus, skärmskalning och VS Code på Windows; andra skärm, PC-tangentbord och Intel-Mac på macOS.
   Stängs när `doc/os/windows/TESTS.md` och `doc/os/macos/TESTS.md` är TOMMA.
