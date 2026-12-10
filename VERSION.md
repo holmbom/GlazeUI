@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Menyfliksfältet: en grupp som inte ryms blir en knapp (`RibbonGroup::kCollapsed`, `setImg`) som fäller ut gruppens verktyg under sig.
 - **New** — Menyfliksfältet: i det minimerade fältet fäller ett tryck på en flik ut den ovanpå innehållet (`openFlyout`/`closeFlyout`, `Style::ribbonAnimMs`/`ribbonHideDelayMs`); i Cad står innehållet på fönstrets yta.
 - **New** — Det lyfta lagret: `Widget::setLifted`/`liftedRect` ritar en widget ovanpå hela fönstrets innehåll, klippt bara till sin lyfta yta och träffad först — för utfällningar som hänger ut över syskonen.
 - **New** — Graphite följer ett ritprograms standardgränssnitt i båda lägena: en yta, ljusare fält, mörkare remsor och rubrikrader, en mörk arbetsyta; ljust läge med ljusblå accentyta och mörk `onAccent`.

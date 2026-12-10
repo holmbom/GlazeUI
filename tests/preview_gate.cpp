@@ -2358,6 +2358,7 @@ const Vantad kVantadMatris[] = {
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},
     {"glaze::RibbonGroup",   "dialogLauncher", false},
+    {"glaze::RibbonGroup",   "img",           false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -2992,6 +2993,15 @@ void fallMenyfliksfalt()
     check(!bld::isOrDerivesFrom("glaze::Ribbon", "glaze::Panel") &&
               !bld::isOrDerivesFrom("glaze::RibbonGroup", "glaze::Panel"),
           "menyfliksfält: ärver Widget (ingen Panel-yta)", "");
+
+    // Den hopfällda gruppens bild: setter-fältet `img` i bildvärdets former.
+    bld::applyProp(*grupp,
+                   {"img", "glaze::stockIcon(glaze::StockIcon::Line, 16, "
+                           "glaze::IconStyle::Auto)"},
+                   o);
+    check(grupp->img().valid(), "menyfliksfält: gruppens bild (`img`) utförs", "");
+    bld::applyProp(*grupp, {"img", "{}"}, o);
+    check(!grupp->img().valid(), "menyfliksfält: `{}` tar bort gruppens bild", "");
 }
 
 // =================================================== TALFÄLTET

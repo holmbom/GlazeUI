@@ -16,7 +16,8 @@
 //
 // KOLLAPSEN (tillståndslös, räknad vid varje placering): ryms grupperna inte
 // tar fliken ned dem ett steg i taget FRÅN HÖGER — först gör varje grupp sina
-// Large-verktyg Medium, sedan gör de allt Small — och bara ett steg som gör
+// Large-verktyg Medium, sedan gör de allt Small, sist blir de en KNAPP som
+// fäller ut gruppen (`RibbonGroup::kCollapsed`) — och bara ett steg som gör
 // gruppen smalare tas. Gruppen läser steget ur den bredd den får.
 
 namespace glaze {

@@ -52,9 +52,10 @@ bool RibbonTab::showsChildren() const
     return !r || r->showsTab(*this);
 }
 
-// KOLLAPSEN — två pass från höger: pass 1 gör en grupp till nivå 1, pass 2
-// till nivå 2, och bara när det gör gruppen SMALARE (annars hade gruppen läst
-// en annan nivå ur sin bredd än den fliken valde). Slutar när raden ryms.
+// KOLLAPSEN — tre pass från höger: pass 1 gör en grupp till nivå 1, pass 2
+// till nivå 2 och pass 3 till en KNAPP (`kCollapsed`), och bara när det gör
+// gruppen SMALARE (annars hade gruppen läst en annan nivå ur sin bredd än den
+// fliken valde). Slutar när raden ryms.
 std::vector<int> RibbonTab::levels(const Ctx& c, float w) const
 {
     std::vector<const RibbonGroup*> grupper;
@@ -67,7 +68,7 @@ std::vector<int> RibbonTab::levels(const Ctx& c, float w) const
     float              summa = 0.0f;
     for (std::size_t i = 0; i < grupper.size(); ++i)
         summa += bredd[i] = grupper[i]->widthAt(c, 0);
-    for (int steg = 1; steg < RibbonGroup::kLevels; ++steg)
+    for (int steg = 1; steg <= RibbonGroup::kCollapsed; ++steg)
         for (std::size_t i = grupper.size(); i-- > 0;) {
             if (summa <= w)
                 return nivå;

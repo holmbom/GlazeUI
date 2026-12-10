@@ -13,8 +13,9 @@
 //          läses ur bredden (1 = Large blir Medium, 2 = allt Small), och
 //          verktygets form är gruppens (`itemSizeFor`); en satt bredd kollapsar
 //          aldrig; dialogstartaren fyrar `onLaunch` vid ett släpp över den.
-//   T1–T2  FLIKEN. Grupperna i en rad, och kollapsen tas FRÅN HÖGER, ett steg
-//          i taget, bara när det gör gruppen smalare.
+//   T1–T3  FLIKEN. Grupperna i en rad, och kollapsen tas FRÅN HÖGER, ett steg
+//          i taget, bara när det gör gruppen smalare — sist till en KNAPP, som
+//          inte visar sina verktyg och aldrig gäller en satt bredd.
 //   B1–B5  FÄLTET. Valet är effektivt (en dold flik lämnar valet åt den första
 //          synliga), bara den valda fliken får innehållet, minimerat är fältet
 //          bara flikraden, användarens byte fyrar `onChange` en gång,
@@ -24,6 +25,8 @@
 //          fältet utan att ytan flyttar, verktyget i utfällningen träffas och
 //          den tomma ytan tar trycket, en annan flik byter, Escape fäller in,
 //          och ett fält som fälls ut sänker fliken — utan spöken.
+//   U5     DEN HOPFÄLLDA GRUPPEN i ett smalt fält: knappen fäller ut verktygen
+//          under sig (lyft), verktyget träffas, ett tryck till fäller in.
 //
 // SABOTAGE: en kollaps från vänster (T2), en grupp som läser nivån ur ett
 // sparat tillstånd i stället för bredden (G2), ett minimerat fält som behåller
@@ -263,7 +266,33 @@ void fallFliken()
     check(nivåer(w11 + w21 - 1.0f) == std::vector<int>{1, 2},
           "T2 nästa steg tas också från höger");
     check(nivåer(1.0f) == std::vector<int>{2, 2},
-          "T2 för smalt: allt på nivå 2");
+          "T2 för smalt: allt på nivå 2 (en knapp hade inte varit smalare)");
+
+    // T3 — DEN HOPFÄLLDA GRUPPEN: en grupp med många verktyg och kort rubrik är
+    // smalare som en knapp än på nivå 2, och tas dit sist, från höger.
+    glaze::RibbonTab t3("Ändra");
+    auto*            g3 = t3.add<glaze::RibbonGroup>("Ä");
+    for (int i = 0; i < 9; ++i)
+        verktyg(*g3, "Verktyg");
+    const float k3 = g3->widthAt(c, glaze::RibbonGroup::kCollapsed);
+    check(k3 < g3->widthAt(c, 2), "T3 knappen är smalare än nivå 2",
+          tal(k3) + " mot " + tal(g3->widthAt(c, 2)));
+    check(t3.levels(c, k3) == std::vector<int>{glaze::RibbonGroup::kCollapsed},
+          "T3 för smalt för nivå 2: gruppen blir en knapp");
+    // Gruppens Ctx är flikens yta (`tc3`); gruppen resolvar genom flikens
+    // placering.
+    glaze::Ctx tc3 = c;
+    tc3.area       = {0.0f, 30.0f, k3, 100.0f};
+    const gfx::Rectf rg3 =
+        static_cast<const glaze::Widget&>(t3).placeChild(*g3, tc3);
+    check(nära(rg3.w, k3), "T3 fliken ger gruppen knappens bredd", rekt(rg3));
+    check(g3->isCollapsed(tc3), "T3 gruppen läser sig själv som hopfälld");
+    const glaze::Widget* första = g3->children().front();
+    check(plats(*g3, *första, tc3).w == 0.0f,
+          "T3 hopfälld och inne: verktygen har ingen yta");
+    g3->width = 500;
+    check(!g3->isCollapsed(tc3), "T3 en satt bredd kollapsar aldrig");
+    g3->width = 0;
 
     // Placeringen följer nivåerna: grupperna i rad med nivåns bredd.
     glaze::Ctx tc = c;
@@ -525,6 +554,42 @@ void fallUtfallningen()
     check(!w.start.isLifted() && w.band.showsTab(w.start),
           "U4 utfällt fält: fliken sänkt och i fältet");
     somFull(w, ta(w), "U4");
+
+    // U5 — DEN HOPFÄLLDA GRUPPEN: ett smalt fält gör gruppen till en knapp;
+    // ett tryck fäller ut verktygen under den, ovanpå ytan, och ett tryck till
+    // fäller in dem.
+    for (int i = 0; i < 8; ++i)
+        verktyg(w.rita, "Verktyg");
+    // Fältet smalt och ytan UNDER det (ett Fill-syskon hade tagit hela
+    // fönstret när fältet inte längre är en remsa).
+    w.band.dock   = glaze::Dock::None;
+    w.band.width  = 60;
+    w.yta.dock    = glaze::Dock::None;
+    w.yta.y       = 180;
+    w.yta.width   = 600;
+    w.yta.height  = 200;
+    w.invalidate();
+    w.window().renderFrame();
+    const glaze::Ctx gc = w.rita.behaviorCtx();
+    check(w.rita.isCollapsed(gc), "U5 i ett smalt fält är gruppen en knapp");
+    const gfx::Rectf rl0 = w.linje.resolve(w.linje.behaviorCtx());
+    check(rl0.w == 0.0f, "U5 inne har verktygen ingen yta", rekt(rl0));
+    const gfx::Rectf rg = w.rita.resolve(gc);
+    w.klicka({rg.x + rg.w / 2.0f, rg.y + rg.h / 2.0f});
+    w.window().renderFrame();
+    check(w.rita.isFlyoutOpen() && w.rita.isLifted(), "U5 knappen fäller ut gruppen");
+    const gfx::Rectf ru = w.linje.resolve(w.linje.behaviorCtx());
+    check(ru.w > 0.0f && ru.y >= rg.y + rg.h - 0.5f,
+          "U5 verktygen står under knappen", rekt(ru));
+    klick = 0;
+    w.klicka({ru.x + ru.w / 2.0f, ru.y + ru.h / 2.0f});
+    check(klick == 1 && w.yta.tryck == 0, "U5 verktyget i utfällningen träffas",
+          std::to_string(klick));
+    w.window().renderFrame();
+    w.klicka({rg.x + rg.w / 2.0f, rg.y + rg.h / 2.0f});
+    w.window().renderFrame();
+    check(!w.rita.isFlyoutOpen() && !w.rita.isLifted(), "U5 ett tryck till fäller in");
+    somFull(w, ta(w), "U5");
 }
 
 } // namespace

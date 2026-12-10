@@ -133,6 +133,10 @@ bool sättBild(glaze::Widget& w, const glaze::ImageSource& bild)
         e->setImg(bild);
         return true;
     }
+    if (auto* g = dynamic_cast<glaze::RibbonGroup*>(&w)) {
+        g->setImg(bild);   // den hopfällda gruppens knapp
+        return true;
+    }
     return false;
 }
 

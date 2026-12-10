@@ -924,7 +924,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   med barnet (`setItemSize(barn, RibbonSize)`), en satt `width` kollapsar inte, och dialogstartaren fyrar `onLaunch`.
   I det MINIMERADE fältet fäller ett tryck på en flik ut den OVANPÅ syskonen (fliken lyfts, `Widget::setLifted`;
   `openFlyout`/`closeFlyout`, glidningen `ribbonAnimMs`, lämna-prövningen `ribbonHideDelayMs`, Escape).
-  SKRIVEN GRÄNS: ingen grupp hopfälld till en knapp och ingen `▾`. Reglerna i headerna.
+  Kollapsens sista steg gör en grupp till en KNAPP (`RibbonGroup::kCollapsed`, bilden `setImg`, förval det första
+  verktygets) som fäller ut gruppen under sig, lyft, utan glidning; högst en åt gången i fliken.
+  SKRIVEN GRÄNS: ingen `▾` i grupprubriken. Reglerna i headerna.
 - **`status_bar.h`** — `StatusBar : Bar`, statusraden: Dock=Bottom i
   INNEHÅLLSYTAN, inga default-barn. Ett publikt VÄRDE-FÄLT på `AppWindow` —
   `window.statusBar` — skapat med fönstret, adopterat i konstruktorn och DOLT

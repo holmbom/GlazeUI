@@ -117,7 +117,8 @@ protected:
     bool selectFromUser(int index);
 
 private:
-    friend class RibbonTab;   // ytan (`drawSurface`)
+    friend class RibbonTab;     // ytan (`drawSurface`)
+    friend class RibbonGroup;   // den hopfällda gruppens utfällning
 
     // Fältets innehållsyta i `inne` (widget-lokala logiska px): `panel` och en
     // hårlinje nederst i familjens linjefärg — under den valda fliken och i

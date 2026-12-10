@@ -1,7 +1,9 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/timer.h"
 
 // RibbonGroup — EN GRUPP i menyfliksfältet (CAD_UI steg 6; namnet
 // `Panel` var upptaget). Verktygen är RIKTIGA BARN
@@ -35,6 +37,16 @@
 // HÖJDEN är fältets: luften (`ribbonGroupPadY`), tre rader och rubrikraden
 // (`ribbonTitleH`) — samma i varje grupp. BREDDEN är kolumnernas med luften
 // (`ribbonGroupPadX`), minst rubrikens och startarens.
+//
+// HOPFÄLLD (`kCollapsed`, kollapsens sista steg): ryms inte ens allt Small tar
+// fliken ned gruppen till EN KNAPP — gruppens bild (`setImg`, förval det
+// första verktygets) över rubriken och en ▾. Ett tryck på knappen fäller ut
+// gruppen UNDER sig, ovanpå innehållet (gruppen lyfts, `Widget::setLifted`),
+// med verktygen i sin fulla form och rubriken nederst; ett tryck till, Escape,
+// en annan grupp som fälls ut och lämna-prövningen (`Style::ribbonHideDelayMs`)
+// fäller in den. Utfällningen står under gruppen, klämd mot flikens högerkant.
+// En SATT `width` kollapsar aldrig, inte heller till en knapp. Hopfälld och
+// infälld visar gruppen inga barn (`showsChildren`), så Tab går inte in.
 
 namespace glaze {
 
@@ -44,7 +56,7 @@ enum class RibbonSize { Large, Medium, Small };
 
 class RibbonGroup : public Widget {
 public:
-    explicit RibbonGroup(TrText t = {}) : text_(std::move(t)) {}
+    explicit RibbonGroup(TrText t = {});
 
     // RUBRIKEN — ett TOKEN som `text` på varje widget.
     void setText(TrText t);
@@ -70,11 +82,33 @@ public:
     RibbonSize itemSizeFor(const Widget& item, const Ctx& c) const;
 
     // GRUPPENS BREDD på en nivå (0 = storlekarna som satta, 1 = Large blir
-    // Medium, 2 = allt Small) i logiska px — fliken kollapsar med den.
+    // Medium, 2 = allt Small, `kCollapsed` = EN knapp) i logiska px — fliken
+    // kollapsar med den.
     float widthAt(const Ctx& c, int level) const;
-    static constexpr int kLevels = 3;
+    static constexpr int kLevels    = 3;         // verktygens tre nivåer
+    static constexpr int kCollapsed = kLevels;   // gruppen som en knapp
 
-    // setProp-egenskaper: text, dialogLauncher. Storlekarna är Call-satser.
+    // KNAPPENS BILD när gruppen är hopfälld; ogiltig = det första synliga
+    // verktygets bild.
+    void               setImg(ImageSource img);
+    const ImageSource& img() const { return img_; }
+
+    // HOPFÄLLD? Läst ur gruppens bredd i `c` (dess förälders Ctx, som
+    // `resolve`): ingen av verktygens nivåer ryms.
+    bool isCollapsed(const Ctx& c) const;
+
+    // UTFÄLLNINGEN av den hopfällda gruppen (se ovan). `openFlyout` öppnar
+    // bara en grupp som är hopfälld i ett öppet fönster.
+    void openFlyout();
+    void closeFlyout();
+    bool isFlyoutOpen() const { return open_; }
+
+    // Utfälld är gruppen LYFT: den lyfta ytan är knappen och utfällningen.
+    gfx::Rectf liftedRect(const Ctx& c) const override;
+    gfx::Rectf paintBounds(const Ctx& c) const override;
+    bool       showsChildren() const override;
+
+    // setProp-egenskaper: text, dialogLauncher, img. Storlekarna är Call-satser.
     bool setProp(const std::string& key, const std::string& value) override;
     bool setTextToken(const std::string& key, const TrText& value) override
     {
@@ -100,8 +134,24 @@ protected:
     bool       mouseUp(const Ctx& c, float mx, float my) override;
     void       mouseMove(const Ctx& c, float mx, float my) override;
     void       childRemoved(Widget& child) override;
+    // Escape inifrån utfällningen fäller in den.
+    bool       descendantKeyDown(gfx::Key k, std::uint32_t mods) override;
+    // En utfällning som inte längre hör till en hopfälld, synlig grupp fälls in.
+    void       frameStep() override;
+    void       shownChanged() override;
 
 private:
+    // Utfällningen i widget-lokala logiska px: under gruppen, lika bred som
+    // gruppen på nivå 0, klämd mot flikens högerkant. `r` är `resolve(c)`.
+    gfx::Rectf flyoutLocal(const Ctx& c, const gfx::Rectf& r) const;
+    // Knappens innehåll: bilden över rubriken.
+    Content    buttonContent(const Ctx& c) const;
+    void       drawLauncher(const Ctx& c, const gfx::Rectf& k) const;
+    ImageSource shownImage() const;
+    void       setOpen(bool on);
+    bool       watching() const;
+    void       leaveCheck();
+    bool       pointerOver() const;
     // En nivås utlägg i logiska px relativt innehållsytans hörn: varje synligt
     // verktygs rekt och form, och innehållets bredd.
     struct Plats {
@@ -130,6 +180,12 @@ private:
     bool                                           hotLauncher_  = false;
     bool                                           pressLauncher_ = false;
     bool                                           pressStill_   = false;
+
+    // HOPFÄLLD: knappens bild och tillstånd, och utfällningen.
+    ImageSource img_{};
+    bool        open_       = false;
+    bool        hotButton_  = false;
+    Timer       leaveTimer_;   // lämna-prövningen
 };
 
 } // namespace glaze

@@ -3345,7 +3345,8 @@ rita.setItemSize(linje, glaze::RibbonSize::Large);
 - I det minimerade fältet FÄLLER ett tryck på en flik UT den ovanpå innehållet under fältet — ingenting flyttar (fliken lyfts, `Widget::setLifted`) — och den glider fram (`Style::ribbonAnimMs`). Ett tryck på samma flik fäller in den, en annan byter, Escape fäller in, och den fälls in av sig själv när pekaren, fokus, ett tryck och popuperna lämnat raden och utfällningen (prövat var `Style::ribbonHideDelayMs`). Ett drifttillstånd: inget sparas och inget event utöver flikbytets `onChange`.
 - Fältet dockar sig överst ur konstruktorn — i en panel med `x`/`y`, sätt `dock = glaze::Dock::None`.
 - Med den stora programikonen (`appIcon.setLarge(true)`) står ikonen bredvid flikraden när fältet är dockat överst.
-- SKRIVNA GRÄNSER: ingen grupp hopfälld till en knapp och ingen `▾` i grupprubriken, inga tangenttips, ingen användaranpassning.
+- KOLLAPSENS SISTA STEG: ryms inte ens allt Small blir gruppen EN KNAPP (`RibbonGroup::kCollapsed`) med gruppens bild (`setImg(ImageSource)`, setter-fältet `img`; förval det första verktygets) över rubriken och en ▾. Ett tryck fäller ut gruppen under knappen, ovanpå innehållet, med verktygen i full form; ett tryck till, Escape, en annan grupp och lämna-prövningen fäller in den (`openFlyout`/`closeFlyout`/`isFlyoutOpen`, `isCollapsed(c)`). En satt `width` kollapsar aldrig.
+- SKRIVNA GRÄNSER: ingen `▾` i grupprubriken, inga tangenttips, ingen användaranpassning.
 
 <!-- END:widget-ribbon -->
 

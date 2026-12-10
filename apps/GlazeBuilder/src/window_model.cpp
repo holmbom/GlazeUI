@@ -1258,6 +1258,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},
     {"glaze::RibbonGroup",   "dialogLauncher", false},
+    {"glaze::RibbonGroup",   "img",           false},
     // FILVÄLJARFÄLTET. Sökvägen är VÄRDET (`path`, inte `text` —
     // talfältets `value`-prejudikat) och läget ett enum. Filtren är en
     // LISTA och därmed Call-satser (`addFilter`/`setFilter`/`setFilters`),
