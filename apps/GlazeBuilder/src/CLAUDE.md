@@ -265,7 +265,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   råa C++-uttryckstext applicerad på en RIKTIG `glaze::Widget`. EN
   sanning, delad av builderns preview och glaze-render (APP_API steg 1).
   `applyProp` känner basfälten direkt, **`name`** (den gamla nyckeln `id` är
-  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall`,
+  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall` — och bildvärdets ÖVRIGA former (`glaze::stockIcon(…)`, `glaze::drawnIcon(…)`, `{}`) via `argImg` → `sättBild`, typen `setImg` på Button, ToolButton, Picture och DockPanel (`preview_gate` `fallBildfaltet`; demoCad hittade luckan),
   **TEXTFÄLTEN `text`/`title`/`toolTip`/`placeholder`/`dialogTitle` genom EN regel,
   `applyTextField`** (🐛 58, också i setter-fallbacken och för komponenterna):
   en literal genom `setProp`, `glaze::tr(N)` genom den VIRTUELLA

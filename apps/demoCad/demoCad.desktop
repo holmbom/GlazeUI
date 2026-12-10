@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=demoCad
+Comment=A drawing program's user interface in GlazeUI
+Comment[sv]=Ett ritprograms gränssnitt i GlazeUI
+Exec=demoCad
+Icon=demoCad
+Terminal=false
+Categories=Graphics;Engineering;
+StartupWMClass=demoCad

@@ -139,6 +139,7 @@ option(GLAZE_TOOLS "Bygg glaze-render, GlazeBuilder, glazeassets, glazelanguage 
 # verktygen också med GLAZE_TOOLS.
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(apps/demo)
+    add_subdirectory(apps/demoCad)   # ritningen Cad i ett ritprograms gränssnitt
 endif()
 if(PROJECT_IS_TOP_LEVEL OR GLAZE_TOOLS)
     add_subdirectory(apps/GlazeBuilder)

@@ -198,6 +198,10 @@ int main()
                           // Formuläret — läget, breddgruppen,
                           // luften och syskonankare mot nederkanten.
                           "apps/demo/src/form_dialog.h",
+                          // demoCad — ritningen Cad: namnlistens och
+                          // statusradens barn, standardikonerna, ritytans
+                          // former och dockningen i ett fönster.
+                          "apps/demoCad/src/cad_window.h",
                           // Galleriets triplett ligger här och inte i demon, där
                           // fönstret är HANDKODAT (`.glazeui` visas av startfönstret,
                           // handkodsvägen av galleriet). Den är grindens
@@ -216,6 +220,7 @@ int main()
                           "apps/demo/src/splash_window.h",
                           "apps/demo/src/dock_window.h",
                           "apps/demo/src/form_dialog.h",
+                          "apps/demoCad/src/cad_window.h",
                           "tests/fixtures/calls.h",
                           "tests/fixtures/components.h",
                           "tests/fixtures/titlebar.h",

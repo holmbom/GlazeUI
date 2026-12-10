@@ -1,0 +1,590 @@
+// GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte här.
+// glazeui-design: ui=Cad theme=cad(Graphite) style=0 lang=sv
+#include "cad_window.h"
+
+CadWindow::CadWindow() { initializeComponent(); }
+
+void CadWindow::initializeComponent()
+{
+    setTitle("demoCad — Ritning1");
+    setContentSize(1280, 800);
+    setMinimumSize(960, 600);
+    setStartPosition(glaze::StartPosition::CenterScreen);
+
+    appIcon.setLarge(true);
+    appIcon.addItem({}, "Ny", "Ctrl+N");
+    appIcon.addItem({}, "Öppna…", "Ctrl+O");
+    appIcon.addItem({}, "Spara", "Ctrl+S");
+    appIcon.addItem({}, "Spara som…");
+    appIcon.addSeparator({});
+    appIcon.addSubmenu({}, "Exportera");
+    appIcon.addItem("Exportera", "PDF");
+    appIcon.addItem("Exportera", "DXF");
+    appIcon.addItem({}, "Skriv ut…", "Ctrl+P");
+    appIcon.addSeparator({});
+    appIcon.addItem({}, "Stäng");
+
+    statusBar.show();
+
+    qatNy.name = "qatNy";
+    qatNy.setImg(glaze::stockIcon(glaze::StockIcon::New, 16, glaze::IconStyle::Auto));
+    qatNy.setGlyphOnly(true);
+    qatNy.setToolTip("Ny (Ctrl+N)");
+
+    qatOppna.name = "qatOppna";
+    qatOppna.setImg(glaze::stockIcon(glaze::StockIcon::Open, 16, glaze::IconStyle::Auto));
+    qatOppna.setGlyphOnly(true);
+    qatOppna.setToolTip("Öppna (Ctrl+O)");
+
+    qatSpara.name = "qatSpara";
+    qatSpara.setImg(glaze::stockIcon(glaze::StockIcon::Save, 16, glaze::IconStyle::Auto));
+    qatSpara.setGlyphOnly(true);
+    qatSpara.setToolTip("Spara (Ctrl+S)");
+
+    qatSparaSom.name = "qatSparaSom";
+    qatSparaSom.setImg(glaze::stockIcon(glaze::StockIcon::SaveAs, 16, glaze::IconStyle::Auto));
+    qatSparaSom.setGlyphOnly(true);
+    qatSparaSom.setToolTip("Spara som");
+
+    qatSkrivUt.name = "qatSkrivUt";
+    qatSkrivUt.setImg(glaze::stockIcon(glaze::StockIcon::Print, 16, glaze::IconStyle::Auto));
+    qatSkrivUt.setGlyphOnly(true);
+    qatSkrivUt.setToolTip("Skriv ut (Ctrl+P)");
+
+    qatAngra.name = "qatAngra";
+    qatAngra.setImg(glaze::stockIcon(glaze::StockIcon::Undo, 16, glaze::IconStyle::Auto));
+    qatAngra.setGlyphOnly(true);
+    qatAngra.setToolTip("Ångra (Ctrl+Z)");
+
+    qatGorOm.name = "qatGorOm";
+    qatGorOm.setImg(glaze::stockIcon(glaze::StockIcon::Redo, 16, glaze::IconStyle::Auto));
+    qatGorOm.setGlyphOnly(true);
+    qatGorOm.setToolTip("Gör om (Ctrl+Y)");
+
+    sokFalt.name = "sokFalt";
+    sokFalt.setPlaceholder("Sök i hjälpen");
+    sokFalt.width = 200;
+    sokFalt.dock = glaze::Dock::Right;
+
+    hjalpKnapp.name = "hjalpKnapp";
+    hjalpKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Help, 16, glaze::IconStyle::Auto));
+    hjalpKnapp.setGlyphOnly(true);
+    hjalpKnapp.setToolTip("Hjälp (F1)");
+    hjalpKnapp.dock = glaze::Dock::Right;
+
+    koordinater.name = "koordinater";
+    koordinater.setText("1250.0000, 800.0000, 0.0000");
+    koordinater.setRole(glaze::Label::Role::Dim);
+
+    statusFyll.name = "statusFyll";
+
+    modellKnapp.name = "modellKnapp";
+    modellKnapp.setText("MODELL");
+    modellKnapp.setToolTip("Modellrymd");
+
+    rutnatKnapp.name = "rutnatKnapp";
+    rutnatKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Grid, 16, glaze::IconStyle::Auto));
+    rutnatKnapp.setToolTip("Rutnät (F7)");
+    rutnatKnapp.setCheckable(true);
+    rutnatKnapp.setChecked(true);
+
+    snapKnapp.name = "snapKnapp";
+    snapKnapp.setImg(glaze::stockIcon(glaze::StockIcon::SnapGrid, 16, glaze::IconStyle::Auto));
+    snapKnapp.setToolTip("Snäpp (F9)");
+    snapKnapp.setCheckable(true);
+
+    ortoKnapp.name = "ortoKnapp";
+    ortoKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Ortho, 16, glaze::IconStyle::Auto));
+    ortoKnapp.setToolTip("Orto (F8)");
+    ortoKnapp.setCheckable(true);
+
+    polarKnapp.name = "polarKnapp";
+    polarKnapp.setImg(glaze::stockIcon(glaze::StockIcon::AngleDimension, 16, glaze::IconStyle::Auto));
+    polarKnapp.setToolTip("Polär spårning (F10)");
+    polarKnapp.setCheckable(true);
+    polarKnapp.setChecked(true);
+
+    osnapKnapp.name = "osnapKnapp";
+    osnapKnapp.setImg(glaze::stockIcon(glaze::StockIcon::SnapEndpoint, 16, glaze::IconStyle::Auto));
+    osnapKnapp.setToolTip("Objektsnäpp (F3)");
+    osnapKnapp.setCheckable(true);
+    osnapKnapp.setChecked(true);
+
+    sparKnapp.name = "sparKnapp";
+    sparKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Crosshair, 16, glaze::IconStyle::Auto));
+    sparKnapp.setToolTip("Objektsnäppsspårning (F11)");
+    sparKnapp.setCheckable(true);
+    sparKnapp.setChecked(true);
+
+    tjocklekKnapp.name = "tjocklekKnapp";
+    tjocklekKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+    tjocklekKnapp.setToolTip("Visa linjetjocklek");
+    tjocklekKnapp.setCheckable(true);
+
+    skalaVal.name = "skalaVal";
+    skalaVal.setItems({"1:1", "1:50", "1:100"});
+    skalaVal.setSelectedIndex(0);
+    skalaVal.setToolTip("Kommentarsskala");
+    skalaVal.width = 70;
+
+    anpassaKnapp.name = "anpassaKnapp";
+    anpassaKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Menu, 16, glaze::IconStyle::Auto));
+    anpassaKnapp.setToolTip("Anpassa");
+
+    ritfalt.name = "ritfalt";
+    ritfalt.setText("Rita och ändra");
+
+    linje.name = "linje";
+    linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+    linje.setToolTip("Linje");
+
+    polylinje.name = "polylinje";
+    polylinje.setImg(glaze::stockIcon(glaze::StockIcon::Polyline, 16, glaze::IconStyle::Auto));
+    polylinje.setToolTip("Polylinje");
+
+    cirkel.name = "cirkel";
+    cirkel.setImg(glaze::stockIcon(glaze::StockIcon::Circle, 16, glaze::IconStyle::Auto));
+    cirkel.setToolTip("Cirkel");
+    cirkel.setSplit(true);
+    cirkel.addItem({}, "Centrum, radie");
+    cirkel.addItem({}, "Centrum, diameter");
+    cirkel.addItem({}, "2 punkter");
+    cirkel.addItem({}, "3 punkter");
+
+    bage.name = "bage";
+    bage.setImg(glaze::stockIcon(glaze::StockIcon::Arc, 16, glaze::IconStyle::Auto));
+    bage.setToolTip("Båge");
+    bage.setSplit(true);
+    bage.addItem({}, "3 punkter");
+    bage.addItem({}, "Start, centrum, slut");
+    bage.addItem({}, "Centrum, start, slut");
+
+    rektangel.name = "rektangel";
+    rektangel.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
+    rektangel.setToolTip("Rektangel");
+
+    skraffering.name = "skraffering";
+    skraffering.setImg(glaze::stockIcon(glaze::StockIcon::Hatch, 16, glaze::IconStyle::Auto));
+    skraffering.setToolTip("Skraffering");
+
+    ritSep1.name = "ritSep1";
+
+    flytta.name = "flytta";
+    flytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+    flytta.setToolTip("Flytta");
+
+    kopiera.name = "kopiera";
+    kopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
+    kopiera.setToolTip("Kopiera");
+
+    rotera.name = "rotera";
+    rotera.setImg(glaze::stockIcon(glaze::StockIcon::Rotate, 16, glaze::IconStyle::Auto));
+    rotera.setToolTip("Rotera");
+
+    spegla.name = "spegla";
+    spegla.setImg(glaze::stockIcon(glaze::StockIcon::Flip, 16, glaze::IconStyle::Auto));
+    spegla.setToolTip("Spegla");
+
+    skala.name = "skala";
+    skala.setImg(glaze::stockIcon(glaze::StockIcon::Scale, 16, glaze::IconStyle::Auto));
+    skala.setToolTip("Skala");
+
+    forskjut.name = "forskjut";
+    forskjut.setImg(glaze::stockIcon(glaze::StockIcon::Offset, 16, glaze::IconStyle::Auto));
+    forskjut.setToolTip("Förskjut");
+
+    klipp.name = "klipp";
+    klipp.setImg(glaze::stockIcon(glaze::StockIcon::Trim, 16, glaze::IconStyle::Auto));
+    klipp.setToolTip("Klipp");
+    klipp.setSplit(true);
+    klipp.addItem({}, "Klipp");
+    klipp.addItem({}, "Förläng");
+
+    avrunda.name = "avrunda";
+    avrunda.setImg(glaze::stockIcon(glaze::StockIcon::Fillet, 16, glaze::IconStyle::Auto));
+    avrunda.setToolTip("Avrunda");
+    avrunda.setSplit(true);
+    avrunda.addItem({}, "Avrunda");
+    avrunda.addItem({}, "Fasa");
+
+    faltning.name = "faltning";
+    faltning.setImg(glaze::stockIcon(glaze::StockIcon::Array, 16, glaze::IconStyle::Auto));
+    faltning.setToolTip("Fältning");
+    faltning.setSplit(true);
+    faltning.addItem({}, "Rektangulär");
+    faltning.addItem({}, "Polär");
+    faltning.addItem({}, "Längs bana");
+
+    radera.name = "radera";
+    radera.setImg(glaze::stockIcon(glaze::StockIcon::Delete, 16, glaze::IconStyle::Auto));
+    radera.setToolTip("Radera");
+
+    explodera.name = "explodera";
+    explodera.setImg(glaze::stockIcon(glaze::StockIcon::Explode, 16, glaze::IconStyle::Auto));
+    explodera.setToolTip("Explodera");
+
+    ritSep2.name = "ritSep2";
+
+    textKnapp.name = "textKnapp";
+    textKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Text, 16, glaze::IconStyle::Auto));
+    textKnapp.setToolTip("Text");
+    textKnapp.setSplit(true);
+    textKnapp.addItem({}, "Flerradig text");
+    textKnapp.addItem({}, "Enradig text");
+
+    mattKnapp.name = "mattKnapp";
+    mattKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Dimension, 16, glaze::IconStyle::Auto));
+    mattKnapp.setToolTip("Mått");
+    mattKnapp.setSplit(true);
+    mattKnapp.addItem({}, "Linjärt");
+    mattKnapp.addItem({}, "Justerat");
+    mattKnapp.addItem({}, "Vinkel");
+    mattKnapp.addItem({}, "Radie");
+    mattKnapp.addItem({}, "Diameter");
+
+    ritSep3.name = "ritSep3";
+
+    lagerVal.name = "lagerVal";
+    lagerVal.setItems({"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"});
+    lagerVal.setSelectedIndex(1);
+    lagerVal.setToolTip("Aktuellt lager");
+    lagerVal.width = 150;
+
+    lagerKnapp.name = "lagerKnapp";
+    lagerKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
+    lagerKnapp.setToolTip("Lageregenskaper");
+
+    ritSep4.name = "ritSep4";
+
+    blockKnapp.name = "blockKnapp";
+    blockKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
+    blockKnapp.setToolTip("Infoga block");
+
+    matKnapp.name = "matKnapp";
+    matKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Measure, 16, glaze::IconStyle::Auto));
+    matKnapp.setToolTip("Mät");
+
+    vard.name = "vard";
+    vard.dock = glaze::Dock::Fill;
+
+    egenskaper.name = "egenskaper";
+    egenskaper.setText("Egenskaper");
+    egenskaper.setImg(glaze::stockIcon(glaze::StockIcon::Properties, 16, glaze::IconStyle::Auto));
+    egenskaper.width = 280;
+
+    egenskapsGrid.name = "egenskapsGrid";
+    egenskapsGrid.addRow({.name = "Allmänt", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({"Färg", "Efter lager", {"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Vit"}});
+    egenskapsGrid.addRow({"Lager", "Väggar", {"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"}});
+    egenskapsGrid.addRow({"Linjetyp", "Efter lager", {"Efter lager", "Heldragen", "Streckad", "Mittlinje"}});
+    egenskapsGrid.addRow({.name = "Linjetypskala", .value = "1", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .decimals = 4});
+    egenskapsGrid.addRow({"Linjetjocklek", "Efter lager", {"Efter lager", "0.25 mm", "0.35 mm", "0.50 mm", "0.70 mm"}});
+    egenskapsGrid.addRow({.name = "Transparens", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .max = 90, .decimals = 0, .suffix = " %"});
+    egenskapsGrid.addRow({.name = "3D-visualisering", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({"Material", "Efter lager", {"Efter lager", "Global", "Betong", "Trä"}});
+    egenskapsGrid.addRow({"Skuggor", "Kastar och tar emot", {"Kastar och tar emot", "Kastar", "Tar emot", "Ignorerar"}});
+    egenskapsGrid.addRow({.name = "Geometri", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({.name = "Start X", .value = "1250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Start Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Start Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Slut X", .value = "6250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Slut Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Slut Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Längd", .value = "5000", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Vinkel", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 0, .suffix = "°"});
+    egenskapsGrid.setColumnSizing(0, glaze::ColumnSizing::AutoMin);
+    egenskapsGrid.dock = glaze::Dock::Fill;
+
+    lager.name = "lager";
+    lager.setText("Lager");
+    lager.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
+    lager.dock = glaze::Dock::Right;
+    lager.width = 360;
+
+    lagerLista.name = "lagerLista";
+    lagerLista.addColumn("Namn", 84);
+    lagerLista.addColumn("På", 32, glaze::Align::Center);
+    lagerLista.addColumn("Låst", 36, glaze::Align::Center);
+    lagerLista.addColumn("Färg", 48);
+    lagerLista.addColumn("Linjetyp", 72);
+    lagerLista.addColumn("Tjocklek", 64);
+    lagerLista.addRow({"0", "", "", "Vit", "Heldragen", "Standard"});
+    lagerLista.addRow({"Väggar", "", "", "Vit", "Heldragen", "0.50 mm"});
+    lagerLista.addRow({"Dörrar", "", "", "Gul", "Heldragen", "0.25 mm"});
+    lagerLista.addRow({"Fönster", "", "", "Blå", "Heldragen", "0.25 mm"});
+    lagerLista.addRow({"Möbler", "", "", "Cyan", "Heldragen", "0.18 mm"});
+    lagerLista.addRow({"Mått", "", "", "Grön", "Heldragen", "0.18 mm"});
+    lagerLista.addRow({"Text", "", "", "Vit", "Heldragen", "Standard"});
+    lagerLista.setCellImage(0, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(1, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(2, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(3, 1, glaze::stockIcon(glaze::StockIcon::Hide, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(4, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(5, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(6, 1, glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(0, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(1, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(2, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(3, 2, glaze::stockIcon(glaze::StockIcon::Lock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(4, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(5, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setCellImage(6, 2, glaze::stockIcon(glaze::StockIcon::Unlock, 16, glaze::IconStyle::Auto));
+    lagerLista.setSelectedIndex(1);
+    lagerLista.dock = glaze::Dock::Fill;
+
+    paletter.name = "paletter";
+    paletter.setText("Verktygspaletter");
+    paletter.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
+    paletter.dock = glaze::Dock::Right;
+    paletter.width = 360;
+
+    palettLista.name = "palettLista";
+    palettLista.setItems({"Dörr 900", "Dörr 1000", "Fönster 1200", "Fönster 1800", "Toalett", "Handfat", "Diskbänk", "Säng 1600", "Bord 1200", "Stol"});
+    palettLista.dock = glaze::Dock::Fill;
+
+    kommandorad.name = "kommandorad";
+    kommandorad.setText("Kommandorad");
+    kommandorad.setImg(glaze::stockIcon(glaze::StockIcon::Terminal, 16, glaze::IconStyle::Auto));
+    kommandorad.dock = glaze::Dock::Bottom;
+    kommandorad.height = 120;
+
+    kommando.name = "kommando";
+    kommando.setPlaceholder("Skriv ett kommando");
+    kommando.dock = glaze::Dock::Bottom;
+
+    historik.name = "historik";
+    historik.setText("Kommando: LINJE\nAnge första punkt: 1250,800\nAnge nästa punkt eller [Ångra]: @5000<0\nAnge nästa punkt eller [Ångra]:\nKommando:");
+    historik.setReadOnly(true);
+    historik.setWrap(false);
+    historik.dock = glaze::Dock::Fill;
+
+    dokument.name = "dokument";
+
+    filflikar.name = "filflikar";
+    filflikar.setSelectedIndex(1);
+    filflikar.setClosable(true);
+    filflikar.dock = glaze::Dock::Fill;
+
+    startSida.name = "startSida";
+    startSida.setText("Start");
+
+    startRubrik.name = "startRubrik";
+    startRubrik.setText("Kom igång");
+    startRubrik.setRole(glaze::Label::Role::Heading);
+    startRubrik.x = 24;
+    startRubrik.y = 24;
+
+    startText.name = "startText";
+    startText.setText("Skapa en ny ritning eller öppna en befintlig.");
+    startText.setRole(glaze::Label::Role::Dim);
+    startText.x = 24;
+    startText.anchorTop = {"startRubrik", 4};
+
+    nyRitning.name = "nyRitning";
+    nyRitning.setText("Ny ritning");
+    nyRitning.x = 24;
+    nyRitning.anchorTop = {"startText", 16};
+
+    oppnaRitning.name = "oppnaRitning";
+    oppnaRitning.setText("Öppna ritning…");
+    oppnaRitning.x = 24;
+    oppnaRitning.anchorTop = {"nyRitning", 8};
+
+    senasteRubrik.name = "senasteRubrik";
+    senasteRubrik.setText("Senaste dokument");
+    senasteRubrik.x = 24;
+    senasteRubrik.anchorTop = {"oppnaRitning", 24};
+
+    senasteLista.name = "senasteLista";
+    senasteLista.setItems({"Planritning_A.dwg", "Fasad_söder.dwg", "Situationsplan.dwg", "Detalj_trappa.dwg"});
+    senasteLista.width = 320;
+    senasteLista.height = 120;
+    senasteLista.x = 24;
+    senasteLista.anchorTop = {"senasteRubrik", 8};
+
+    ritningSida.name = "ritningSida";
+    ritningSida.setText("Ritning1*");
+
+    layoutFalt.name = "layoutFalt";
+    layoutFalt.dock = glaze::Dock::Bottom;
+
+    modellFlik.name = "modellFlik";
+    modellFlik.setText("Modell");
+    modellFlik.setCheckable(true);
+    modellFlik.setChecked(true);
+
+    layout1Flik.name = "layout1Flik";
+    layout1Flik.setText("Layout1");
+    layout1Flik.setCheckable(true);
+
+    layout2Flik.name = "layout2Flik";
+    layout2Flik.setText("Layout2");
+    layout2Flik.setCheckable(true);
+
+    nyLayoutFlik.name = "nyLayoutFlik";
+    nyLayoutFlik.setImg(glaze::stockIcon(glaze::StockIcon::Add, 16, glaze::IconStyle::Auto));
+    nyLayoutFlik.setToolTip("Ny layout");
+
+    rityta.name = "rityta";
+    rityta.setBackground(gfx::Color{33, 40, 48, 255});
+    rityta.setFlat(true);
+    rityta.setYUp(true);
+    rityta.setCenter(5.6, 4);
+    rityta.setZoom(40);
+    rityta.setPannable(true);
+    rityta.setZoomable(true);
+    rityta.setGridSize(1);
+    rityta.addLayer("Väggar");
+    rityta.addLayer("Dörrar");
+    rityta.addLayer("Möbler");
+    rityta.addLayer("Mått");
+    rityta.addLayer("Text");
+    rityta.addShape(1, glaze::Shape::polyline({{0, 0}, {12, 0}, {12, 9}, {0, 9}, {0, 0}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(1, glaze::Shape::polyline({{0.25, 0.25}, {11.75, 0.25}, {11.75, 8.75}, {0.25, 8.75}, {0.25, 0.25}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(1, glaze::Shape::line({6, 0.25}, {6, 4}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(1, glaze::Shape::line({6, 5}, {6, 8.75}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(1, glaze::Shape::line({0.25, 5}, {2.5, 5}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(1, glaze::Shape::line({3.5, 5}, {6, 5}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
+    rityta.addShape(2, glaze::Shape::line({6, 4}, {7, 4}, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1.5}));
+    rityta.addShape(2, glaze::Shape::arc({6, 4}, 1, 0, 90, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1}));
+    rityta.addShape(2, glaze::Shape::line({2.5, 5}, {2.5, 4}, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1.5}));
+    rityta.addShape(2, glaze::Shape::arc({2.5, 5}, 1, 270, 90, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1}));
+    rityta.addShape(2, glaze::Shape::line({8, 0}, {8, 1}, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1.5}));
+    rityta.addShape(2, glaze::Shape::arc({8, 0}, 1, 0, 90, {.paint = gfx::Color{255, 210, 60, 255}, .width = 1}));
+    rityta.addShape(3, glaze::Shape::rect({7.6, 6, 2.4, 1.2}, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::circle({8.2, 5.6}, 0.25, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::circle({9.4, 5.6}, 0.25, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::circle({8.2, 7.6}, 0.25, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::circle({9.4, 7.6}, 0.25, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::rect({1, 6.4, 1.6, 2.1}, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::rect({1.15, 7.9, 1.3, 0.45}, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::rect({0.25, 0.25, 0.6, 3.2}, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(3, glaze::Shape::circle({0.55, 2}, 0.2, gfx::Color{0, 0, 0, 0}, glaze::Stroke{.paint = gfx::Color{80, 200, 230, 255}, .width = 1.2}));
+    rityta.addShape(4, glaze::Shape::line({0, -0.8}, {12, -0.8}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::line({0, -0.5}, {0, -1.1}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::line({12, -0.5}, {12, -1.1}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::text({6, -1.3}, "12000", {.size = glaze::mm(2.2), .color = gfx::Color{120, 210, 120, 255}}));
+    rityta.addShape(4, glaze::Shape::line({-0.8, 0}, {-0.8, 9}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::line({-0.5, 0}, {-1.1, 0}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::line({-0.5, 9}, {-1.1, 9}, {.paint = gfx::Color{120, 210, 120, 255}, .width = 1}));
+    rityta.addShape(4, glaze::Shape::text({-1.6, 4.5}, "9000", {.size = glaze::mm(2.2), .color = gfx::Color{120, 210, 120, 255}}));
+    rityta.addShape(5, glaze::Shape::text({9, 2.5}, "VARDAGSRUM", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
+    rityta.addShape(5, glaze::Shape::text({3, 7.2}, "SOVRUM", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
+    rityta.addShape(5, glaze::Shape::text({3, 2.5}, "KÖK", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
+    rityta.addShape(5, glaze::Shape::text({9, 8.2}, "MATPLATS", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
+    rityta.dock = glaze::Dock::Fill;
+
+    vyEtikett.name = "vyEtikett";
+    vyEtikett.setText("[-][Ovan][2D-trådram]");
+    vyEtikett.setRole(glaze::Label::Role::Custom);
+    vyEtikett.setColor(gfx::Color{200, 208, 218, 255});
+    vyEtikett.x = 8;
+    vyEtikett.y = 6;
+
+    navFalt.name = "navFalt";
+    navFalt.dock = glaze::Dock::Right;
+
+    navPan.name = "navPan";
+    navPan.setImg(glaze::stockIcon(glaze::StockIcon::Pan, 16, glaze::IconStyle::Auto));
+    navPan.setToolTip("Panorera");
+
+    navZoom.name = "navZoom";
+    navZoom.setImg(glaze::stockIcon(glaze::StockIcon::ZoomWindow, 16, glaze::IconStyle::Auto));
+    navZoom.setToolTip("Zooma fönster");
+
+    navAllt.name = "navAllt";
+    navAllt.setImg(glaze::stockIcon(glaze::StockIcon::ZoomToFit, 16, glaze::IconStyle::Auto));
+    navAllt.setToolTip("Zooma allt");
+
+    navOrbit.name = "navOrbit";
+    navOrbit.setImg(glaze::stockIcon(glaze::StockIcon::Orbit, 16, glaze::IconStyle::Auto));
+    navOrbit.setToolTip("Omloppsbana");
+
+    glaze::AppWindow::onLoad = [this](glaze::Widget* s, glaze::EventArgs& e) { onLoad(s, e); };
+
+    topBar.adopt(qatNy);
+    topBar.adopt(qatOppna);
+    topBar.adopt(qatSpara);
+    topBar.adopt(qatSparaSom);
+    topBar.adopt(qatSkrivUt);
+    topBar.adopt(qatAngra);
+    topBar.adopt(qatGorOm);
+    topBar.adopt(sokFalt);
+    topBar.adopt(hjalpKnapp);
+    statusBar.adopt(koordinater);
+    statusBar.adopt(statusFyll);
+    statusBar.adopt(modellKnapp);
+    statusBar.adopt(rutnatKnapp);
+    statusBar.adopt(snapKnapp);
+    statusBar.adopt(ortoKnapp);
+    statusBar.adopt(polarKnapp);
+    statusBar.adopt(osnapKnapp);
+    statusBar.adopt(sparKnapp);
+    statusBar.adopt(tjocklekKnapp);
+    statusBar.adopt(skalaVal);
+    statusBar.adopt(anpassaKnapp);
+    root().adopt(ritfalt);
+    ritfalt.adopt(linje);
+    ritfalt.adopt(polylinje);
+    ritfalt.adopt(cirkel);
+    ritfalt.adopt(bage);
+    ritfalt.adopt(rektangel);
+    ritfalt.adopt(skraffering);
+    ritfalt.adopt(ritSep1);
+    ritfalt.adopt(flytta);
+    ritfalt.adopt(kopiera);
+    ritfalt.adopt(rotera);
+    ritfalt.adopt(spegla);
+    ritfalt.adopt(skala);
+    ritfalt.adopt(forskjut);
+    ritfalt.adopt(klipp);
+    ritfalt.adopt(avrunda);
+    ritfalt.adopt(faltning);
+    ritfalt.adopt(radera);
+    ritfalt.adopt(explodera);
+    ritfalt.adopt(ritSep2);
+    ritfalt.adopt(textKnapp);
+    ritfalt.adopt(mattKnapp);
+    ritfalt.adopt(ritSep3);
+    ritfalt.adopt(lagerVal);
+    ritfalt.adopt(lagerKnapp);
+    ritfalt.adopt(ritSep4);
+    ritfalt.adopt(blockKnapp);
+    ritfalt.adopt(matKnapp);
+    root().adopt(vard);
+    vard.adopt(egenskaper);
+    egenskaper.adopt(egenskapsGrid);
+    vard.adopt(lager);
+    lager.adopt(lagerLista);
+    vard.adopt(paletter);
+    paletter.adopt(palettLista);
+    vard.adopt(kommandorad);
+    kommandorad.adopt(kommando);
+    kommandorad.adopt(historik);
+    vard.adopt(dokument);
+    dokument.adopt(filflikar);
+    filflikar.adopt(startSida);
+    startSida.adopt(startRubrik);
+    startSida.adopt(startText);
+    startSida.adopt(nyRitning);
+    startSida.adopt(oppnaRitning);
+    startSida.adopt(senasteRubrik);
+    startSida.adopt(senasteLista);
+    filflikar.adopt(ritningSida);
+    ritningSida.adopt(layoutFalt);
+    layoutFalt.adopt(modellFlik);
+    layoutFalt.adopt(layout1Flik);
+    layoutFalt.adopt(layout2Flik);
+    layoutFalt.adopt(nyLayoutFlik);
+    ritningSida.adopt(rityta);
+    rityta.adopt(vyEtikett);
+    rityta.adopt(navFalt);
+    navFalt.adopt(navPan);
+    navFalt.adopt(navZoom);
+    navFalt.adopt(navAllt);
+    navFalt.adopt(navOrbit);
+
+    vard.dockPanel(paletter, lager, glaze::Dock::Fill);
+
+    lager.activate();
+}

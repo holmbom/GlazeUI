@@ -8172,6 +8172,49 @@ void fallCallsDockning()
           "fönstret");
 }
 
+// ================================================ BILDFÄLTET
+//
+// Regel 8 åt PREVIEW-hållet för `setImg` på de fyra typer som har det
+// (Button, ToolButton, Picture, DockPanel): bildvärdets former UTANFÖR
+// `glaze::img(…)` — standardikonen, appens ritade ikon och `{}` — ska nå
+// widgeten och inte bli en opak rad. demoCad hittade luckan: ett
+// verktygsfält av standardikoner ritades tomt i glaze-render.
+// SABOTAGET som fäller den: `sättBild`-grenen i `applyProp` borttagen.
+// Laddar inga assets (programikonens fall gör det, och kör SIST).
+void fallBildfaltet()
+{
+    const char* o = "preview_gate";
+    const glaze::ImageSource spara =
+        glaze::stockIcon(glaze::StockIcon::Save, 16, glaze::IconStyle::Auto);
+    for (const char* typ : {"glaze::Button", "glaze::ToolButton", "glaze::Picture",
+                            "glaze::DockPanel"}) {
+        auto w = build(typ, {});
+        if (!w)
+            continue;
+        auto bildPå = [&]() -> glaze::ImageSource {
+            if (auto* b = dynamic_cast<glaze::Button*>(w.get())) return b->img();
+            if (auto* t = dynamic_cast<glaze::ToolButton*>(w.get())) return t->img();
+            if (auto* pic = dynamic_cast<glaze::Picture*>(w.get())) return pic->img();
+            if (auto* d = dynamic_cast<glaze::DockPanel*>(w.get())) return d->img();
+            return {};
+        };
+        bld::applyProp(*w, {"img", "glaze::stockIcon(glaze::StockIcon::Save, 16, "
+                                   "glaze::IconStyle::Auto)"},
+                       o);
+        check(bildPå() == spara,
+              std::string("bildfältet: setImg(glaze::stockIcon(…)) når ") + typ);
+        bld::applyProp(*w, {"img", "glaze::drawnIcon(\"Spara\", 24)"}, o);
+        check(bildPå() == glaze::drawnIcon("Spara", 24),
+              std::string("bildfältet: setImg(glaze::drawnIcon(…)) når ") + typ);
+        bld::applyProp(*w, {"img", "minBild"}, o);
+        check(bildPå() == glaze::drawnIcon("Spara", 24),
+              std::string("bildfältet: en oparsbar bild lämnar ") + typ + " ORÖRD");
+        bld::applyProp(*w, {"img", "{}"}, o);
+        check(!bildPå().valid(),
+              std::string("bildfältet: setImg({}) tar bort bilden på ") + typ);
+    }
+}
+
 // ================================================ PROGRAMIKONEN
 //
 // Regel 8 åt PREVIEW-hållet för den TREDJE inbyggda fönstermedlemmen:
@@ -9448,6 +9491,7 @@ int main(int argc, char** argv)
     fallRestoreGlyph();
     fallLabelSetColor();
     fallPreviewVandring();
+    fallBildfaltet();
     fallProgramikon();   // SIST — laddar demons assets.bin (se fallet)
     fallSystemfaltetsPoster();   // efter: bilden slås upp i samma assets
     fallKnappmeny();             // likaså

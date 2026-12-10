@@ -1064,3 +1064,22 @@ skrivbord med en skärm:
   `files()` — galleriet visar bara namnen).
 - [ ] **Genomskinligt fönster.** Ett drag över `demo`s fria fönster.
   *Rätt utfall:* ingen krasch; fönstret svarar nej.
+
+## CAD-gränssnittet — ritningen Cad, Graphite och demoCad (TODO CAD-gränssnittet, grenen `graphite`, 2026-12-10)
+
+Skrivet och provat på macOS; plattformsoberoende kod, men demoCad och
+pixelfästningen är inte byggda eller sedda här.
+
+- [ ] **demoCad bygger och lever.** `apps/demoCad` (eget program, WIN32 och
+  `glaze_app_icon` som demon). *Test:* bygg, kör `demoCad` (röktest med
+  timeout 3) och `glaze-render apps/demoCad/src/cad_window.h -o democad.png
+  --scale 1.0`. *Rätt utfall:* fönstret startar mörkt i Cad/Graphite med
+  namnlist, verktygsfält, paletterna, ritytans planlösning, kommandoraden och
+  statusraden; renderingen visar standardikonerna på verktygsknapparna.
+- [ ] **Hårlinjerna står skarpt i Cad** (`Style::pixelSnap`, `fäst` i
+  `Glaze/widgets/src/draw.cpp`). *Test:* demoCad eller galleriet i Cad, skala
+  1, 1,25 och 1,5. *Rätt utfall:* kanter och linjer en hel pixel, utan suddiga
+  halvpixelrader; Slate och Glaze ritar som förut.
+- [ ] **Fokusringen på kanten i Cad** (`Widget::drawFocusRing`,
+  `focusOffset` 0). *Test:* Tab genom ett formulär i Cad. *Rätt utfall:*
+  kantens hårlinje blir accentfärgad, ingen ring utanför kontrollen.

@@ -108,6 +108,29 @@ bool argImg(const std::string& v, glaze::ImageSource& ut);
 // `{}` med valfria blanksteg — programmenyns rotstig.
 bool tommaKlamrar(const std::string& v);
 
+// BILDFÄLTETS TYPADE MÅL — de ramverkstyper vars `setImg` tar ett
+// `ImageSource`. En egen widget utanför listan faller igenom till setProp.
+bool sättBild(glaze::Widget& w, const glaze::ImageSource& bild)
+{
+    if (auto* b = dynamic_cast<glaze::Button*>(&w)) {
+        b->setImg(bild);
+        return true;
+    }
+    if (auto* t = dynamic_cast<glaze::ToolButton*>(&w)) {
+        t->setImg(bild);
+        return true;
+    }
+    if (auto* pic = dynamic_cast<glaze::Picture*>(&w)) {
+        pic->setImg(bild);
+        return true;
+    }
+    if (auto* d = dynamic_cast<glaze::DockPanel*>(&w)) {
+        d->setImg(bild);
+        return true;
+    }
+    return false;
+}
+
 // `true`/`false` (tomt = true) — definierad bland Call-grenarnas parsrar;
 // menyradens plats i namnlisten behöver den redan här.
 bool argBool(const std::string& args, bool& out);
@@ -225,12 +248,22 @@ void applyProp(glaze::Widget& w, const Prop& p, const char* origin)
     // resolvas till handtags-formen "lista/nyckel" som setProp tar —
     // previewn ritar den RIKTIGA ikonen. Oparsbar form ⇒ faller igenom
     // till opak-vägen nedan.
+    //
+    // Bildvärdets ÖVRIGA former — en standardikon `glaze::stockIcon(…)`, appens
+    // ritade `glaze::drawnIcon(…)` och `{}` (ingen bild) — har ingen
+    // "lista/nyckel"-text. De byggs som ett `ImageSource` med `argImg` (EN regel
+    // för varje bild i grammatiken, programikonens och cellernas) och går direkt
+    // till typens `setImg` (`sättBild`). Annars hade raden blivit opak, och
+    // previewn visat en tom knapp för en form appen ritar.
     if (p.field == "img") {
         std::string lista, nyckel;
         if (parseImgCall(p.value, lista, nyckel)) {
             w.setProp("img", lista + "/" + nyckel);
             return;
         }
+        glaze::ImageSource bild{};
+        if (argImg(p.value, bild) && sättBild(w, bild))
+            return;
     }
 
     // PROGRAMIKONENS BILDER — bildfältets form, men

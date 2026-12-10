@@ -1,0 +1,47 @@
+# CLAUDE.md — apps/demoCad/src
+
+**demoCad** — ett ritprograms GRÄNSSNITT i ritningen **Cad** med temat
+**Graphite**: arbetsytan där Cad bedöms och där menyfliksfältet, de
+hopfällbara avsnitten och flikremsan visas när de finns. Riktningen och
+etapperna står i [doc/research/CAD_UI.md](../../../doc/research/CAD_UI.md).
+Del av GlazeUI — se [root /CLAUDE.md](../../../CLAUDE.md) för tre-fils-modellen
+och de hårda reglerna; mönstret för ett fönster är [apps/demo/src/](../../demo/src/CLAUDE.md).
+
+**BARA GRÄNSSNITTET** (Erik 2026-12-10): ingen funktion bakom knappar,
+rullgardiner och listor, och demoCad blir aldrig mer än någon liten popup eller
+text. Det som rör sig är ramverkets eget — dockningen, flikarna, menyerna,
+ritytans panorering och zoom. **95 % av ett stort ritprograms upplägg, men
+GlazeUI**: kapselklustret, ramverkets ikoner och typsnitt, programknappen är
+appens ikon. Inga andra programs namn, logotyper eller ikoner.
+
+## Filer
+
+- **`cad_window.h/.glazeui/.cpp`** — huvudfönstret, en TRIPLETT: hela fönstret
+  står i `.glazeui` (hård regel 8) — namnlistens barn (snabbåtkomstfältet,
+  sökrutan, hjälpen), programmenyn på den stora programikonen, verktygsfältet
+  `ritfalt` i menyfliksfältets ställe, dockningsytan `vard` (Egenskaper till
+  vänster med kategorier, Lager och Verktygspaletter som flikar till höger,
+  Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
+  rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
+  navigeringsfält och Modell/Layout-raden) och statusraden. `.cpp` bär bara
+  `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
+  (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet.
+  **`roundtrip_gate` läser filen byte-identiskt och med spar-policyn** — en
+  handredigering ska stå i GlazeBuilders kanoniska form (block per medlem i
+  adopt-ordning, kopplingarna, trädbygget, sist `dockPanel`/`activate`), och
+  glaze-render ska läsa den med exit 0 utan opaka rader.
+- **`main.cpp`** — `CadWindow win; return win.run();`.
+
+## Konventioner
+
+- **Texterna är svenska LITERALER**, inte tr-id: en verkstad för utseendet, som
+  `demo --slate`. Ingen `language.bin`.
+- **Ikonerna är ramverkets standardikoner** (`glaze::stockIcon(…, 16,
+  glaze::IconStyle::Auto)`), så appen har ingen `assets.bin`. En ikon som
+  saknas bland dem ritas med `GLAZE_REGISTER_ICON` i en egen cpp här.
+- **Ritytans färger är DATA** (formerna följer inte temat): ytan är alltid mörk
+  (`setBackground`), också i ljust läge, och linjerna har lagrens färger.
+- **Mått i UI:t kommer ur stilen** — inga `height` på kontroller. Paletternas
+  bredd och kolumnerna är appens tal.
+- Det som demoCad visar att ramverket SAKNAR (menyfliksfältet, Expander,
+  flikremsan, roterad text) byggs i ramverket, aldrig som en egen widget här.
