@@ -410,6 +410,25 @@ void fallBasfalt()
               p->background()->r == 188 && anrop("std::nullopt") &&
               !p->background(),
           "panel: setBackground(gfx::Color{…}) med alfa och std::nullopt", "");
+
+    // TEXTFÄLTETS FÄRGER — samma tre former som panelens yta; en bar
+    // klammerlista är opak och lämnar färgen orörd.
+    auto fält = build("glaze::TextInput", {});
+    auto* f   = fält ? dynamic_cast<glaze::TextInput*>(fält.get()) : nullptr;
+    const auto fAnrop = [&](const char* metod, const char* a) {
+        return bld::applyCall(*fält, {metod, a}, "preview_gate");
+    };
+    check(f && fAnrop("setBackground", "gfx::Color{188, 190, 192, 200}") &&
+              f->background() && f->background()->a == 200 &&
+              fAnrop("setColor", "gfx::Color{20, 22, 26}") && f->color() &&
+              f->color()->r == 20 && !fAnrop("setColor", "{1, 2, 3}") &&
+              f->color()->r == 20 &&
+              fAnrop("setPlaceholderColor", "gfx::Color{90, 92, 96}") &&
+              f->placeholderColor() && f->placeholderColor()->g == 92 &&
+              fAnrop("setBackground", "std::nullopt") && !f->background() &&
+              fAnrop("setPlaceholderColor", "{}") && !f->placeholderColor(),
+          "textfält: setBackground/setColor/setPlaceholderColor med en valfri färg",
+          "");
 }
 
 // Strängliteral avciteras, enum → sista segmentet gement (setProp-formen).

@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Textfältet: appens färger — `TextInput::setBackground`/`setColor`/`setPlaceholderColor`, ett fält på en yta som inte är temats.
 - **Fix** — Cad: menyfliksfältets stora ikon är 24 (`Style::ribbonLargeIcon`), så en text på två rader ryms under den i fältets 66 px.
 - **New** — Panelen: `setBackground` — appens yta med alfa, också utan ram (en halvgenomskinlig panel över ritytan).
 - **New** — Ritytan: rutnätets huvudlinjer var N:e linje (`Canvas::setGridMajor`, temats `canvasGridMajor`) och appens rutnätsfärger (`setGridColor`/`setGridMajorColor`).

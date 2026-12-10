@@ -358,7 +358,59 @@ bool TextInput::setProp(const std::string& key, const std::string& value)
         setMaxLength(n);
         return true;
     }
+    // APPENS FÄRGER — "#RRGGBB" (ytan också med alfan "#RRGGBBAA"), tom =
+    // temats. Fel värde loggas och lämnar färgen; nyckeln är känd.
+    const auto färg = [&](void (TextInput::*sätt)(std::optional<gfx::Color>), bool alfa) {
+        if (value.empty()) {
+            (this->*sätt)(std::nullopt);
+            return;
+        }
+        gfx::Color f;
+        if (!propparse::parseHexColor(value, f, alfa)) {
+            gfx::log("TextInput(%s): %s — \"#RRGGBB\"%s, fick \"%s\" (ignoreras)",
+                     name.c_str(), key.c_str(), alfa ? " eller \"#RRGGBBAA\"" : "",
+                     value.c_str());
+            return;
+        }
+        (this->*sätt)(f);
+    };
+    if (key == "background") {
+        färg(&TextInput::setBackground, true);
+        return true;
+    }
+    if (key == "color") {
+        färg(&TextInput::setColor, false);
+        return true;
+    }
+    if (key == "placeholderColor") {
+        färg(&TextInput::setPlaceholderColor, false);
+        return true;
+    }
     return Widget::setProp(key, value);
+}
+
+void TextInput::setBackground(std::optional<gfx::Color> col)
+{
+    if (background_ == col)
+        return;
+    background_ = col;
+    invalidate();
+}
+
+void TextInput::setColor(std::optional<gfx::Color> col)
+{
+    if (color_ == col)
+        return;
+    color_ = col;
+    invalidate();
+}
+
+void TextInput::setPlaceholderColor(std::optional<gfx::Color> col)
+{
+    if (placeholderColor_ == col)
+        return;
+    placeholderColor_ = col;
+    invalidate();
 }
 
 std::size_t TextInput::selBegin() const
@@ -454,6 +506,10 @@ void TextInput::draw(const Ctx& c)
     default: {
         const textfield::Selection sel = textfield::drawSurface(
             c, b, isEnabled(), hovered(), readOnly_);
+        // APPENS YTA (`setBackground`) — samma i alla tre: den täcker
+        // familjens yta och kant, och markeringen behåller familjens färgpar.
+        if (background_)
+            Draw::rect(c, b, c.style->cornerRadius, *background_);
         drawContent(c, sel.fill, sel.text);
         break;
     }
@@ -477,7 +533,8 @@ void TextInput::drawContent(const Ctx& c, gfx::Color selFill,
                             gfx::Color selText) const
 {
     const gfx::Rectf inner = innerBounds(c);
-    const gfx::Color tc    = textColor(c);
+    // Texten i appens färg på ett AKTIVT fält (`setColor`), annars temats.
+    const gfx::Color tc    = color_ && isEnabled() ? *color_ : textColor(c);
     const Ctx        t     = textCtx(c);   // texten i fältets storlek
 
     // Långa texter scrollar (scrollX_) i stället för att rinna utanför.
@@ -492,7 +549,8 @@ void TextInput::drawContent(const Ctx& c, gfx::Color selFill,
     if (text_.empty() && !placeholder_.empty())
         Draw::textElided(t, {inner.x, inner.y, inner.w - caretEdge(c), inner.h},
                          textfield::singleLine(placeholder_.str().c_str()),
-                         c.theme->colors.textDim, align_);
+                         placeholderColor_ ? *placeholderColor_ : c.theme->colors.textDim,
+                         align_);
 
     const bool        markerat = focused() && hasSelection();
     const std::size_t b        = markerat ? toShown(c, selBegin()) : 0;

@@ -3483,17 +3483,26 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
     // PANELENS YTA — `panel.setBackground(gfx::Color{…});` (med alfa) eller
     // `std::nullopt`/`{}`; en bar klammerlista kompilerar inte till en optional
     // och är opak. Ritytan har en egen `setBackground` (ritytegrenen).
-    if (call.method == "setBackground") {
-        if (auto* p = dynamic_cast<glaze::Panel*>(&w)) {
+    // TEXTFÄLTETS FÄRGER går samma väg: `setBackground`, och
+    // `setPlaceholderColor` (setColor står med knapparnas nedan).
+    if (call.method == "setBackground" || call.method == "setPlaceholderColor") {
+        auto* p = call.method == "setBackground" ? dynamic_cast<glaze::Panel*>(&w) : nullptr;
+        auto* f = dynamic_cast<glaze::TextInput*>(&w);
+        if (p || f) {
             std::optional<gfx::Color> färg;
             if (argValfriFärg(delaArgument(call.args), 0, färg) &&
                 delaArgument(call.args).size() == 1) {
-                p->setBackground(färg);
+                if (p)
+                    p->setBackground(färg);
+                else if (call.method == "setBackground")
+                    f->setBackground(färg);
+                else
+                    f->setPlaceholderColor(färg);
                 return true;
             }
-            gfx::log("%s(%s): opak setBackground-rad (en gfx::Color{…}, "
+            gfx::log("%s(%s): opak %s-rad (en gfx::Color{…}, "
                      "std::nullopt eller {})",
-                     origin, w.name.c_str());
+                     origin, w.name.c_str(), call.method.c_str());
             return false;
         }
     }
@@ -3916,7 +3925,8 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         auto* knapp = dynamic_cast<glaze::Button*>(&w);
         auto* kryss = dynamic_cast<glaze::Checkbox*>(&w);
         auto* radio = dynamic_cast<glaze::Radio*>(&w);
-        if (knapp || kryss || radio) {
+        auto* fält  = dynamic_cast<glaze::TextInput*>(&w);
+        if (knapp || kryss || radio || fält) {
             const std::vector<std::string> a = delaArgument(call.args);
             std::optional<gfx::Color>      färg;
             if (a.size() != 1 || !argValfriFärg(a, 0, färg)) {
@@ -3929,8 +3939,10 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                 knapp->setColor(färg);
             else if (kryss)
                 kryss->setColor(färg);
-            else
+            else if (radio)
                 radio->setColor(färg);
+            else
+                fält->setColor(färg);
             return true;
         }
     }

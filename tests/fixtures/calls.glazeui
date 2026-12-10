@@ -370,6 +370,9 @@ void CallsFixture::initializeComponent()
     falt.setPlaceholder("Höjd i meter");
     falt.setMaxLength(12);
     falt.setTextSize(glaze::mm(3));
+    falt.setBackground(gfx::Color{188, 190, 192, 200});
+    falt.setColor(gfx::Color{20, 22, 26});
+    falt.setPlaceholderColor(std::nullopt);
 
     dock1.name = "dock1";
     dock1.x = 20;

@@ -188,6 +188,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   KODPUNKTER, 0 = obegränsat) kapar det som skrivs och klistras, aldrig `setText`;
   **PLATSHÅLLAREN** (`TrText`, `textDim`) syns med fokus tills man skriver. **TEXTSTORLEKEN** (REQ8 26, `setTextSize(Length)`
   px/mm, 0 = stilens; samma på TextArea, ListBox och Dropdown) mäter och ritar texten genom `textCtx` — aldrig `resolve`.
+  **APPENS FÄRGER** (`setBackground`/`setColor`/`setPlaceholderColor`, `std::optional<gfx::Color>`): ytan med
+  alfa utan kant ovanpå familjens, texten och careten, platshållaren; markeringen behåller familjens par.
 - **`text_area.h`** — `TextArea : Panel`, det FLERRADIGA fältet (WinForms TextBox `Multiline`;
   `heightForRows(c, rader)` = höjden för ett antal rader, AUTO-höjden och `inputBox`s flerradsläge
   frågar den). **EN EGEN WIDGET OCH INTE `TextInput::setMultiline(true)`** — skälen står i headern;
