@@ -191,6 +191,11 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och `DockHost`: `sash::draw` (Glaze en greppstav
   på en hårlinje, Slate/Cad en linje som tänds i `accent`), `sash::cursor` (↔/↕), `paneFromPointer` (med
   greppets offset, så skiktet inte hoppar) och `clampPane` (den fasta rutans minimimått vinner).
+- **`overlay_watch.h/.cpp`** (INTERN) — UTFÄLLNINGARNAS MEKANIK, delad av `DockHost`s overlay och
+  `Ribbon`s utfällningar: `holdsFocus`/`pressIn` (två av lämna-prövningens fyra frågor), `syncLeaveTimer`
+  (prövningens `glaze::Timer` — stoppad utan öppen utfällning, perioden minst timerns golv), `glideMs`/`glideStep`
+  (glidningen längs `easeInOut`, ett omslag glider från där det står) och `postStepOnce` (ETT steg per bild i
+  svansen, aldrig för en död widget). Fria funktioner över ägarens fält — de publika headerna kan inte inkludera den.
 - **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
   bredderna och vattenfyllningen (`layout`, stående som en transponerad rad), stängknappen och rubrikens yta, formen
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och

@@ -153,6 +153,9 @@ add_library(glaze_impl ${_glaze_lib_type}
     # SKIKTET — delarens mekanik, delad av Splitter och DockHost (intern,
     # se src/sash.h).
     src/sash.cpp
+    # UTFÄLLNINGARNAS MEKANIK — lämna-prövningen, glidningen och steget i
+    # svansen, delade av DockHost och Ribbon (intern, se src/overlay_watch.h).
+    src/overlay_watch.cpp
     # TEXTFÄLTET — ytan, markeringen, caretens bredd, UTF-8-gränserna och
     # filtren, delade av TextInput och TextArea (intern, se src/text_field.h).
     src/text_field.cpp

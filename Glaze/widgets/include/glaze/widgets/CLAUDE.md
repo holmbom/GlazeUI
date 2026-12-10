@@ -669,7 +669,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   när pekaren (geometriskt, `AppWindow::mousePosition`), fokus, ett tryck och
   popuperna alla lämnat den (en upprepad `glaze::Timer` var
   `dockHideDelayMs`) eller med Escape. Overlayn och en remsa som kommer och
-  går med sin enda panel GLIDER (`dockAnimMs`, stegad en gång per bild i svansen).
+  går med sin enda panel GLIDER (`dockAnimMs`, stegad en gång per bild i svansen;
+  mekaniken delad med menyfliksfältet i `src/overlay_watch.h`).
   Inaktiva flikar och infällda paneler DÖLJS INTE — tom yta, `showsChildren()
   == false`; `hide()` är stängd, och fokus lämnar dem också när appen gör
   ändringen (utan stopp: `AppWindow::clearFocus`). VERKTYGSFÄLT (E4b) står i
