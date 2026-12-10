@@ -911,7 +911,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `RibbonGroup`** ritas den i gruppens form (`form(c)` — Large: `ribbonLargeIcon` över texten, pilen i en remsa
   under; Medium; Small: bara ikonen), och `ribbonExtent(c, storlek)` är måttet gruppen lägger ut med.
   INTE HÄR: radiogrupper (`checkable` + `onClick`) och en meny som öppnas annat än under knappen.
-- **`ribbon.h`** + **`ribbon_tab.h`** + **`ribbon_group.h`** — MENYFLIKSFÄLTET (CAD_UI steg 6; AutoCAD, Office), tre
+- **`ribbon.h`** + **`ribbon_tab.h`** + **`ribbon_group.h`** — MENYFLIKSFÄLTET (CAD_UI steg 6), tre
   widgets med RIKTIGA BARN (verktygsfältets väg — regel 8 gratis). `Ribbon` (Dock::Top ur konstruktorn) äger
   flikraden (flikradens regler, `src/tab_row.h`), VALET (läst effektivt: den valda om den syns, annars den första
   synliga), MINIMERINGEN (knappen, dubbelklick; ett tryck på en flik fäller ut) och placerar den valda flikens

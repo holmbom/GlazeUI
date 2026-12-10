@@ -3,7 +3,7 @@
 
 #include "glaze/draw.h"
 
-// Ribbon — MENYFLIKSFÄLTET (CAD_UI steg 6; AutoCADs och Offices ribbon). En
+// Ribbon — MENYFLIKSFÄLTET (CAD_UI steg 6; ritprogrammens ribbon). En
 // FLIKRAD överst och den valda flikens GRUPPER under den. Flikarna
 // (`RibbonTab`) är RIKTIGA BARN i adopt-ordning, grupperna (`RibbonGroup`)
 // deras barn och verktygen gruppernas — så hela fältet uttrycks i `.glazeui`
@@ -21,7 +21,7 @@
 // MINIMERAT (`setMinimized`) är fältet bara flikraden — knappen längst till
 // höger i raden och ett dubbelklick på en flik växlar, och ett tryck på en
 // flik i det minimerade fältet fäller ut det igen. Höjden ändras, så syskonen
-// flyttar (`relayoutSiblings`). SKRIVEN GRÄNS: AutoCADs utfällning OVANPÅ
+// flyttar (`relayoutSiblings`). SKRIVEN GRÄNS: utfällningen OVANPÅ
 // ritytan (fältet minimerat, en grupp hopfälld till en knapp) finns inte än —
 // den kräver ett lager i fönstret ovanför syskonen.
 //
@@ -30,7 +30,7 @@
 // byte, aldrig av sättaren.
 //
 // HÖJDEN är flikraden (`tabHeaderH`) plus gruppernas (`ribbonGroupPadY`, tre
-// `ribbonRowH` och `ribbonTitleH`) — samma för varje flik, som AutoCADs. Den
+// `ribbonRowH` och `ribbonTitleH`) — samma för varje flik. Den
 // STORA PROGRAMIKONEN (`AppIcon::setLarge`) står bredvid flikraden när fältet
 // är dockat överst, och raden lämnar plats för den.
 

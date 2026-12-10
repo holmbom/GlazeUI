@@ -1,6 +1,6 @@
 # CAD-gränssnittet — vad som krävs
 
-En djupdykning i vad det kräver att göra GlazeUI till ett ramverk som ett program likt AutoCAD kan byggas i, och
+En djupdykning i vad det kräver att göra GlazeUI till ett ramverk som ett ritprogram kan byggas i, och
 vad som redan finns. Underlaget är en genomgång av koden 2026-12-10: dockningen, verktygsfältet och flikarna,
 Minimalistic-ritningen och layoutsystemet. Fil:rad-hänvisningarna gäller `main` vid 0.12.0.
 
@@ -8,39 +8,41 @@ Minimalistic-ritningen och layoutsystemet. Fil:rad-hänvisningarna gäller `main
 
 1. **Minimalistic skrivs om och döps om till Cad** (`UI::Cad`). Ingen fjärde ritning — TODO:s öppna fråga
    ("en egen `UI` med sina teman eller en tät `Style` under Minimalistic") är därmed avgjord.
-2. **Målet är ett program likt AutoCAD**: en striktare layout, ett menyfliksfält (ribbon) med AutoCAD-ribbonens
+2. **Målet är ett ritprogram** (förlagan): en striktare layout, ett menyfliksfält (ribbon) med förlagans
    funktionalitet och sidopaneler med minimerbara paneler inuti.
 3. **Demon är demoCad**, ett eget program i `apps/demoCad/`. **Bara gränssnittet** — ingen funktion bakom knappar och
-   kontroller. Det ska SE UT som AutoCAD.
-4. **95 % AutoCAD-stil** — *"Det ska definitivt påminna om AutoCAD, MEN ändå vara GlazeUI. Vi ska INTE kopiera exakt,
-   mer liknande."* Se nästa avsnitt.
+   kontroller. Det ska SE UT som förlagan.
+4. **Förlagans stil, men GlazeUI** — *"Det ska definitivt påminna om förlagan, MEN ändå vara GlazeUI."* Stilen,
+   färgerna, layouten och glyferna kommer riktigt nära; innehållet är GlazeUI:s — inga namn, filtyper eller tjänster
+   därifrån. demoCad är en DEMO av Cad-ritningen, ingen kopia. Se nästa avsnitt.
 5. **Temat heter Graphite** — ETT handskrivet tema med ljust och mörkt läge.
 6. **demoCads texter är literaler** i fönstret, ingen språkfil: demoCad blir aldrig mer än ett gränssnitt med någon
    liten popup eller text.
 
-## 95 % AutoCAD — påminner, men är GlazeUI
+## Förlagans stil — påminner, men är GlazeUI
 
 | Beslut | Avgjort |
 |---|---|
-| Formspråket | **platt yta med hårlinjer**, som AutoCAD (2.3) |
+| Formspråket | **platt yta med hårlinjer**, som förlagan (2.3) |
 | Temat | **Graphite**, ett handskrivet tema med ljust och mörkt läge. De nio kulörerna utgår — Glazes prejudikat, ett tema |
 | Vald rad | **hela raden** i accentton |
-| Lodrät rubrik och hover | **behövs**: AutoCADs paletter har titeln lodrätt längs sidan, verktygspaletterna har lodräta flikar, och en förankrad palett fälls ut när pekaren vilar på dess flik |
-| Sidopanelernas avsnitt | **Expander** — AutoCADs Egenskaper fäller kategorier inne i EN palett; avsnitten dockas inte var för sig |
+| Lodrät rubrik och hover | **behövs**: förlagans paletter har titeln lodrätt längs sidan, verktygspaletterna har lodräta flikar, och en förankrad palett fälls ut när pekaren vilar på dess flik |
+| Sidopanelernas avsnitt | **Expander** — förlagans Egenskaper fäller kategorier inne i EN palett; avsnitten dockas inte var för sig |
 | demoCads texter | literaler i fönstret, på svenska |
 
-**Det som gör det GlazeUI — de 5 procenten.** Upplägget, tätheten, tonstegen och beteendena påminner om AutoCAD;
+**Det som gör det GlazeUI.** Upplägget, tätheten, tonstegen och beteendena påminner om förlagan;
 kännetecknen är våra:
 
 - **Kapselklustret** står kvar som fönsterknappar — ramverkets form, lika på alla tre OS:en — och fönstrets radie
   härleds ur den som förut. Det är det mest igenkännbara i en GlazeUI-app.
-- **Ikonerna** ritas i vårt ikonspråk: fästa mot pixelrutnätet, med kanten mot bakgrunden lyft till 3:1.
+- **Ikonerna** ritas i vårt ikonspråk: fästa mot pixelrutnätet, med kanten mot bakgrunden lyft till 3:1. Motiven får
+  gärna likna förlagans, så att likheten syns — men de ritas av oss.
 - **Programknappen** är appens egen ikon (förvalet: GlazeUI-ikonen), inte en bokstav i en färgad ruta.
-- **Graphite** är vår palett, designad mot vår kontrastgrind — en blågrå ton i mörkt läge med en mörkare rityta, inte
-  uppmätta AutoCAD-värden. Autodesk publicerar inga färgvärden för gränssnittet, och vi ska inte heller mäta dem.
+- **Graphite** följer förlagans ytor och toner, lästa ur skärmbilder i båda lägena, men varje färg går genom vår
+  kontrastgrind: där förlagans ton inte klarar kravet vinner läsbarheten (sekundärtexten, accentytan).
 - **Typsnittet** är ramverkets UI-font.
 
-Autodesks logotyp, ikoner och namn används inte.
+Förlagans logotyp, ikoner och namn används inte.
 
 **Det lägger till**, utöver det som står i avsnitten nedan:
 
@@ -58,9 +60,9 @@ Autodesks logotyp, ikoner och namn används inte.
 - **Hårkorset över hela ritytan** med sökrutan i mitten, ritat i `onPaintOverlay` efter pekaren, med pekaren dold
   (`PointerShape::Hidden`).
 
-### Hur AutoCAD beter sig — ur Autodesks hjälp
+### Hur förlagan beter sig — ur tillverkarens hjälp
 
-Ingen skärmbild och inget mätt värde, bara BETEENDEN att likna (källorna sist i avsnittet):
+BETEENDEN att likna:
 
 - **Minimeringen** har fyra lägen i ordningen helt → gruppknappar → grupprubriker → bara flikar. Kontrollen sitter i
   flikradens högra ände: en större pil som stegar genom lägena och en mindre som öppnar en meny med dem.
@@ -75,20 +77,10 @@ Ingen skärmbild och inget mätt värde, bara BETEENDEN att likna (källorna sis
   polär, F11 objektsnäppsspårning. Knappar med pil har egna menyer, och anpassningsknappen längst till höger väljer
   vilka som syns (också koordinaterna). I demoCad ändrar funktionstangenterna knapparnas läge och inget annat.
 - **Tooltipen** har två steg: en enkel vid vila, en utökad efter en fördröjning som går att ställa in eller stänga av.
-- **Ritytans bakgrund** är enligt en tredjepartskälla RGB 33, 40, 48 som förval — en mörk blågrå. Graphite tar
-  riktningen, inte talet.
+- **Ritytans bakgrund** är RGB 33, 40, 48 — en mörk blågrå, lika i båda lägena.
 
-Källor: [About the Ribbon](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-LT/files/GUID-D20EF1D7-4135-48A7-B68E-65BF3BFF3D70.htm) ·
-[ribbonens minimeringslägen](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-LT/files/GUID-627FCA86-38B1-404B-BB09-9FC3348B54F2.htm) ·
-[Dock a Window or Palette](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-LT/files/GUID-893A3C0A-C735-49E4-878E-C8641DEAD618.htm) ·
-[TOOLPALETTES](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-LT/files/GUID-167A8594-92CB-4FCC-B72C-0F546383E97C.htm) ·
-[statusradens verktyg](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-LT/files/GUID-E3B34B0A-EA98-45E9-937A-BF5FEF4152DB.htm) ·
-[Tooltips and Extended Tooltips](https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-LT/files/GUID-0DBFCEE4-2C57-4711-849D-9BE271495CA1.htm) ·
-[tooltipens fördröjning](https://www.autodesk.com/blogs/autocad/autocad-2017-tooltip-delay/) ·
-[ritytans bakgrund (tredje part)](https://blog.nobledesktop.com/learn/autocad/adjusting-your-autocad-user-interface-visual-options)
-
-**Avgränsningen åt två håll.** demoCad lånar AutoCADs UPPLÄGG, inte Autodesks namn, logotyp eller ikoner: ikonerna
-ritas i ramverkets ikonspråk (`GLAZE_REGISTER_ICON`) och programmet har ett eget namn. Ramverkets nya komponenter —
+**Avgränsningen åt två håll.** demoCad lånar förlagans UPPLÄGG, STIL och FÄRGER, inte dess namn, logotyp, ikoner,
+filtyper eller tjänster: ikonerna ritas i ramverkets ikonspråk (`GLAZE_REGISTER_ICON`) och programmet har ett eget namn. Ramverkets nya komponenter —
 menyfliksfältet, de hopfällbara avsnitten, flikremsan — är däremot RIKTIGA och fungerande: de fäller ihop sig, öppnar
 sina menyer och fyrar sina events. Det är bara demoCads kommandon som är tomma.
 
@@ -104,18 +96,18 @@ sina menyer och fyrar sina events. Det är bara demoCads kommandon som är tomma
 | **Övrigt** | tooltips med text, Dropdown med en ikon per post | rik tooltip och roterad text (måste), tangenttips (senare) | S–L |
 | **demoCad** | demon som mönster, `glaze-icons` | appen, ett femtiotal ritade ikoner, fönstret som triplett | L |
 
-Mer än hälften av AutoCAD-fönstret går att bygga med det som finns. Det stora som saknas är menyfliksfältet; det
+Mer än hälften av förlagans fönster går att bygga med det som finns. Det stora som saknas är menyfliksfältet; det
 som ger LOOKEN är Cad-ritningen.
 
 ---
 
-## 1. Målbilden — AutoCAD-fönstret del för del
+## 1. Målbilden — förlagans fönster del för del
 
 Uppifrån och ned:
 
-| Del | AutoCAD | GlazeUI i dag | Behövs |
+| Del | Förlagan | GlazeUI i dag | Behövs |
 |---|---|---|---|
-| Programknappen | stor knapp uppe till vänster, programmenyn | `appIcon.setLarge` + programmenyn med `{}`-roten — en vanlig meny | finns. AutoCADs stora menypanel (senaste dokument, sök) är senare |
+| Programknappen | stor knapp uppe till vänster, programmenyn | `appIcon.setLarge` + programmenyn med `{}`-roten — en vanlig meny | finns. Förlagans stora menypanel (senaste dokument, sök) är senare |
 | Snabbåtkomstfältet | Ny, Öppna, Spara, Ångra, Gör om, Skriv ut, arbetsytans val | `topBar.addStart`/`addEnd` med verktygsknappar ([top_bar.h](../../Glaze/widgets/include/glaze/widgets/top_bar.h):17-24) | finns. Inget överflöde i namnlisten (MANUAL.md:3153) |
 | Titel och sökfält | centrerad titel, sökruta, hjälp | TopBar centrerar titeln (top_bar.h:26); `TextInput::setPlaceholder` | finns |
 | Fönsterknapparna | Windows-knappar | kapselklustret | kapseln står kvar — GlazeUI:s kännetecken |
@@ -187,9 +179,9 @@ UI-namn. **Inget alias** för det gamla namnet (rot-CLAUDE.md: inga kompatibilit
 - **Kommentarerna i style.cpp stämmer inte**: :662-664 säger att fälthöjden "rörs inte här" (den sätts på :615),
   :760-763 kallar `checkSize` 18 "det ärvda" (satt på :616).
 
-### 2.3 Formspråket — AutoCAD
+### 2.3 Formspråket — förlagan
 
-AutoCADs gränssnitt är PLATT OCH TÄTT: ytor i få tonsteg, hårlinjer som avgränsning, inga skuggor, ingen laminering,
+Förlagans gränssnitt är PLATT OCH TÄTT: ytor i få tonsteg, hårlinjer som avgränsning, inga skuggor, ingen laminering,
 små radier. Riktningen för Cad, att bedöma RENDERAD innan den låses (TODO: "en tätare siffra är annars en ogrindad
 gissning"):
 
@@ -279,12 +271,12 @@ I dag: nio genererade teman ur `kMiniLight`/`kMiniDark` (theme.cpp:595-616), och
 Cad behöver:
 
 - **Graphite**, ett handskrivet tema med ljust och mörkt läge (`Theme::graphite()`, förvalet för `UI::Cad`): en
-  blågrå ton i mörkt läge mot en mörkare rityta, en ljusgrå i ljust. Designad av oss och inte mätt ur AutoCAD.
+  blågrå ton i mörkt läge mot en mörkare rityta, en ljusgrå i ljust. Tonerna följer förlagan, lästa ur skärmbilder.
   `button` skild från `panel`. Trapporna och de nio genererade temana utgår, och `themeCount(UI::Cad)` blir 1 — som
   Glaze. `Theme::cad(Hue)` behövs då inte (2.1).
-- **Grindat som Lavender**, med mätvärdet vid varje färg: där AutoCADs ton inte klarar sitt krav vinner tydligheten
+- **Grindat som Lavender**, med mätvärdet vid varje färg: där förlagans ton inte klarar sitt krav vinner tydligheten
   (husets regel i theme.cpp), och avvikelsen skrivs vid färgen.
-- **Kontrastkraven står kvar**: text 4,5:1, kontrollkanter 3:1. AutoCADs egna hårlinjer mellan grupper är svagare än
+- **Kontrastkraven står kvar**: text 4,5:1, kontrollkanter 3:1. Förlagans egna hårlinjer mellan grupper är svagare än
   3:1 — de är avgränsningar och inte kontrollkanter, så de faller utanför kravet, men gränsen ska skrivas i grinden.
 
 ### 2.8 Alla grenar skrivs om
@@ -345,7 +337,7 @@ den första nya behållaren skrivs.
 
 ## 4. Menyfliksfältet
 
-### 4.1 Vad AutoCAD-ribbonen gör
+### 4.1 Vad förlagans ribbon gör
 
 **Måste — det är looken:**
 
@@ -439,7 +431,7 @@ Namnet `RibbonGroup` och inte "panel" — `glaze::Panel` finns redan.
   knappnål och `▾`.
 - **"Min/max per panel" är storleksgränser** (`setMinimumSize`/`setMaximumSize`), inte knappar.
 - **PropertyGrids kategorirader** fälls vid ett tryck, och gridden följer höjden (property_grid.h:86-107). Det är
-  redan AutoCADs Egenskaper-palett. Table och TreeView har samma fällning.
+  redan förlagans Egenskaper-palett. Table och TreeView har samma fällning.
 - **`.glazeui`**: en värd med paneler och innehåll går att skriva och utförs av previewn (apply_props.cpp:3676-3744,
   fixturen calls.glazeui:611-633).
 
@@ -450,15 +442,15 @@ Namnet `RibbonGroup` och inte "panel" — `glaze::Panel` finns redan.
 - **Fällning på plats i en stapel.** I en värd lämnar en infälld panel remsan helt och blir ett handtag på kanten
   (dock_model.cpp:852-909). Rubriken står inte kvar med syskonen omkring.
 - **Lodrät rubrik.** Renderaren har ingen roterad text (dock_panel.h:59). Ett stående handtag visar ikonen eller
-  titelns första tecken, titeln bara som tooltip. AutoCADs paletter har titeln lodrätt längs sidan.
-- **Utfällning vid hover** är en skriven gräns (dock_host.h:80). AutoCADs förankrade paletter öppnas vid hover.
+  titelns första tecken, titeln bara som tooltip. Förlagans paletter har titeln lodrätt längs sidan.
+- **Utfällning vid hover** är en skriven gräns (dock_host.h:80). Förlagans förankrade paletter öppnas vid hover.
 
 ### 5.3 Två vägar — Expander först
 
 **A. `glaze::Expander`** (rekommenderas, M). En rubrikrad (▸/▾, text, ikon i `panelHeader`-tonen) och innehållet. Den
 fälls med ett tryck på rubriken, Space eller Enter (ett tabbstopp) och har `setExpanded` och `onExpand`/`onCollapse`
 — samma namn som PropertyGrid. Vid fällningen kallar den `relayoutSiblings()`. Staplade med `dock = Top` i en
-rullande `Panel` i en DockPanel blir de AutoCADs palett med minimerbara avsnitt, och ett avsnitt med `Fill` tar
+rullande `Panel` i en DockPanel blir de förlagans palett med minimerbara avsnitt, och ett avsnitt med `Fill` tar
 resten. Fungerar i alla dialoger också, inte bara i paletter.
 
 **B. Fällning på plats i DockHosts stapel** (senare, L): cellen krymper till sin rubrik och står kvar, syskonen tar
@@ -480,11 +472,11 @@ paletter. `dockPanel`, `activate` och `setLayout` måste stå EFTER trädbygget 
   (`addTab`/`setTab`/`setTabs`), med ikon, stängknapp per flik, en `+`-knapp, `onChange`, `onTabClose` (index i
   args) och `onAdd`. Den har ett tabbstopp och ett överflöde. TabControl kan senare rita sin flikrad med den.
 - **Rik tooltip** (S–M, måste) — rubrik i fetstil, beskrivning och en bild i en utökad del efter längre vila, som
-  AutoCADs. I dag finns bara text (tooltip.cpp:44, :105-108). Fet text finns genom fönstrets textfonter.
-- **Lagerlistan** — AutoCADs rad har flera ikoner (lampa, sol, lås, färgruta) och namnet. Dropdown har en ikon per
+  förlagans. I dag finns bara text (tooltip.cpp:44, :105-108). Fet text finns genom fönstrets textfonter.
+- **Lagerlistan** — förlagans rad har flera ikoner (lampa, sol, lås, färgruta) och namnet. Dropdown har en ikon per
   post; popupens rader är en ListBox-ättling med `drawRow` (listbox.h:348). En ritkrok för raden hos Dropdown, eller
   en ikon och text i demoCad. Den redigerbara kombinationsrutan (TODO.md:53) behövs inte här.
-- **Lodrät text** (L, måste) — en ny primitiv i alla tre backendarna; se "95 % AutoCAD".
+- **Lodrät text** (L, måste) — en ny primitiv i alla tre backendarna; se "Förlagans stil".
 - **Tangenttips och Alt-läge** (L, senare) — det finns varken mnemonics eller Alt-aktivering av menyraden; ramverksbrett.
 
 ---
@@ -535,7 +527,7 @@ Varje steg i en egen gren, in i `main` när det är testat.
 | 5 | **TabStrip** | M | filflikarna, Modell/Layout |
 | 6 | **Menyfliksfältet**: (a) flik/grupp med stora, små och tre rader; (b) kollapsen; (c) overlayn — utfällning, kollapsad grupp, minimerat; (d) kontextflikar och dialogstartare; (e) Slate- och Glaze-grenar, `.glazeui`, previewn, paletten, grindarna | XL | det största; delstegen var för sig |
 | 7 | **Rik tooltip**, demoCads ikoner (parallellt) | S–M | |
-| 8 | **Paletterna som AutoCADs**: roterad text i tre backendar, lodrät palettrubrik, lodräta flikar, hover-utfällning | L | kan gå parallellt med 6 — rör gfx och dockningen, inte fältet |
+| 8 | **Paletterna som förlagans**: roterad text i tre backendar, lodrät palettrubrik, lodräta flikar, hover-utfällning | L | kan gå parallellt med 6 — rör gfx och dockningen, inte fältet |
 | — | Senare: fällning på plats i DockHost, tangenttips, flytande grupper, rutnätslayout | | |
 
 ---

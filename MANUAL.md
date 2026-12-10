@@ -3276,13 +3276,13 @@ Menyns STRUKTUR står i filen (previewn ritar pilen och bygger menyn — den öp
 
 <!-- END:widget-tool-bar -->
 
-<!-- BEGIN:widget-ribbon | ribbon menyfliksfält menyfliksområde band ribbonbar ribbontab ribbongroup flikar grupper panel autocad office stora-ikoner large medium small setitemsize ribbonsize kollaps collapse minimera minimize kontextuell contextual dialogstartare dialog-launcher onlaunch -->
+<!-- BEGIN:widget-ribbon | ribbon menyfliksfält menyfliksområde band ribbonbar ribbontab ribbongroup flikar grupper panel ritprogram stora-ikoner large medium small setitemsize ribbonsize kollaps collapse minimera minimize kontextuell contextual dialogstartare dialog-launcher onlaunch -->
 ## Ribbon — menyfliksfältet (`widget-ribbon`)
 
-**Alias:** ribbon, menyfliksfält, menyfliksområde, band, ribbonbar, ribbontab, ribbongroup, flikar, grupper, autocad, office, stora ikoner, large, medium, small, setitemsize, ribbonsize, kollaps, collapse, minimera, minimize, kontextuell, contextual, dialogstartare, dialog launcher, onlaunch
+**Alias:** ribbon, menyfliksfält, menyfliksområde, band, ribbonbar, ribbontab, ribbongroup, flikar, grupper, ritprogram, stora ikoner, large, medium, small, setitemsize, ribbonsize, kollaps, collapse, minimera, minimize, kontextuell, contextual, dialogstartare, dialog launcher, onlaunch
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [ribbon.h](Glaze/widgets/include/glaze/widgets/ribbon.h), [ribbon_tab.h](Glaze/widgets/include/glaze/widgets/ribbon_tab.h), [ribbon_group.h](Glaze/widgets/include/glaze/widgets/ribbon_group.h), [tests/ribbon_gate.cpp](tests/ribbon_gate.cpp)
 
-AutoCADs och Offices menyfliksfält i tre widgets med RIKTIGA BARN: `Ribbon` (flikraden överst och den valda flikens grupper under den, dockad överst ur konstruktorn), `RibbonTab` (en flik — grupperna som barn) och `RibbonGroup` (en grupp — verktygen som barn, rubriken nederst). Verktygen är vanliga widgets: oftast `ToolButton`, men en `Dropdown` eller `Checkbox` står i en grupp som en rad. Fältet är ETT tabbstopp. Registreringsnamn `ribbon`, `ribbontab`, `ribbongroup`.
+Ritprogrammens menyfliksfält i tre widgets med RIKTIGA BARN: `Ribbon` (flikraden överst och den valda flikens grupper under den, dockad överst ur konstruktorn), `RibbonTab` (en flik — grupperna som barn) och `RibbonGroup` (en grupp — verktygen som barn, rubriken nederst). Verktygen är vanliga widgets: oftast `ToolButton`, men en `Dropdown` eller `Checkbox` står i en grupp som en rad. Fältet är ETT tabbstopp. Registreringsnamn `ribbon`, `ribbontab`, `ribbongroup`.
 
 ### API
 - `Ribbon`: `tabCount()`/`tab(i)`; `setSelectedIndex(int)`/`selectedIndex()` (den valda om den syns, annars den första synliga); `setMinimized(bool)`/`isMinimized()`; `Handler<ChangeArgs> onChange` (användaren bytte flik).
@@ -6473,7 +6473,7 @@ glaze-render och GlazeBuilder letar `assets.bin` uppåt från `.h`-katalogen (fy
 - Programikonens bild är ett vanligt handtag ur `assets.bin`: `appIcon.setIcon(glaze::img("app", "logo"))` — EN stor bild räcker, ramverket skalar varje storlek (`app-icon`). Programfilens `.ico`/`.icns`/PNG:er görs ur samma post med `glazeassets icon <assets.bin> app:logo [--small app:logo16] <utkatalog> <bas>` och committas.
 <!-- END:assets -->
 
-<!-- BEGIN:stock-icons | stock-icons standardikoner stockicon stockicons inbyggda-ikoner builtin-icons systemikoner ikonuppsättning icon-set spara save öppna open ångra undo sök search zoom verktygsikoner toolbar-icons symbol segoe material lucide cad autocad blender 3d vyer views snap fästpunkt osnap kub cube filtyp filtyper file-type extension ändelse dwg dxf shp geojson gpkg pdf png -->
+<!-- BEGIN:stock-icons | stock-icons standardikoner stockicon stockicons inbyggda-ikoner builtin-icons systemikoner ikonuppsättning icon-set spara save öppna open ångra undo sök search zoom verktygsikoner toolbar-icons symbol segoe material lucide cad ritprogram 3d vyer views snap fästpunkt osnap kub cube filtyp filtyper file-type extension ändelse dwg dxf shp geojson gpkg pdf png -->
 ## Standardikoner — `glaze::stockIcon` (`stock-icons`)
 
 **Alias:** stock-icons, standardikoner, stockicon, inbyggda ikoner, builtin icons, ikonuppsättning, icon set

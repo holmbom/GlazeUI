@@ -436,7 +436,7 @@ bool Ribbon::mouseUp(const Ctx& c, float mx, float my)
     return false;
 }
 
-// Dubbelklick på en flik växlar minimeringen (AutoCAD, Office) — utom när
+// Dubbelklick på en flik växlar minimeringen — utom när
 // följdens första tryck fällde ut ett minimerat fält: då står det kvar utfällt.
 void Ribbon::mouseDoubleClick(const Ctx& c, float mx, float my)
 {

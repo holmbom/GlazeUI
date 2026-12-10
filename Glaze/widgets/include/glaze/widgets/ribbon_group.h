@@ -3,8 +3,8 @@
 
 #include "glaze/draw.h"
 
-// RibbonGroup — EN GRUPP i menyfliksfältet (CAD_UI steg 6; AutoCADs "panel",
-// Offices "group" — `Panel` var upptaget). Verktygen är RIKTIGA BARN
+// RibbonGroup — EN GRUPP i menyfliksfältet (CAD_UI steg 6; namnet
+// `Panel` var upptaget). Verktygen är RIKTIGA BARN
 // (verktygsknappar, rullgardiner, kryssrutor …), rubriken (`text`) står i en
 // rad NEDERST, och en valfri DIALOGSTARTARE (`setDialogLauncher`) står längst
 // till höger i den raden och fyrar `onLaunch`. MÖNSTER: widgeten ritar SIG

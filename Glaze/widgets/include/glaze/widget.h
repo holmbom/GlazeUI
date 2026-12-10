@@ -1171,14 +1171,14 @@ public:
     const std::string& toolTip() const { return toolTip_.str(); }
     const TrText&      toolTipToken() const { return toolTip_; }
 
-    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, AutoCADs verktygstips): med en
+    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, ritprogrammens verktygstips): med en
     // BESKRIVNING blir `toolTip` en RUBRIK i fetstil, och beskrivningen står
     // under den, bruten vid `Style::toolTipMaxW`; en BILD (`ImageSource`, en
     // asset eller en standardikon) står sist, i sin naturliga storlek. Båda
     // hör till widgetens EGEN tooltip — en del-tooltip ur `toolTipAt` är ren
     // text. Utan rubrik visas ingenting (tom `toolTip` = ingen tooltip).
     // Setter-fält i `.glazeui` som `toolTip`. SKRIVEN GRÄNS: bilden visas
-    // direkt, inte i ett andra steg efter en längre vila som AutoCADs — en
+    // direkt, inte i ett andra steg efter en längre vila — en
     // popup kan inte växa efter att den visats (Wayland).
     void               setToolTipDescription(TrText t);
     const std::string& toolTipDescription() const { return toolTipDesc_.str(); }
