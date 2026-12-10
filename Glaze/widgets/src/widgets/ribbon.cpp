@@ -9,6 +9,8 @@
 
 #include <gfx/platform.h>
 
+#include "../menu_query.h"
+#include "../overlay_watch.h"
 #include "../prop_parse.h"
 #include "../tab_row.h"
 #include "glaze/app_window.h"
@@ -20,6 +22,12 @@ namespace glaze {
 
 // Registrerar typnamnet i widget-registret — hela widgeten bor här.
 GLAZE_REGISTER_WIDGET("ribbon", Ribbon)
+
+Ribbon::Ribbon()
+{
+    dock               = Dock::Top;
+    leaveTimer_.onTick = [this] { flyoutCheck(); };
+}
 
 // ---------------------------------------------------------------- flikarna
 
@@ -67,6 +75,7 @@ void Ribbon::setSelectedIndex(int index)
     if (selectedIndex_ == index)
         return;
     selectedIndex_ = index;
+    syncLift();   // en utfälld flik följer valet
     invalidate();
 }
 
@@ -84,7 +93,8 @@ int Ribbon::selectedIndex() const
 
 bool Ribbon::showsTab(const RibbonTab& t) const
 {
-    return !minimized_ && t.isVisible() && tab(selectedIndex()) == &t;
+    const bool ute = !minimized_ || flyOpen_ || flyNow_ > 0.0f;
+    return ute && t.isVisible() && tab(selectedIndex()) == &t;
 }
 
 namespace {
@@ -111,10 +121,171 @@ void Ribbon::setMinimized(bool on)
 {
     if (minimized_ == on)
         return;
+    setFlyout(false, false);   // en utfällning hör till det minimerade fältet
     minimized_ = on;
     vaktaFokus(*this);
     invalidate();
     relayoutSiblings();   // höjden ändrades — syskonen flyttar
+}
+
+// ---------------------------------------------------------------- utfällningen
+//
+// Fliken LYFTS medan den är ute eller på väg (`syncLift`), och dess lyfta yta
+// är den del som glidit fram (`RibbonTab::liftedRect`). Glidningen stegas en
+// gång per bild i pump-svansen (`frameStep` → `stepFlyout`), lämna-prövningen
+// är en timer som bara går medan utfällningen är öppen och syns — dockningens
+// mekanik, src/overlay_watch.h.
+
+void Ribbon::openFlyout()
+{
+    setFlyout(true, true);
+}
+
+void Ribbon::closeFlyout()
+{
+    setFlyout(false, true);
+}
+
+void Ribbon::setFlyout(bool open, bool glide)
+{
+    if (open && (!minimized_ || selectedIndex() < 0))
+        return;   // inget att fälla ut
+    const float mål = open ? 1.0f : 0.0f;
+    if (flyOpen_ == open && flyNow_ == mål && !flyGlides_)
+        return;
+    flyOpen_                = open;
+    const AppWindow* f      = appWindow();
+    const bool       kan    = glide && f && f->isOpen() && !f->isHidden();
+    const float      längd  = kan ? detail::glideMs(f->style().ribbonAnimMs, flyNow_, mål)
+                                  : 0.0f;
+    if (längd > 0.0f) {
+        flyFrom_   = flyNow_;
+        flyTo_     = mål;
+        flyMs_     = längd;
+        flyStart_  = gfx::ticksMs();
+        flyGlides_ = true;
+    } else {
+        flyNow_    = mål;
+        flyGlides_ = false;
+    }
+    syncLift();
+    if (!flyOpen_ && !flyGlides_)
+        vaktaFokus(*this);
+    detail::syncLeaveTimer(leaveTimer_, flyoutWatching(),
+                           f ? f->style().ribbonHideDelayMs : 0);
+    if (RibbonTab* t = tab(selectedIndex()))
+        t->invalidate();
+    invalidate();
+}
+
+void Ribbon::stepFlyout()
+{
+    if (!flyGlides_)
+        return;
+    flyGlides_ =
+        detail::glideStep(flyFrom_, flyTo_, flyStart_, flyMs_, gfx::ticksMs(), flyNow_);
+    syncLift();
+    if (RibbonTab* t = tab(selectedIndex()))
+        t->invalidate();
+    invalidate();
+    if (!flyGlides_ && !flyOpen_)
+        vaktaFokus(*this);   // fliken är inne — ett fokus där går till fältet
+}
+
+// Den valda fliken är LYFT när fältet är minimerat och utfällningen är ute
+// eller på väg; alla andra flikar är sänkta.
+void Ribbon::syncLift()
+{
+    const bool ute  = minimized_ && (flyOpen_ || flyNow_ > 0.0f);
+    const int  vald = selectedIndex();
+    int        n    = 0;
+    for (Widget* ch : children())
+        if (auto* t = dynamic_cast<RibbonTab*>(ch)) {
+            t->liftFor(ute && n == vald && t->isVisible());
+            ++n;
+        }
+}
+
+bool Ribbon::flyoutWatching() const
+{
+    const AppWindow* f = appWindow();
+    if (!flyOpen_ || !f || !f->isOpen() || f->isHidden())
+        return false;
+    for (const Widget* w = this; w; w = w->parent())
+        if (!w->isVisible())
+            return false;
+    return true;
+}
+
+// LÄMNAR = pekaren utanför raden och utfällningen, inget fokus och inget tryck
+// i dem, och ingen öppen popup eller meny i fliken — en rullgardin i en grupp
+// är utfällningens egen popup.
+void Ribbon::flyoutCheck()
+{
+    if (!flyoutWatching()) {
+        leaveTimer_.stop();
+        return;
+    }
+    const RibbonTab* t = tab(selectedIndex());
+    if (!t) {
+        setFlyout(false, false);
+        return;
+    }
+    if (pointerOverFlyout() || detail::holdsFocus(*t) || detail::pressIn(*this) ||
+        subtreeHasOpenPopup(*t) || menuPresentationHostedIn(*t))
+        return;
+    setFlyout(false, true);
+}
+
+// Pekaren GEOMETRISKT över flikraden eller den utfällda fliken — `hovered()`
+// svarar inte över ett inaktiverat verktyg.
+bool Ribbon::pointerOverFlyout() const
+{
+    const AppWindow*                 f = appWindow();
+    const std::optional<gfx::Pointf> p =
+        f ? f->mousePosition() : std::optional<gfx::Pointf>{};
+    if (!p)
+        return false;
+    if (resolve(behaviorCtx()).contains(p->x, p->y))
+        return true;
+    const RibbonTab* t = tab(selectedIndex());
+    return t && t->resolve(t->behaviorCtx()).contains(p->x, p->y);
+}
+
+void Ribbon::frameStep()
+{
+    if (flyGlides_)
+        detail::postStepOnce(*this, stepPosted_, [this] { stepFlyout(); });
+}
+
+void Ribbon::shownChanged()
+{
+    const AppWindow* f = appWindow();
+    detail::syncLeaveTimer(leaveTimer_, flyoutWatching(),
+                           f ? f->style().ribbonHideDelayMs : 0);
+}
+
+void Ribbon::childVisibilityChanged(Widget&)
+{
+    // En dold utfälld flik: valet går till en annan, och den följer.
+    if (flyOpen_ && tab(selectedIndex()) == nullptr)
+        setFlyout(false, false);
+    syncLift();
+}
+
+void Ribbon::childRemoved(Widget& child)
+{
+    if (auto* t = dynamic_cast<RibbonTab*>(&child))
+        t->liftFor(false);   // en lyft flik lämnar inte fältet lyft
+}
+
+bool Ribbon::descendantKeyDown(gfx::Key k, std::uint32_t mods)
+{
+    if (k != gfx::Key::Escape || mods != 0 || !flyOpen_)
+        return false;
+    setFlyout(false, true);
+    focus();   // fokus lämnar verktygen i utfällningen
+    return true;
 }
 
 bool Ribbon::setProp(const std::string& key, const std::string& value)
@@ -274,56 +445,90 @@ gfx::Sizef Ribbon::contentSize(const Ctx& c) const
 //   GLAZE   linjerna `buttonBorder`, flikarnas familjeform
 //   CAD     linjerna `buttonBorder`, hela — den valda flikens accentstreck
 //           står på linjen
-//   minimerat  ingen yta och ingen vald flik — bara raden och dess linje
+//   minimerat  ingen yta och ingen vald flik — bara raden och dess linje;
+//              UTFÄLLD är fliken vald, och ytan ritas av den lyfta fliken
 //   inaktiv    linjerna `border`, rubrikerna `textDim`
 //   fokus      ingen ring — den valda fliken är markeringen
-void Ribbon::draw(const Ctx& c)
-{
-    const gfx::Rectf b   = c.bounds();
-    const auto&      m   = *c.style;
-    const auto&      col = c.theme->colors;
-    const bool       på  = isEnabled();
-    const float      rad = tabRowHeight(c);
+namespace {
 
-    gfx::Color linjeFärg = col.border;
-    bool       lucka     = true;   // linjen öppen under den valda fliken
+// Familjens linjefärg — under flikraden och nederst i innehållets yta.
+gfx::Color linjeFärg(const Ctx& c, bool på)
+{
+    const auto& col = c.theme->colors;
     switch (c.ui) {
     case UI::Cad:
-        linjeFärg = på ? col.buttonBorder : col.border;
-        lucka     = false;
+    case UI::Glaze:
+        return på ? col.buttonBorder : col.border;
+    case UI::Slate:
+    default:
+        return col.border;
+    }
+}
+
+} // namespace
+
+// INNEHÅLLETS YTA: Slate och Glaze `panel`, Cad fönstrets yta (`windowBg` —
+// i Cad står gruppernas verktyg på samma yta som paletterna och fälten är
+// ljusare än den), och en hårlinje nederst. Delad med den utfällda fliken.
+void Ribbon::drawSurface(const Ctx& c, const gfx::Rectf& inne, bool på)
+{
+    const auto&      col  = c.theme->colors;
+    const gfx::Color l    = linjeFärg(c, på);
+    const float      lw   = Draw::penWidth(c, Pen{l, c.style->borderWidth});
+    gfx::Color       fyll = col.panel;
+    switch (c.ui) {
+    case UI::Cad:
+        fyll = col.windowBg;
         break;
     case UI::Glaze:
-        linjeFärg = på ? col.buttonBorder : col.border;
-        break;
     case UI::Slate:
     default:
         break;
     }
-    const float lw = Draw::penWidth(c, Pen{linjeFärg, m.borderWidth});
+    Draw::rect(c, inne, 0.0f, fyll);
+    Draw::rect(c, {inne.x, inne.y + inne.h - lw, inne.w, lw}, 0.0f, l);
+}
+
+void Ribbon::draw(const Ctx& c)
+{
+    const gfx::Rectf b   = c.bounds();
+    const auto&      m   = *c.style;
+    const bool       på  = isEnabled();
+    const float      rad = tabRowHeight(c);
+
+    const gfx::Color linje = linjeFärg(c, på);
+    bool             lucka = true;   // linjen öppen under den valda fliken
+    switch (c.ui) {
+    case UI::Cad:
+        lucka = false;
+        break;
+    case UI::Glaze:
+    case UI::Slate:
+    default:
+        break;
+    }
+    const float lw = Draw::penWidth(c, Pen{linje, m.borderWidth});
 
     const std::vector<gfx::Rectf> rekt = tabRects(c, b);
     const std::vector<int>        syns = visibleTabs();
-    const int                     vald = minimized_ ? -1 : selectedIndex();
+    const int vald = minimized_ && !flyOpen_ ? -1 : selectedIndex();
     int                           pos  = -1;
     for (std::size_t i = 0; i < syns.size(); ++i)
         if (syns[i] == vald)
             pos = int(i);
 
-    if (!minimized_) {
-        const gfx::Rectf inne = contentRect(c, b);
-        Draw::rect(c, inne, 0.0f, col.panel);
-        Draw::rect(c, {inne.x, inne.y + inne.h - lw, inne.w, lw}, 0.0f, linjeFärg);
-    }
+    if (!minimized_)
+        drawSurface(c, contentRect(c, b), på);
     // Linjen under flikraden — överst i innehållet, eller i radens nederkant
     // när fältet är minimerat.
     const float y = minimized_ ? b.y + rad - lw : b.y + rad;
     if (lucka && pos >= 0) {
         const gfx::Rectf& t  = rekt[std::size_t(pos)];
         const float       x0 = t.x + lw, x1 = t.x + t.w - lw;
-        Draw::rect(c, {b.x, y, std::max(0.0f, x0 - b.x), lw}, 0.0f, linjeFärg);
-        Draw::rect(c, {x1, y, std::max(0.0f, b.x + b.w - x1), lw}, 0.0f, linjeFärg);
+        Draw::rect(c, {b.x, y, std::max(0.0f, x0 - b.x), lw}, 0.0f, linje);
+        Draw::rect(c, {x1, y, std::max(0.0f, b.x + b.w - x1), lw}, 0.0f, linje);
     } else {
-        Draw::rect(c, {b.x, y, b.w, lw}, 0.0f, linjeFärg);
+        Draw::rect(c, {b.x, y, b.w, lw}, 0.0f, linje);
     }
 
     std::vector<tabrow::Tab> innehåll;
@@ -361,6 +566,7 @@ bool Ribbon::selectFromUser(int index)
     if (index < 0 || index >= tabCount() || index == selectedIndex())
         return false;
     selectedIndex_ = index;
+    syncLift();   // en utfälld flik följer valet
     vaktaFokus(*this);
     invalidate();
     fireEvent(onChange);
@@ -371,6 +577,10 @@ bool Ribbon::selectFromUser(int index)
 // menyernas och appens.
 bool Ribbon::keyDown(gfx::Key k, std::uint32_t mods)
 {
+    if (k == gfx::Key::Escape && mods == 0 && flyOpen_) {
+        setFlyout(false, true);
+        return true;
+    }
     const std::vector<int> syns = visibleTabs();
     if (syns.empty() || mods != 0)
         return false;
@@ -391,11 +601,10 @@ bool Ribbon::keyDown(gfx::Key k, std::uint32_t mods)
 }
 
 // TRYCKET: minimeringsknappen börjar en knapptryckning; en flik väljs direkt
-// — och ett minimerat fält fälls ut igen.
+// — och i det minimerade fältet fälls den ut OVANPÅ innehållet (ett tryck på
+// den utfällda fäller in den).
 void Ribbon::mouseDown(const Ctx& c, float mx, float my)
 {
-    if (fälldUt_ > 0)
-        --fälldUt_;
     pressMin_   = minimizeAt(c, mx, my);
     pressStill_ = pressMin_;
     if (pressMin_) {
@@ -405,11 +614,16 @@ void Ribbon::mouseDown(const Ctx& c, float mx, float my)
     const int t = tabAt(c, mx, my);
     if (t < 0)
         return;
-    if (minimized_) {
-        setMinimized(false);
-        fälldUt_ = 2;
+    if (minimized_ && flyOpen_ && t == selectedIndex()) {
+        setFlyout(false, true);
+        return;
     }
+    const HandlerGuard vakt(*this);
     selectFromUser(t);
+    if (!vakt.ok())
+        return;   // handlern rev fältet
+    if (minimized_)
+        setFlyout(true, true);
 }
 
 void Ribbon::mouseDrag(const Ctx& c, float mx, float my)
@@ -436,13 +650,11 @@ bool Ribbon::mouseUp(const Ctx& c, float mx, float my)
     return false;
 }
 
-// Dubbelklick på en flik växlar minimeringen — utom när
-// följdens första tryck fällde ut ett minimerat fält: då står det kvar utfällt.
+// Dubbelklick på en flik växlar minimeringen — en utfällning som trycken
+// öppnade och stängde följer inte med.
 void Ribbon::mouseDoubleClick(const Ctx& c, float mx, float my)
 {
-    const bool nyssUt = fälldUt_ > 0;
-    fälldUt_          = 0;
-    if (!nyssUt && isEnabled() && tabAt(c, mx, my) >= 0)
+    if (isEnabled() && tabAt(c, mx, my) >= 0)
         setMinimized(!minimized_);
 }
 

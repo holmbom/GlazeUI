@@ -1,7 +1,9 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/timer.h"
 
 // Ribbon — MENYFLIKSFÄLTET (CAD_UI steg 6; ritprogrammens ribbon). En
 // FLIKRAD överst och den valda flikens GRUPPER under den. Flikarna
@@ -19,11 +21,19 @@
 // klipper sina grupper, och Tab går inte in i den.
 //
 // MINIMERAT (`setMinimized`) är fältet bara flikraden — knappen längst till
-// höger i raden och ett dubbelklick på en flik växlar, och ett tryck på en
-// flik i det minimerade fältet fäller ut det igen. Höjden ändras, så syskonen
-// flyttar (`relayoutSiblings`). SKRIVEN GRÄNS: utfällningen OVANPÅ
-// ritytan (fältet minimerat, en grupp hopfälld till en knapp) finns inte än —
-// den kräver ett lager i fönstret ovanför syskonen.
+// höger i raden och ett dubbelklick på en flik växlar. Höjden ändras, så
+// syskonen flyttar (`relayoutSiblings`).
+//
+// UTFÄLLNINGEN: ett tryck på en flik i det MINIMERADE fältet fäller ut fliken
+// OVANPÅ innehållet under fältet — fliken LYFTS (`Widget::setLifted`), så den
+// ritas över ritytan utan att något flyttar — och den glider fram
+// (`Style::ribbonAnimMs`). Ett tryck på samma flik fäller in den, en annan
+// flik byter. Den fälls in när pekaren, fokus, ett tryck och popuperna alla
+// lämnat raden och utfällningen (en lämna-prövning var
+// `Style::ribbonHideDelayMs`, dockningens mekanik i src/overlay_watch.h), med
+// Escape inifrån och när fältet fälls ut eller minimeras. Utfällningen är ett
+// DRIFTTILLSTÅND: den sparas inte och fyrar inget utöver flikbytets `onChange`.
+// `openFlyout()`/`closeFlyout()` gör samma sak från koden.
 //
 // ANVÄNDAREN byter flik med ett tryck och, med fältet i fokus, Vänster/Höger
 // och Home/End (stannar i kanten) — ETT tabbstopp, `onChange` en gång per
@@ -40,7 +50,7 @@ class RibbonTab;
 
 class Ribbon : public Widget {
 public:
-    Ribbon() { dock = Dock::Top; }
+    Ribbon();
 
     // Flikarna — barnen som är `RibbonTab`, i adopt-ordning.
     int        tabCount() const;
@@ -52,6 +62,15 @@ public:
 
     void setMinimized(bool on);
     bool isMinimized() const { return minimized_; }
+
+    // UTFÄLLNINGEN av den valda fliken i det minimerade fältet (se ovan). Utan
+    // minimering eller utan synlig flik gör `openFlyout` ingenting.
+    void  openFlyout();
+    void  closeFlyout();
+    bool  isFlyoutOpen() const { return flyOpen_; }
+    // Hur långt utfällningen glidit fram, 0–1 — fliken lyfter så stor del av
+    // sin yta (`RibbonTab::liftedRect`).
+    float flyoutFraction() const { return flyNow_; }
 
     // ANVÄNDAREN bytte flik (den nya ur sender).
     Handler<ChangeArgs> onChange;
@@ -67,7 +86,8 @@ public:
     bool       clipsChildren() const override { return true; }
     gfx::Rectf clipRect(const Ctx& c) const override;
 
-    // Visar fältet fliken `t`s grupper? (Vald, synlig, fältet inte minimerat.)
+    // Visar fältet fliken `t`s grupper? (Vald, synlig, fältet inte minimerat
+    // eller fliken utfälld.)
     bool showsTab(const RibbonTab& t) const;
     // Flikradens höjd i logiska px — den stora programikonens rad.
     float tabRowHeight(const Ctx& c) const;
@@ -84,11 +104,34 @@ protected:
     bool       mouseUp(const Ctx& c, float mx, float my) override;
     void       mouseMove(const Ctx& c, float mx, float my) override;
     void       mouseDoubleClick(const Ctx& c, float mx, float my) override;
+    // Escape inifrån utfällningen fäller in den.
+    bool       descendantKeyDown(gfx::Key k, std::uint32_t mods) override;
+    // Glidningens steg postas en gång per bild; lämna-prövningen följer synligheten.
+    void       frameStep() override;
+    void       shownChanged() override;
+    // En flik som döljs eller lämnar fältet: lyftet följer.
+    void       childVisibilityChanged(Widget& child) override;
+    void       childRemoved(Widget& child) override;
 
     // ANVÄNDARENS byte — den ENDA vägen som fyrar `onChange`.
     bool selectFromUser(int index);
 
 private:
+    friend class RibbonTab;   // ytan (`drawSurface`)
+
+    // Fältets innehållsyta i `inne` (widget-lokala logiska px): `panel` och en
+    // hårlinje nederst i familjens linjefärg — under den valda fliken och i
+    // den utfällda.
+    static void drawSurface(const Ctx& c, const gfx::Rectf& inne, bool enabled);
+
+    // UTFÄLLNINGEN: öppna eller stäng, med glidning när fönstret visar fältet
+    // och stilen har en längd; fliken lyfts medan den är ute eller på väg.
+    void setFlyout(bool open, bool glide);
+    void stepFlyout();
+    void syncLift();
+    bool flyoutWatching() const;
+    void flyoutCheck();
+    bool pointerOverFlyout() const;
     // Flikarnas index (bland flikarna) som SYNS, i ordning.
     std::vector<int> visibleTabs() const;
 
@@ -112,10 +155,17 @@ private:
     bool hoverMin_      = false;
     bool pressMin_      = false;
     bool pressStill_    = false;
-    // Trycket som FÄLLDE UT ett minimerat fält börjar en följd vars
-    // dubbelklick inte minimerar igen: 2 vid utfällningen, ett steg ned per
-    // tryck — dubbelklicket kommer efter det andra trycket.
-    int fälldUt_ = 0;
+
+    // UTFÄLLNINGEN — öppen, och glidningens andel (0 = inne, 1 = ute).
+    bool          flyOpen_   = false;
+    float         flyFrom_   = 0.0f;
+    float         flyTo_     = 0.0f;
+    float         flyNow_    = 0.0f;
+    float         flyMs_     = 0.0f;
+    std::uint64_t flyStart_  = 0;
+    bool          flyGlides_ = false;   // en glidning pågår
+    bool          stepPosted_ = false;  // ett steg väntar i svansen
+    Timer         leaveTimer_;          // lämna-prövningen
 };
 
 } // namespace glaze

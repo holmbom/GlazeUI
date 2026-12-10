@@ -892,10 +892,14 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   meny (`mirrorItems`), en kontrolls post fokuserar det första tabbstoppet i `focusOrder()` inom den
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
 - **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
-  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta `panel`, linjen under raden ÖPPEN
-  under den valda fliken i Slate/Glaze, minimeringsknappen och den stora programikonens plats (`appIcon.rowBeside() ==
-  this`); `fälldUt_` håller dubbelklicket i följden som fällde ut. Fliken: `levels(c, bredd)` och placeringen i rad;
-  ritar ingenting (skrivet beslut, pixel_gate `renLayout`). Gruppen: `layout(c, nivå)` är EN sanning för
+  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta (`drawSurface` — `panel`, i Cad
+  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze, minimeringsknappen och den stora
+  programikonens plats (`appIcon.rowBeside() == this`). UTFÄLLNINGEN i det minimerade fältet: `setFlyout(öppen, glid)`
+  är EN väg (trycket, Escape, `openFlyout`/`closeFlyout`, minimeringen), `syncLift` lyfter den valda fliken medan den är
+  ute eller på väg (`RibbonTab::liftFor`, friend), `flyoutCheck` är lämna-prövningen (`overlay_watch.h`: pekaren
+  geometriskt över raden eller fliken, fokus i fliken, ett tryck i fältet, popuper i fliken) och glidningen stegas i
+  `frameStep` → `stepFlyout`. Fliken: `levels(c, bredd)` och placeringen i rad; ritar ingenting (skrivet beslut, pixel_gate
+  `renLayout`) UTOM utfälld, då fältets yta; `liftedRect` är den del som glidit fram. Gruppen: `layout(c, nivå)` är EN sanning för
   placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
   Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
 - **`floating_panel.cpp`** — DEN FLYTTBARA PANELEN (REQ8 14): rubriken ritas av `drawPanelHeader` (../dock/), greppet med

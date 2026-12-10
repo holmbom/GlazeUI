@@ -3,7 +3,8 @@
 // Kör:  ./build/tests/ribbon_gate [-v]
 // Exit: 0 = alla fall gröna · 1 = minst ett föll
 //
-// Headless: inga fönster, ingen pump, ingen `gfx::init`. Mäter mot Slates
+// G, T och B headless: inga fönster, ingen pump. U i ett dolt fönster (clip_gate-
+// beslutet: ingen SKIP_RETURN_CODE). Mäter mot Slates
 // `ribbon*`-mått och en font med teckensteget 7; de förväntade värdena räknas
 // ur stilens fält (formeln är kontraktet) och ur gruppens egna bredder:
 //
@@ -16,13 +17,18 @@
 //          i taget, bara när det gör gruppen smalare.
 //   B1–B5  FÄLTET. Valet är effektivt (en dold flik lämnar valet åt den första
 //          synliga), bara den valda fliken får innehållet, minimerat är fältet
-//          bara flikraden, användarens byte fyrar `onChange` en gång, och
-//          dubbelklicket och knappen växlar minimeringen — utom när följdens
-//          första tryck fällde ut fältet.
+//          bara flikraden, användarens byte fyrar `onChange` en gång,
+//          dubbelklicket och knappen växlar minimeringen, och i det minimerade
+//          fältet fäller ett tryck på en flik ut den utan att fältet växer.
+//   U1–U4  UTFÄLLNINGEN, i ett dolt fönster: fliken lyfts ovanpå ytan under
+//          fältet utan att ytan flyttar, verktyget i utfällningen träffas och
+//          den tomma ytan tar trycket, en annan flik byter, Escape fäller in,
+//          och ett fält som fälls ut sänker fliken — utan spöken.
 //
 // SABOTAGE: en kollaps från vänster (T2), en grupp som läser nivån ur ett
 // sparat tillstånd i stället för bredden (G2), ett minimerat fält som behåller
-// höjden (B3), en dold vald flik som ändå visas (B1).
+// höjden (B3), en dold vald flik som ändå visas (B1), en utfällning som
+// fäller ut fältet (B5 — `relayoutSiblings`), `syncLift` utan valet (U3).
 
 #include <cmath>
 #include <cstdio>
@@ -332,23 +338,193 @@ void fallFaltet()
     check(b.keyDown(gfx::Key::End, 0) && b.selectedIndex() == 2 && byten == 2,
           "B4 End går till den sista synliga");
 
-    // B5 — minimeringen: knappen längst till höger växlar vid släppet,
-    // dubbelklicket på en flik växlar — utom i följden som fällde ut.
+    // B5 — minimeringen: knappen längst till höger växlar vid släppet; i det
+    // minimerade fältet fäller ett tryck på en flik ut den OVANPÅ innehållet
+    // (fältet förblir minimerat), ett tryck på den utfällda fäller in den, och
+    // dubbelklicket växlar minimeringen.
     const float kx = r.x + r.w - rad / 2.0f;
     b.mouseDown(c, kx, y);
     b.mouseUp(c, kx, y);
     check(b.isMinimized(), "B5 knappen minimerar fältet");
-    b.mouseDown(c, xStart, y);   // fäller ut och väljer
-    check(!b.isMinimized() && b.selectedIndex() == 0,
-          "B5 ett tryck på en flik i det minimerade fältet fäller ut det");
+    b.mouseDown(c, xStart, y);
+    check(b.isMinimized() && b.isFlyoutOpen() && b.selectedIndex() == 0 &&
+              b.showsTab(*start),
+          "B5 ett tryck på en flik i det minimerade fältet fäller ut den ovanpå");
+    check(nära(Meter::measure(b, c).h, rad),
+          "B5 utfällt är fältet fortfarande bara flikraden — inget flyttar",
+          tal(Meter::measure(b, c).h));
+    b.mouseDown(c, xStart, y);
+    check(b.isMinimized() && !b.isFlyoutOpen() && !b.showsTab(*start),
+          "B5 ett tryck på den utfällda fliken fäller in den");
+    b.mouseDown(c, xStart, y);
     b.mouseDown(c, xStart, y);
     b.mouseDoubleClick(c, xStart, y);
-    check(!b.isMinimized(),
-          "B5 dubbelklicket i följden som fällde ut minimerar inte igen");
+    check(!b.isMinimized() && !b.isFlyoutOpen(),
+          "B5 dubbelklicket på en flik i det minimerade fältet fäller ut fältet");
     b.mouseDown(c, xStart, y);
     b.mouseDown(c, xStart, y);
     b.mouseDoubleClick(c, xStart, y);
     check(b.isMinimized(), "B5 ett dubbelklick på en flik minimerar");
+    b.openFlyout();
+    b.setMinimized(false);
+    check(!b.isFlyoutOpen(), "B5 ett fält som fälls ut stänger utfällningen");
+}
+
+// ------------------------------------------------------------ U utfällningen
+//
+// I ett DOLT fönster (glaze-renders väg), med glidningen avslagen i stilen så
+// att utfällningen är ute direkt: fältet minimerat överst, en yta under det.
+
+struct Yta : glaze::Widget {
+    int tryck = 0;
+
+protected:
+    void draw(const glaze::Ctx& c) override { c.r->fillRect(c.box, {0, 0, 200, 255}); }
+    void mouseDown(const glaze::Ctx&, float, float) override { ++tryck; }
+};
+
+class BandFönster : public glaze::AppWindow {
+public:
+    BandFönster() : glaze::AppWindow("ribbon_gate", 600, 400, gfx::Chrome::None)
+    {
+        band.name = "band";
+        start.setText("Start");
+        vy.setText("Vy");
+        rita.setText("Rita");
+        linje.setText("Linje");
+        linje.name = "linje";
+        rita.adopt(linje);
+        start.adopt(rita);
+        band.adopt(start);
+        band.adopt(vy);
+        yta.name = "yta";
+        yta.dock = glaze::Dock::Fill;
+        root().adopt(band);
+        root().adopt(yta);
+    }
+
+    void klicka(gfx::Pointf p)
+    {
+        for (gfx::EventType t :
+             {gfx::EventType::MouseButtonDown, gfx::EventType::MouseButtonUp}) {
+            gfx::Event e;
+            e.type     = t;
+            e.windowId = window().id();
+            e.mouseX   = p.x;
+            e.mouseY   = p.y;
+            e.button   = gfx::MouseButton::Left;
+            handleEvent(e);
+        }
+    }
+    void tangent(gfx::Key k)
+    {
+        gfx::Event e;
+        e.type     = gfx::EventType::KeyDown;
+        e.windowId = window().id();
+        e.key      = k;
+        handleEvent(e);
+    }
+
+    glaze::Ribbon      band;
+    glaze::RibbonTab   start;
+    glaze::RibbonTab   vy;
+    glaze::RibbonGroup rita;
+    glaze::ToolButton  linje;
+    Yta                yta;
+};
+
+struct Bild {
+    std::vector<std::uint8_t> px;
+    int                       w = 0, h = 0;
+};
+
+Bild ta(BandFönster& w)
+{
+    Bild b;
+    w.window().captureFrame(b.px, b.w, b.h);
+    return b;
+}
+
+// Den partiella bilden mot en full: samma bytes — inga spöken.
+void somFull(BandFönster& w, const Bild& partiell, const std::string& fall)
+{
+    w.invalidate();
+    w.window().renderFrame();
+    const Bild full  = ta(w);
+    int        olika = 0;
+    for (std::size_t i = 0; i < full.px.size() && i < partiell.px.size(); ++i)
+        olika += partiell.px[i] != full.px[i] ? 1 : 0;
+    check(!full.px.empty() && full.px.size() == partiell.px.size() && olika == 0,
+          fall + ": den partiella bilden är den fulla", std::to_string(olika) + " bytes");
+}
+
+void fallUtfallningen()
+{
+    glaze::Style st = glaze::defaultStyle(glaze::UI::Slate);
+    st.ribbonAnimMs = 0;
+    BandFönster w;
+    w.setUI(glaze::UI::Slate);
+    w.setStyle(st);
+    w.band.setMinimized(true);
+    w.setOffscreen(true);
+    w.show();
+    if (!w.isOpen()) {
+        check(false, "U: fönstret kunde inte öppnas");
+        return;
+    }
+    w.window().renderFrame();
+    const gfx::Rectf ytaFöre = w.yta.resolve(w.yta.behaviorCtx());
+    const gfx::Rectf rb      = w.band.resolve(w.band.behaviorCtx());
+    const float      s       = w.window().uiScale();
+    const gfx::Pointf iStart{rb.x + (st.tabGap + 10.0f) * s, rb.y + rb.h / 2.0f};
+
+    // U1 — ett tryck på fliken fäller ut den ovanpå ytan; ingenting flyttar.
+    w.klicka(iStart);
+    w.window().renderFrame();
+    check(w.band.isFlyoutOpen() && w.start.isLifted() && !w.vy.isLifted(),
+          "U1 den valda fliken är utfälld och LYFT");
+    const gfx::Rectf ytaEfter = w.yta.resolve(w.yta.behaviorCtx());
+    check(ytaEfter.y == ytaFöre.y && ytaEfter.h == ytaFöre.h,
+          "U1 ytan under fältet flyttar inte", rekt(ytaFöre) + " → " + rekt(ytaEfter));
+    const gfx::Rectf rt = w.start.resolve(w.start.behaviorCtx());
+    check(rt.y >= rb.y + rb.h - 0.5f && rt.h > 0.0f && rt.y < ytaEfter.y + ytaEfter.h,
+          "U1 utfällningen står under raden, över ytan", rekt(rt));
+
+    // U2 — träffen: verktyget i utfällningen, inte ytan under.
+    int klick           = 0;
+    w.linje.onClick     = [&] { ++klick; };
+    const gfx::Rectf rl = w.linje.resolve(w.linje.behaviorCtx());
+    w.klicka({rl.x + rl.w / 2.0f, rl.y + rl.h / 2.0f});
+    check(klick == 1 && w.yta.tryck == 0, "U2 verktyget i utfällningen träffas",
+          std::to_string(klick) + "/" + std::to_string(w.yta.tryck));
+    const gfx::Pointf tomt{rt.x + rt.w - 4.0f * s, rt.y + rt.h - 4.0f * s};
+    w.klicka(tomt);
+    check(w.yta.tryck == 0, "U2 utfällningens tomma yta tar trycket från ytan");
+
+    // U3 — en annan flik byter utfällningen; Escape fäller in.
+    w.window().renderFrame();
+    const gfx::Pointf iVy{iStart.x + 70.0f * s, iStart.y};
+    w.klicka(iVy);
+    w.window().renderFrame();
+    check(w.band.isFlyoutOpen() && w.band.selectedIndex() == 1 && w.vy.isLifted() &&
+              !w.start.isLifted(),
+          "U3 en annan flik byter utfällningen");
+    w.band.focus();
+    w.tangent(gfx::Key::Escape);
+    w.window().renderFrame();
+    check(!w.band.isFlyoutOpen() && !w.vy.isLifted(), "U3 Escape fäller in");
+    somFull(w, ta(w), "U3");
+
+    // U4 — en utfälld flik och ett fält som fälls ut: lyftet släpps, och fliken
+    // står i fältet.
+    w.band.setSelectedIndex(0);
+    w.band.openFlyout();
+    w.window().renderFrame();
+    w.band.setMinimized(false);
+    w.window().renderFrame();
+    check(!w.start.isLifted() && w.band.showsTab(w.start),
+          "U4 utfällt fält: fliken sänkt och i fältet");
+    somFull(w, ta(w), "U4");
 }
 
 } // namespace
@@ -368,6 +544,7 @@ int main(int argc, char** argv)
     fallGruppen();
     fallFliken();
     fallFaltet();
+    fallUtfallningen();
 
     std::printf("\n%s — %d fall, %d fel\n",
                 g_fails == 0 ? "RIBBON_GATE GRÖN" : "RIBBON_GATE FÄLLD", g_cases,

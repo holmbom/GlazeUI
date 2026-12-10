@@ -57,11 +57,18 @@ public:
     // `w` (logiska px) — fliken och provet (ribbon_gate) räknar med den.
     std::vector<int> levels(const Ctx& c, float w) const;
 
+    // UTFÄLLD i det minimerade fältet är fliken LYFT (`Ribbon::openFlyout`):
+    // den lyfta ytan är den del av fliken som glidit fram, uppifrån.
+    gfx::Rectf liftedRect(const Ctx& c) const override;
+
 protected:
     gfx::Sizef contentSize(const Ctx& c) const override;
     void       draw(const Ctx& c) override;
 
 private:
+    friend class Ribbon;   // lyfter och sänker fliken (`liftFor`)
+    void liftFor(bool on) { setLifted(on); }
+
     TrText text_;
     bool   contextual_ = false;
 };

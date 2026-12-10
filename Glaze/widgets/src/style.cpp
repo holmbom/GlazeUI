@@ -496,6 +496,11 @@ constexpr Style kSlateRegular{
     // ---- Dockningens handtag. Slate fäller ut vid KLICKET (Windows
     // verktygsfönster gör det med ett klick; vila är inget löfte där).
     /* dockHoverOpenMs */ 0,
+
+    // ---- Menyfliksfältets utfällningar: dockningens overlay i samma takt, så
+    // två saker som glider fram i samma fönster gör det likadant.
+    /* ribbonAnimMs      */ 160,
+    /* ribbonHideDelayMs */ 400,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa

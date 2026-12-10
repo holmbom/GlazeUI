@@ -745,7 +745,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
   fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
   fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
-  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*`; `dockHoverOpenMs` (vilan på ett onålat handtag, Cad). Nya fält läggs SIST i structen och i
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*` (också utfällningens BETEENDE `ribbonAnimMs`/`ribbonHideDelayMs`, egna fält bredvid dockningens med samma värden); `dockHoverOpenMs` (vilan på ett onålat handtag, Cad). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.

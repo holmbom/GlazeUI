@@ -878,6 +878,11 @@ struct Style {
     // ---- Dockningens handtag (CAD_UI steg 8). BETEENDE, inget ritmått.
     int dockHoverOpenMs;   // ett ONÅLAT handtag som pekaren vilar på fäller
                            // ut sin panel efter så lång tid; 0 = bara klicket
+
+    // ---- MENYFLIKSFÄLTETS UTFÄLLNINGAR. BETEENDE, inget ritmått — dockningens
+    // overlay har sina egna (`dockAnimMs`/`dockHideDelayMs`) med samma värden.
+    int ribbonAnimMs;        // utfällningens glidning, 0 = ingen
+    int ribbonHideDelayMs;   // lämna-prövningens period, 0 = direkt
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

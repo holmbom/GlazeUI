@@ -3285,7 +3285,7 @@ Menyns STRUKTUR står i filen (previewn ritar pilen och bygger menyn — den öp
 Ritprogrammens menyfliksfält i tre widgets med RIKTIGA BARN: `Ribbon` (flikraden överst och den valda flikens grupper under den, dockad överst ur konstruktorn), `RibbonTab` (en flik — grupperna som barn) och `RibbonGroup` (en grupp — verktygen som barn, rubriken nederst). Verktygen är vanliga widgets: oftast `ToolButton`, men en `Dropdown` eller `Checkbox` står i en grupp som en rad. Fältet är ETT tabbstopp. Registreringsnamn `ribbon`, `ribbontab`, `ribbongroup`.
 
 ### API
-- `Ribbon`: `tabCount()`/`tab(i)`; `setSelectedIndex(int)`/`selectedIndex()` (den valda om den syns, annars den första synliga); `setMinimized(bool)`/`isMinimized()`; `Handler<ChangeArgs> onChange` (användaren bytte flik).
+- `Ribbon`: `tabCount()`/`tab(i)`; `setSelectedIndex(int)`/`selectedIndex()` (den valda om den syns, annars den första synliga); `setMinimized(bool)`/`isMinimized()`; `openFlyout()`/`closeFlyout()`/`isFlyoutOpen()` (utfällningen i det minimerade fältet); `Handler<ChangeArgs> onChange` (användaren bytte flik).
 - `RibbonTab`: `explicit RibbonTab(TrText t = {})`; `setText`; `setContextual(bool)` — rubriken i `accent`. Synligheten är flikens: `show()`/`hide()`.
 - `RibbonGroup`: `explicit RibbonGroup(TrText t = {})`; `setText`; `setItemSize(Widget& barn, glaze::RibbonSize)`/`itemSize(barn)` — `Large` (stor ikon, texten under, egen kolumn), `Medium` (liten ikon och text, förval), `Small` (bara ikonen); `setDialogLauncher(bool)` + `Handler<ClickArgs> onLaunch` (pilen ↘ i rubrikraden).
 - Medium och Small står i kolumner om tre rader; ett Large-verktyg avslutar kolumnen före sig. Bara en `ToolButton` byter form.
@@ -3341,10 +3341,11 @@ rita.setItemSize(linje, glaze::RibbonSize::Large);
 - `setItemSize` tar barnet som argument — i en handskriven `.glazeui` står raden EFTER trädbygget (som `dockPanel`), och barnet måste ha `name`.
 - KOLLAPSEN sker av sig själv när fältet är för smalt: grupperna tas ned från höger, först Large till Medium, sedan allt till Small. En grupp med SATT `width` kollapsar aldrig.
 - Ett verktyg ritas i gruppens form, inte i sina egna `imagePos`/`iconSize` — en `ToolButton` utan text visar bara ikonen också som Medium.
-- Minimerat är fältet bara flikraden: knappen längst till höger och ett dubbelklick på en flik växlar, och ett tryck på en flik fäller ut fältet. Höjden ändras, så innehållet under flyttar.
+- Minimerat är fältet bara flikraden: knappen längst till höger och ett dubbelklick på en flik växlar. Höjden ändras, så innehållet under flyttar.
+- I det minimerade fältet FÄLLER ett tryck på en flik UT den ovanpå innehållet under fältet — ingenting flyttar (fliken lyfts, `Widget::setLifted`) — och den glider fram (`Style::ribbonAnimMs`). Ett tryck på samma flik fäller in den, en annan byter, Escape fäller in, och den fälls in av sig själv när pekaren, fokus, ett tryck och popuperna lämnat raden och utfällningen (prövat var `Style::ribbonHideDelayMs`). Ett drifttillstånd: inget sparas och inget event utöver flikbytets `onChange`.
 - Fältet dockar sig överst ur konstruktorn — i en panel med `x`/`y`, sätt `dock = glaze::Dock::None`.
 - Med den stora programikonen (`appIcon.setLarge(true)`) står ikonen bredvid flikraden när fältet är dockat överst.
-- SKRIVNA GRÄNSER: ingen utfällning ovanpå innehållet (minimerat fält, en grupp hopfälld till en knapp, gruppens `▾`), inga tangenttips, ingen användaranpassning.
+- SKRIVNA GRÄNSER: ingen grupp hopfälld till en knapp och ingen `▾` i grupprubriken, inga tangenttips, ingen användaranpassning.
 
 <!-- END:widget-ribbon -->
 

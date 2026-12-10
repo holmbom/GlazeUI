@@ -105,6 +105,14 @@ gfx::Rectf RibbonTab::clipRect(const Ctx& c) const
     return resolve(c);
 }
 
+gfx::Rectf RibbonTab::liftedRect(const Ctx& c) const
+{
+    gfx::Rectf r = resolve(c);
+    if (const auto* band = dynamic_cast<const Ribbon*>(parent()))
+        r.h *= band->flyoutFraction();
+    return r;
+}
+
 gfx::Sizef RibbonTab::contentSize(const Ctx& c) const
 {
     switch (c.ui) {
@@ -119,6 +127,9 @@ gfx::Sizef RibbonTab::contentSize(const Ctx& c) const
 // Fliken ritar ingenting i någon familj, och det är ett BESLUT: ytan under
 // grupperna och rubriken i flikraden är FÄLTETS, så att en ovald flik inte
 // har något att rita och fältet ser likadant ut vilken flik som än är vald.
+// UTFÄLLD (lyft) ritar den fältets yta själv — fältet är då bara flikraden, och
+// ytan måste ligga ovanpå det som står under fältet; formen är fältets
+// (`Ribbon::drawSurface`), lika i alla tre familjerna som fältets egen.
 void RibbonTab::draw(const Ctx& c)
 {
     switch (c.ui) {
@@ -126,6 +137,8 @@ void RibbonTab::draw(const Ctx& c)
     case UI::Cad:
     case UI::Slate:
     default:
+        if (isLifted())
+            Ribbon::drawSurface(c, c.bounds(), isEnabled());
         break;
     }
 }
