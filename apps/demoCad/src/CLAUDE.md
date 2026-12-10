@@ -32,13 +32,19 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   ett med en vågrät stapel ikonknappar,
   Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
   rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
-  navigeringsfält och Modell/Layout-raden — en `TabStrip` under ritningen) och statusraden. `.cpp` bär bara
-  `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
-  (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet.
+  navigeringsfält och Modell/Layout-raden — en `TabStrip` under ritningen) och statusraden.
+  EGENSKAPSPALETTEN har urvalsraden överst (en `Panel` med genomskinlig yta: urvalslistan och tre
+  glyfknappar ankrade från höger) och kategorierna Allmänt, 3D-visualisering, Utskriftsstil, Vy och Övrigt.
+  `.cpp` bär `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
+  (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet — och palettens BILDER, som `.glazeui` inte bär:
+  färgrutorna, färghjulet och linjeproven (`Bitmap`s i sitt förhållande, `fyllEgenskapsbilder`), och
+  "Välj färg…", som POSTAR färgdialogen (händelsen kommer ur vallistans popup) och lägger färgen i listan.
   **`roundtrip_gate` läser filen byte-identiskt och med spar-policyn** — en
   handredigering ska stå i GlazeBuilders kanoniska form (block per medlem i
   adopt-ordning, kopplingarna, trädbygget, sist `dockPanel`/`activate`), och
   glaze-render ska läsa den med exit 0 utan opaka rader.
+- **`cad_icons.cpp`** — appens RITADE ikoner (`GLAZE_REGISTER_ICON`): färghjulet. Granskas på ett ikonark
+  med `glaze-icons apps/demoCad/src/cad_icons.cpp -o ark.png`.
 - **`main.cpp`** — `CadWindow win; return win.run();`.
 
 ## Konventioner
