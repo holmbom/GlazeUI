@@ -955,11 +955,17 @@ void CadWindow::initializeComponent()
     rityta.setPannable(true);
     rityta.setZoomable(true);
     rityta.setGridSize(1);
+    rityta.setGridMajor(5);
+    rityta.setCursor(gfx::PointerShape::Hidden);
+    rityta.setGridColor(gfx::Color{38, 45, 55, 255});
+    rityta.setGridMajorColor(gfx::Color{48, 54, 69, 255});
     rityta.addLayer("Väggar");
     rityta.addLayer("Dörrar");
     rityta.addLayer("Möbler");
     rityta.addLayer("Mått");
     rityta.addLayer("Text");
+    rityta.addShape(0, glaze::Shape::line({-1000, 0}, {1000, 0}, {.paint = gfx::Color{75, 38, 43, 255}, .width = 1}));
+    rityta.addShape(0, glaze::Shape::line({0, -1000}, {0, 1000}, {.paint = gfx::Color{38, 75, 48, 255}, .width = 1}));
     rityta.addShape(1, glaze::Shape::polyline({{0, 0}, {12, 0}, {12, 9}, {0, 9}, {0, 0}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
     rityta.addShape(1, glaze::Shape::polyline({{0.25, 0.25}, {11.75, 0.25}, {11.75, 8.75}, {0.25, 8.75}, {0.25, 0.25}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
     rityta.addShape(1, glaze::Shape::line({6, 0.25}, {6, 4}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
@@ -995,31 +1001,53 @@ void CadWindow::initializeComponent()
     rityta.addShape(5, glaze::Shape::text({9, 8.2}, "MATPLATS", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
     rityta.dock = glaze::Dock::Fill;
 
-    vyEtikett.name = "vyEtikett";
-    vyEtikett.setText("[-][Ovan][2D-trådram]");
-    vyEtikett.setRole(glaze::Label::Role::Custom);
-    vyEtikett.setColor(gfx::Color{200, 208, 218, 255});
-    vyEtikett.x = 8;
-    vyEtikett.y = 6;
+    vyMinus.name = "vyMinus";
+    vyMinus.setText("[-]");
+    vyMinus.setRole(glaze::Label::Role::Custom);
+    vyMinus.setColor(gfx::Color{200, 208, 218, 255});
+    vyMinus.setToolTip("Visningsfönstrets kontroller");
+    vyMinus.x = 8;
+    vyMinus.y = 6;
 
-    navFalt.name = "navFalt";
-    navFalt.dock = glaze::Dock::Right;
+    vyRiktning.name = "vyRiktning";
+    vyRiktning.setText("[Ovan]");
+    vyRiktning.setRole(glaze::Label::Role::Custom);
+    vyRiktning.setColor(gfx::Color{200, 208, 218, 255});
+    vyRiktning.setToolTip("Vy");
+    vyRiktning.y = 6;
+    vyRiktning.anchorLeft = {"vyMinus", 0};
 
-    navPan.name = "navPan";
-    navPan.setImg(glaze::stockIcon(glaze::StockIcon::Pan, 16, glaze::IconStyle::Auto));
-    navPan.setToolTip("Panorera");
+    vyStil.name = "vyStil";
+    vyStil.setText("[2D-trådram]");
+    vyStil.setRole(glaze::Label::Role::Custom);
+    vyStil.setColor(gfx::Color{200, 208, 218, 255});
+    vyStil.setToolTip("Visuell stil");
+    vyStil.y = 6;
+    vyStil.anchorLeft = {"vyRiktning", 0};
 
-    navZoom.name = "navZoom";
-    navZoom.setImg(glaze::stockIcon(glaze::StockIcon::ZoomWindow, 16, glaze::IconStyle::Auto));
-    navZoom.setToolTip("Zooma fönster");
+    vyStang.name = "vyStang";
+    vyStang.setImg(glaze::stockIcon(glaze::StockIcon::CloseWindow, 16, glaze::IconStyle::Auto));
+    vyStang.setGlyphOnly(true);
+    vyStang.setToolTip("Stäng visningsfönstret");
+    vyStang.y = 2;
+    vyStang.anchors = {false, true, true, false};
+    vyStang.right = 4;
 
-    navAllt.name = "navAllt";
-    navAllt.setImg(glaze::stockIcon(glaze::StockIcon::ZoomToFit, 16, glaze::IconStyle::Auto));
-    navAllt.setToolTip("Zooma allt");
+    vyMax.name = "vyMax";
+    vyMax.setImg(glaze::stockIcon(glaze::StockIcon::Restore, 16, glaze::IconStyle::Auto));
+    vyMax.setGlyphOnly(true);
+    vyMax.setToolTip("Återställ visningsfönstret");
+    vyMax.y = 2;
+    vyMax.anchors = {false, true, false, false};
+    vyMax.anchorRight = {"vyStang", 0};
 
-    navOrbit.name = "navOrbit";
-    navOrbit.setImg(glaze::stockIcon(glaze::StockIcon::Orbit, 16, glaze::IconStyle::Auto));
-    navOrbit.setToolTip("Omloppsbana");
+    vyMin.name = "vyMin";
+    vyMin.setImg(glaze::stockIcon(glaze::StockIcon::Minimize, 16, glaze::IconStyle::Auto));
+    vyMin.setGlyphOnly(true);
+    vyMin.setToolTip("Minimera visningsfönstret");
+    vyMin.y = 2;
+    vyMin.anchors = {false, true, false, false};
+    vyMin.anchorRight = {"vyMax", 0};
 
     glaze::AppWindow::onLoad = [this](glaze::Widget* s, glaze::EventArgs& e) { onLoad(s, e); };
 
@@ -1187,12 +1215,12 @@ void CadWindow::initializeComponent()
     filflikar.adopt(ritningSida);
     ritningSida.adopt(layoutFlikar);
     ritningSida.adopt(rityta);
-    rityta.adopt(vyEtikett);
-    rityta.adopt(navFalt);
-    navFalt.adopt(navPan);
-    navFalt.adopt(navZoom);
-    navFalt.adopt(navAllt);
-    navFalt.adopt(navOrbit);
+    rityta.adopt(vyMinus);
+    rityta.adopt(vyRiktning);
+    rityta.adopt(vyStil);
+    rityta.adopt(vyStang);
+    rityta.adopt(vyMax);
+    rityta.adopt(vyMin);
 
     ritaGrupp.setItemSize(linje, glaze::RibbonSize::Large);
     ritaGrupp.setItemSize(polylinje, glaze::RibbonSize::Large);

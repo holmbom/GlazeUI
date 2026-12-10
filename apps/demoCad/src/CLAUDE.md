@@ -37,8 +37,16 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   `Expander`-avsnitt (Rita, Ändra, Kommentarer och ett fällt Block), vart och
   ett med en vågrät stapel ikonknappar,
   Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
-  rutnät, planlösningen som former i fem lager, vyetiketten, ett stående
-  navigeringsfält och Modell/Layout-raden — en `TabStrip` under ritningen) och statusraden.
+  rutnät och huvudlinjer var femte i förlagans färger, X- och Y-axeln i lager 0,
+  planlösningen som former i fem lager, vyetiketten som tre etiketter
+  `[-]`/`[Ovan]`/`[2D-trådram]` som öppnar var sin meny, visningsfönstrets tre
+  glyfknappar uppe till höger och Modell/Layout-raden — en `TabStrip` under
+  ritningen) och statusraden.
+  RITYTANS HUD är appens `onPaintOverlay` (`ritaHud`): hårkorset vid pekaren —
+  ritytans pekare är dold (`setCursor(Hidden)`) och overlayn ritas om vid varje
+  rörelse —, UCS-ikonen i nedre vänstra hörnet och vykuben med kompassen och
+  WCS-plattan uppe till höger, bara bilden. Pekarens världspunkt står i
+  statusradens koordinater, i mm.
   EGENSKAPSPALETTEN har urvalsraden överst (en `Panel` med genomskinlig yta: urvalslistan och tre
   glyfknappar ankrade från höger) och kategorierna Allmänt, 3D-visualisering, Utskriftsstil, Vy och Övrigt.
   `.cpp` bär `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden

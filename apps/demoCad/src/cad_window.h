@@ -16,12 +16,13 @@
 // Start-flikens grupper; en dockningsyta med Egenskaper till vänster
 // (kategorier som fälls ihop), Lager och Verktygspaletter som flikar till
 // höger och Kommandoraden nederst; i huvudytan filflikarna med startsidan och
-// ritningen — en mörk rityta med rutnät, en planlösning, vyetiketten och
-// navigeringsfältet — och Modell/Layout-flikarna under den; statusraden med
+// ritningen — en mörk rityta med rutnät, axlarna, en planlösning, vyetiketten,
+// hårkorset, UCS-ikonen och vykuben — och Modell/Layout-flikarna under den; statusraden med
 // koordinaterna och lägesknapparna.
 //
 // Hela fönstret står i `.glazeui` (hård regel 8) och läses av glaze-render och
-// GlazeBuilder; `.cpp` bär bara startlogiken: ritningen Cad i mörkt läge.
+// GlazeBuilder; `.cpp` bär startlogiken (ritningen Cad i mörkt läge) och det
+// `.glazeui` inte bär: valens bilder, ritytans HUD och vyetikettens menyer.
 class CadWindow : public glaze::AppWindow {
 #pragma region GlazeBuilder
     // GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte för hand.
@@ -193,12 +194,12 @@ private:
     glaze::TabPage ritningSida;
     glaze::TabStrip layoutFlikar;
     glaze::Canvas rityta;
-    glaze::Label vyEtikett;
-    glaze::ToolBar navFalt;
-    glaze::ToolButton navPan;
-    glaze::ToolButton navZoom;
-    glaze::ToolButton navAllt;
-    glaze::ToolButton navOrbit;
+    glaze::Label vyMinus;
+    glaze::Label vyRiktning;
+    glaze::Label vyStil;
+    glaze::ToolButton vyStang;
+    glaze::ToolButton vyMax;
+    glaze::ToolButton vyMin;
     void initializeComponent();
 #pragma endregion
 
@@ -215,4 +216,17 @@ private:
     void egenskapAndrad();
     void valjFarg();
     std::string farg_ = "Efter lager";
+
+    // RITYTAN: HUD:en — hårkorset (pekaren är dold över ritytan), UCS-ikonen
+    // och vykuben med kompassen — ritas i `onPaintOverlay`; pekarens plats i
+    // ritytans lokala px, tom när pekaren är utanför. Vyetikettens tre delar
+    // öppnar var sin meny, och ett val skriver om etiketten.
+    void ritaHud(glaze::Painter& p);
+    void pekareFlyttad(const glaze::CanvasMouseArgs& e);
+    void byggVymenyer();
+    void visaVymeny(glaze::Menu& meny, glaze::Label& etikett);
+    std::optional<glaze::Point> pekare_;
+    glaze::Menu                 vyMinusMeny_;
+    glaze::Menu                 vyRiktningMeny_;
+    glaze::Menu                 vyStilMeny_;
 };

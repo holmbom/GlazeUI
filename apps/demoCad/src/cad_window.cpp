@@ -142,6 +142,62 @@ constexpr LagerFärg kLagerFärger[] = {
     {"Möbler", "Cyan"}, {"Mått", "Grön"},  {"Text", "Vit"},
 };
 
+// RITYTANS HUD i ritytans lokala logiska px (y nedåt). Färgerna är ritytans,
+// som linjernas: HUD:en står på den mörka ytan också i ljust läge.
+//
+// Hårkorset: armarna från pekaren och väljarrutan i mitten.
+constexpr double     kKorsArm    = 60.0;
+constexpr double     kVäljarSida = 8.0;
+constexpr gfx::Color kKorsFärg{230, 232, 235, 255};
+// UCS-ikonen i nedre vänstra hörnet: origo, axlarnas längd, rutan i origo
+// och axelbokstäverna bortom ändarna.
+constexpr double     kUcsKant    = 20.0;
+constexpr double     kUcsAxel    = 46.0;
+constexpr double     kUcsRuta    = 7.0;
+constexpr double     kUcsBokstav = 9.0;
+constexpr float      kUcsText    = 13.0f;
+constexpr gfx::Color kUcsFärg{228, 229, 230, 255};
+// Vykuben uppe till höger: mitten mätt från ritytans högra och övre kant,
+// kompassens ring (mittlinjens radie och bredd), bokstäverna utanpå ringen,
+// översidan med sin inre ruta, och WCS-plattan under.
+constexpr double     kKubHöger      = 66.0;
+constexpr double     kKubTopp       = 90.0;
+constexpr double     kRingRadie     = 40.0;
+constexpr float      kRingBredd     = 10.0f;
+constexpr double     kBokstavRadie  = 46.0;
+constexpr float      kBokstavText   = 16.0f;
+constexpr double     kSida          = 46.0;
+constexpr double     kSidaInre      = 34.0;
+constexpr float      kSidaText      = 12.0f;
+constexpr double     kWcsUnder      = 78.0;
+constexpr double     kWcsBredd      = 40.0;
+constexpr double     kWcsHöjd       = 14.0;
+constexpr float      kWcsText       = 10.0f;
+constexpr gfx::Color kRingFärg{78, 83, 88, 255};
+constexpr gfx::Color kBokstavFärg{174, 176, 178, 255};
+constexpr gfx::Color kSidaFärg{170, 172, 175, 255};
+constexpr gfx::Color kSidaInreFärg{150, 154, 160, 255};
+constexpr gfx::Color kSidaTextFärg{95, 100, 108, 255};
+constexpr gfx::Color kWcsFärg{114, 118, 123, 255};
+constexpr gfx::Color kGenomskinlig{0, 0, 0, 0};
+// Koordinaterna i statusraden: ritningens enhet är meter, och de visas i mm
+// som måtten.
+constexpr double kMmPerEnhet = 1000.0;
+
+// En HUD-text: fet eller inte, i sin storlek och färg, alltid synlig.
+glaze::TextStyle hudText(float storlek, gfx::Color färg, bool fet)
+{
+    return glaze::TextStyle{.size = glaze::px(storlek), .bold = fet, .color = färg,
+                            .collide = false};
+}
+
+// Vyetikettens menyer: riktningarna och de visuella stilarna.
+constexpr const char* kRiktningar[] = {"Ovan", "Under", "Vänster", "Höger", "Framifrån",
+                                       "Bakifrån", "SV-isometrisk", "SO-isometrisk",
+                                       "NO-isometrisk", "NV-isometrisk"};
+constexpr const char* kStilar[] = {"2D-trådram", "Konceptuell", "Dold", "Realistisk", "Skuggad",
+                                   "Skuggad med kanter", "Gråskala", "Skiss", "Trådram"};
+
 // En rullgardins poster får var sin bild ur `bild` (postens text → bilden).
 template <class F>
 void sättBilder(glaze::Dropdown& d, F&& bild)
@@ -181,6 +237,108 @@ void CadWindow::onLoad(glaze::Widget*, glaze::EventArgs&)
     fyllEgenskapsbilder();
     fyllBandbilder();
     egenskapsGrid.onChange = [this] { egenskapAndrad(); };
+
+    byggVymenyer();
+    rityta.onPaintOverlay = [this](glaze::Widget*, glaze::PaintArgs& e) { ritaHud(e.painter); };
+    rityta.onMouseMove = [this](glaze::Widget*, glaze::CanvasMouseArgs& e) { pekareFlyttad(e); };
+    rityta.onHover = [this](glaze::Widget*, glaze::HoverArgs& e) {
+        if (!e.entered) {
+            pekare_.reset();
+            invalidateOverlay();
+        }
+    };
+}
+
+// HUD:EN — hårkorset vid pekaren, UCS-ikonen i nedre vänstra hörnet och
+// vykuben med kompassen uppe till höger. Bara bilden: vykuben vrider inget.
+void CadWindow::ritaHud(glaze::Painter& p)
+{
+    const gfx::Sizef yta = p.size();
+
+    // UCS-IKONEN: Y uppåt och X åt höger ur en liten ruta i origo.
+    const glaze::Point o{kUcsKant, yta.h - kUcsKant};
+    const glaze::Stroke ucs{.paint = kUcsFärg};
+    p.drawLine(o, {o.x, o.y - kUcsAxel}, ucs);
+    p.drawLine(o, {o.x + kUcsAxel, o.y}, ucs);
+    p.drawRect({o.x - kUcsRuta / 2, o.y - kUcsRuta / 2, kUcsRuta, kUcsRuta}, ucs);
+    p.drawText({o.x, o.y - kUcsAxel - kUcsBokstav}, "Y", hudText(kUcsText, kUcsFärg, false));
+    p.drawText({o.x + kUcsAxel + kUcsBokstav, o.y}, "X", hudText(kUcsText, kUcsFärg, false));
+
+    // VYKUBEN: kompassens ring med väderstrecken, översidan i mitten och
+    // koordinatsystemets platta under.
+    const glaze::Point k{yta.w - kKubHöger, kKubTopp};
+    p.draw(glaze::Shape::circle(k, kRingRadie, kGenomskinlig,
+                                glaze::Stroke{.paint = kRingFärg, .width = glaze::px(kRingBredd)}));
+    const auto bokstav = hudText(kBokstavText, kBokstavFärg, true);
+    p.drawText({k.x, k.y - kBokstavRadie}, "N", bokstav);
+    p.drawText({k.x + kBokstavRadie, k.y}, "Ö", bokstav);
+    p.drawText({k.x, k.y + kBokstavRadie}, "S", bokstav);
+    p.drawText({k.x - kBokstavRadie, k.y}, "V", bokstav);
+    p.fillRect({k.x - kSida / 2, k.y - kSida / 2, kSida, kSida}, kSidaFärg);
+    p.fillRect({k.x - kSidaInre / 2, k.y - kSidaInre / 2, kSidaInre, kSidaInre}, kSidaInreFärg);
+    p.drawText(k, "OVAN", hudText(kSidaText, kSidaTextFärg, true));
+    const glaze::Point w{k.x, k.y + kWcsUnder};
+    p.fillRect({w.x - kWcsBredd / 2, w.y - kWcsHöjd / 2, kWcsBredd, kWcsHöjd}, kWcsFärg);
+    p.drawText(w, "WCS ▾", hudText(kWcsText, kBokstavFärg, false));
+
+    // HÅRKORSET: armarna och väljarrutan, bara när pekaren är över ytan.
+    if (!pekare_)
+        return;
+    const glaze::Point  m = *pekare_;
+    const glaze::Stroke kors{.paint = kKorsFärg};
+    p.drawLine({m.x - kKorsArm, m.y}, {m.x - kVäljarSida / 2, m.y}, kors);
+    p.drawLine({m.x + kVäljarSida / 2, m.y}, {m.x + kKorsArm, m.y}, kors);
+    p.drawLine({m.x, m.y - kKorsArm}, {m.x, m.y - kVäljarSida / 2}, kors);
+    p.drawLine({m.x, m.y + kVäljarSida / 2}, {m.x, m.y + kKorsArm}, kors);
+    p.drawRect({m.x - kVäljarSida / 2, m.y - kVäljarSida / 2, kVäljarSida, kVäljarSida}, kors);
+}
+
+// PEKAREN över ritytan: hårkorset följer den (bara overlayn ritas om), och
+// statusradens koordinater visar världspunkten under den i mm.
+void CadWindow::pekareFlyttad(const glaze::CanvasMouseArgs& e)
+{
+    pekare_ = e.local;
+    invalidateOverlay();
+    if (e.world) {
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "%.4f, %.4f, 0.0000", e.world->x * kMmPerEnhet,
+                      e.world->y * kMmPerEnhet);
+        koordinater.setText(buf);
+    }
+}
+
+// VYETIKETTENS MENYER: [-] visningsfönstrets kontroller, riktningen och den
+// visuella stilen — de två sista radioval som skriver om sin del av etiketten.
+void CadWindow::byggVymenyer()
+{
+    vyMinusMeny_.addItem("Maximera visningsfönster");
+    vyMinusMeny_.addItem("Visningsfönsterkonfiguration");
+    vyMinusMeny_.addSeparator();
+    vyMinusMeny_.addCheck("Vykub", true);
+    vyMinusMeny_.addCheck("Navigeringsfält");
+
+    for (const char* r : kRiktningar)
+        vyRiktningMeny_.addRadio(r, std::string(r) == "Ovan").onClick = [this, r] {
+            vyRiktning.setText("[" + std::string(r) + "]");
+        };
+    for (const char* s : kStilar)
+        vyStilMeny_.addRadio(s, std::string(s) == "2D-trådram").onClick = [this, s] {
+            vyStil.setText("[" + std::string(s) + "]");
+        };
+
+    vyMinus.onMouseDown = [this] { visaVymeny(vyMinusMeny_, vyMinus); };
+    vyRiktning.onMouseDown = [this] { visaVymeny(vyRiktningMeny_, vyRiktning); };
+    vyStil.onMouseDown = [this] { visaVymeny(vyStilMeny_, vyStil); };
+}
+
+// Menyn under sin del av etiketten — ankaret är delens yta i fönstret.
+void CadWindow::visaVymeny(glaze::Menu& meny, glaze::Label& etikett)
+{
+    const gfx::Sizef s = etikett.actualSize();
+    const auto       a = etikett.toWindow({0.0, 0.0});
+    const auto       b = etikett.toWindow({s.w, s.h});
+    if (a && b)
+        meny.popupAtRect(etikett, {a->x, a->y, b->x - a->x, b->y - a->y});
 }
 
 // MENYFLIKSFÄLTETS rullgardiner får samma bilder som paletten: lagret och
