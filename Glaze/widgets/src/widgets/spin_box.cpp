@@ -517,9 +517,8 @@ void SpinBox::draw(const Ctx& c)
         pilar(på ? col.text : col.textDim);
         break;
 
-    // CAD — "Outline": KANTEN är formen, och fyllningen säger
-    // tillståndet. Plattan fylls i vila som
-    // familjens knappar; trycket bär kanten i `accent`.
+    // CAD — stegaren är en platta i knappens färger med hårlinjen
+    // `buttonBorder`; trycket bär kanten i `accent`.
     //
     // De fyra tillstånden (princip 7), per HALVA:
     //   vila       `button` + kant `buttonBorder`

@@ -1208,8 +1208,8 @@ void DatePicker::draw(const Ctx& c)
         ikon(på ? col.text : col.textDim);
         break;
 
-    // CAD — "Outline": kanten är formen, fyllningen tillståndet;
-    // en öppen kalender bär kanten i `accent` (talfältets tryck).
+    // CAD — kalenderknappen är talfältets platta: knappens färger med
+    // hårlinjen `buttonBorder`; en öppen kalender bär kanten i `accent`.
     //
     //   vila       `button` + kant `buttonBorder`
     //   hover      `buttonHover`

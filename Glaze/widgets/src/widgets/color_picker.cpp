@@ -399,13 +399,13 @@ void ColorPicker::draw(const Ctx& c)
         ring();
         break;
 
-    // CAD — "Outline": dropdownens recept — fältytan fylls i vila
+    // CAD — dropdownens fält: ytan `panel` med hårlinjen `buttonBorder`,
     // kanten bär tillståndet, inaktiv yta `buttonDisabled`.
     //
     //   vila       `panel` + kant `buttonBorder`
     //   hover      kanten `accent`
     //   tryck      kanten `accent` medan popupen är ÖPPEN
-    //   fokus      fristående ring (halv tjocklek)
+    //   fokus      ringen PÅ kanten
     //   inaktiv    `buttonDisabled` + kant `border`, rutan tonad
     case UI::Cad:
         Draw::rect(c, b, m.cornerRadius, på ? col.panel : col.buttonDisabled);

@@ -68,8 +68,9 @@ Rotens hårda regel 3 (UI/Theme/Style/Draw). Konsekvenser som gäller VARJE fil 
 - **ALLA TRE RITNINGARNA:** varje `draw()` har en `case UI::Glaze:` OCH en
   `case UI::Cad:`. Formspråken: Glaze
   ("Soft Laminate" — **lamineringen KRÄVER konturen**) och
-  Cad ("Outline" —
-  ingen yta i vila, fyllning betyder tillstånd, spår är streck).
+  Cad (PLATT och TÄT — ytor utan lyft, hårlinjer fästa på hela px, radien 2,
+  ETT radmått: kontroll 22 och listrad 20; listorna markerar hela raden som
+  Slate).
   `contentSize()` har med flit BARA `case UI::Slate: default:` (axelregeln är
   gemensam). **En widget som ritas LIKADANT i två familjer skriver ändå sin
   `case`, med skälet i klartext** — att text är text i varje formspråk är ett
@@ -119,9 +120,9 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   fyra rader (skugga, fylld+konturad rekt, innehåll, fokusring);
   **`case UI::Glaze:`** lägger till `Draw::laminate` (ljusfälten ur
   `sheen`/`sheenHigh`) och `contentRect()` (innehållet sjunker vid tryck);
-  **`case UI::Cad:`** tar BORT — ingen fyllning i vila, kanten ur
-  `buttonBorder` är formen och går mot `accent` vid tryck, och trycket syns i
-  FYLLNADEN (1 px är en artondel av en 18 px knapp). `contentSize()` delas av
+  **`case UI::Cad:`** tar BORT — en platt yta utan skugga, kanten i
+  `buttonBorder` som går mot `accent` vid tryck, och trycket syns i FYLLNADEN
+  (ingen tryckrörelse: 1 px är för mycket i en 22 px knapp). `contentSize()` delas av
   alla tre. **En inaktiv knapps IKON tonas** (`Content::imgEnabled` →
   `Draw::stateGlyph`: 1 − `iconFade`, och Mono för `IconStyle::Auto`). `img` parsas av `propparse::parseImg`; ikonens sida är en SATT
   **`iconSize`** (`setIconSize`, negativt ⇒ logg + no-op, 0 = AUTO), annars
@@ -140,8 +141,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vaktar aktiveringen. Checkboxen bär samma tre former: Glaze lamineras rutan
   (och **bocken är `text`, inte `accent` — 2.40:1 på den laminerade kroppen i
   mörkt läge**), Cad fyller den MARKERADE rutan (ikryssad eller
-  mellanläget) med `accentSurface` och ritar märket i `onAccent` — familjens
-  enda ställe där "fyllning betyder tillstånd" slår "ingen yta i vila". Märket
+  mellanläget) med `accentSurface` och ritar märket i `onAccent`, så valet
+  läses som en fylld ruta i den täta ritningen. Märket
   är `Draw::check` eller mellanlägets `Draw::checkDash` (privata `drawMark`) i en
   `boxRect()`, båda med pennan `checkStroke` (2 px, hela fysiska px på
   pixelrutnätet); Label ritas MEDVETET likadant i alla tre. Beteende: Space/Enter
@@ -266,7 +267,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   mellan dess sidlinjer (`Draw::penWidth`), så linjerna möts i slutna hörn;
   Glaze med `buttonBorder` och den TÄNDA ovalda fliken laminerad med kontur,
   Slate med `border` och en `panelHeader`-platta (knappens hover syns inte mot fönstrets bakgrund i ljust läge). Cad har INGEN
-  flikform: rubriker i rad, den valda med `rowMarkerW`-strecket i underkanten
+  flikform: rubriker i rad, den valda med `tabMarkerW`-strecket i underkanten
   och texten i `accent` (menyradens recept), ytan `panel` med hel kant.
   Stängknappen följer verktygsknappens recept och ✕ är `tabCloseGlyph`;
   flikkontrollen ritar INGEN fokusring (den valda fliken bär sidans yta). Hovern ritar om bara
@@ -388,7 +389,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   stegar i RADER. Radens INNEHÅLL ritas av `drawRow`, DELAD av alla tre — det
   som skiljer familjerna är MARKERINGEN: Slate fyller den valda raden med
   `rowSelected` (text `onRowSelected`), Glaze med det GRINDADE `accentSurface`/
-  `onAccent` (OLAMINERAT), Cad `rowMarkerW`-strecket. Hover är
+  `onAccent` (OLAMINERAT), och Cad DELAR Slates gren. Hover är
   `buttonHover` och SVAG — spegelvänt mot popupen. Kryssets färg följer RADENS
   textfärg. DISABLED har en egen gren per UI (`textDim` + `buttonDisabled`).
   **FLERVALET** är listvyns: `selected_` parallell med `items_`,
@@ -474,8 +475,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   raden ur `rows_`, `keys_`, `cellColors_`, `cellImages_` och `cellW_`, räknar ned `current_`, säger
   `rowRemoved` FÖRE den nya ordningen (sorteringen läser subklassens tillstånd), landar den aktuella på samma
   plats (förbi tomrader) och rapporterar raderna en försvunnen kategori dolde. **GEOMETRIN** utgår från
-  `scrollViewport` (raderna under huvudet); `rowRect` är det SYNLIGA bandet (markeringen fyller det man ser och
-  Cads markör står kvar vid vänsterkanten när man rullar i sidled), `cellRect` följer den horisontella
+  `scrollViewport` (raderna under huvudet); `rowRect` är det SYNLIGA bandet (markeringen fyller det man ser, också
+  rullad i sidled), `cellRect` följer den horisontella
   scrollen, och scrollen läses alltid KLAMPAD. `clipRect` är raderna, så datagridens editorer aldrig ritas över
   huvudet. `contentExtent` är bara radernas och kolumnernas. Hjulet stegar i RADER lodrätt och i `wheelStep`
   vågrätt. **IKONSTORLEKEN** (0 = AUTO): kroken **`baseRowH`** (`listRowH`/DataGrids `gridRowH`), och `rowH` =
@@ -498,7 +499,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `c.area` och `resolve()`.
 - **`column_panel.cpp`** — KOLUMNHUVUDET för Table och TreeView (loggraderna säger `ColumnPanel(namn)`).
   **HUVUDET** (`drawHeader`, per UI): Slate och Glaze en remsa i `windowBg` (barernas yta — Glaze med linjerna i
-  den bestämda `buttonBorder`), Cad ingen yta; sorteringspilen är dropdownens chevron i `textDim`, och
+  den bestämda `buttonBorder`), Cad som Slate; sorteringspilen är dropdownens chevron i `textDim`, och
   avdelaren TÄNDS i `accent`/`focusWidth` under pekaren och medan den dras. **RUBRIKERNA PÅ FLERA RADER**:
   `headerH` är `tableHeaderH` för EN rad och en `Draw::lineHeight` till per rad; `headerLineCount` är det satta
   talet eller AUTO:s, CACHAT i `HeaderCache` mot fontpekaren OCH radhöjden, skalan, `cellPadX`,
@@ -539,7 +540,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   kroken `rowReplaced(rad)`, `setCell` lämnar färgen.
 - **`list_view.cpp`** — LISTVYN: valet och de tre recepten — samma som
   ListBox (Slate `rowSelected`/`onRowSelected`, Glaze `accentSurface`/`onAccent`
-  olaminerat, Cad `rowMarkerW`-strecket, hover `buttonHover`,
+  olaminerat, Cad som Slate, hover `buttonHover`,
   inaktiv `buttonDisabled`/`textDim`), plus en hårlinje runt den AKTUELLA
   raden i radens textfärg när listan har fokus OCH flerval. Ramen ritas EFTER
   radloopen, annars hade nästa rads fyllning täckt dess underkant. Radloopen
@@ -626,7 +627,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   rutnätet `border`, inget för kategori- och tomrader. Det som skiljer familjerna
   är den AKTUELLA cellen, som listvyns val: Slate `rowSelected`/`onRowSelected`, Glaze
   `accentSurface`/`onAccent` olaminerat med ramen i `buttonBorder`,
-  Cad `rowMarkerW`-strecket och texten i `accent`; resten av en rad
+  Cad som Slate; resten av en rad
   bär appens färger (cellens, annars radens — `drawCell(…, på && !markerad)`,
   som också fyller cellens bakgrund), också i en skrivskyddad kolumn; med
   radrubriker (REQ8 7) är kolumn 0 en rubrik (`editable(0)` false,
@@ -689,7 +690,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `enabledChanged` stänger redigeringen och fäller in en inaktiv grid
   (`rebuildVisible` läser `isEnabled()`), som ritas med `textDim` och
   värdekolumnen på `fieldReadOnly`. Glaze markerar aktiv rad med
-  `accentSurface` + `onAccent`, Cad med `rowMarkerW`-strecket.
+  `accentSurface` + `onAccent`, Cad namncellen i `rowSelected` +
+  `onRowSelected` (raden man redigerar läses som ett val).
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.
@@ -776,9 +778,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   inte barn, så `titleRect` är EN sanning som ritningen och hit-testen
   (`titleAt` via `Draw::project`) delar. Recepten per UI: Slate fyller den
   ÖPPNA rubriken med `accent`, Glaze med det grindade `accentSurface`/
-  `onAccent`, Cad fyller inte alls utan markerar med ett
-  `rowMarkerW`-streck i underkanten — samma stark/svag-par som en listrad,
-  och INGA nya temaroller. Klick togglar (deferred, Dropdown-ordningen),
+  `onAccent`, Cad med en platta — `buttonPress` öppen, `buttonHover` tänd —
+  och texten i `text`, alltså INGA nya temaroller. Klick togglar (deferred, Dropdown-ordningen),
   hover på annan rubrik BYTER meny medan en är öppen. Menyernas innehåll
   byggs i appens `onLoad`; `setProp` känner bara Bars nycklar, för ett
   menyträd har ingen textform i grammatiken.

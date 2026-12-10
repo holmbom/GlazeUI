@@ -999,20 +999,6 @@ int DataGrid::landing(int position, int dir) const
     return -1;
 }
 
-// Märket i radrubrikens remsa: remsan tonas aldrig av radvalet, men
-// Cads valstreck — valets enda yta i den familjen — står kvar vid
-// radens vänsterkant (receptet står i `draw`).
-void DataGrid::drawRowHeaderMarks(const Ctx& c, int position, int row,
-                                  gfx::Color) const
-{
-    if (c.ui != UI::Cad || !isSelected(row))
-        return;
-    const gfx::Rectf r   = rowRect(c, position);
-    const auto&      col = c.theme->colors;
-    Draw::rect(c, {r.x, r.y, c.style->rowMarkerW, r.h}, 0.0f,
-               isEnabled() ? col.accent : col.textDim);
-}
-
 bool DataGrid::setCurrentPosition(int position, int column, std::uint32_t mods,
                                   bool fromKey)
 {
@@ -2029,14 +2015,12 @@ void DataGrid::drawCellValue(const Ctx& c, const gfx::Rectf& cellR,
 // Det som skiljer familjerna är den AKTUELLA CELLEN, som markeras som
 // listvyns val:
 //
-//   SLATE         fylld med `rowSelected`, texten `onRowSelected`
+//   SLATE, CAD    fylld med `rowSelected`, texten `onRowSelected` — Cad delar
+//                 Slates recept (ett ritprograms tabell markerar hela cellen
+//                 och raden, doc/research/CAD_UI.md)
 //   GLAZE         det GRINDADE paret `accentSurface`/`onAccent` (listvyn,
 //                 PropertyGrids aktiva rad), inte laminerad — en cell har
 //                 ingen kontur. Ramen i den bestämda `buttonBorder`.
-//   CAD  ett accent-STRECK i vänsterkanten (`rowMarkerW`) och
-//                 texten i `accent` — en cell är ingen kontroll, så
-//                 "fyllning betyder tillstånd" lånas inte hit. Ramen
-//                 `buttonBorder`, som listvyns.
 //
 //   vila     celler i `text`, rutnät `border`
 //   hover    — (en cell markeras inte av musen; huvudet och knappcellen gör)
@@ -2044,10 +2028,8 @@ void DataGrid::drawCellValue(const Ctx& c, const gfx::Rectf& cellR,
 //            aktuell KATEGORIRAD ramas in över hela raden
 //   fokus    fristående ring utanför kanten; under redigering editorns
 //   inaktiv  all text `textDim`, den aktuella cellen `buttonDisabled`
-//            (Cad: strecket i `textDim`)
 //   radval   (`FullRow`) de VALDA RADERNA bär markeringen i stället
-//            för cellen — samma recept, fram till rutnätets högerkant, med
-//            Cads streck vid radens vänsterkant — och den aktuella
+//            för cellen — samma recept, fram till rutnätets högerkant — och den aktuella
 //            cellen ramas in med en hårlinje i radens textfärg (listvyns
 //            aktuella rad)
 void DataGrid::draw(const Ctx& c)
@@ -2123,18 +2105,6 @@ void DataGrid::draw(const Ctx& c)
     gfx::Color aktFg = col.text;     // den aktuella cellens (radens) text
     gfx::Color kant  = col.border;   // ramen
     switch (c.ui) {
-    case UI::Cad:
-        if (radval)
-            valdaRader([&](const gfx::Rectf& r) {
-                Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f,
-                           på ? col.accent : col.textDim);
-            });
-        else if (akt >= 0)
-            Draw::rect(c, {aktR.x, aktR.y, m.rowMarkerW, aktR.h}, 0.0f,
-                       på ? col.accent : col.textDim);
-        aktFg = col.accent;
-        kant  = på ? col.buttonBorder : col.border;
-        break;
     case UI::Glaze:
         if (radval)
             valdaRader([&](const gfx::Rectf& r) {
@@ -2148,6 +2118,7 @@ void DataGrid::draw(const Ctx& c)
         kant  = på ? col.buttonBorder : col.border;
         break;
     case UI::Slate:
+    case UI::Cad:
     default:
         if (radval)
             valdaRader([&](const gfx::Rectf& r) {

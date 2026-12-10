@@ -638,10 +638,9 @@ class MenuPresentation;
 // Menyns rader — en `ListBox`-SUBKLASS. Basen bär radloopen (O(synliga)),
 // scrollen, klippet, hit-testen och MARKERINGEN; menyn lägger till radens
 // INNEHÅLL och dess HÖJD. Recepten är därmed ListBoxens, oförändrade:
-// Slate fyller den armerade raden med `rowSelected` och texten blir `onRowSelected`,
-// Glaze använder det GRINDADE paret `accentSurface`/`onAccent`,
-// Cad ritar `rowMarkerW`-strecket och accent-text. INGA nya
-// temaroller behövdes.
+// Slate och Cad fyller den armerade raden med `rowSelected` och texten blir
+// `onRowSelected`, Glaze använder det GRINDADE paret `accentSurface`/`onAccent`.
+// INGA nya temaroller behövdes.
 class MenuRows final : public ListBox {
 public:
     MenuRows(MenuPresentation& pres, int level) : pres_(&pres), level_(level)

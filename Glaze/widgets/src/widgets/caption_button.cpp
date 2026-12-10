@@ -171,11 +171,10 @@ void CaptionButton::draw(const Ctx& c)
         break;
     }
 
-    // CAD — glyfknapp UTAN platta:
-    // bara glyfen, och hover ritas som en HÅRLINJERUTA. Familjens grundsats
-    // ("ingen egen yta i vila, kanten är formen") gäller chromet också — en
-    // fylld hover-platta i en namnlist som själv är ofylld hade varit den
-    // enda färgade ytan i hela fönstret.
+    // CAD — glyfknapp UTAN platta (bara för den äldre glyfformen; kapseln är
+    // förvalet i alla tre): bara glyfen, och hover ritas som en HÅRLINJERUTA —
+    // chromet ska inte dra blicken, och en fylld platta i namnlisten hade
+    // varit det starkaste i den.
     //
     // Återställ-glyfens överlapp fylls i `windowBg` och inte i `titlebar`:
     // Cads bar ÄR `windowBg`, och `titlebar` där hade lämnat en

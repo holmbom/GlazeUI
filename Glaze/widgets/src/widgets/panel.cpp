@@ -71,27 +71,13 @@ gfx::Rectf Panel::innerRect(const Ctx& c) const
 void Panel::draw(const Ctx& c)
 {
     switch (c.ui) {
-    // CAD — "Ytor separeras med en LINJE, inte med en fyllning"
-    //. Panelen har alltså INGEN fyllning
-    // alls: när `border` är satt ritas bara hårlinjen, annars ingenting.
-    // Det är familjens grundsats tillämpad på en container — bakgrunden är
-    // fönstrets hela vägen igenom, och gruppering görs med en linje och med
-    // luft.
+    // CAD — en YTA i `panel` med hårlinjen `border` när den är satt. Stegen
+    // mellan ytorna är små (Graphite: `panel` ett tonsteg från `windowBg`), så
+    // panelen syns utan att bli en platta, och grupperingen bärs av linjen.
     //
     // De fyra tillstånden (princip 7): inget av dem finns. En yta har inget
     // läge — remsorna i drawAfterChildren har det.
     case UI::Cad:
-        // YTAN FYLLS — familjens övriga teman ger paneler en egen bakgrund,
-        // och utan den flyter grupperna ihop med fönstret: en panel vore
-        // bara sin kant, och en RAMLÖS panel vore ingenting alls.
-        //
-        // Det AVVIKER från familjens grundsats "ytor separeras med en
-        // LINJE, inte med en fyllning" —
-        // ett produktbeslut, inte ett förbiseende. Kvar av grundsatsen är
-        // att linjen finns och att stegen är SMÅ: `panel` ligger ett enda
-        // ljushetssteg från `windowBg` i alla nio paletter (0.995 mot
-        // 0.960 ljust, 0.150 mot 0.105 mörkt), så ytan syns utan att bli
-        // en platta.
         Draw::rect(c, c.bounds(), c.style->panelRadius,
                    c.theme->colors.panel);
         if (border_)

@@ -37,15 +37,17 @@ namespace glaze {
 //                 ljusfält + bestämd kontur. Lamineringen KRÄVER en kontur —
 //                 den drar ytan mot den ljusa änden, så kanten måste bära formen.
 //                 Teman: "Lavender" (ETT). Styles: "Regular".
-//   Cad           ritningen för RITPROGRAM (hette Minimalistic). Ritar i dag
-//                 Minimalistics "Outline" — ytan är fönstrets, kanten ÄR
-//                 formen, fyllning betyder TILLSTÅND — och skrivs om till ett
-//                 platt, tätt formspråk med hårlinjer (doc/research/CAD_UI.md).
+//   Cad           ritningen för RITPROGRAM (hette Minimalistic): PLATT och
+//                 TÄT — ytor utan lyft och laminering, kanter i hårlinjer
+//                 fästa på hela px (`pixelSnap`), radien 2, 12 px text och
+//                 ETT radmått (kontroll 22, listrad 20). Tillståndet sitter
+//                 i fyllnaden, och en lista markerar hela raden som Slate
+//                 (doc/research/CAD_UI.md).
 //                 Teman: "Graphite" (ETT). Styles: "Regular".
 //
 // **VARJE UI ÄGER SINA EGNA teman och styles — namnrymden är per UI, inte
 // global**. Namn får därför SAMMANFALLA och betyda olika
-// saker: "Regular" finns tre gånger (höjd 20.7 i Slate, 27.3 i Glaze, 18 i
+// saker: "Regular" finns tre gånger (höjd 20.7 i Slate, 27.3 i Glaze, 22 i
 // Cad). De jämförs aldrig
 // med varandra — ett namn är bara meningsfullt TILLSAMMANS med sitt UI, och
 // därför går varje uppslag via UI:t.
@@ -186,17 +188,14 @@ struct Style {
     float gridRowH;       // griddens radhöjd
     float gridNameW;      // namnkolumnens bredd när ingen satts (0)
     float gridPadX;       // textens indrag i en cell
-    float rowMarkerW;     // en RADS vänstermarkör — PropertyGrids
-                          // aktiva rad och Dropdown-listans valda rad, som är
-                          // samma sak sedd två gånger. Cad får inte
-                          // markera en rad med en fyllning (fyllning betyder
-                          // tillstånd på en KONTROLL, och en rad är ingen
-                          // kontroll), så markeringen blev ett accent-streck i
-                          // vänsterkanten. En hårlinje hade varit för svag för
-                          // en markering som ska läsas på avstånd. Slate och
-                          // Glaze ritar ingen markör — de fyller cellen/raden
-                          // — men måttet står i alla tre tabellerna, som varje
-                          // annat fält.
+    float tabMarkerW;     // den VALDA FLIKENS accentstreck — Cads
+                          // flikkontroll (i underkanten) och dockningens
+                          // flikar (mot innehållet). En hårlinje hade varit
+                          // för svag för ett val som ska läsas på avstånd.
+                          // Slate och Glaze ritar flikformen i stället, men
+                          // måttet står i alla tre tabellerna, som varje
+                          // annat fält. En RAD markeras aldrig med ett
+                          // streck — listorna fyller hela raden i alla tre.
 
     // ---- fönstret självt
     // Hörnradien på HELA fönstret. 0 = fyrkantigt.
@@ -509,7 +508,7 @@ struct Style {
     // Flikraden ovanför sidan. En flik är så bred som sin rubrik plus
     // luften (WinForms `SizeMode.Normal`) och KRYMPER mot `tabMinW` när
     // raden inte rymmer alla — rubriken kortas då med ellips. Den valda
-    // flikens markör är radens (`rowMarkerW`) och sidans yta panelens
+    // flikens markör är `tabMarkerW` (ovan) och sidans yta panelens
     // (`panel`/`border`), så här står bara det som är flikens EGET.
     //
     // ADDERADE SIST i structen OCH sist i `kSlateRegular` i samma ändring
@@ -865,7 +864,7 @@ inline float controlHeight(const Style& s, float contentH, float padY)
 //
 //   Glaze::Regular         knapphöjd 27.3, radie 6, font 13
 //   Slate::Regular         knapphöjd 20.7, radie 4, font 13   (BASEN)
-//   Cad::Regular  knapphöjd 18,   radie 3, font 10
+//   Cad::Regular           knapphöjd 22,   radie 2, font 12   (golvet `controlH`)
 //
 // Att en axel finns men bara har ett val är information, inte brus — och
 // när en familj får sin andra storlek är det bara en rad till i tabellen.

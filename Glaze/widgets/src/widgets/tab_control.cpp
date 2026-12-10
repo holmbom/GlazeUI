@@ -443,7 +443,7 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //                 runt flik och yta, och den tända fliken är en tänd
 //                 Glaze-platta: `buttonHover`, laminerad, med kontur.
 //   CAD  ingen flikform alls — flikarna är rubriker i en rad, den
-//                 valda bär radens accentstreck (`rowMarkerW`) i underkanten
+//                 valda bär radens accentstreck (`tabMarkerW`) i underkanten
 //                 och texten i `accent`, menyradens recept. Ytan är `panel`
 //                 med en hel hårlinje runt om.
 //
@@ -546,7 +546,7 @@ void TabControl::draw(const Ctx& c)
             if (tänd(i))
                 Draw::rect(c, t, 0.0f, col.buttonHover);
             if (i == sel)
-                Draw::rect(c, {t.x, t.y + t.h - m.rowMarkerW, t.w, m.rowMarkerW},
+                Draw::rect(c, {t.x, t.y + t.h - m.tabMarkerW, t.w, m.tabMarkerW},
                            0.0f, på ? col.accent : col.textDim);
             rubrik(i, !på ? col.textDim : i == sel ? col.accent : col.text);
             stäng(i);

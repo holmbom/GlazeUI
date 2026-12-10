@@ -1493,10 +1493,9 @@ void DockHost::draw(const Ctx& c)
         break;
     }
 
-    // CAD — "Outline": ingen yta i
-    // vila. Handtaget är en kontur, och en tänd eller tryckt del fyllning
-    // innanför den; den visade fliken bär radens accentstreck (`rowMarkerW`)
-    // mot innehållet och texten i `accent` — flikkontrollens och menyradens
+    // CAD — handtaget är en hårlinje i vila och en platta i knappens toner
+    // när det är tänt eller tryckt; den visade fliken bär accentstrecket
+    // (`tabMarkerW`) mot innehållet och texten i `accent` — flikkontrollens
     // recept.
     case UI::Cad:
         Draw::rect(c, b, 0.0f, col.appWorkspace);
@@ -1528,7 +1527,7 @@ void DockHost::draw(const Ctx& c)
                 if (!vald && tänd(Part::Tab, p))
                     Draw::rect(c, tr, 0.0f, col.buttonHover);
                 if (vald)
-                    Draw::rect(c, {tr.x, tr.y, tr.w, m.rowMarkerW}, 0.0f,
+                    Draw::rect(c, {tr.x, tr.y, tr.w, m.tabMarkerW}, 0.0f,
                                på ? col.accent : col.textDim);
                 innehåll(*p, tr, m.tabPadX, false,
                          !på || !p->isEnabled() ? col.textDim

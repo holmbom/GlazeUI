@@ -93,8 +93,8 @@ void Picture::draw(const Ctx& c)
     // Bilden är APPENS material, inte ramverkets. En Glaze-kontur eller ett
     // laminerat ljusfält över en bild vore ramverket som ritar på innehållet
     // — precis det princip 1 säger att chromet aldrig får göra. Och
-    // Cads "kanten är formen" har inget att göra på något som redan
-    // HAR en form: bilden ÄR sin egen avgränsning.
+    // Cads hårlinjer har inget att göra på något som redan HAR en form:
+    // bilden ÄR sin egen avgränsning.
     //
     // Det finns alltså inte bara ingen anledning att avvika — det vore
     // aktivt fel i två av tre familjer att göra det.

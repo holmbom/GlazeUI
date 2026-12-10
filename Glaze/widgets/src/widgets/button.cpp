@@ -8,7 +8,8 @@
 //   Slate         en rundad platta som LYFTER med raise-skuggan vid hover
 //   Glaze         en LAMINERAD yta — två klippta ljusfält över en tonad
 //                 kropp, bestämd kontur, kort låg skugga
-//   Cad  OUTLINE — ingen egen yta i vila; kanten ÄR formen
+//   Cad           PLATT — en yta i `button` med hårlinje, tillståndet i
+//                 fyllnaden (ingen skugga, ingen laminering)
 // Just det är skälet att ritningen är en switch och inte bara en tabell:
 // hade skillnaden bara varit måtten hade Style räckt.
 //
@@ -227,28 +228,17 @@ void Button::draw(const Ctx& c)
             drawFocusRing(c, b, rad);
         break;
 
-    // CAD — "Outline": knappen HAR ingen egen yta i vila. Kanten
-    // ÄR formen, och det är därför den mäts hårdast av alla roller
-    // (buttonBorder ≥ 3:1 mot bakgrunden i BÅDA lägena — grindat i
-    // tests/contrast_gate.cpp).
-    //
-    // De fyra tillstånden (princip 7) ligger i FYLLNADEN och i kantens
-    // färg — aldrig i en förskjutning: vid 18 px höjd är 1 px en artondel
-    // av knappen och läser som ett hopp, inte som ett tryck.
-    //   vila       bara kant + text (ytan är fönstrets)
-    //   hover      en svag fyllning tänds INNANFÖR kanten
-    //   tryck      fyllningen mörknar och kanten går mot accenten
-    //   inaktiv    kant och text dimmas, ingen fyllning
-    // STANDARDKNAPPEN fyller accentytan och ritar kanten i SAMMA färg —
-    // fyllningen betyder tillståndet, familjens regel.
+    // CAD — PLATT YTA OCH HÅRLINJE (doc/research/CAD_UI.md): knappen fylls i
+    // vila, kanten är `buttonBorder` (grindad ≥ 3:1 mot bakgrunden), och
+    // tillstånden syns i FYLLNADEN — aldrig i en skugga eller en förskjutning.
+    //   vila       `button`, kant `buttonBorder`
+    //   hover      `buttonHover`
+    //   tryck      `buttonPress`, kanten `accent`
+    //   fokus      ringen PÅ kanten (`focusOffset` 0) — den ersätter hårlinjen
+    //   inaktiv    `buttonDisabled`, kant `border`, text `textDim`
+    // STANDARDKNAPPEN fyller accentytan och ritar kanten i SAMMA färg.
     case UI::Cad:
-        // YTAN FYLLS I VILA: familjens övriga teman ger komponenterna en
-        // egen bakgrund, och Cad gör det också i vila och inte bara
-        // vid hover — annars flyter kontrollerna ihop med fönstret. Färgen
-        // är `button` = `panel`, en ljushetssteg från `windowBg` i alla nio
-        // paletter. `fillColor()` väljer tillståndsfärgen, så
-        // hover/tryck/inaktiv följer den.
-        Draw::rect(c, b, rad, fillColor(c));
+        Draw::rect(c, b, rad, fillColor(c));   // tillståndets fyllning
 
         Draw::frame(c, b, rad,
                     Pen{!isEnabled()        ? col.border

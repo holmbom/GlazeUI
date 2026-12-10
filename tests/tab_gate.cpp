@@ -501,7 +501,7 @@ void fallRitningen()
             glaze::defaultTheme(glaze::UI::Cad).light;
         fx.tc.setSelectedIndex(2);
         fx.rita(glaze::UI::Cad, v);
-        const float      mw = fx.stil.rowMarkerW;
+        const float      mw = fx.stil.tabMarkerW;
         const gfx::Rectf t  = fx.flik(2);
         check(fx.rec.harFyll({t.x, t.h - mw, t.w, mw}, v.colors.accent),
               "R2: Cad — strecket under den VALDA fliken");

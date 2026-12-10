@@ -28,6 +28,9 @@ versionen sätts.
 - **New** — `apps/demoCad`: ett ritprograms gränssnitt i ritningen Cad med temat Graphite — namnlistens snabbåtkomstfält, programmenyn, dockade paletter, ritytan med en planlösning, kommandoraden och statusraden. Bara gränssnittet, ingen funktion bakom knapparna.
 - **Fix** — Previewn (glaze-render, GlazeBuilder) ritar `setImg(glaze::stockIcon(…))`, `setImg(glaze::drawnIcon(…))` och `setImg({})` på Button, ToolButton, Picture och DockPanel — förut blev de opaka rader och knappen ritades tom.
 - **New** — `Theme::graphite()`, "Graphite": Cads enda tema, handskrivet med ljust och mörkt läge och grindat av `contrast_gate`. `Theme::minimalistic(Hue)` och `minimalisticDefault()` är borttagna — de nio kulörerna är Slates.
+- **New** — Cad-ritningen är platt och tät: 12 px text, kontroller 22 px och listrader 20 px, hårlinjer på hela px, radien 2 och inga skuggor. Listorna (ListBox, ListView, TreeView, DataGrid) markerar hela raden som Slate, PropertyGrids aktiva rad fyller namncellen, och menyradens öppna rubrik är en platta.
+- **New** — `gfx::fontsize::kUiDense`, `kUiHeadingDense` och `kUiSubheadingDense` (12/16/14): den täta ritningens textstorlekar. `kUiHeadingCompact` och `kUiSubheadingCompact` är borttagna.
+- **New** — `Style::rowMarkerW` heter `tabMarkerW`: det är bara den valda flikens streck. `DataGrid::drawRowHeaderMarks` är borttagen (den ritade bara Cads radstreck).
 
 ## 0.12.0
 

@@ -666,11 +666,12 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   - `FontFamily { UI, Mono }` — CSS-tänket: en familj är en fallback-kedja
     av systemfonter som backends löser via `src/font_catalog.cpp` (ENDA
     stället med fontsökvägar).
-  - `fontsize::{kUi, kMono, kTitle, kUiCompact, kUiHeading, kUiHeadingCompact, kUiSubheading,
-    kUiSubheadingCompact}` — standardstorlekarna (logiska px, × `uiScale()` vid laddning). Inga
-    sifferstorlekar ute i koden — nya användningsfall får en namngiven konstant här. **`kUiHeading` (20)
-    och `kUiHeadingCompact` (15)** är rubrikens (`Style::headingFontSize`) — två, för en familj med
-    `kUiCompact` (10) i brödtexten kan inte ha 20 px rubrik; **`kUiSubheading` (16/12)** är Markdown-vyns H2.
+  - `fontsize::{kUi, kMono, kTitle, kUiDense, kUiCompact, kUiHeading, kUiHeadingDense, kUiSubheading,
+    kUiSubheadingDense}` — standardstorlekarna (logiska px, × `uiScale()` vid laddning). Inga
+    sifferstorlekar ute i koden — nya användningsfall får en namngiven konstant här. **`kUiDense` (12)** är
+    ritningen Cads brödtext, **`kUiCompact` (10)** det minsta som läses (talen längs en axel). **`kUiHeading`
+    (20) och `kUiHeadingDense` (16)** är rubrikens (`Style::headingFontSize`) — två, för en tät familj kan
+    inte ha 20 px rubrik; **`kUiSubheading` (16/14)** är Markdown-vyns H2.
   - `gfx::Font`: `measure()`/`height()`/`valid()` + **text-mätning/hit-test**:
     `prefixWidth(utf8, bytes)` (monoton prefixbredd), `byteIndexAtX(utf8, x)`
     (närmaste teckengräns — klipper aldrig mitt i ett UTF-8-tecken),

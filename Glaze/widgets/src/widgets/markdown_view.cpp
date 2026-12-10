@@ -93,7 +93,7 @@ void drawDeco(const Ctx& c, md::Deco::Kind kind, const gfx::Rectf& r,
     }
 
     switch (c.ui) {
-    // CAD — "kanten är formen": kodblocket är bara hårlinjen,
+    // CAD — platt med hårlinjer: kodblocket är bara hårlinjen,
     // inline-koden har ingen yta (monofonten bär skillnaden), och tabellen
     // har bara vågräta linjer — under varje rad och över huvudet.
     case UI::Cad:

@@ -1125,7 +1125,7 @@ Layoutfälten är RÅA fältrader (allt annat tillstånd är settrar):
 
 ### Fallgropar
 - För tätt: fokusringen (upp till 4 px) och Glazes skugga ritas UTANFÖR widgetens yta och kapas av en klippande förälder — håll minst 8 px mellan klickbara kontroller och mot kanten. Vilka tal man väljer står i [UI_GUIDELINES.md](UI_GUIDELINES.md).
-- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 18 i Cad) — ankra mot grannen, så följer layouten stilbytet.
+- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 22 i Cad) — ankra mot grannen, så följer layouten stilbytet.
 - Syskonankare träffar bara TIDIGARE syskon i adopt-ordningen; framåtreferens, självreferens och okänt namn faller TYST tillbaka på `x`/`y`. Kontrollera ordningen och att målet har `name`.
 - Containrar och listor (`Panel`, `ListBox`, `ListView`, `TreeView`, `PropertyGrid`, `Splitter`, `TabControl` …) har ingen autostorlek — ge dem mått eller docka/sträck dem.
 - Ett dolt ankarmål räknas ändå (följaren lämnar ett hål, också när föräldern räknas ur innehållet); en dold dockad remsa skär ingenting.

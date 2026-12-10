@@ -760,7 +760,7 @@ void fallRitningen()
           "R2: Slate — den aktuella cellens text i onRowSelected, resten (även "
           "den skrivskyddade) i text");
 
-    // ---- CAD — samma ytor; markören i vänsterkanten.
+    // ---- CAD — samma ytor; den aktuella cellen i Slates recept.
     rec.fyll.clear();
     rec.texter.clear();
     const glaze::Theme::Variant& mini =
@@ -770,11 +770,11 @@ void fallRitningen()
               !rec.fyllSkär(mini.colors.fieldReadOnly, x[0], x[2], y0,
                             y0 + 3 * rh),
           "R3: Cad — samma ytor som de andra (fältets)");
-    check(rec.harFyll({x[0], y0 + rh, stil.rowMarkerW, rh}, mini.colors.accent) &&
-              !rec.harFyll({x[0], y0 + rh, 80, rh}, mini.colors.accent) &&
-              rec.textFärg("a1", mini.colors.accent),
-          "R3: Cad — ett accent-STRECK (ingen fyllning) och "
-          "accent-text i den aktuella cellen");
+    check(rec.harFyll({x[0], y0 + rh, 80, rh}, mini.colors.rowSelected) &&
+              rec.textFärg("a1", mini.colors.onRowSelected) &&
+              rec.textFärg("a0", mini.colors.text),
+          "R3: Cad — den aktuella cellen fylls som i Slate (rowSelected, "
+          "text onRowSelected)");
     check(rec.textFärg("i0", mini.colors.text),
           "R3: Cad — den skrivskyddade kolumnens text i full kontrast");
 
@@ -872,9 +872,8 @@ void fallRadfargen()
                                                        : " (Cad)";
         const glaze::Theme::Variant& v   = glaze::defaultTheme(ui).light;
         const auto&                  col = v.colors;
-        const gfx::Color aktFg = ui == glaze::UI::Slate   ? col.onRowSelected
-                                 : ui == glaze::UI::Glaze ? col.onAccent
-                                                          : col.accent;
+        const gfx::Color aktFg =
+            ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
         StegFont   f;
         Inspelning rec;
         Prov       g;
@@ -938,9 +937,8 @@ void fallCellfargerOchRadrubriker()
         const glaze::Theme::Variant& v   = glaze::defaultTheme(ui).light;
         const auto&                  col = v.colors;
         const auto&                  m   = glaze::defaultStyle(ui);
-        const gfx::Color aktFg = ui == glaze::UI::Slate   ? col.onRowSelected
-                                 : ui == glaze::UI::Glaze ? col.onAccent
-                                                          : col.accent;
+        const gfx::Color aktFg =
+            ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
         StegFont   f;
         Inspelning rec;
         Prov       g;

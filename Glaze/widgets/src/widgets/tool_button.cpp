@@ -287,10 +287,9 @@ void ToolButton::draw(const Ctx& c)
         Draw::content(c, inne, content(c, fg));
         break;
 
-    // CAD — "Outline": ingen yta i vila, KANTEN är formen och
-    // FYLLNING BETYDER TILLSTÅND. Hover är
-    // kanten plus en svag fyllning; tryck och ikryssat bär kanten i
-    // `accent` (Buttons tryck) över den mörkare fyllningen.
+    // CAD — platt: ingen platta i vila (ikonen står på remsans yta), en platta
+    // i knappens toner när knappen är tänd, tryckt eller ikryssad — med kanten
+    // i `accent` för det som varar (Buttons tryck).
     //
     // De fyra tillstånden (princip 7):
     //   vila       ingenting — ikon och text på remsans yta
@@ -298,9 +297,8 @@ void ToolButton::draw(const Ctx& c)
     //   tryck      `buttonPress` innanför kanten `accent` (också medan
     //              menyn står öppen)
     //   ikryssad   `buttonPress` (hover: `buttonHover`) innanför `accent`
-    //   inaktiv    ingen fyllning — familjens regel; ikryssad behåller
-    //              KANTEN i `border`, så läget syns även när det inte går
-    //              att ändra
+    //   inaktiv    ingen fyllning; ikryssad behåller KANTEN i `border`, så
+    //              läget syns även när det inte går att ändra
     case UI::Cad:
         if (platta)
             Draw::rect(c, b, m.cornerRadius, fyll,

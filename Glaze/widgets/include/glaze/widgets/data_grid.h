@@ -353,9 +353,6 @@ protected:
     float cellPadX(const Ctx& c) const override;
 
     void draw(const Ctx& c) override;
-    // Radvalets märke i radrubrikens remsa — Cads streck.
-    void drawRowHeaderMarks(const Ctx& c, int position, int row,
-                            gfx::Color fg) const override;
     bool keyDown(gfx::Key k, std::uint32_t mods) override;
     bool textInput(const char* utf8) override;
     void mouseDown(const Ctx& c, float mx, float my) override;

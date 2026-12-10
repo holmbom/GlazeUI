@@ -220,11 +220,11 @@ void Radio::draw(const Ctx& c)
             drawFocusRing(c, box, box.w / 2.0f);
         break;
 
-    // CAD — "Outline": ringen HAR ingen egen yta i vila, kanten är
-    // formen.
+    // CAD — ringen fylls i vila som knappen, kanten är `buttonBorder`.
     //
-    // RINGEN STÅR STILL, och det är skillnaden mot kryssrutan i samma
-    // familj: rutan FYLLS när den kryssas i, radion gör det inte. Skälet är
+    // RINGEN BEHÅLLER SIN FYLLNING när den väljs, och det är skillnaden mot
+    // kryssrutan i samma familj: rutan FYLLS med accentytan, radion gör det
+    // inte. Skälet är
     // att radions valda läge redan HAR en egen form — pricken — medan
     // kryssrutans bock är en tunn glyf som behöver en yta bakom sig för att
     // läsas på avstånd. Att fylla båda hade dessutom gjort en radiogrupp
@@ -232,15 +232,13 @@ void Radio::draw(const Ctx& c)
     // som en verktygsrad med ett aktivt läge, inte som ett enval.
     //
     // De fyra tillstånden (princip 7):
-    //   vila       bara kant `buttonBorder`, prick `accent` när vald
-    //   hover      svag fyllning innanför kanten (`buttonHover`)
+    //   vila       `button`, kant `buttonBorder`, prick `accent` när vald
+    //   hover      `buttonHover`
     //   tryck      `buttonPress` — aldrig en förskjutning
-    //   fokus      fristående ring runt RINGEN, halv tjocklek
-    //   inaktiv    kant `border`, prick `textDim`, ingen fyllning
+    //   fokus      ringen PÅ ringens kant
+    //   inaktiv    kant `border`, prick `textDim`
     case UI::Cad:
-        // YTAN FYLLS I VILA — se button.cpp. `boxFill()` bär
-        // hela tillståndstabellen, så hover/tryck/inaktiv är oförändrade;
-        // det som tillkommer är vilofärgen `button`.
+        // `boxFill()` bär hela tillståndstabellen.
         Draw::circle(c, box, boxFill(c));
 
         Draw::frame(c, box, box.w / 2.0f,

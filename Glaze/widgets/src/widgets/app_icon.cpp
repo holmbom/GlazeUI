@@ -202,7 +202,11 @@ void AppIcon::draw(const Ctx& c)
     const bool  på  = isEnabled();
     const auto [stor, liten] = effectiveIcons();
 
+    // ALLA TRE likadant, ett skrivet beslut: programikonen är CHROME, som
+    // kapselklustret — dess platta ritas i kapselns toner i varje familj.
     switch (c.ui) {
+    case UI::Glaze:
+    case UI::Cad:
     case UI::Slate:
     default: {
         // PLATTAN lovar ett klick — så den syns bara när det finns en meny

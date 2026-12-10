@@ -580,11 +580,8 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
                    Pen{glazeEdge, m.borderWidth});
         return Selection{col.accent, col.windowBg};
 
-    // CAD — "Outline": fältet är BARA en kant
-    // — men YTAN FYLLS I VILA (se
-    // button.cpp): `fieldFill` bär båda färgerna (`fieldReadOnly` respektive
-    // `panel`), så ett vanligt fält inte är ett hål med en kant runt. De två
-    // skiljer sig på TONEN, vilket är vad `fieldReadOnly` finns för.
+    // CAD — fältet är en YTA i `panel` (skrivskyddat `fieldReadOnly`, samma
+    // `fieldFill`) med hårlinjen `buttonBorder`, som knappen.
     //
     // SELEKTIONEN byter par: `accentSurface`/`onAccent` i stället för
     // Slates `accent`/`windowBg`. Skälet är att markeringen här ligger mot
@@ -598,14 +595,10 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
     //   vila       yta `panel`, kant `buttonBorder`
     //   hover      kanten går till `accent`
     //   tryck      —
-    //   fokus      fristående ring (halv tjocklek) + caret
+    //   fokus      ringen PÅ kanten + caret
     //   inaktiv    kant `border`, text och caret `textDim`
-    //   skrivskyddad  ytan `fieldReadOnly` INNANFÖR kanten. Att ta bort
-    //              kanten i stället hade tagit bort fältet, och att lämna
-    //              ytan lik den vanliga hade gjort låset osynligt — det är
-    //              precis här "kanten ÄR formen" är känsligast, och därför
-    //              grindas `buttonBorder` mot `fieldReadOnly` på 3:1
-    //              (tests/contrast_gate.cpp).
+    //   skrivskyddad  ytan `fieldReadOnly` innanför kanten — `buttonBorder`
+    //              grindas mot den på 3:1 (tests/contrast_gate.cpp)
     case UI::Cad:
         Draw::rect(c, b, m.cornerRadius, fieldFill,
                    Pen{glazeEdge, m.borderWidth});

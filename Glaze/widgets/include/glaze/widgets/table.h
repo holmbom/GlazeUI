@@ -464,8 +464,8 @@ protected:
     // (efter raderna); inget när `rowHeaders` är av. Namnen ritas av
     // `drawCell`, i rubrikens textfärg `fg` och utan appfärger; `drawRowHeaderMarks`
     // är subklassens plats för de märken valet lämnar i remsan i stället för
-    // en tonad yta — listvyns kryssruta (zonen före namnet, `leadW`) och
-    // Cads valstreck. Märkena ritas i `fg`/rubrikens färger.
+    // en tonad yta — listvyns kryssruta (zonen före namnet, `leadW`). Märkena
+    // ritas i `fg`/rubrikens färger.
     // Standard ritar ingenting.
     void         drawRowHeaders(const Ctx& c) const;
     virtual void drawRowHeaderMarks(const Ctx&, int /*position*/, int /*row*/,

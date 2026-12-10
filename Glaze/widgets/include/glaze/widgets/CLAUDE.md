@@ -147,8 +147,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   ur sender), fokuserbar, Space togglar (Enter går till standardknappen).
   **TRE LÄGEN** (FAS1_B_WIDGETS): `CheckState`; `setThreeState` styr BARA
   användarens cykel av → på → mellanläge, `isChecked()` är sann också i
-  mellanläget. Cad FYLLER den markerade rutan — familjens enda
-  undantag från "ingen yta i vila". **`setColor`** som Buttons (REQ3): bara
+  mellanläget. Cad FYLLER den markerade rutan med accentytan. **`setColor`** som Buttons (REQ3): bara
   texten (`labelColor`), rutan och märket följer temat.
 - **`textinput.h`** — `TextInput`: enradigt textfält. **`align`**
   (APP_API_2 B1): SAMMA fält och samma namn som på `Label` (regel 6), så en
@@ -365,8 +364,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `setProvisionalIndex` gör det aldrig. `handleStripFirst(c, mx, my, down)`
   kapslar PropertyGrids remsa-först-mönster åt subklasser, och
   `ownsSurface()` är den ENDA skillnaden mellan en fristående lista och
-  dropdownens popup (Cad fyller ingen yta i vila — utom när
-  widgeten ÄR fönstret). De SKRIVNA BEGRÄNSNINGARNA (autostorlek, rullning,
+  dropdownens popup (en popup ritar kanten i `buttonBorder`, så den syns mot
+  det som ligger bakom). De SKRIVNA BEGRÄNSNINGARNA (autostorlek, rullning,
   ellips, sidbläddring) står i headern.
   **SNABBMENYN** (REQ3_TRAD_LISTOR_FALT): `rowAt(localX, localY)` i LOGISKA px
   (`MouseArgs::local`; −1 i remsan och nedanför — den interna i fysiska px heter
@@ -481,7 +480,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   radens del, och `drawRowHeaders` (en gång per ritning, bredvid
   `drawHeader`) ritar remsan med huvudets yta och hårlinjer, namnen genom
   `drawCell(…, false)` och subklassens märken i `drawRowHeaderMarks`
-  (listvyns kryssruta, Cads valstreck). Remsan tonas aldrig av val,
+  (listvyns kryssruta). Remsan tonas aldrig av val,
   hover eller appfärger. **BREDD EFTER INNEHÅLLET**: `cellContentW` är DATAradernas bredaste cell
   (också dolda, så en fällning aldrig ändrar en bredd) ur en cache PER CELL (`cellW_` mot font, stil,
   skala och ikonstorlek) — kroken `cellContentWidth` mäter en inaktuell cell (indrag, zon och ikon i
@@ -560,8 +559,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
 - **`data_grid.h`** — `DataGrid : Table`, DATAGRIDDEN (wxGrid, WinForms DataGridView): listvyns tabell
   med REDIGERBARA celler. Den AKTUELLA cellen behåller markeringens färger, resten bär appens
   (`drawCell(…, appColors)`). Med **radrubriker** är kolumn 0 en rubrik: `editable(0)` är false,
-  `firstColumn()` håller den aktuella cellen borta från den, och `drawRowHeaderMarks` ritar
-  Cads radvalsstreck i remsan.
+  och `firstColumn()` håller den aktuella cellen borta från den.
   **EDITORERNA ÄR RIKTIGA BARN, exakt tre**: privata nästlade `TextEditor : TextInput` (fritext och
   tal), `ChoiceEditor : Dropdown` och `ColorEditor : ColorPicker` (talfältets `Field`-prejudikat — en
   tangent går bara till den FOKUSERADE widgeten), ägda, dolda i vila och oåtkomliga för `unadopt`

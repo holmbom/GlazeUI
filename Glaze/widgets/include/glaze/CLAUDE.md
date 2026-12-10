@@ -703,8 +703,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `sliderDefaultLen`/`scrollDefaultLen`/`progressDefaultLen` (avsiktligt SAMMA tal — se noten i
   style.cpp); Buttons `buttonRadius` (negativt = piller), `buttonPadX/Y`,
   `buttonShadowDy/ Blur` och `buttonPressShift`; Sliders `sliderShadowDy/Blur`
-  — EGNA fält och inte knappens under ett annat namn; `rowMarkerW` = en RADS
-  vänstermarkör, delad av PropertyGrid och Dropdown-listan; **`windowRadius`**
+  — EGNA fält och inte knappens under ett annat namn; `tabMarkerW` = den VALDA
+  FLIKENS accentstreck (Cads flikkontroll och dockningens flikar); **`windowRadius`**
   = HELA fönstrets hörnradie, 0 = fyrkantigt — ett rundat fönster kräver en
   GENOMSKINLIG yta, så måttet är samtidigt en begäran om per-pixel-alfa, och
   kapselns **`capsuleH`/`capsuleSeg`/`capsuleInset`/`capsuleStroke`** hänger

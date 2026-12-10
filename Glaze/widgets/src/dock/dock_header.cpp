@@ -103,8 +103,8 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
         Draw::frame(c, b, 0.0f, Pen{col.frame, m.borderWidth});
         break;
 
-    // CAD — "Outline": ytan är
-    // `panel` (familjen fyller sina paneler), rubrikraden är `panelHeader`
+    // CAD — ytan är
+    // `panel`, rubrikraden är `panelHeader`
     // med hårlinjen under, och den tända plattan är fyllningen innanför en
     // kant: `buttonBorder` vid hover, `accent` vid tryck (verktygsknappens
     // recept). En fritt stående panel får dessutom kanten `border` runt om.

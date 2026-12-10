@@ -76,7 +76,7 @@ constexpr Style kSlateRegular{
     /* gridRowH       */ 26.0f,
     /* gridNameW      */ 110.0f,
     /* gridPadX       */ 8.0f,
-    /* rowMarkerW     */ 2.0f,   // ritas bara av Cad — se style.h
+    /* tabMarkerW     */ 2.0f,   // ritas bara av Cad — se style.h
 
     // HÄRLEDD, inte vald: kapselns ände är en halvcirkel med radien
     // capsuleH/2 = 13, och den ska ha SAMMA luft mot fönsterhörnet som mot
@@ -592,240 +592,148 @@ constexpr Style kGlazeRegular = [] {
     return m;
 }();
 
-// Cad::Regular — "Outline"-ritningens storlek.
-// Desktop-täthet på riktigt: en
-// verktygsrad ska rymma tre gånger så mycket. Att den är hälften så hög som
-// Slates Regular är inget att jämföra — de tillhör olika ritningar.
+// Cad::Regular — ritprogrammets mått (doc/research/CAD_UI.md).
 //
-// Höjden är HÄRLEDD, inte vald: UI-fontens radhöjd är 12.16
-// logiska px vid font 10, och 12.16 + 2 × 2.92 = 18.0. Att
-// fontstorleken måste med i tabellen är hela skälet till att `uiFontSize`
-// finns: med font 13 (radhöjd 14.72) hade höjd 18 gett 1.6 px luft TOTALT
-// och knappen läst som en etikett med bakgrund.
+// ETT RADMÅTT: allt som är en rad av kontroller — knappen, fältet,
+// rullgardinen, talfältet, dialogernas knapprad, menyraderna, dockningens
+// rubriker och handtag — är 22 logiska px, täta DATArader (listor, träd,
+// tabeller, egenskaper) 20 och flikraden 24. Kontrollhöjden är ett GOLV
+// (`controlH`) och inte radhöjd + luft: fontens radhöjd är aldrig ett heltal,
+// och en tät ritning med hårlinjer (`pixelSnap`) vill ha kanterna på hela
+// pixlar. Luften (`buttonPadY`/`fieldPadY`) är därför liten — den gäller bara
+// ett innehåll som är högre än golvet (en knapp med stor ikon).
+//
+// Texten är 12 px (`kUiDense`), mellan Slates 13 och den kompakta 10. Platt
+// hela vägen — inget lyft, ingen skugga, ingen laminering, och trycket syns i
+// FYLLNADEN — med radien 2. Det som inte står här ärver Slates: dialogernas,
+// filväljarens och popupernas bredder följer en text som bara är ett snäpp
+// mindre, och handen och ögat (trösklar, tider, zoner) är desamma.
 constexpr Style kCadRegular = [] {
     Style m = kSlateRegular;
 
-    m.uiFontSize     = gfx::fontsize::kUiCompact;   // radhöjd 12.16 — mätt
-    // Rubriken följer med ner: 20 px mot en 10 px brödtext hade varit
-    // dubbla storleken och spräckt just den täthet familjen finns för.
-    m.headingFontSize = gfx::fontsize::kUiHeadingCompact;
+    // ---- Typografin
+    m.uiFontSize         = gfx::fontsize::kUiDense;
+    m.headingFontSize    = gfx::fontsize::kUiHeadingDense;
+    m.subheadingFontSize = gfx::fontsize::kUiSubheadingDense;
 
-    // ---- Button
-    m.buttonPadX     = 10.0f;
-    m.buttonPadY     = 2.92f;   // HÄRLEDD ur radhöjden: ger exakt höjd 18
-    m.buttonRadius   = 3.0f;    // stramare än Slates 4 och Glazes 6 — formen
-    m.cornerRadius   = 3.0f;    // ÄR en kant, och en kant tål mindre rundning
+    // ---- Radmåttet
+    m.controlH     = 22.0f;   // golvet: knapp, fält, rullgardin, talfält, knapprad
+    m.listRowH     = 20.0f;   // datarader
+    m.gridRowH     = 20.0f;
+    m.tableHeaderH = 22.0f;   // huvudet är en kontrollrad, inte en datarad
+    m.menuRowH     = 22.0f;   // också menyradens höjd
+    m.statusBarH   = 24.0f;   // en 22-kontroll och en hårlinje luft
 
-    // Kontrollernas och statusradens höjder är familjens egna, inte Slates.
-    m.fieldPadY      = 6.0f;
-    m.checkSize      = 18.0f;
-    m.colorCellSwatchW = 72.0f;   // 4 × familjens `checkSize`
-    m.radioSize      = 18.0f;
-    m.radioDot       = 8.0f;
-    m.statusBarH     = 24.0f;
-    m.spinChevronW    = 4.5f;   // dropdownens pil
-    m.spinChevronH    = 2.5f;
-    m.toolArrowGlyphH = 6.0f;   // = familjens toolArrowGlyph
+    // ---- Luften — liten, för golvet ger höjden
+    m.buttonPadX  = 10.0f;
+    m.buttonPadY  = 2.0f;
+    m.fieldPadX   = 6.0f;
+    m.fieldPadY   = 2.0f;
+    m.listPadX    = 6.0f;
+    m.gridPadX    = 6.0f;
+    m.gridNameW   = 100.0f;
+    m.menuPadX    = 8.0f;
+    m.menuBarPadX = 8.0f;
 
-    // FOKUSRINGEN STÅR PÅ KANTEN (offset 0): den ersätter hårlinjen i
-    // `accent` i stället för att lägga en andra linje utanför — en tät
-    // ritning har kontroller kant i kant, och en ring utanför hade legat över
-    // grannen. Ingenting sticker då ut, så ringen ryms i varje `overdraw`.
-    m.focusWidth     = 1.0f;
-    m.focusOffset    = 0.0f;
-    // HELA PIXLAR: Cads kanter och hårlinjer fästs på pixelrutnätet.
-    m.pixelSnap      = true;
-
-    // PLATT hela vägen: Outline har varken lyft, skugga eller laminering,
-    // och trycket syns i FYLLNADEN i stället för i en förskjutning — vid 18
-    // px är 1 px en artondel av knappen och läser som ett hopp.
-    m.raiseDy        = 0.0f;
-    m.raiseBlur      = 0.0f;
-    m.raiseBlurHover = 0.0f;
+    // ---- Formen — radien 2, platt
+    m.buttonRadius     = 2.0f;
+    m.cornerRadius     = 2.0f;
+    m.checkRadius      = 2.0f;
+    m.groupRadius      = 2.0f;
+    m.calCellRadius    = 2.0f;
+    m.raiseDy          = 0.0f;
+    m.raiseBlur        = 0.0f;
+    m.raiseBlurHover   = 0.0f;
     m.buttonShadowDy   = 0.0f;
     m.buttonShadowBlur = 0.0f;
     m.sheenLower       = 0.0f;
     m.sheenUpper       = 0.0f;
     m.buttonPressShift = 0.0f;
-    m.sliderShadowDy   = 0.0f;   // "noll djup rakt igenom" gäller ALLA
-    m.sliderShadowBlur = 0.0f;   // widgets, inte bara knappen
+    m.sliderShadowDy   = 0.0f;
+    m.sliderShadowBlur = 0.0f;
 
-    // ---- Verktygsfältet — desktop-tätheten igen. Samma
-    // HÄRLEDNING som Slates par: ikonen (16) är högre än radhöjden vid
-    // font 10 (12.16), så knappen blir 16 + 2 × 2 = 20 och remsan
-    // 20 + 2 × 2 = 24 — en remsa i Cad ska rymma tre gånger så
-    // mycket, inte vara en Slate-remsa med mindre text.
-    m.toolBarH       = 24.0f;
-    m.toolBarPadX    = 2.0f;
-    m.toolBarPadY    = 2.0f;
-    m.toolButtonPadX = 4.0f;
-    m.toolButtonPadY = 2.0f;
+    // ---- Fokus och pixlar. RINGEN STÅR PÅ KANTEN (offset 0): den ersätter
+    // hårlinjen i `accent` i stället för att lägga en andra linje utanför — en
+    // tät ritning har kontroller kant i kant, och en ring utanför hade legat
+    // över grannen. HELA PIXLAR: kanter och hårlinjer fästs på pixelrutnätet.
+    m.focusWidth  = 1.0f;
+    m.focusOffset = 0.0f;
+    m.pixelSnap   = true;
 
-    // ---- Gruppramen — familjens stramare radie och tätare luft.
-    m.groupRadius      = 3.0f;
+    // ---- Kryssrutan och radion — 13 i en rad på 22, färgrutan fyra rutor bred
+    m.checkSize        = 13.0f;
+    m.radioSize        = 13.0f;
+    m.radioDot         = 5.0f;
+    m.colorCellSwatchW = 52.0f;   // 4 × checkSize
+
+    // ---- Verktygsfältet — knappen 22 (ikonen 16 + 2 × 3) i en remsa på 26
+    m.toolBarH        = 26.0f;
+    m.toolBarPadX     = 2.0f;
+    m.toolBarPadY     = 2.0f;
+    m.toolButtonPadX  = 3.0f;
+    m.toolButtonPadY  = 3.0f;
+    m.toolOverflowW   = 22.0f;   // en ikonknapp: 16 + 2 × 3
+    m.toolGripW       = 6.0f;
+    m.toolArrowW      = 12.0f;
+    m.toolArrowGlyph  = 6.0f;
+    m.toolArrowGlyphH = 6.0f;
+
+    // ---- Dockningen — rubriken och handtaget är en rad på 22, knapparnas
+    // platta 16 (inset 3), tecknen 7
+    m.dockHeaderH     = 22.0f;
+    m.dockHeaderPadX  = 6.0f;
+    m.dockGlyph       = 7.0f;
+    m.dockButtonInset = 3.0f;
+    m.dockHandleH     = 22.0f;
+    m.dockHandlePadX  = 6.0f;
+
+    // ---- Flikarna — 24, rubriker kant i kant utan radie (tab_control.cpp),
+    // stängknappen 14 × 14 (inset 5)
+    m.tabHeaderH    = 24.0f;
+    m.tabPadX       = 10.0f;
+    m.tabMinW       = 40.0f;
+    m.tabGap        = 0.0f;
+    m.tabRadius     = 0.0f;
+    m.tabCloseInset = 5.0f;
+    m.tabCloseGlyph = 7.0f;
+
+    // ---- Rullningslisten, skiktet, gruppramen
+    m.scrollThick      = 8.0f;
+    m.splitterThick    = 4.0f;
     m.groupPad         = 6.0f;
     m.groupTitleIndent = 6.0f;
     m.groupTitleGap    = 3.0f;
 
-    // ---- Talfältet — familjens täthet: fonten är 10 och ett tal
-    // tar mindre plats, så både stegaren och auto-bredden krymper. (Fältets
-    // HÖJD följer `fieldPadY` — utseendepassets fråga, och den rörs inte här.)
-    m.spinStepW    = 14.0f;
-    m.spinGap      = 2.0f;
-    m.spinDefaultW = 72.0f;
+    // ---- Talfältet, datumet och färgen — stegaren och knapparna i radens
+    // höjd, popuperna med radens täthet
+    m.spinStepW      = 14.0f;
+    m.spinGap        = 2.0f;
+    m.spinChevronW   = 4.5f;
+    m.spinChevronH   = 2.5f;
+    m.dateButtonW    = 22.0f;
+    m.dateGap        = 2.0f;
+    m.calPad         = 6.0f;
+    m.calHeaderH     = 24.0f;   // = tabHeaderH
+    m.calCellH       = 22.0f;
+    m.colorPopupPad  = 6.0f;
+    m.colorPopupGap  = 6.0f;
+    m.colorCellSize  = 14.0f;
+    m.colorCellGap   = 3.0f;
+    m.colorSwatchInset  = 3.0f;
+    m.colorSwatchRadius = 1.0f;
 
-    // ---- Drag-and-drop — dragbilden får familjens knapphöjd ur
-    // samma härledning som knappen: radhöjden 12.16 + 2 × 2.92 = 18.
-    // Tröskeln och linjen är OFÖRÄNDRADE: en hand darrar lika mycket i en
-    // tät stil, och en tunnare markering än 2 px försvinner mot en rad.
+    // ---- Träd och tabeller — indraget som pilen, kategorins indrag lika
+    m.treeIndent          = 14.0f;
+    m.treeExpanderW       = 14.0f;
+    m.tableCategoryIndent = 14.0f;   // = treeIndent
+
+    // ---- Dragbilden och tooltipen — en rad med radens luft
     m.dragGhostPadX = 6.0f;
-    m.dragGhostPadY = 2.92f;
+    m.dragGhostPadY = 3.0f;
     m.dragBadgeSize = 12.0f;
-
-    // ---- Trädet — familjens täthet, samma härledning som Slates
-    // par: barnets pil står under förälderns text. Raderna själva ärver
-    // `listRowH` (Cads måttabell är utseendepassets).
-    m.treeIndent    = 12.0f;
-    m.treeExpanderW = 12.0f;
-    m.tableCategoryIndent = 12.0f;   // = `treeIndent`, som i Slate
-
-    // ---- Tabellen — huvudet följer RADERNA, och de ärver
-    // Slates `listRowH`/`gridRowH` (Cads måttabell är
-    // utseendepassets). Ett tätare huvud över luftiga rader hade sett ut
-    // som en annan widget. Standardbredden krymper med fonten (10 mot 13):
-    // samma ord tar mindre plats.
-    m.columnDefaultW = 80.0f;
-
-    // ---- Skiktet — familjens täthet, ett snäpp smalare.
-    // Släppzonen ärver Slates: handen är densamma i en tät stil
-    // (`dragThreshold`-resonemanget).
-    m.splitterThick = 5.0f;
-
-    // ---- Den dockningsbara panelen — samma HÄRLEDNING som
-    // knappen: radhöjden 12.16 + 2 × 2.92 = 18, alltså familjens
-    // knapphöjd. Tecknen krymper med raden.
-    m.dockHeaderH    = 18.0f;
-    m.dockHeaderPadX = 6.0f;
-    m.dockGlyph      = 7.0f;
-    m.dockButtonInset = 2.0f;   // = toolBarPadY: plattan 14 × 14 i en 18-rad
-
-    // ---- Tooltipen — dragbildens HÄRLEDNING: radhöjden 12.16 +
-    // 2 × 2.92 = 18 för en rad, familjens knapphöjd. Tiderna ärver Slates —
-    // en hand vilar lika länge i en tät stil.
-    m.toolTipPadX = 6.0f;
-    m.toolTipPadY = 2.92f;
-
-    // ---- Flikarna — familjens täthet: radhöjden 12.16 + ~4.9
-    // luft per sida, och fonten 10 gör en flik smalare. Ingen radie: en
-    // Cad-flik är ingen platta utan en rubrik med ett streck under
-    // (tab_control.cpp), och flikarna står kant i kant som menyradens.
-    m.tabHeaderH = 22.0f;
-    m.tabPadX    = 8.0f;
-    m.tabMinW    = 36.0f;
-    m.tabGap     = 0.0f;
-    m.tabRadius  = 0.0f;
-    m.tabCloseInset = 4.0f;   // knappen 14 × 14 = dockningsrubrikens platta
-    m.tabCloseGlyph = 7.0f;   // = dockGlyph i familjen
-
-    // ---- Dockningens handtag och verktygsfältens tillägg —
-    // familjens täthet: handtaget följer rubriken (18), luften rubrikens
-    // luft, och greppet och pilen krymper med verktygsknapparnas luft.
-    // Snappen, tiderna och handtagens lucka ärver Slates — handen och ögat
-    // är desamma i en tät stil.
-    m.dockHandleH    = 18.0f;   // = dockHeaderH i familjen
-    m.dockHandlePadX = 6.0f;    // = dockHeaderPadX i familjen
-    m.toolGripW      = 6.0f;
-    m.toolArrowW     = 12.0f;
-    m.toolArrowGlyph = 6.0f;    // ett snäpp under dockGlyph (7) i familjen
-    m.toolOverflowW  = 18.0f;   // ikonen 16 och 1 på var sida — familjens
-                                // ikonknapp är 24 (toolButtonPadX 4)
-
-    // ---- Filväljaren — familjens täthet: fonten är 10 och samma
-    // ord tar mindre plats, så kolumnerna, platslistan och hela dialogen
-    // krymper i samma proportion som `columnDefaultW` (100 → 80). Raderna
-    // ärver Slates `listRowH`, och knapparna följer familjens
-    // knappar.
-    m.fileDlgW         = 640.0f;
-    m.fileDlgH         = 400.0f;
-    m.fileDlgMinW      = 470.0f;
-    m.fileDlgMinH      = 300.0f;
-    m.fileDlgPad       = 8.0f;
-    m.fileDlgGap       = 6.0f;
-    m.fileDlgPlacesW   = 140.0f;
-    m.fileDlgPlacesMin = 90.0f;
-    m.fileDlgListMin   = 180.0f;
-    m.fileDlgFilterW   = 170.0f;
-    m.fileDlgBtnMinW   = 64.0f;
-    m.fileColNameW     = 180.0f;
-    m.fileColSizeW     = 64.0f;
-    m.fileColDateW     = 104.0f;
-    m.fileColTypeW     = 96.0f;
-
-    // ---- Filväljarfältet — talfältets luft och familjens bredd.
-    m.filePickerGap      = 2.0f;   // = spinGap i familjen
-    m.filePickerDefaultW = 200.0f;
-
-    // ---- Färgväljaren — familjens täthet: fältet är fältets (utseendepasset
-    // äger dess höjd), men rutan, popupens luft och palettrutorna krymper
-    // med fonten (13 → 10), och rutornas sida följer kryssrutans tänkta
-    // familjemått snarare än det ärvda (checkSize 18 är utseendepassets fråga).
-    m.colorPickerDefaultW = 56.0f;
-    m.colorSwatchInset    = 3.0f;
-    m.colorSwatchRadius   = 1.0f;
-    m.colorPopupPad       = 6.0f;
-    m.colorPopupGap       = 6.0f;
-    m.colorCellSize       = 14.0f;
-    m.colorCellGap        = 3.0f;
-    m.colorSliderMinW     = 96.0f;
-
-    // ---- Datumväljaren — familjens täthet: datumet tar mindre
-    // plats i font 10, knappen är familjens knapphöjd (18 — kvadraten följer
-    // fältets höjd, bredden är den här), och rutnätet krymper med fonten.
-    m.dateDefaultW  = 100.0f;
-    m.dateButtonW   = 20.0f;
-    m.dateGap       = 2.0f;    // = spinGap i familjen
-    m.calPad        = 6.0f;    // = colorPopupPad i familjen
-    m.calHeaderH    = 22.0f;   // = tabHeaderH i familjen
-    m.calCellW      = 26.0f;
-    m.calCellH      = 20.0f;
-    m.calCellRadius = 3.0f;    // = buttonRadius i familjen
-
-    // ---- Det flerradiga fältet — filväljarfältets bredd i
-    // familjen (fonten är 10 och samma text tar mindre plats); raderna är
-    // lika många, för radhöjden krymper redan med fonten.
-    m.textAreaDefaultW = 200.0f;
-
-    // ---- Färgrutan, datumet och statuspanelen — familjens täthet: rutmönstret i den
-    // mindre färgrutan (inset 3), datumet MED tiden i font 10 (dateDefaultW +
-    // tidens ~32) och statusfältets luft som dockningsrubrikens.
-    m.colorCheckerCell = 4.0f;
-    m.dateTimeDefaultW = 136.0f;
-    m.statusPanelPadX  = 6.0f;   // = dockHeaderPadX i familjen
-
-    // ---- Ritytan — familjens täthet i AUTO-måttet
-    // (samma 4:3-förhållande som textfältets 240 → 200). Rutnätet ärver
-    // Slates: hårlinjen och det tätaste avståndet är ögats, inte familjens.
-    m.canvasDefaultW = 240.0f;
-    m.canvasDefaultH = 160.0f;
-
-    // ---- Markdown-vyn — familjens täthet: underrubriken
-    // följer rubriken ner (12 mellan 15 och 10), AUTO-bredden krymper som
-    // ritytans (300 → 240), och luften och indragen krymper med fonten
-    // (13 → 10) — samma ord tar mindre plats.
-    m.subheadingFontSize   = gfx::fontsize::kUiSubheadingCompact;
-    m.markdownDefaultW     = 240.0f;
-    m.markdownPad          = 6.0f;
-    m.markdownBlockGap     = 7.0f;
-    m.markdownHeadingGap   = 4.0f;
-    m.markdownListIndent   = 16.0f;
-    m.markdownMarkerGap    = 4.0f;
-    m.markdownBulletSize   = 4.0f;
-    m.markdownQuoteIndent  = 10.0f;
-    m.markdownQuoteBarW    = 2.0f;
-    m.markdownCodePad      = 6.0f;
-    m.markdownCodeSpanPadX = 2.0f;
-    m.markdownCellPadX     = 6.0f;
-    m.markdownCellPadY     = 3.0f;
+    m.toolTipPadX   = 6.0f;
+    m.toolTipPadY   = 3.0f;
+    m.statusPanelPadX = 6.0f;   // = dockHeaderPadX
 
     return m;
 }();

@@ -1174,9 +1174,7 @@ std::string färgText(std::optional<gfx::Color> c)
 // kontraktet och inte läst ur listvyn.
 gfx::Color valdFärg(glaze::UI ui, const glaze::Theme::Colors& col)
 {
-    return ui == glaze::UI::Slate   ? col.onRowSelected
-           : ui == glaze::UI::Glaze ? col.onAccent
-                                    : col.accent;
+    return ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
 }
 
 // C1–C5. RADENS FÄRG ritas på en OMARKERAD rad i alla tre UI; en
@@ -1763,9 +1761,8 @@ void fallRadrubriker()
         for (const Inspelning::Yta& y : rec.ytor)
             remsaYta = remsaYta || (y.färg == col.windowBg &&
                                     nara(y.r.x, x0) && nara(y.r.w, 60.0f));
-        check(remsaYta == (ui != glaze::UI::Cad),
-              "R7: remsan har huvudets yta — windowBg i Slate och Glaze, ingen i "
-              "Cad" + n);
+        check(remsaYta,
+              "R7: remsan har huvudets yta — windowBg i alla tre" + n);
         const gfx::Color linje =
             ui == glaze::UI::Glaze ? col.buttonBorder : col.border;
         // Remsan står per DATARAD: högerkantens linje är radens höjd, och
@@ -1788,22 +1785,19 @@ void fallRadrubriker()
         rec.rensa();
         l.setSelectedIndex(0);
         l.draw(c);
-        bool bandIRemsan = false, streck = false;
-        // Slates valband är radmarkeringens yta, de andras accenten.
-        const gfx::Color band = ui == glaze::UI::Slate ? col.rowSelected : col.accent;
+        bool bandIRemsan = false, band = false;
+        // Slates och Cads valband är radmarkeringens yta, Glazes accentytan.
+        const gfx::Color valband =
+            ui == glaze::UI::Glaze ? col.accentSurface : col.rowSelected;
         for (const Inspelning::Yta& y : rec.ytor) {
-            if (y.färg == band && y.harKlipp &&
-                y.klipp.x < x0 + 60.0f - 0.01f && !nara(y.r.w, m.rowMarkerW))
+            if (y.färg != valband)
+                continue;
+            band = true;              // valet ritades
+            if (y.harKlipp && y.klipp.x < x0 + 60.0f - 0.01f)
                 bandIRemsan = true;   // ett valband som syns i remsan
-            if (y.färg == col.accent && nara(y.r.x, x0) &&
-                nara(y.r.w, m.rowMarkerW) && y.harKlipp &&
-                y.klipp.x < x0 + 0.01f)
-                streck = true;        // Cads streck, synligt i remsan
         }
-        check(rec.färgPå("rad1") == col.text && !bandIRemsan &&
-                  streck == (ui == glaze::UI::Cad),
-              "R9: valet tonar aldrig remsan — Cads streck står kvar "
-              "vid vänsterkanten" + n);
+        check(rec.färgPå("rad1") == col.text && band && !bandIRemsan,
+              "R9: valet fyller raden men tonar aldrig remsan" + n);
     }
 }
 

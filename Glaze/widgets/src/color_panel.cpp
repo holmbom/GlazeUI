@@ -442,8 +442,8 @@ void ColorPanel::draw(const Ctx& c)
         Draw::rect(c, b, 0.0f, col.panel,
                    Pen{col.buttonBorder, m.borderWidth});
         break;
-    // CAD — popupen ÄR ett eget fönster (ListBoxens
-    // `ownsSurface`): ytan fylls, kanten är formen.
+    // CAD — popupen ÄR ett eget fönster (ListBoxens `ownsSurface`): ytan
+    // `panel` med kontrollkanten, som tooltipen.
     case UI::Cad:
         Draw::rect(c, b, 0.0f, col.panel,
                    Pen{col.buttonBorder, m.borderWidth});

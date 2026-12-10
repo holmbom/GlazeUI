@@ -631,49 +631,11 @@ void ListBox::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // CAD — "Outline" i listform: INGEN radfyllning för valet,
-    // som markeras med ett accent-STRECK i vänsterkanten (`rowMarkerW`).
-    // Samma markör som PropertyGrids aktiva rad — en rad är ingen
-    // kontroll, så "fyllning betyder tillstånd" gäller inte här och får
-    // inte lånas.
+    // CAD DELAR SLATES FÄLT, ett skrivet beslut (doc/research/CAD_UI.md): ett
+    // ritprograms listor markerar HELA raden, och Minimalistics vänsterstreck
+    // utgick med Cad-ritningen. Familjerna skiljer sig i måtten (`listRowH` 20)
+    // och färgerna, inte i receptet.
     //
-    // YTAN fylls INTE i vila: familjens grundsats är att bakgrunden är
-    // fönstrets. Dropdownens popup är undantaget (`ownsSurface()`) — den
-    // ÄR ett eget OS-fönster och har ingenting bakom sig att lysa igenom.
-    //
-    //   vila     ingen yta, ingen radfyllning, text `text`
-    //   hover    `buttonHover` innanför listkanten
-    //   vald     accent-markör i vänsterkanten, text `accent`
-    //   fokus    fristående ring (halv tjocklek — stilens focusWidth); med
-    //            flerval en hårlinje runt den aktuella raden
-    //   inaktiv  markör och text `textDim`, kanten `border`
-    case UI::Cad:
-        if (ownsSurface())
-            Draw::rect(c, b, 0.0f, col.panel);
-        Draw::clip(c, in);
-        for (int i = första; i < sista; ++i) {
-            const gfx::Rectf r = rowRect(c, i);
-            if (r.y > in.y + in.h)
-                break;
-            const bool vald = isSelected(i);
-            if (i == hov)
-                Draw::rect(c, r, 0.0f, col.buttonHover);
-            const gfx::Color fg = !på    ? col.textDim
-                                  : vald ? col.accent
-                                         : col.text;
-            if (vald)
-                Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f, fg);
-            drawRow(c, i, fg, på ? col.buttonBorder : col.border);
-        }
-        if (aktuell >= 0)
-            Draw::frame(c, rowRect(c, aktuell), 0.0f,
-                        Pen{isSelected(aktuell) ? col.accent : col.text,
-                            m.borderWidth});
-        Draw::endClip(c);
-        Draw::frame(c, b, 0.0f,
-                    Pen{på ? col.buttonBorder : col.border, m.borderWidth});
-        break;
-
     // SLATE — ett FÄLT: `panel`-yta, hårlinje
     // `border`, och den VALDA raden fylls med `rowSelected` medan texten går
     // till `onRowSelected`. Det är samma selektion dropdownens popup alltid
@@ -687,6 +649,7 @@ void ListBox::draw(const Ctx& c)
     //            runt den aktuella raden
     //   inaktiv  markeringen faller till `buttonDisabled`, all text `textDim`
     case UI::Slate:
+    case UI::Cad:
     default:
         Draw::rect(c, b, 0.0f, col.panel);
         Draw::clip(c, in);

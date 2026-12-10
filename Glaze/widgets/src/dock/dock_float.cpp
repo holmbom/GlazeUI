@@ -135,7 +135,7 @@ void ToolFloatHeader::draw(const Ctx& c)
         }
         break;
 
-    // CAD — "Outline": ytan är
+    // CAD — ytan är
     // `panelHeader` med hårlinjen under rubriken, och den tända plattan är
     // fyllningen innanför en kant (`buttonBorder`, `accent` vid tryck).
     case UI::Cad:

@@ -76,8 +76,9 @@ Tre regler håller skalan ren:
   avstånd överallt gör en skärm platt och svårläst — det är det vanligaste
   felet efter trängseln.
 
-Samma tal gäller alla tre ritningarna. I Cad (18 px höga kontroller)
-blir det luftigare, och det är meningen — byt aldrig tal efter `ui()`.
+Samma tal gäller alla tre ritningarna. I Cad (22 px höga kontroller och
+12 px text) blir det luftigare, och det är meningen — byt aldrig tal efter
+`ui()`.
 
 ## Situationerna
 
@@ -130,8 +131,8 @@ statusradens fält. Grupper i ett verktygsfält skiljs med en `Separator`.
 ## Storlekar
 
 - **Höjden kommer ur stilen.** Sätt aldrig `height` på `Button`, `TextInput`,
-  `Dropdown`, `SpinBox`, `Checkbox`, `Radio` eller en `Label` — den är 27 px i
-  Slate och Glaze men 18 i Cad, och ett spikat tal är fel i två av tre.
+  `Dropdown`, `SpinBox`, `Checkbox`, `Radio` eller en `Label` — en knapp är
+  21 px i Slate, 27 i Glaze och 22 i Cad, och ett spikat tal är fel i två av tre.
 - **Bredden:** knappar i en rad lika breda (minst 88 i en dialog); fält i en
   kolumn lika breda eller sträckta till samma kant; ett fält aldrig smalare än
   det som ska skrivas i det (ett postnummer är smalt, en sökväg sträcks).

@@ -1149,13 +1149,11 @@ glaze::Ctx ritCtx(glaze::UI ui, gfx::Font& f, gfx::Renderer& r, float skala)
 }
 
 // MARKERINGENS textfärg per familj — ListBoxens recept, skrivet här ur
-// kontraktet och inte läst ur trädet: Slate `windowBg` på `accent`, Glaze
-// `onAccent` på `accentSurface`, Cad `accent` bredvid strecket.
+// kontraktet och inte läst ur trädet: Slate och Cad `onRowSelected` på
+// `rowSelected`, Glaze `onAccent` på `accentSurface`.
 gfx::Color valdFärg(glaze::UI ui, const glaze::Theme::Colors& col)
 {
-    return ui == glaze::UI::Slate   ? col.onRowSelected
-           : ui == glaze::UI::Glaze ? col.onAccent
-                                    : col.accent;
+    return ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
 }
 
 void fallFargen()

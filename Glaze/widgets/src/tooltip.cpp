@@ -82,18 +82,12 @@ void ToolTipBody::draw(const Ctx& c)
         Draw::rect(c, b, 0.0f, col.panel, Pen{col.buttonBorder, m.borderWidth});
         break;
 
-    // CAD — "Outline": konturen är formen, och ytan är fönstrets
-    // egen bakgrund (`windowBg`). Plattan svävar över godtyckligt innehåll
-    // och måste vara läsbar där; ingen ny ton, bara ingen genomlysning.
-    case UI::Cad:
-        Draw::rect(c, b, 0.0f, col.windowBg,
-                   Pen{col.buttonBorder, m.borderWidth});
-        break;
-
-    // SLATE — en YTA: `panel` med kontrollkanten `buttonBorder`. Plattan är
-    // ett eget fönster utan skugga, och familjens hårlinje syntes inte mot en
-    // yta i samma färg bakom den — dropdownens och menyernas regel.
+    // SLATE OCH CAD — en YTA: `panel` med kontrollkanten `buttonBorder`.
+    // Plattan är ett eget fönster utan skugga, och familjens hårlinje syntes
+    // inte mot en yta i samma färg bakom den — dropdownens och menyernas
+    // regel. Cad delar den: tooltipen är ett fält som popuperna.
     case UI::Slate:
+    case UI::Cad:
     default:
         Draw::rect(c, b, 0.0f, col.panel, Pen{col.buttonBorder, m.borderWidth});
         break;

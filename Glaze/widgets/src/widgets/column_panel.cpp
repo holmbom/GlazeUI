@@ -743,11 +743,10 @@ int ColumnPanel::dividerAt(const Ctx& c, float mx) const
 // accent under pekaren och medan de dras — affordansen före pekarformen och
 // kvar efter den.
 //
-//   SLATE         huvudet en remsa i `windowBg` (barernas yta — huvudet är
+//   SLATE, CAD    huvudet en remsa i `windowBg` (barernas yta — huvudet är
 //                 en liten bar ovanpå listan), hårlinje `border` mot raderna
 //   GLAZE         samma remsa, men linjerna i den BESTÄMDA `buttonBorder`
 //                 som listans kontur (familjens kant bär formen)
-//   CAD  ingen yta i vila — huvudet är sin text och sin linje
 //
 //   vila     rubrik `text`, pil `textDim`, avdelare `border`
 //   hover    rubriken (när sorterbar) `buttonHover`, avdelaren `accent`
@@ -860,15 +859,8 @@ void ColumnPanel::drawHeader(const Ctx& c) const
 // delat med radrubrikernas remsa.
 void ColumnPanel::drawHeaderSurface(const Ctx& c, const gfx::Rectf& r) const
 {
-    switch (c.ui) {
-    case UI::Cad:
-        break;   // ingen yta i vila — familjens grundsats
-    case UI::Glaze:
-    case UI::Slate:
-    default:
-        Draw::rect(c, r, 0.0f, c.theme->colors.windowBg);
-        break;
-    }
+    // Lika i alla tre: huvudet är en remsa i barernas yta över listans fält.
+    Draw::rect(c, r, 0.0f, c.theme->colors.windowBg);
 }
 
 gfx::Color ColumnPanel::headerLineColor(const Ctx& c) const
