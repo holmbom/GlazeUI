@@ -28,6 +28,19 @@ float innehållsBredd(const Ctx& c, const Tab& tab)
     return (sida > 0.0f ? sida + c.style->iconGap : 0.0f) + text;
 }
 
+// Rubrikens Ctx: fet när den ska vara det (den valda dokumentfliken), annars
+// radens egen.
+Ctx rubrikCtx(const Ctx& c, bool fet)
+{
+    return fet ? Draw::withFont(c, gfx::FontFamily::UI, gfx::FontStyle::Bold) : c;
+}
+
+// En dokumentflik i den sneda formen (Cads ritgren): lutningen, annars 0.
+float lutning(const Ctx& c, bool document)
+{
+    return document && c.ui == UI::Cad ? c.style->tabSlant : 0.0f;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------- geometrin
@@ -35,16 +48,32 @@ float innehållsBredd(const Ctx& c, const Tab& tab)
 // Stängknappens kvadrat ERSÄTTER högerluften, och minsta bredden växer lika
 // mycket — `tabMinW` är rubrikens flik, så en stängbar flik som krympt till
 // botten har lika mycket rum för text som en vanlig.
-float minWidth(const Ctx& c, float rowH, bool closable)
+float minWidth(const Ctx& c, float rowH, bool closable, bool document)
 {
-    return c.style->tabMinW + (closable ? rowH - c.style->tabPadX : 0.0f);
+    return c.style->tabMinW + (closable ? rowH - c.style->tabPadX : 0.0f) +
+           lutning(c, document);
 }
 
-float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable)
+float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable,
+                   bool document)
 {
     const float knapp = closable ? rowH - c.style->tabPadX : 0.0f;
-    return std::max(minWidth(c, rowH, closable),
-                    2.0f * c.style->tabPadX + innehållsBredd(c, tab) + knapp);
+    const Ctx   mät   = rubrikCtx(c, lutning(c, document) > 0.0f &&
+                                         c.style->tabSelectedBold);
+    return std::max(minWidth(c, rowH, closable, document),
+                    2.0f * c.style->tabPadX + innehållsBredd(mät, tab) + knapp +
+                        lutning(c, document));
+}
+
+bool slantedRow(const Ctx& c, bool document)
+{
+    return lutning(c, document) > 0.0f;
+}
+
+void drawRowSurface(const Ctx& c, const gfx::Rectf& b, bool document)
+{
+    if (slantedRow(c, document))
+        Draw::rect(c, b, 0.0f, c.theme->colors.titlebar);
 }
 
 namespace {
@@ -259,6 +288,7 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     const bool  på    = st.enabled;
     const bool  stå   = isVertical(st.side);
     const int   n     = int(std::min(tabs.size(), innehåll.size()));
+    const Ctx&  tabrowCtx = c;   // rubriken skuggar `c` med sin (feta) font
 
     auto tänd = [&](int i) {
         return på && st.hovered && i == st.hover && i != st.selected;
@@ -317,7 +347,8 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     // Rubriken — bilden och texten som ett block i mitten när de ryms, annars
     // bilden först och texten kortad med ellips.
     // STÅENDE: bilden överst och texten vriden under den, uppifrån och ned.
-    auto rubrik = [&](int i, gfx::Color fg) {
+    auto rubrik = [&](int i, gfx::Color fg, bool fet = false) {
+        const Ctx        c    = rubrikCtx(tabrowCtx, fet);
         const Tab&       tab  = innehåll[std::size_t(i)];
         const gfx::Rectf r    = titleRect(c, tabs[std::size_t(i)], st.closable, stå);
         const std::string& text = tab.text ? *tab.text : std::string();
@@ -363,6 +394,49 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     };
 
     Draw::clip(c, s);
+    // CADS DOKUMENTFLIKAR — parallellogram kant i kant på radens yta
+    // (`drawRowSurface`, widgetens): den valda en sned yta i fönstrets färg med
+    // fet rubrik i `text`, de andra rubriker i `textDim` skilda med ett snett
+    // streck, den tända en sned platta i `buttonHover`. En flik når en halv
+    // lutning in i grannarna, så två ytor möts längs samma sneda linje.
+    if (slantedRow(c, st.document)) {
+        const float sl   = m.tabSlant;
+        auto        sned = [&](const gfx::Rectf& t) {
+            return gfx::Rectf{t.x - sl / 2.0f, t.y, t.w + sl, t.h};
+        };
+        auto streck = [&](float x, const gfx::Rectf& t) {
+            Draw::line(c, x - sl / 2.0f, t.y + t.h, x + sl / 2.0f, t.y,
+                       Pen{på ? col.textDim : col.border, m.borderWidth});
+        };
+        for (int i = 0; i < n; ++i) {
+            const gfx::Rectf& t = tabs[std::size_t(i)];
+            if (i == st.selected)
+                Draw::slanted(c, sned(t), sl, col.windowBg);
+            else if (tänd(i))
+                Draw::slanted(c, sned(t), sl, col.buttonHover);
+        }
+        // Strecken i varje skarv — före den första, mellan två och efter den
+        // sista — utom där en fylld flik (vald eller tänd) redan bär kanten.
+        auto fylld = [&](int i) { return i == st.selected || tänd(i); };
+        for (int i = 0; n > 0 && i <= n; ++i) {
+            if ((i > 0 && fylld(i - 1)) || (i < n && fylld(i)))
+                continue;
+            const gfx::Rectf& t = tabs[std::size_t(std::min(i, n - 1))];
+            streck(i < n ? t.x : t.x + t.w, t);
+        }
+        for (int i = 0; i < n; ++i) {
+            const bool vald = i == st.selected;
+            rubrik(i,
+                   !på ? col.textDim
+                   : innehåll[std::size_t(i)].accent ? col.accent
+                   : vald || tänd(i)                 ? col.text
+                                                     : col.textDim,
+                   vald && m.tabSelectedBold);
+            stäng(i);
+        }
+        Draw::endClip(c);
+        return;
+    }
     switch (c.ui) {
     case UI::Cad:
         for (int i = 0; i < n; ++i) {

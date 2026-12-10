@@ -39,8 +39,20 @@ struct Tab {
 // Den minsta bredden en flik krymper till, och den bredd den vill ha — luften
 // (`tabPadX`) på båda sidor, bilden och rubriken, och stängknappens kvadrat i
 // stället för högerluften. `rowH` är radens höjd (kvadratens sida).
-float minWidth(const Ctx& c, float rowH, bool closable);
-float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable);
+// `document`: en LIGGANDE rad dokumentflikar (TabControl, TabStrip Top/Bottom —
+// inte menyfliksfältets flikar och inte stående): med stilens `tabSlant` > 0
+// får varje flik lutningen till sin bredd, och med `tabSelectedBold` mäts
+// rubriken fet (den valda ritas fet, och bredden hoppar inte när den väljs).
+float minWidth(const Ctx& c, float rowH, bool closable, bool document = false);
+float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable,
+                   bool document = false);
+
+// Står raden i den SNEDA formen (Cad: `tabSlant` > 0, en rad dokumentflikar)?
+// Då fyller widgeten sin rad med `drawRowSurface` och ritar ingen baslinje.
+bool slantedRow(const Ctx& c, bool document);
+// Radens yta i den sneda formen — `titlebar`, som filflikraden i ett ritprogram;
+// ingenting annars.
+void drawRowSurface(const Ctx& c, const gfx::Rectf& b, bool document);
 
 // FLIKARNAS REKTANGLAR i raden `s`: naturalbredderna, och ryms de inte krymper
 // de LIKA LÅNGT (de längsta först, vattenfyllning) ned mot `minW` — räcker inte
@@ -71,6 +83,7 @@ struct State {
     bool pressed    = false;
     bool closable   = false;
     Side side       = Side::Below;
+    bool document   = false;   // en rad dokumentflikar (se `naturalWidth`)
 };
 
 // FLIKARNA, klippta mot raden: formen per familj (Slate och Glaze en flik,

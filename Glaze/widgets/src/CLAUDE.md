@@ -201,7 +201,11 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
   knapparnas platta — så de två aldrig ritar eller krymper olika. Radens KNAPPAR bor också här: ☰ först
   (`listRect`, `drawListButton` — ramverkets menyikon), `+` efter den sista fliken (`addRect`, `drawAddButton`)
-  och flikarnas del av raden (`tabArea`).
+  och flikarnas del av raden (`tabArea`). CADS DOKUMENTFLIKAR (`State::document`, liggande TabControl och
+  TabStrip, inte menyfliksfältet): med stilens `tabSlant` får varje flik lutningen till sin bredd och ritas som
+  ett parallellogram kant i kant (`Draw::slanted`, den valda i `windowBg` med fet rubrik — alla mäts feta med
+  `tabSelectedBold` — skarvarna sneda streck), och widgeten fyller raden med `drawRowSurface` (`titlebar`) i
+  stället för baslinjen (`slantedRow`).
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`row_icon.h/.cpp`** (INTERN) — EN RADS BILD, `glaze::rowicon`: sidan (`side` — satt storlek, storleksklassen,
   `iconFallback`) och rutan i bildens förhållande (`box`, ur `Draw::imageSize`; kvadrat när det inte är känt) och
@@ -405,7 +409,10 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   Ingenting ritas OVANPÅ bilden — en slöja i ytans färg syns som en ruta på
   varje yta utom den den är avstämd mot (`toolbar_gate`, `pixel_gate`).
   **`badge`** — drag-and-drops effektmärke: `circle` + ett `Sign` ur
-  `plus`/`minus`/`chevron` i skivans mittersta halva. **`frameGap`** —
+  `plus`/`minus`/`chevron` i skivans mittersta halva. **`slanted`** — den sneda
+  ytan rad för rad på det fysiska rutnätet: de hela pixlarna i ett svep, de sneda
+  kanternas pixlar med alfan av täckningen, ingen pixel två gånger (renderaren
+  har ingen polygonfyllning i UI-vägen). **`frameGap`** —
   konturen med en lucka i överkanten, ritad TRE gånger under tre RECT-klipp
   (vänster om luckan, höger om, under den) eftersom Draw aldrig har ett
   HÅL-klipp. **Luckans kanter SNÄPPS TILL HELA FYSISKA PIXLAR** (scissorn

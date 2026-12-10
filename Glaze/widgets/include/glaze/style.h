@@ -888,6 +888,13 @@ struct Style {
     float gridCategoryGap;   // luckan före varje kategori som inte står först
     float gridBlockInset;    // raderna in från griddens innerkant, runt om
     float gridRowIndent;     // en remsa i `panelHeader` före namnkolumnen
+
+    // ---- DOKUMENTFLIKARNA (liggande TabControl och TabStrip) — 0/false = den
+    // vanliga flikformen (Slate, Glaze).
+    float tabSlant;          // de sneda kanternas lutning över radens höjd; > 0 =
+                             // flikarna är parallellogram kant i kant
+    bool  tabSelectedBold;   // den valda flikens rubrik fet (alla mäts feta, så
+                             // en flik inte ändrar bredd när den väljs)
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

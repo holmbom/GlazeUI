@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Cad: flikkontrollens och flikremsans liggande flikar är sneda dokumentflikar kant i kant på en mörk rad, den valda med fet rubrik (`Style::tabSlant`/`tabSelectedBold`, `Draw::slanted`).
 - **New** — Flikarna: `TabControl` får `+` (`setShowAddButton`, `onAdd`), och både `TabControl` och `TabStrip` en ☰-knapp med en meny över alla flikar (`setShowListButton`).
 - **New** — Cad: kategoriraderna med fet rubrik och pilen till höger, och egenskapslistans kategorier som fristående block (`Style::gridCategoryGap`/`gridBlockInset`/`gridRowIndent`).
 - **New** — Listorna, tabellerna och vallistorna ritar en bred bild (ett linjeprov) i sitt förhållande i stället för ihoptryckt till en kvadrat (`Table::iconBox`).

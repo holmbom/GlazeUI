@@ -234,9 +234,10 @@ std::vector<gfx::Rectf> TabStrip::tabRects(const Ctx& c,
     std::vector<float> bredd;
     bredd.reserve(tabs_.size());
     for (const Tab& t : tabs_)
-        bredd.push_back(
-            tabrow::naturalWidth(c, tjock, {&t.text.str(), t.img}, closable_));
-    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, tjock, closable_),
+        bredd.push_back(tabrow::naturalWidth(c, tjock, {&t.text.str(), t.img},
+                                             closable_, !stå));
+    return tabrow::layout(c, s, bredd,
+                          tabrow::minWidth(c, tjock, closable_, !stå),
                           selectedIndex(), stå);
 }
 
@@ -314,7 +315,7 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
             float w = c.style->tabGap;
             for (const Tab& t : tabs_)
                 w += tabrow::naturalWidth(c, h, {&t.text.str(), t.img},
-                                          closable_) +
+                                          closable_, !stå) +
                      c.style->tabGap;
             längd = w + (addButton_ ? h : 0.0f) + (listButton_ ? h : 0.0f);
         }
@@ -332,7 +333,9 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
 //           fliken, så fliken öppnar sig mot innehållet
 //   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
 //   CAD     baslinjen `buttonBorder` hel; den valda flikens accentstreck står
-//           på den
+//           på den. LIGGANDE är flikarna dokumentflikar i den sneda formen
+//           (stilens `tabSlant`): raden fylld med `titlebar`
+//           (`tabrow::drawRowSurface`) och ingen baslinje
 //   `+`     verktygsknappens platta tänd och tryckt, tecknet `Draw::plus` i
 //           stängknappens storlek (`tabCloseGlyph`)
 //
@@ -376,7 +379,10 @@ void TabStrip::draw(const Ctx& c)
     case Alignment::Top:
         break;
     }
-    Draw::rect(c, bas, 0.0f, linjeFärg);
+    const bool dokument = !vertical();
+    tabrow::drawRowSurface(c, b, dokument);
+    if (!tabrow::slantedRow(c, dokument))
+        Draw::rect(c, bas, 0.0f, linjeFärg);
 
     std::vector<tabrow::Tab> innehåll;
     innehåll.reserve(tabs_.size());
@@ -393,6 +399,7 @@ void TabStrip::draw(const Ctx& c)
     st.pressed    = pressed();
     st.closable   = closable_;
     st.side       = sida;
+    st.document   = dokument;
     tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
 
     if (addButton_)

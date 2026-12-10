@@ -506,6 +506,10 @@ constexpr Style kSlateRegular{
     /* gridCategoryGap */ 0.0f,
     /* gridBlockInset  */ 0.0f,
     /* gridRowIndent   */ 0.0f,
+
+    // ---- Dokumentflikarna: Slate har flikformen.
+    /* tabSlant        */ 0.0f,
+    /* tabSelectedBold */ false,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -809,6 +813,12 @@ constexpr Style kCadRegular = [] {
     m.gridBlockInset  = 4.0f;    // = Cads golv (UI_GUIDELINES)
     m.gridRowIndent   = 14.0f;   // = tableCategoryIndent: en kategoris rader står
                                  // lika långt in i listan som i tabellen
+
+    // ---- Dokumentflikarna som ett ritprograms filflikar: parallellogram kant i
+    // kant (`tabGap` 0), skilda med ett snett streck, den valda en fylld sned yta
+    // med fet rubrik. Lutningen en tredjedel av radens höjd (24).
+    m.tabSlant        = 8.0f;
+    m.tabSelectedBold = true;
 
     return m;
 }();

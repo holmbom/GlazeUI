@@ -1614,3 +1614,7 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   Flytande). *Rätt utfall:* X11 — rubriken står som en remsa längs
   vänsterkanten, titeln uppifrån och ned; Wayland — fönstret behåller sin
   namnlist som flytthandtag och remsan står bredvid (skriven gräns).
+- [ ] **Cads sneda dokumentflikar** (`Draw::slanted` — rad för rad i fysiska px,
+  `tab_row.cpp`). *Gör:* demoCad i skala 1 och 1,25; filflikarna och
+  Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda kanter jämna utan
+  trappsteg eller glipor (GL:s y-axel), och strecken mellan flikarna raka.

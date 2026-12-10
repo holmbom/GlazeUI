@@ -745,7 +745,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
   fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
   fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
-  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*` (också utfällningens BETEENDE `ribbonAnimMs`/`ribbonHideDelayMs`, egna fält bredvid dockningens med samma värden); `dockHoverOpenMs` (vilan på ett onålat handtag, Cad); PropertyGrids kategoriblock `gridCategoryGap`/`gridBlockInset`/`gridRowIndent` (0 utom i Cad). Nya fält läggs SIST i structen och i
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*` (också utfällningens BETEENDE `ribbonAnimMs`/`ribbonHideDelayMs`, egna fält bredvid dockningens med samma värden); `dockHoverOpenMs` (vilan på ett onålat handtag, Cad); PropertyGrids kategoriblock `gridCategoryGap`/`gridBlockInset`/`gridRowIndent` (0 utom i Cad); dokumentflikarnas `tabSlant`/`tabSelectedBold` (0/false utom i Cad — sneda flikar med fet vald rubrik). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
@@ -767,7 +767,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   origo (`c.box`) och skalan; därför står det varken `resolve()` eller `*
   c.scale` i ritkod. Primitiver: ytor (`rect` ×2 / `frame` / **`frameGap`**
   (kontur med en LUCKA i överkanten — gruppramens rubrik i linjen; en lucka som når ett HÖRN kapas
-  innanför sidlinjen och förbi hörnbågen, sidorna hela) / `shadow` / `circle` ×2 — fylld och
+  innanför sidlinjen och förbi hörnbågen, sidorna hela) / **`slanted`** (ett parallellogram som lutar som
+  "/", fyllt rad för rad med kantutjämnade sneda kanter — Cads dokumentflikar) / `shadow` / `circle` ×2 — fylld och
   fylld+konturad / **`checker`** — rutmönstret bakom en genomskinlig färg), `line`,
   **`penWidth(c, pen)`** (pennans bredd i LOGISKA px
   — hårlinjen är 1/skala; flikkontrollens lucka är flikens insida MELLAN dess

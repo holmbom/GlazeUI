@@ -336,29 +336,37 @@ void fallRitningen()
     c.box            = w.resolve(c);
     const float h    = st.tabHeaderH;   // 24
 
-    auto streck = [&](float y) {
+    // LIGGANDE är Cads flikar dokumentflikar i den sneda formen: remsan fylld
+    // med `titlebar`, ingen baslinje och inget accentstreck — i båda lägena.
+    // SABOTAGE: baslinjen kvar, raden utan yta, den gamla flikformen.
+    auto streck = [&] {
         for (const auto& y2 : rec.ytor)
-            if (y2.c == col.accent && nära(y2.r.y, y) &&
-                nära(y2.r.h, st.tabMarkerW))
+            if (y2.c == col.accent && nära(y2.r.h, st.tabMarkerW))
                 return true;
         return false;
     };
-    auto baslinje = [&](float y) {
+    auto baslinje = [&] {
         for (const auto& y2 : rec.ytor)
-            if (y2.c == col.buttonBorder && nära(y2.r.y, y) &&
-                nära(y2.r.w, 400.0f))
+            if (y2.c == col.buttonBorder && nära(y2.r.w, 400.0f))
+                return true;
+        return false;
+    };
+    auto yta = [&] {
+        for (const auto& y2 : rec.ytor)
+            if (y2.c == col.titlebar && nära(y2.r.w, 400.0f) && nära(y2.r.h, h))
                 return true;
         return false;
     };
 
     w.draw(c);
-    check(streck(h - st.tabMarkerW) && baslinje(h - 1.0f),
-          "T6 Top: strecket och baslinjen mot innehållet NEDANFÖR");
+    check(yta() && !baslinje() && !streck(),
+          "T6 Top: dokumentflikarna — raden fylld med titlebar, ingen baslinje "
+          "och inget streck");
     rec.ytor.clear();
     t.setAlignment(glaze::TabStrip::Alignment::Bottom);
     w.draw(c);
-    check(streck(0.0f) && baslinje(0.0f),
-          "T6 Bottom: strecket och baslinjen mot innehållet OVANFÖR");
+    check(yta() && !baslinje() && !streck(),
+          "T6 Bottom: samma form under innehållet");
 }
 
 // ---------------------------------------------------------- T7 stående

@@ -137,6 +137,15 @@ struct Draw {
     static void frameGap(const Ctx& c, const gfx::Rectf& r, float radius,
                          const Pen& pen, float gapX, float gapW);
 
+    // EN SNED YTA — ett parallellogram som lutar som "/" i rutan `r`:
+    // underkanten från `r.x` till `r.x + r.w − slant`, överkanten från
+    // `r.x + slant` till `r.x + r.w` (`slant` i logiska px, 0 = en rekt).
+    // Fylld rad för rad på det fysiska pixelrutnätet, de sneda kanterna
+    // kantutjämnade efter hur mycket av pixeln ytan täcker — Cads
+    // dokumentflikar.
+    static void slanted(const Ctx& c, const gfx::Rectf& r, float slant,
+                        gfx::Color fill);
+
     // Pennans bredd i LOGISKA px — hårlinjen (width 0) är 1 FYSISK px, alltså
     // 1/skala. För en form som ska MÖTA en linje: flikkontrollens lucka går
     // mellan den valda flikens sidlinjer, så att de möter ramens överkant i

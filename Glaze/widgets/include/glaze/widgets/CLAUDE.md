@@ -720,7 +720,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   flikarna är DATA (`Tab { TrText text; ImageSource img; }`) i kollektionsvokabulären (`addTab`/`setTab`/
   `setTabs` + `removeTab`), och vad ett byte betyder är appens. Flikkontrollens val, tangenter och ✕
   (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`), `setShowListButton` (☰, menyn med flikarna) och
-  `Alignment` Top/Bottom/Left/Right (vilken sida remsan
+  `Alignment` Top/Bottom/Left/Right (i Cad är de LIGGANDE flikarna — remsans och flikkontrollens — sneda
+  dokumentflikar på en mörk rad, stilens `tabSlant`; vilken sida remsan
   står på — fliken öppnar sig mot innehållet; Left/Right STÅENDE, rubriken vriden, Upp/Ner byter). Remsan ändrar
   aldrig sina flikar själv. Reglerna i headern.
 - **`property_grid.h`** — `PropertyGrid : Panel`: tvåkolumners egenskaps-

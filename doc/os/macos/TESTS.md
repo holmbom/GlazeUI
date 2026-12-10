@@ -427,3 +427,7 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   stäng överst och ▾ under, titeln uppifrån och ned och skarp; ett drag i
   remsan flyttar fönstret och ett dubbelklick dockar panelen, och då står
   rubriken överst igen.
+- [ ] **Cads sneda dokumentflikar** (`Draw::slanted` — rad för rad i fysiska px,
+  `tab_row.cpp`). *Gör:* demoCad på Retina och på en skärm med skala 1;
+  filflikarna och Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda
+  kanter jämna utan trappsteg eller glipor, och strecken mellan flikarna raka.

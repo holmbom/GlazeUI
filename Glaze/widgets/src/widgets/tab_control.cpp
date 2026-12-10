@@ -350,8 +350,8 @@ std::vector<gfx::Rectf> TabControl::tabRects(const Ctx& c,
     std::vector<float> bredd;
     for (int i = 0; i < pageCount(); ++i)
         bredd.push_back(tabrow::naturalWidth(c, s.h, {&page(i)->text(), {}},
-                                             closable_));
-    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_),
+                                             closable_, true));
+    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_, true),
                           selectedIndex());
 }
 
@@ -457,8 +457,9 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //
 //   SLATE   ramen `border`, ÖPPEN under den valda fliken (`Draw::frameGap`)
 //   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
-//   CAD     en hel hårlinje runt om, i `buttonBorder` — fliken är en rubrik
-//           med accentstreck och öppnar inte ramen
+//   CAD     en hel hårlinje runt om, i `buttonBorder` — flikarna är
+//           dokumentflikar i den sneda formen (stilens `tabSlant`) på radens
+//           yta (`tabrow::drawRowSurface`) och öppnar inte ramen
 //
 //   inaktiv  kanterna i `border`
 //   fokus    ingen ring — den valda fliken bär sidans yta, och det är
@@ -501,6 +502,7 @@ void TabControl::draw(const Ctx& c)
                        luckaW);
         break;
     }
+    tabrow::drawRowSurface(c, s, true);
 
     std::vector<tabrow::Tab> innehåll;
     for (int i = 0; i < int(tabs.size()); ++i)
@@ -515,6 +517,7 @@ void TabControl::draw(const Ctx& c)
     st.hovered    = hovered();
     st.pressed    = pressed();
     st.closable   = closable_;
+    st.document   = true;
     tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
     if (addButton_)
         tabrow::drawAddButton(c, tabrow::addRect(c, s, tabs, true, false),
