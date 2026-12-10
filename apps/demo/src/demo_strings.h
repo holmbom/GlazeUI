@@ -1017,5 +1017,71 @@ inline constexpr std::uint32_t CellAuto = 2032;
 inline constexpr std::uint32_t CellLast = 2033;
 // "Sorteras på antal byte"
 inline constexpr std::uint32_t ListaStorlekTips = 2034;
+// "Band och paletter"
+inline constexpr std::uint32_t FlikPaletter = 2100;
+// "38 · Menyfliksfält"
+inline constexpr std::uint32_t G38Band = 2101;
+// "Stora, mellanstora och små verktyg; grupperna fälls ihop när fältet blir smalt"
+inline constexpr std::uint32_t BandFot = 2102;
+// "Start"
+inline constexpr std::uint32_t BandStart = 2103;
+// "Infoga"
+inline constexpr std::uint32_t BandInfoga = 2104;
+// "Textredigerare"
+inline constexpr std::uint32_t BandTextredigerare = 2105;
+// "Rita"
+inline constexpr std::uint32_t BandRita = 2106;
+// "Ändra"
+inline constexpr std::uint32_t BandAndra = 2107;
+// "Linje"
+inline constexpr std::uint32_t VerktygLinje = 2108;
+// "Cirkel"
+inline constexpr std::uint32_t VerktygCirkel = 2109;
+// "Rektangel"
+inline constexpr std::uint32_t VerktygRektangel = 2110;
+// "Flytta"
+inline constexpr std::uint32_t VerktygFlytta = 2111;
+// "Kopiera"
+inline constexpr std::uint32_t VerktygKopiera = 2112;
+// "Radera"
+inline constexpr std::uint32_t VerktygRadera = 2113;
+// "Skapar raka linjesegment. Varje segment är ett eget objekt."
+inline constexpr std::uint32_t VerktygLinjeTips = 2114;
+// "39 · Flikremsa"
+inline constexpr std::uint32_t G39Remsa = 2115;
+// "Överst med stäng och +, underst som en ritnings lägen"
+inline constexpr std::uint32_t RemsaFot = 2116;
+// "Modell"
+inline constexpr std::uint32_t RemsaModell = 2117;
+// "Layout"
+inline constexpr std::uint32_t RemsaLayout = 2118;
+// "40 · Stående flikar"
+inline constexpr std::uint32_t G40Staende = 2119;
+// "Rubriken läses uppifrån och ned; Upp och Ner byter flik"
+inline constexpr std::uint32_t StaendeFot = 2120;
+// "Modellering"
+inline constexpr std::uint32_t StaendeModellering = 2121;
+// "Kommentarer"
+inline constexpr std::uint32_t StaendeKommentarer = 2122;
+// "Tabeller"
+inline constexpr std::uint32_t StaendeTabeller = 2123;
+// "41 · Stapel och avsnitt"
+inline constexpr std::uint32_t G41Stapel = 2124;
+// "Avsnitten fälls med rubriken; ett fällt avsnitt tar bara rubrikens höjd"
+inline constexpr std::uint32_t StapelFot = 2125;
+// "Block"
+inline constexpr std::uint32_t AvsnittBlock = 2126;
+// "42 · Paletter"
+inline constexpr std::uint32_t G42Palett = 2127;
+// "Den onålade paletten är ett stående handtag; i Cad fälls den ut när pekaren vilar på det"
+inline constexpr std::uint32_t PalettFot = 2128;
+// "Egenskaper"
+inline constexpr std::uint32_t PalettEgenskaper = 2129;
+// "Externa referenser"
+inline constexpr std::uint32_t PalettReferenser = 2130;
+// "Ritytan"
+inline constexpr std::uint32_t PalettRityta = 2131;
+// "Inga referenser"
+inline constexpr std::uint32_t PalettIngaReferenser = 2132;
 
 } // namespace demo::str

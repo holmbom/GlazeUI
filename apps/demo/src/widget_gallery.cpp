@@ -236,6 +236,8 @@ WidgetGallery::WidgetGallery()
     glaze::TabPage* sYtor   = sida(demo::str::FlikYtor);
     glaze::TabPage* sData   = sida(demo::str::FlikData);
     glaze::TabPage* sLayout = sida(demo::str::FlikLayout);
+    // BAND OCH PALETTER — ett ritprograms komponenter (gallery_palettes.cpp).
+    glaze::TabPage* sPalett = sida(demo::str::FlikPaletter);
     glaze::TabPage* sInter  = sida(demo::str::FlikInteraktion);
     // VÄLJARNA — komponenter som väljer ett VÄRDE i en popup.
     glaze::TabPage* sVal    = sida(demo::str::FlikValjare);
@@ -2583,6 +2585,7 @@ WidgetGallery::WidgetGallery()
     // Kartan, grafen med en inaktiverad kopia och linjalprovet — en hel
     // flik, i en egen fil (gallery_canvas.cpp).
     ritytaFlik(sRita);
+    palettFlik(sPalett);
     tredeFlik(s3D);
     tredeVerktygFlik(s3DVerk);
 

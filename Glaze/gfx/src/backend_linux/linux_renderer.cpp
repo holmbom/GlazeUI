@@ -1217,8 +1217,8 @@ float GlRenderer::drawText(Font& f, float x, float y,
 }
 
 float GlRenderer::drawTextTurned(Font& f, float x, float y,
-                                  const std::string& utf8, Color c,
-                                  TextTurn turn)
+                                 const std::string& utf8, Color c,
+                                 TextTurn turn)
 {
     // Samma font som drawText — casten är säker per konstruktion.
     return static_cast<FtFont&>(f).drawTurned(*this, x, y, utf8, c, turn);
@@ -1328,7 +1328,7 @@ void GlRenderer::texturedQuad(GlTexture t, const Rectf& dst,
 // ordning (övre vänstra, övre högra, nedre vänstra; övre högra, nedre högra,
 // nedre vänstra).
 void GlRenderer::texturedQuadTurned(GlTexture t, const detail::TurnedGlyph& g,
-                                  Color c)
+                                    Color c)
 {
     setState(t, GL_TRIANGLES, ImageFilter::Nearest);
     const std::uint32_t col = pack(c);

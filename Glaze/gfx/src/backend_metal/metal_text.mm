@@ -474,7 +474,8 @@ float MetalFont::draw(MetalRenderer& r, float x, float y,
 // px — hörnet som `draw` fäster baslinjen, bredden och höjden avrundade — så
 // den vridna raden är den raka raden vriden, pixel för pixel (turn_gate).
 float MetalFont::drawTurned(MetalRenderer& r, float x, float y,
-                      const std::string& utf8, Color color, TextTurn turn)
+                            const std::string& utf8, Color color,
+                            TextTurn turn)
 {
     if (!font_ || utf8.empty())
         return 0.0f;

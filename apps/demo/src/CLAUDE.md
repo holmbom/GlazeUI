@@ -321,6 +321,10 @@ tre-fils-modellen och de hårda reglerna.
       drift med `addPage` (i `nySida`, FAS1_B_WIDGETS); en inaktiverad med översatta rubriker. Den ligger i galleriets
       egen flikkontroll, så Ctrl+Tab inifrån en av dess sidor tas av den
       INRE — fokus närmast vinner).
+    **Band och paletter** (CAD_UI, byggd i `gallery_palettes.cpp` — demoCads komponenter i varje ritning) — 38 Ribbon
+      (Start med Rita/Ändra, Linje med RIK tooltip, kontextuell Textredigerare) · 39 TabStrip överst och underst ·
+      40 TabStrip stående Left/Right · 41 StackPanel med tre Expander · 42 DockHost med en onålad palett (stående
+      handtag); fötterna spända och radbrutna (`spänn`), texterna 2100–2132.
     **Väljare** (post 20, sjunde fliken) — 22 ColorPicker (en textfärg vars
       provtext under följer valet LIVE — `prov->setColor(…)` i `onChange` —
       en STRÄCKT med färgen i kodens form `gfx::Color{…}` och en
@@ -644,10 +648,9 @@ tre-fils-modellen och de hårda reglerna.
   (`setDialogResult(OK/Cancel)`, REQ2_DIALOGER) som fönstrets standard- och
   avbrytknapp (`setAcceptButton`/`setCancelButton`): Enter = OK, Escape =
   Avbryt, och accentytan följer fokus mellan knapparna.
-- **`free_window.h/.cpp`** — transparent fönster (VISION-exemplet): rund
-  platta + text som sticker ut, `setTransparent(true)` före show; klick
-  utanför formen går igenom till fönstret under (Windows). Stäng-knappen
-  är ankarlös (= centrerad).
+- **`free_window.h/.cpp`** — transparent fönster (VISION-exemplet): rund platta + text som sticker ut,
+  `setTransparent(true)` före show; klick utanför formen går igenom till fönstret under (Windows). Stäng-knappen är
+  ankarlös (= centrerad).
 - **`tray_window.h/.cpp`** (SYSTEMFÄLTET, 2026-10-12) — **`demo --tray`**, en
   app som BOR i systemfältet; HANDKODAT som `about_dialog`/`free_window` —
   kodvägen (ikonen kan stå i `.glazeui` sedan FONSTER_OCH_TIMER, se

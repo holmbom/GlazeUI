@@ -414,10 +414,17 @@ void Label::draw(const Ctx& c)
                 Draw::text(tc, r, text(), col, align_);
         };
         // Klippet följer glorian ut: en gloria klippt vid etikettens kant
-        // vore avskuren precis där texten börjar.
+        // vore avskuren precis där texten börjar. UPPÅT går det också
+        // `overdraw` ut (skadeytan räknar redan med den): ett Ö eller Å på
+        // första raden har sina prickar och ringar ovanför radens överkant,
+        // och klippta stod "Överst" som "Overst". Nedåt står kanten kvar —
+        // där är klippet det som håller en rad för mycket borta.
         const float hw = haloWidthAt(c);
-        if (wrap_)
-            Draw::clip(c, Draw::inset(b, -hw));
+        if (wrap_) {
+            const float upp = std::max(hw, c.style->overdraw);
+            Draw::clip(c, gfx::Rectf{b.x - hw, b.y - upp, b.w + 2.0f * hw,
+                                     b.h + upp + hw});
+        }
         if (halo_)
             Draw::halo(rc, hw, [&](const Ctx& hc) { rita(hc, *halo_); });
         rita(rc, roleColor(c));

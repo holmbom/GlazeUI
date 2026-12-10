@@ -21,6 +21,8 @@ versionen sätts.
 
 ## Nästa
 
+## 0.13.0
+
 - **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.
 - **New** — `Widget::drawFocusRing(c, form, radie)`: fokusringen i EN regel för varje kontroll och en egen widget. `Style::focusOffset` 0 ställer ringen på kanten (den ersätter hårlinjen), negativt innanför; Cads ring står på kanten.
 - **New** — `Style::controlH` och `controlHeight(stil, innehåll, luft)`: ett golv för knappars och fälts höjd, så en stil kan ge ett radmått som ett heltal. 0 (Slate och Glaze) lämnar höjden som förut.
@@ -45,6 +47,8 @@ versionen sätts.
 - **New** — Dockningens stående handtag visar titeln vriden (förut bara första tecknet), och i Cad fäller ett onålat handtag ut sin panel när pekaren vilar på det (`Style::dockHoverOpenMs`).
 - **Fix** — En kontroll i namnlisten (ett sökfält, en rullgardin) fyllde hela remsans höjd; den står nu centrerad i sin egen höjd och blir aldrig högre än en verktygsknapp där.
 - **New** — Cad ritar ingen kapsel runt fönsterknapparna: bara tecknen, och den tända knappen är ett rakt fack.
+- **Fix** — En radbruten `Label` klippte bort prickarna och ringen på första radens versaler (Ö, Å, Ä stod som O, A, A); klippet går nu ut `Style::overdraw` uppåt.
+- **New** — Demons galleri har fliken "Band och paletter": menyfliksfältet, flikremsan, stående flikar, stapeln med avsnitt och paletterna med ett stående handtag — i den ritning som är vald på startsidan.
 
 ## 0.12.0
 

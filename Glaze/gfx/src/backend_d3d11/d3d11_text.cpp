@@ -600,7 +600,7 @@ float D3dFont::draw(D3dRenderer& r, float x, float y,
 // px — hörnet som `draw` fäster baslinjen, bredden och höjden avrundade — så
 // den vridna raden är den raka raden vriden, pixel för pixel (turn_gate).
 float D3dFont::drawTurned(D3dRenderer& r, float x, float y,
-                      const std::string& utf8, Color color, TextTurn turn)
+                          const std::string& utf8, Color color, TextTurn turn)
 {
     if (!own_.face || utf8.empty())
         return 0.0f;

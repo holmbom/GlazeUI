@@ -1647,8 +1647,8 @@ void D3dRenderer::texturedQuad(ID3D11ShaderResourceView* srv,
 // glyferna 1:1 — och quadens två trianglar med uv i de fyra hörnen, i quadens
 // ordning (övre vänstra, övre högra, nedre vänstra; övre högra, nedre högra,
 // nedre vänstra).
-void D3dRenderer::texturedQuadTurned(ID3D11ShaderResourceView* t, const detail::TurnedGlyph& g,
-                                  Color c)
+void D3dRenderer::texturedQuadTurned(ID3D11ShaderResourceView* t,
+                                     const detail::TurnedGlyph& g, Color c)
 {
     setState(t, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, ImageFilter::Nearest);
     const std::uint32_t col = pack(c);

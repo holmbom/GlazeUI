@@ -19,9 +19,9 @@
 // per kodpunkt (också ett negativt), och mätningen, atlasen och rasterGlyph
 // läser samma cache.
 
-#include <cmath>
 #include <fontconfig/fontconfig.h>
 
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -531,7 +531,7 @@ float FtFont::draw(GlRenderer& r, float x, float y,
 // px — hörnet som `draw` fäster baslinjen, bredden och höjden avrundade — så
 // den vridna raden är den raka raden vriden, pixel för pixel (turn_gate).
 float FtFont::drawTurned(GlRenderer& r, float x, float y,
-                      const std::string& utf8, Color color, TextTurn turn)
+                         const std::string& utf8, Color color, TextTurn turn)
 {
     if (!face_ || utf8.empty())
         return 0.0f;

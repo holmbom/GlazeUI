@@ -1551,8 +1551,8 @@ float MetalRenderer::drawText(Font& f, float x, float y,
 }
 
 float MetalRenderer::drawTextTurned(Font& f, float x, float y,
-                                  const std::string& utf8, Color c,
-                                  TextTurn turn)
+                                    const std::string& utf8, Color c,
+                                    TextTurn turn)
 {
     // Samma font som drawText — casten är säker per konstruktion.
     return static_cast<MetalFont&>(f).drawTurned(*this, x, y, utf8, c, turn);
@@ -1571,8 +1571,8 @@ void MetalRenderer::texturedQuad(id<MTLTexture> tex, const Rectf& dst,
 // glyferna 1:1 — och quadens två trianglar med uv i de fyra hörnen, i quadens
 // ordning (övre vänstra, övre högra, nedre vänstra; övre högra, nedre högra,
 // nedre vänstra).
-void MetalRenderer::texturedQuadTurned(id<MTLTexture> t, const detail::TurnedGlyph& g,
-                                  Color c)
+void MetalRenderer::texturedQuadTurned(id<MTLTexture> t,
+                                       const detail::TurnedGlyph& g, Color c)
 {
     setState(t, MTLPrimitiveTypeTriangle, ImageFilter::Nearest);
     const std::uint32_t col = pack(c);
