@@ -17,12 +17,18 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
 ## Filer
 
 - **`cad_window.h/.glazeui/.cpp`** — huvudfönstret, en TRIPLETT: hela fönstret
-  står i `.glazeui` (hård regel 8) — namnlistens barn (snabbåtkomstfältet,
-  sökrutan, hjälpen), programmenyn på den stora programikonen, menyfliksfältet
-  `menyband` (fliken Start med grupperna Rita, Ändra, Kommentarer, Lager med
-  dialogstartare, Block och Verktyg; de andra flikarna tomma; den kontextuella
-  Textredigerare synlig för looken; ritverktygen har RIKA tooltips — rubrik och
-  beskrivning, Linje också en bild), dockningsytan `vard` (Egenskaper till
+  står i `.glazeui` (hård regel 8) — namnlistens barn (snabbåtkomstfältet med
+  anpassa-menyn ▾, sökrutan, hjälpen; titeln mitt i fönstret,
+  `topBar.setCenterTitle`), programmenyn på den stora programikonen,
+  menyfliksfältet `menyband` (fliken Start med grupperna Rita, Ändra,
+  Kommentarer, Lager, Block, Egenskaper med dialogstartare, Grupper, Verktyg,
+  Urklipp och Vy — stora, mellanstora och små verktyg som i förlagan, texter på
+  två rader (`"Lager-\negenskaper"`), FLER VERKTYG under gruppens ▾
+  (`setExpanderStart`) och Egenskapers tre rullgardiner för färg,
+  linjetjocklek och linjetyp; de andra flikarna tomma; den kontextuella
+  Textredigerare dold tills en text redigeras; ritverktygen har RIKA tooltips —
+  rubrik och beskrivning, Linje också en bild). Fönstret är 1680 brett, så
+  Start-flikens grupper står okollapsade. Dockningsytan `vard` (Egenskaper till
   vänster med kategorier, "Externa referenser" onålad vid vänsterkanten (ett
   stående handtag med titeln vriden, som fälls ut vid vila), Lager över
   Verktygspaletter till höger — med rubriken som stående remsa när den flyter
@@ -37,13 +43,15 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   glyfknappar ankrade från höger) och kategorierna Allmänt, 3D-visualisering, Utskriftsstil, Vy och Övrigt.
   `.cpp` bär `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
   (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet — och palettens BILDER, som `.glazeui` inte bär:
-  färgrutorna, färghjulet och linjeproven (`Bitmap`s i sitt förhållande, `fyllEgenskapsbilder`), och
+  färgrutorna, färghjulet och linjeproven (`Bitmap`s i sitt förhållande, `fyllEgenskapsbilder`; menyfliksfältets
+  lager-, färg-, linjetjockleks- och linjetypslistor samma bilder genom `fyllBandbilder`), och
   "Välj färg…", som POSTAR färgdialogen (händelsen kommer ur vallistans popup) och lägger färgen i listan.
   **`roundtrip_gate` läser filen byte-identiskt och med spar-policyn** — en
   handredigering ska stå i GlazeBuilders kanoniska form (block per medlem i
   adopt-ordning, kopplingarna, trädbygget, sist `dockPanel`/`activate`), och
   glaze-render ska läsa den med exit 0 utan opaka rader.
-- **`cad_icons.cpp`** — appens RITADE ikoner (`GLAZE_REGISTER_ICON`): färghjulet. Granskas på ett ikonark
+- **`cad_icons.cpp`** — appens RITADE ikoner (`GLAZE_REGISTER_ICON`): färghjulet, Tänj, Hänvisning, Matcha
+  egenskaper, Linjetyp och Linjetjocklek. glaze-render känner dem inte och ritar bilden i deras ställe. Granskas på ett ikonark
   med `glaze-icons apps/demoCad/src/cad_icons.cpp -o ark.png`.
 - **`main.cpp`** — `CadWindow win; return win.run();`.
 

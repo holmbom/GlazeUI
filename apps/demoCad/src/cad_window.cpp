@@ -113,6 +113,44 @@ constexpr NamnadFärg kFärger[] = {
 constexpr gfx::Color kEfterLager{255, 255, 255, 255};   // vit ruta, som Vit
 constexpr const char* kValjFarg = "Välj färg…";
 
+// Färgen med namnet `namn` i färglistan; "Efter lager" och det okända är vita.
+gfx::Color färgFör(const std::string& namn)
+{
+    for (const NamnadFärg& f : kFärger)
+        if (namn == f.namn)
+            return f.färg;
+    return kEfterLager;
+}
+
+// Linjetypens prov: streckad och mittlinje i sina mönster, annars heldragen.
+glaze::Bitmap linjetypProv(const std::string& namn)
+{
+    if (namn == "Streckad")
+        return linjeProv(1, {kStreck, kLucka});
+    if (namn == "Mittlinje")
+        return linjeProv(1, {kMittLångt, kLucka, kMittKort, kLucka});
+    return linjeProv(1);
+}
+
+// Lagrens färger i ritningen, i lagerlistans ordning (fältets lagerval).
+struct LagerFärg {
+    const char* lager;
+    const char* färg;
+};
+constexpr LagerFärg kLagerFärger[] = {
+    {"0", "Vit"},      {"Väggar", "Vit"}, {"Dörrar", "Gul"}, {"Fönster", "Blå"},
+    {"Möbler", "Cyan"}, {"Mått", "Grön"},  {"Text", "Vit"},
+};
+
+// En rullgardins poster får var sin bild ur `bild` (postens text → bilden).
+template <class F>
+void sättBilder(glaze::Dropdown& d, F&& bild)
+{
+    const std::vector<std::string> poster = d.items();
+    for (std::size_t i = 0; i < poster.size(); ++i)
+        d.setItem(int(i), poster[i], glaze::ImageSource(bild(poster[i])));
+}
+
 // Raden med namnet `namn` i griddens rader, −1 utan.
 int radMed(const glaze::PropertyGrid& g, const std::string& namn)
 {
@@ -141,7 +179,24 @@ void CadWindow::onLoad(glaze::Widget*, glaze::EventArgs&)
     setUI(glaze::UI::Cad);
     setThemeMode(glaze::ThemeMode::Dark);
     fyllEgenskapsbilder();
+    fyllBandbilder();
     egenskapsGrid.onChange = [this] { egenskapAndrad(); };
+}
+
+// MENYFLIKSFÄLTETS rullgardiner får samma bilder som paletten: lagret och
+// färgen en färgruta, linjetjockleken och linjetypen ett linjeprov.
+void CadWindow::fyllBandbilder()
+{
+    sättBilder(lagerVal, [](const std::string& lager) {
+        std::string färg;
+        for (const LagerFärg& l : kLagerFärger)
+            if (lager == l.lager)
+                färg = l.färg;
+        return färgRuta(färgFör(färg));
+    });
+    sättBilder(fargVal, [](const std::string& val) { return färgRuta(färgFör(val)); });
+    sättBilder(tjocklekVal, [](const std::string& val) { return linjeProv(tjocklekPx(val)); });
+    sättBilder(linjetypVal, [](const std::string& val) { return linjetypProv(val); });
 }
 
 // Valens BILDER — färgrutorna, färghjulet och linjeproven — som `.glazeui`
@@ -151,26 +206,18 @@ void CadWindow::fyllEgenskapsbilder()
     if (const int i = radMed(egenskapsGrid, "Färg"); i >= 0) {
         glaze::PropertyGrid::Row r = egenskapsGrid.rows()[std::size_t(i)];
         r.choiceIcons.clear();
-        for (const std::string& val : r.choices) {
-            gfx::Color c = kEfterLager;
-            for (const NamnadFärg& f : kFärger)
-                if (val == f.namn)
-                    c = f.färg;
+        for (const std::string& val : r.choices)
             r.choiceIcons.push_back(
                 val == kValjFarg
                     ? glaze::drawnIcon("Färghjul", kRuta, glaze::IconStyle::Color)
-                    : glaze::ImageSource(färgRuta(c)));
-        }
+                    : glaze::ImageSource(färgRuta(färgFör(val))));
         egenskapsGrid.setRow(i, r);
     }
     if (const int i = radMed(egenskapsGrid, "Linjetyp"); i >= 0) {
         glaze::PropertyGrid::Row r = egenskapsGrid.rows()[std::size_t(i)];
         r.choiceIcons.clear();
         for (const std::string& val : r.choices)
-            r.choiceIcons.push_back(
-                val == "Streckad"    ? linjeProv(1, {kStreck, kLucka})
-                : val == "Mittlinje" ? linjeProv(1, {kMittLångt, kLucka, kMittKort, kLucka})
-                                     : linjeProv(1));
+            r.choiceIcons.push_back(linjetypProv(val));
         egenskapsGrid.setRow(i, r);
     }
     if (const int i = radMed(egenskapsGrid, "Linjetjocklek"); i >= 0) {
