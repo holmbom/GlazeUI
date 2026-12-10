@@ -878,6 +878,114 @@ void fallLayout()
     }
 }
 
+// ======================================================== STÅENDE RUBRIK
+//
+// RS — RUBRIKENS SIDA på en FLYTANDE panel (`setHeaderSide`), mätt utan värd
+// och utan fönster: innehållsytan (`childArea`) och delarna under en punkt,
+// avlästa med rubrikknapparnas tooltips. Facit är räknat ur stilens
+// `dockHeaderH` (indata) — remsan lika bred som raden är hög, knapparna
+// staplade överst med stängknappen först.
+void fallStaendeRubrik()
+{
+    std::printf("\n=== STÅENDE RUBRIK (RS) ===\n");
+    const glaze::Style& st = glaze::defaultStyle(glaze::UI::Slate);
+    const float         HH = st.dockHeaderH;
+    const glaze::TrText tStäng = glaze::tr(glaze::str::DockClose);
+    const glaze::TrText tMeny  = glaze::tr(glaze::str::DockPosition);
+    const std::string   stäng  = tStäng.str();
+    const std::string   meny   = tMeny.str();
+
+    struct Fri {
+        Yta              rot;
+        glaze::DockPanel p{"Palett"};
+        Fri()
+        {
+            p.dock = glaze::Dock::Fill;
+            rot.adopt(p);
+        }
+    };
+    // Innehållsytan i LOGISKA px och tooltipen vid en LOGISK punkt.
+    auto inne = [](Fri& f, const glaze::Ctx& c) {
+        const glaze::Ctx pc = barnCtx(f.rot, c);
+        const gfx::Rectf a  = f.p.childArea(pc);
+        return gfx::Rectf{a.x / c.scale, a.y / c.scale, a.w / c.scale,
+                          a.h / c.scale};
+    };
+    auto tips = [](Fri& f, const glaze::Ctx& c, float lx, float ly) {
+        const glaze::Ctx pc = barnCtx(f.rot, c);
+        const gfx::Rectf r  = f.p.resolve(pc);
+        const glaze::TrText t =
+            f.p.toolTipAt(pc, r.x + lx * c.scale, r.y + ly * c.scale);
+        return std::string(t.str());
+    };
+    const float W = 300.0f, H = 200.0f;
+
+    // RS1 — förvalet Top: raden överst, som förut.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(f.p.headerSide() == glaze::DockPanel::HeaderSide::Top &&
+                  lika(inne(f, c), {0, HH, W, H - HH}),
+              "RS1: förvalet Top — innehållet under raden", rekt(inne(f, c)));
+    }
+    // RS2 — Left: remsan vid vänsterkanten, stäng överst och ▾ under, titeln
+    // nedanför knapparna (ingen knapps tooltip).
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {HH, 0, W - HH, H}),
+              "RS2: Left — innehållet till höger om remsan", rekt(inne(f, c)));
+        check(tips(f, c, HH / 2, HH / 2) == stäng &&
+                  tips(f, c, HH / 2, HH * 1.5f) == meny &&
+                  tips(f, c, HH / 2, H - HH).empty() &&
+                  tips(f, c, HH * 1.5f, HH / 2).empty(),
+              "RS2: Left — stäng överst, ▾ under, titeln och innehållet utan "
+              "knapp",
+              tips(f, c, HH / 2, HH / 2) + " | " + tips(f, c, HH / 2, HH * 1.5f));
+    }
+    // RS3 — Right, spegelvänt; utan stängknapp står ▾ överst.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Right);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {0, 0, W - HH, H}) &&
+                  tips(f, c, W - HH / 2, HH / 2) == stäng &&
+                  tips(f, c, W - HH / 2, HH * 1.5f) == meny,
+              "RS3: Right — innehållet till vänster, knapparna överst i remsan",
+              rekt(inne(f, c)));
+        f.p.setClosable(false);
+        check(tips(f, c, W - HH / 2, HH / 2) == meny &&
+                  tips(f, c, W - HH / 2, HH * 1.5f).empty(),
+              "RS3: utan stängknapp står ▾ överst");
+    }
+    // RS4 — sidan gäller bara FLYTANDE: dockad står raden överst, och sidan
+    // står kvar till nästa flytt.
+    {
+        Fri f;
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {0, HH, W, H - HH}),
+              "RS4: dockad — raden överst trots sidan", rekt(inne(f, c)));
+        f.p.setFloating(true);
+        check(lika(inne(f, c), {HH, 0, W - HH, H}),
+              "RS4: flytande — sidan gäller", rekt(inne(f, c)));
+    }
+    // RS5 — skala 2: samma logiska geometri.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 2.0f, {0, 0, W * 2, H * 2});
+        check(lika(inne(f, c), {HH, 0, W - HH, H}) &&
+                  tips(f, c, HH / 2, HH / 2) == stäng,
+              "RS5: skala 2 — samma logiska remsa", rekt(inne(f, c)));
+    }
+}
+
 // =================================================================== BANDEN
 //
 // VERKTYGSFÄLTEN: tre liggande fält — två i band 0 och
@@ -6543,6 +6651,7 @@ int main(int argc, char** argv)
 
     std::printf("dock_gate\n");
     fallLayout();
+    fallStaendeRubrik();   // RS
     fallBand();
     fallStrangen();
     fallMedFonster();

@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Dockningen: en flytande panels rubrik kan stå som en lodrät remsa längs vänster- eller högerkanten (`DockPanel::setHeaderSide`).
 - **New** — Verktygsknappen: en `\n` i texten bryter raden i menyfliksfältets stora form.
 - **New** — Menyfliksfältet: minimeringens fyra lägen — helt, flikar, grupprubriker och gruppknappar (`setMinimizeForm`, `setMinimizeCycle`), med en meny bakom knappens ▾.
 - **New** — Menyfliksfältet: gruppens ▾ fäller ut fler verktyg under gruppen (`setExpanderStart`), och knappnålen fäster dem (`setExpanderPinned`).

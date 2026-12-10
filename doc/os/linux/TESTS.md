@@ -1597,3 +1597,20 @@ pixelfästningen är inte byggda eller sedda här.
   "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
   utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
   passerar fäller ingenting. dock_gate V1–V3 i sviten.
+
+## CAD mot förlagan — utfällningarna, paletterna och demoCad (grenen `cad-forlagan`, 2026-12-10) — Wayland OCH X11
+
+Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
+
+- [ ] **Det lyfta lagret och menyfliksfältets utfällningar** (`Widget::setLifted`,
+  `AppWindow::drawLifted`/`collectLiftedDamage`, `ribbon*.cpp`). *Gör:* demoCad —
+  minimera fältet och tryck på en flik; smalna fönstret tills grupperna blir
+  knappar och tryck på en; öppna en vallista ur en utfällning (Wayland:
+  positioneraren); gruppens ▾ och knappnålen. Kör `lift_gate` och `ribbon_gate`.
+  *Rätt utfall:* utfällningen ligger OVANPÅ ritytan utan att ritytan flyttar,
+  inga spöken med renderingstråden, och vallistan hamnar under sitt fält.
+- [ ] **Lodrät rubrik på en flytande panel** (`DockPanel::setHeaderSide`,
+  `dock_header.cpp`). *Gör:* demoCad, gör "Verktygspaletter" flytande (▾ →
+  Flytande). *Rätt utfall:* X11 — rubriken står som en remsa längs
+  vänsterkanten, titeln uppifrån och ned; Wayland — fönstret behåller sin
+  namnlist som flytthandtag och remsan står bredvid (skriven gräns).

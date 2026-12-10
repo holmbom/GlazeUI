@@ -74,10 +74,18 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
     auto fyll = [&](const HeaderButton& k) {
         return k.down ? col.buttonPress : col.buttonHover;
     };
+    // Hårlinjen mellan rubriken och innehållet: under raden, eller längs den
+    // stående remsans innersida.
     auto linjeUnder = [&](gfx::Color färg) {
-        if (p.line)
-            Draw::line(c, b.x, h.y + h.h, b.x + b.w, h.y + h.h,
-                       Pen{färg, m.borderWidth});
+        if (!p.line)
+            return;
+        if (p.standing) {
+            const float x = p.bodyBefore ? h.x : h.x + h.w;
+            Draw::line(c, x, b.y, x, b.y + b.h, Pen{färg, m.borderWidth});
+            return;
+        }
+        Draw::line(c, b.x, h.y + h.h, b.x + b.w, h.y + h.h,
+                   Pen{färg, m.borderWidth});
     };
 
     switch (c.ui) {
@@ -139,7 +147,11 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
     }
 
     Draw::clip(c, p.title);
-    Draw::text(c, p.title, text, p.titleColor);
+    if (p.standing)
+        Draw::textTurned(c, p.title, text, p.titleColor, gfx::TextTurn::Down,
+                         Align::Left);
+    else
+        Draw::text(c, p.title, text, p.titleColor);
     Draw::endClip(c);
 
     // Tecknen i vilofärgen, och ett TÄNT knapptecken ritas om i full

@@ -421,6 +421,7 @@ void CadWindow::initializeComponent()
     paletter.name = "paletter";
     paletter.setText("Verktygspaletter");
     paletter.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
+    paletter.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
     paletter.dock = glaze::Dock::Right;
     paletter.width = 360;
 

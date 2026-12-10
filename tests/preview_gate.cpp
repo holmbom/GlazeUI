@@ -2336,6 +2336,7 @@ const Vantad kVantadMatris[] = {
     {"glaze::DockPanel",     "floating",      false},
     {"glaze::DockPanel",     "floatable",     false},
     {"glaze::DockPanel",     "img",           false},
+    {"glaze::DockPanel",     "headerSide",    false},
     {"glaze::DockHost",      "layout",        false},
     // FLIKARNA: sidans rubrik, flikkontrollens val och dess
     // stängknappar — alla exakta. Sidan ärver Panels clip/border (oraklet
@@ -3175,6 +3176,13 @@ void fallDockning()
               !bld::applyCall(*p, {"setMaximumSize", "bred, 0"}, o) &&
               p->minimumSize().w == 160.0f && p->maximumSize().w == 400.5f,
           "dockning: fel antal eller ett icke-tal ⇒ opak rad, måtten ORÖRDA",
+          "");
+    bld::applyProp(*p, {"headerSide", "glaze::DockPanel::HeaderSide::Left"}, o);
+    check(p->headerSide() == glaze::DockPanel::HeaderSide::Left &&
+              !p->setProp("headerSide", "bottom") &&
+              p->headerSide() == glaze::DockPanel::HeaderSide::Left,
+          "dockning: headerSide (enum med typens prefix) når panelen, en "
+          "okänd sida lämnar den orörd",
           "");
     p->hide();
     check(bld::applyCall(*p, {"activate", ""}, o) && p->isVisible() &&

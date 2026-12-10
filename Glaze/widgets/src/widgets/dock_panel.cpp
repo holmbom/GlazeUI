@@ -82,6 +82,17 @@ bool DockPanel::setProp(const std::string& key, const std::string& value)
         setFloatable(propparse::parseBool(value));
         return true;
     }
+    if (key == "headerSide") {
+        if (value == "top")
+            setHeaderSide(HeaderSide::Top);
+        else if (value == "left")
+            setHeaderSide(HeaderSide::Left);
+        else if (value == "right")
+            setHeaderSide(HeaderSide::Right);
+        else
+            return false;
+        return true;
+    }
     if (key == "img") {
         // "lista/nyckel" — samma par som glaze::img (Buttons form). Miss ⇒
         // ogiltigt handtag (loggas av img, första gången) = ingen ikon.
@@ -221,6 +232,17 @@ void DockPanel::setFloating(bool on)
         h->panelFloatingChanged(*this);
 }
 
+// Bara en FLYTANDE panel ritar sidan — en dockad ritas om först när den
+// flyter, och då av `setFloating`.
+void DockPanel::setHeaderSide(HeaderSide s)
+{
+    if (headerSide_ == s)
+        return;
+    headerSide_ = s;
+    if (floating_)
+        invalidate();
+}
+
 void DockPanel::setFloatable(bool on)
 {
     if (floatable_ == on)
@@ -329,11 +351,29 @@ bool DockPanel::standingStrip() const
     return collapsed_ && !host() && (dock == Dock::Left || dock == Dock::Right);
 }
 
+DockPanel::HeaderSide DockPanel::sideHeader() const
+{
+    return floating_ ? headerSide_ : HeaderSide::Top;
+}
+
+// Rubriken är en rad överst — eller, flytande med en sida, en remsa lika bred
+// som raden är hög längs den kanten.
 gfx::Rectf DockPanel::headerRect(const Ctx& c, const gfx::Rectf& b) const
 {
     if (standingStrip())
         return b;
-    return gfx::Rectf{b.x, b.y, b.w, std::min(c.style->dockHeaderH, b.h)};
+    const float t = c.style->dockHeaderH;
+    switch (sideHeader()) {
+    case HeaderSide::Left:
+        return gfx::Rectf{b.x, b.y, std::min(t, b.w), b.h};
+    case HeaderSide::Right: {
+        const float w = std::min(t, b.w);
+        return gfx::Rectf{b.x + b.w - w, b.y, w, b.h};
+    }
+    case HeaderSide::Top:
+    default:
+        return gfx::Rectf{b.x, b.y, b.w, std::min(t, b.h)};
+    }
 }
 
 int DockPanel::buttonCount() const
@@ -344,14 +384,19 @@ int DockPanel::buttonCount() const
 // Knapparna är KVADRATER lika höga som raden, längst till höger med
 // stängknappen ytterst (Windows/Linux-ordningen — fönsterknapparnas regel:
 // stäng hör till ytterkanten), knappnålen innanför och menyknappen innerst.
-// Staplade uppifrån i en stående remsa (knappnålen överst — den fäller ut).
-// Utan stängknapp (`setClosable(false)`) flyttar de andra ut ett steg.
+// Staplade uppifrån i en stående remsa (knappnålen överst — den fäller ut) och
+// i en flytande panels stående rubrik (stäng överst, ▾ under — där finns ingen
+// knappnål). Utan stängknapp (`setClosable(false)`) flyttar de andra ut ett steg.
 gfx::Rectf DockPanel::slotRect(const Ctx& c, const gfx::Rectf& b,
                                int slot) const
 {
     const float h = c.style->dockHeaderH;
     if (standingStrip())
         return gfx::Rectf{b.x, b.y + static_cast<float>(slot) * h, b.w, h};
+    if (sideHeader() != HeaderSide::Top) {
+        const gfx::Rectf r = headerRect(c, b);
+        return gfx::Rectf{r.x, r.y + static_cast<float>(slot) * h, r.w, h};
+    }
     return gfx::Rectf{std::max(b.x, b.x + b.w - static_cast<float>(slot + 1) * h),
                       b.y, h, h};
 }
@@ -380,8 +425,15 @@ gfx::Rectf DockPanel::menuRect(const Ctx& c, const gfx::Rectf& b) const
 gfx::Rectf DockPanel::titleRect(const Ctx& c, const gfx::Rectf& b) const
 {
     if (standingStrip())
-        return gfx::Rectf{b.x, b.y, 0.0f, 0.0f};   // ingen roterad text
+        return gfx::Rectf{b.x, b.y, 0.0f, 0.0f};   // bara knapparna ryms
     const auto& m = *c.style;
+    if (sideHeader() != HeaderSide::Top) {
+        // Under knapparna, med raden indrag som luft överst.
+        const gfx::Rectf r = headerRect(c, b);
+        const float      k = static_cast<float>(buttonCount()) * m.dockHeaderH +
+                        m.dockHeaderPadX;
+        return gfx::Rectf{r.x, r.y + k, r.w, std::max(0.0f, r.h - k)};
+    }
     return gfx::Rectf{b.x + m.dockHeaderPadX, b.y,
                       std::max(0.0f, b.w -
                                          static_cast<float>(buttonCount()) *
@@ -398,6 +450,17 @@ gfx::Rectf DockPanel::bodyRect(const Ctx& c, const gfx::Rectf& b) const
 {
     if (collapsed_ && !host())
         return gfx::Rectf{b.x, b.y + b.h, b.w, 0.0f};
+    switch (sideHeader()) {
+    case HeaderSide::Left: {
+        const float w = headerRect(c, b).w;
+        return gfx::Rectf{b.x + w, b.y, b.w - w, b.h};
+    }
+    case HeaderSide::Right:
+        return gfx::Rectf{b.x, b.y, b.w - headerRect(c, b).w, b.h};
+    case HeaderSide::Top:
+    default:
+        break;
+    }
     const float h = std::min(c.style->dockHeaderH, b.h);
     return gfx::Rectf{b.x, b.y + h, b.w, b.h - h};
 }
@@ -496,8 +559,10 @@ void DockPanel::draw(const Ctx& c)
     const gfx::Rectf b = c.bounds();
     const gfx::Rectf h = headerRect(c, b);
     const auto&      m = *c.style;
-    // Linjen under rubriken — bara när det finns ett innehåll under den.
-    const bool linje = !standingStrip() && bodyRect(c, b).h > 0.0f;
+    // Linjen mellan rubriken och innehållet — bara när det finns ett innehåll.
+    const gfx::Rectf kropp = bodyRect(c, b);
+    const bool linje = !standingStrip() && kropp.h > 0.0f && kropp.w > 0.0f;
+    const HeaderSide sida = sideHeader();
 
     // Knapparna i ritordning. Menyknappen har en nedåtpil, knappnålen står
     // STÅENDE på en fäst panel och LIGGER på en som döljs automatiskt (det
@@ -519,7 +584,9 @@ void DockPanel::draw(const Ctx& c)
                              .titleColor = textColor(c),
                              .enabled    = isEnabled(),
                              .line       = linje,
-                             .buttons    = knappar},
+                             .buttons    = knappar,
+                             .standing   = sida != HeaderSide::Top,
+                             .bodyBefore = sida == HeaderSide::Right},
                             text());
 
     if (focused() && focusable() && isEnabled())

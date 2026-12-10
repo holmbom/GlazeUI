@@ -690,7 +690,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   dolt, offscreen aldrig); `setFloatable`, `setFloatingBounds` (logiska px) och
   `f=` i strängen; rubriken utan knappnål, dubbelklick och ▾ Flytande/Docka;
   levande drag, inte på Wayland (`isFloatDragSupported()`); fönstrets Alt+F4
-  stänger panelen, ägarens kaskad rör den inte.
+  stänger panelen, ägarens kaskad rör den inte. `setHeaderSide` (Top/Left/Right,
+  setter-fält) gör en FLYTANDE panels rubrik till en stående remsa längs kanten —
+  stäng överst, ▾ under, titeln uppifrån och ned; dockad står den överst.
 - **`tab_control.h`** + **`tab_page.h`** — FLIKARNA (WinForms TabControl/TabPage, wxNotebook). `TabPage :
   Panel` är en sida vars `text` (TrText, inget `title`-alias) är FLIKENS rubrik; sidan ritar ingen egen yta
   (bara sin ram med `setBorder`) och `setText` invaliderar FÖRÄLDERN. `TabControl : Widget` har SIDORNA SOM

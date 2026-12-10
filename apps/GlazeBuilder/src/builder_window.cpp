@@ -298,6 +298,8 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::DockPanel",  "closable",  FieldKind::Bool, "true;false", ""},
     {"glaze::DockPanel",  "floating",  FieldKind::Bool, "true;false", ""},
     {"glaze::DockPanel",  "floatable", FieldKind::Bool, "true;false", ""},
+    {"glaze::DockPanel",  "headerSide", FieldKind::Enum, "Top;Left;Right",
+     "glaze::DockPanel::HeaderSide::"},
     {"glaze::DockHost",   "layout",    FieldKind::Text, "", ""},
     // FLIKARNA. Sidans `text` är FLIKENS rubrik; sidans clip/border
     // är Panels rader. Själva sidorna är barn (trädbyggets `adopt`) och har

@@ -209,6 +209,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
 - **`dock_panel.cpp`** / **`dock_host.cpp`** — DOCKNINGEN. Panelens
   geometri (`headerRect`, `slotRect` för ▾/knappnål/stäng — stäng ytterst, tom
   utan `closable` —, `titleRect`, `bodyRect`) tar ytan som argument;
+  `sideHeader()` (flytande med en sida ≠ Top) gör rubriken till en stående remsa,
+  och samma fyra rektar staplar knapparna uppifrån och ger titeln och kroppen resten;
   knapparna är verktygsknappens recept, flaggorna meddelar värden med läget
   FÖRE (`panelStateChanged`), och `pinAndExpand` (fäst och utfälld) är
   vägen UTAN värd, i visningen och `userExpand`. Värdens MODELL och GEOMETRI bor i

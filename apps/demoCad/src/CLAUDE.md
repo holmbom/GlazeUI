@@ -25,7 +25,8 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   beskrivning, Linje också en bild), dockningsytan `vard` (Egenskaper till
   vänster med kategorier, "Externa referenser" onålad vid vänsterkanten (ett
   stående handtag med titeln vriden, som fälls ut vid vila), Lager över
-  Verktygspaletter till höger — paletten har stående flikar i ytterkanten (en
+  Verktygspaletter till höger — med rubriken som stående remsa när den flyter
+  (`setHeaderSide`) — paletten har stående flikar i ytterkanten (en
   `TabStrip` med `Alignment::Right`) och är en rullande `StackPanel` med fyra
   `Expander`-avsnitt (Rita, Ändra, Kommentarer och ett fällt Block), vart och
   ett med en vågrät stapel ikonknappar,

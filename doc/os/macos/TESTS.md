@@ -409,3 +409,21 @@ Interaktion, zonen "Släpp här" i grupp 12.
 - [ ] **Vila.** Håll draget stilla över zonen. *Rätt utfall:* ingen CPU —
   `wantsPeriodicDraggingUpdates` är NO.
 - [ ] **dnd_gate E1–E14** i sviten. *Rätt utfall:* gröna.
+
+## CAD mot förlagan — utfällningarna, paletterna och demoCad (grenen `cad-forlagan`, 2026-12-10)
+
+Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
+
+- [ ] **Det lyfta lagret och menyfliksfältets utfällningar** (`Widget::setLifted`,
+  `AppWindow::drawLifted`/`collectLiftedDamage`, `ribbon*.cpp`). *Gör:* demoCad —
+  minimera fältet och tryck på en flik; smalna fönstret tills grupperna blir
+  knappar och tryck på en; gruppens ▾ och knappnålen; minimeringens fyra lägen
+  bakom ▾ bredvid knappen. Kör `lift_gate` och `ribbon_gate`. *Rätt utfall:*
+  utfällningen ligger OVANPÅ ritytan utan att ritytan flyttar, glider fram, inga
+  spöken när den fälls in, och den fälls in när pekaren och fokus lämnat den.
+- [ ] **Lodrät rubrik på en flytande panel** (`DockPanel::setHeaderSide`,
+  `dock_header.cpp`). *Gör:* demoCad, gör "Verktygspaletter" flytande (▾ →
+  Flytande). *Rätt utfall:* rubriken står som en remsa längs vänsterkanten,
+  stäng överst och ▾ under, titeln uppifrån och ned och skarp; ett drag i
+  remsan flyttar fönstret och ett dubbelklick dockar panelen, och då står
+  rubriken överst igen.
