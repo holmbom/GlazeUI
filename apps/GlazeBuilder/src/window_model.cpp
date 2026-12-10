@@ -945,6 +945,10 @@ constexpr TypeParent kTypeParents[] = {
     {"glaze::TabPage",       "glaze::Panel"},
     // FLIKREMSAN ärver Widget — den bär inga barn och har ingen Panel-yta.
     {"glaze::TabStrip",      "glaze::Widget"},
+    // MENYFLIKSFÄLTET — alla tre ärver Widget (ingen Panel-yta, ingen rullning).
+    {"glaze::Ribbon",        "glaze::Widget"},
+    {"glaze::RibbonTab",     "glaze::Widget"},
+    {"glaze::RibbonGroup",   "glaze::Widget"},
     // FILVÄLJARFÄLTET — en komposit som ärver Widget (talfältets
     // form): inga clip/border-sättare.
     {"glaze::FilePicker",    "glaze::Widget"},
@@ -1245,6 +1249,15 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
     {"glaze::TabStrip",      "alignment",     false},
+    // MENYFLIKSFÄLTET — valet och minimeringen, flikens rubrik och den
+    // kontextuella färgen, gruppens rubrik och dialogstartaren. Verktygens
+    // storlek är gruppens Call (`setItemSize(barn, glaze::RibbonSize::…)`).
+    {"glaze::Ribbon",        "selectedIndex", false},
+    {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::RibbonTab",     "text",          false},
+    {"glaze::RibbonTab",     "contextual",    false},
+    {"glaze::RibbonGroup",   "text",          false},
+    {"glaze::RibbonGroup",   "dialogLauncher", false},
     // FILVÄLJARFÄLTET. Sökvägen är VÄRDET (`path`, inte `text` —
     // talfältets `value`-prejudikat) och läget ett enum. Filtren är en
     // LISTA och därmed Call-satser (`addFilter`/`setFilter`/`setFilters`),

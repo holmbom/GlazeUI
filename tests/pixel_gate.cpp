@@ -259,7 +259,10 @@ bool renLayout(const glaze::Widget& w)
     // FilePicker: kompositen ÄR sina två barn — ett riktigt
     // textfält och en riktig knapp, som ritar sig själva och mäts som
     // inredning; fältet har med flit ingen egen yta (file_picker.cpp).
+    // RibbonTab: menyfliksfältets flik — ytan under grupperna och rubriken i
+    // flikraden är FÄLTETS (ribbon_tab.cpp); flikens pixlar är gruppernas.
     return dynamic_cast<const glaze::Spacer*>(&w) != nullptr ||
+           dynamic_cast<const glaze::RibbonTab*>(&w) != nullptr ||
            dynamic_cast<const glaze::TabPage*>(&w) != nullptr ||
            dynamic_cast<const glaze::FilePicker*>(&w) != nullptr;
 }
@@ -269,7 +272,9 @@ bool renLayout(const glaze::Widget& w)
 // kontrollen räknar. Skälet att den inte mäts i raden står i filhuvudet.
 bool textenHosFörälder(const glaze::Widget& w)
 {
-    return dynamic_cast<const glaze::TabPage*>(&w) != nullptr;
+    // Menyfliksfältets flik likaså: rubriken står i fältets flikrad.
+    return dynamic_cast<const glaze::TabPage*>(&w) != nullptr ||
+           dynamic_cast<const glaze::RibbonTab*>(&w) != nullptr;
 }
 
 // MÅSTE VISA SITT INAKTIVA LÄGE (kontroll 2) — det som går att MANÖVRERA.

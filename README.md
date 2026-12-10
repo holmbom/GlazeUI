@@ -20,7 +20,7 @@ any other source file.
   Slider, Progress, Dropdown, ListBox, ListView, TreeView, DataGrid,
   PropertyGrid, TabControl, TabStrip, GroupBox, StackPanel, Expander, Splitter,
   ColorPicker, DatePicker,
-  FilePicker, MarkdownView, Picture, Link, MenuBar, ToolBar, StatusBar and
+  FilePicker, MarkdownView, Picture, Link, MenuBar, ToolBar, Ribbon, StatusBar and
   more.
 - **Docking:** panels with tabs, pinning and floating windows (`DockHost`).
 - **Our own dialogs:** message box, file dialog, color dialog and input box,

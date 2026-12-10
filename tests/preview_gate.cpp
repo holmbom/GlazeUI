@@ -2349,6 +2349,15 @@ const Vantad kVantadMatris[] = {
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
     {"glaze::TabStrip",      "alignment",     false},
+    // MENYFLIKSFÄLTET: fältets val och minimering, flikens rubrik och
+    // kontextuella färg, gruppens rubrik och dialogstartare — exakt.
+    // Storlekarna är gruppens Call (fallMenyfliksfalt).
+    {"glaze::Ribbon",        "selectedIndex", false},
+    {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::RibbonTab",     "text",          false},
+    {"glaze::RibbonTab",     "contextual",    false},
+    {"glaze::RibbonGroup",   "text",          false},
+    {"glaze::RibbonGroup",   "dialogLauncher", false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -2935,6 +2944,52 @@ void fallFlikremsa()
           "flikremsa: fel argument är OPAKA och flikarna orörda", "");
     check(!bld::isOrDerivesFrom("glaze::TabStrip", "glaze::Panel"),
           "flikremsa: ärver Widget (ingen Panel-yta)", "");
+}
+
+// ================================================= MENYFLIKSFÄLTET
+//
+// Fältet, fliken och gruppen ur registret med sina setter-fält, och gruppens
+// `setItemSize(barn, glaze::RibbonSize::X)` — barnet slaget på `name` bland
+// gruppens barn, storleken med typens prefix. Ett okänt barn, ett okänt
+// värde eller fel antal argument är en OPAK rad och gruppen orörd.
+void fallMenyfliksfalt()
+{
+    auto b = build("glaze::Ribbon", {{"selectedIndex", "1"}, {"minimized", "true"}});
+    auto t = build("glaze::RibbonTab", {{"text", "\"Start\""}, {"contextual", "true"}});
+    auto g = build("glaze::RibbonGroup",
+                   {{"text", "\"Rita\""}, {"dialogLauncher", "true"}});
+    auto* band  = b ? dynamic_cast<glaze::Ribbon*>(b.get()) : nullptr;
+    auto* flik  = t ? dynamic_cast<glaze::RibbonTab*>(t.get()) : nullptr;
+    auto* grupp = g ? dynamic_cast<glaze::RibbonGroup*>(g.get()) : nullptr;
+    check(band && flik && grupp,
+          "menyfliksfält: registret ger riktiga Ribbon/RibbonTab/RibbonGroup", "");
+    if (!band || !flik || !grupp)
+        return;
+    check(band->isMinimized() && flik->text() == "Start" && flik->isContextual() &&
+              grupp->text() == "Rita" && grupp->hasDialogLauncher(),
+          "menyfliksfält: setter-fälten når widgetarna", "");
+    glaze::setLanguage("sv");
+    bld::applyProp(*flik, {"text", "glaze::tr(2)"}, "preview_gate");
+    check(flik->textToken().id() == 2,
+          "menyfliksfält: flikens rubrik tar glaze::tr(N)", flik->text());
+
+    auto* linje = grupp->add<glaze::ToolButton>();
+    linje->name = "linje";
+    const char* o = "preview_gate";
+    check(bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                           "linje, glaze::RibbonSize::Large"}, o) &&
+              grupp->itemSize(*linje) == glaze::RibbonSize::Large,
+          "menyfliksfält: setItemSize med barnet och storleken utförs", "");
+    check(!bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                            "saknas, glaze::RibbonSize::Small"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                                "linje, glaze::RibbonSize::Huge"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setItemSize", "linje, Small"}, o) &&
+              grupp->itemSize(*linje) == glaze::RibbonSize::Large,
+          "menyfliksfält: okänt barn, okänd storlek och prefixlös är OPAKA", "");
+    check(!bld::isOrDerivesFrom("glaze::Ribbon", "glaze::Panel") &&
+              !bld::isOrDerivesFrom("glaze::RibbonGroup", "glaze::Panel"),
+          "menyfliksfält: ärver Widget (ingen Panel-yta)", "");
 }
 
 // =================================================== TALFÄLTET
@@ -9582,6 +9637,7 @@ int main(int argc, char** argv)
     fallGruppram();
     fallStapelOchAvsnitt();
     fallFlikremsa();
+    fallMenyfliksfalt();
     fallTalfalt();
     fallDelare();
     fallDockning();

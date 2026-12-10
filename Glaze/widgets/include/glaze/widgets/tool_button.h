@@ -4,6 +4,7 @@
 #include "glaze/draw.h"
 #include "glaze/menu.h"
 #include "glaze/widget.h"
+#include "glaze/widgets/ribbon_group.h"   // RibbonSize — formen i en grupp
 
 // ToolButton — VERKTYGSKNAPPEN (wxAuiToolBar-verktyget,
 // WinForms ToolStripButton). Ett barn i en `ToolBar`, men den går att
@@ -258,6 +259,14 @@ public:
     // INGET tabbstopp och INGEN fokustjuv — se filhuvudet.
     bool focusable() const override { return false; }
 
+    // I MENYFLIKSFÄLTET ritas knappen i den FORM gruppen ger den
+    // (`RibbonGroup::itemSizeFor`): Large = den stora ikonen
+    // (`ribbonLargeIcon`) över texten och pilen under texten, Medium = liten
+    // ikon och text, Small = bara ikonen. Utanför en grupp gäller knappens
+    // egna attribut (`imagePos`, `iconSize`). Måttet för en form, i logiska
+    // px — gruppen lägger ut sina verktyg med det.
+    gfx::Sizef ribbonExtent(const Ctx& c, RibbonSize size) const;
+
     // setProp-egenskaper: text, img ("lista/nyckel"), imagePos
     // (left/right/above/below), checkable, checked, split, glyphOnly,
     // iconSize (ett tal). Menyn byggs med add-satserna, inte med props.
@@ -298,9 +307,23 @@ private:
     // meny står där som en undermeny, och en dynamisk meny fylls här.
     friend class ToolBar;
 
+    // FORMEN knappen ritas i: bildens läge och sida, om texten syns, och om
+    // det är menyfliksfältets STORA form (pilen under texten). `form(c)` är
+    // gruppens (ur verktygets Ctx) eller knappens egna attribut.
+    struct Form {
+        ImagePos pos      = ImagePos::Left;
+        float    iconSide = 0.0f;
+        bool     showText = true;
+        bool     large    = false;
+    };
+    Form form(const Ctx& c) const;
+    Form formFor(const Ctx& c, RibbonSize size) const;
+    float ownIconSide(const Ctx& c) const;
+
     // Bild + text som EN sak (Button-mönstret), med ikonen tonad när
     // knappen är inaktiv. `fg` är textfärgen — den väljs av ritgrenen.
     Content content(const Ctx& c, gfx::Color fg) const;
+    Content content(const Ctx& c, gfx::Color fg, const Form& f) const;
 
     // Glyfläget ritas (alla tre UI): ingen platta i vila, en rundad platta
     // under pekaren och trycket, glyfen i `accent` när läget är påslaget.
@@ -314,8 +337,9 @@ private:
 
     // Har knappen menyposter — alltså en pil och ett tryck som öppnar?
     bool hasMenu() const { return !menu_.items.empty(); }
-    // PILENS RUTA i widget-lokala LOGISKA px, ytterst till höger i `b` —
-    // EN geometri för ritningen och träffen i den delade knappen.
+    // PILENS RUTA i widget-lokala LOGISKA px, ytterst till höger i `b` (i
+    // den stora formen en remsa nederst) — EN geometri för ritningen och
+    // träffen i den delade knappen.
     gfx::Rectf arrowRect(const Ctx& c, const gfx::Rectf& b) const;
     // En add-sats lade till en post: rita om, och lägg om syskonen när den
     // första posten gav knappen pilen (bredden ändrades).

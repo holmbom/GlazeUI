@@ -22,10 +22,12 @@ namespace glaze::tabrow {
 // (Modell/Layout under en ritning).
 enum class Side { Below, Above };
 
-// En fliks innehåll: rubriken och en valfri bild före den.
+// En fliks innehåll: rubriken och en valfri bild före den. `accent` ritar
+// rubriken i `accent` (menyfliksfältets KONTEXTUELLA flikar).
 struct Tab {
     const std::string* text = nullptr;
     ImageSource        img{};
+    bool               accent = false;
 };
 
 // Den minsta bredden en flik krymper till, och den bredd den vill ha — luften

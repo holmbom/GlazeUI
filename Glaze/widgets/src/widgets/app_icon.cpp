@@ -24,6 +24,7 @@
 #include "glaze/app_window.h"
 #include "glaze/draw.h"
 #include "glaze/widgets/dock_host.h"
+#include "glaze/widgets/ribbon.h"
 #include "glaze/widgets/tool_bar.h"
 
 #include "../menu_path.h"
@@ -121,7 +122,7 @@ std::pair<ImageSource, ImageSource> AppIcon::effectiveIcons() const
 // så ikonen följer fälten: den är stor medan ett fält är dockat där. En remsa till
 // vänster eller höger framför fältet flyttar det från hörnet, och en nederst rör
 // det inte.
-const Bar* AppIcon::rowBeside() const
+const Widget* AppIcon::rowBeside() const
 {
     const AppWindow* w = appWindow();
     if (!large_ || noIcon_ || !w || &w->appIcon != this || !w->topBar.isVisible())
@@ -132,6 +133,9 @@ const Bar* AppIcon::rowBeside() const
         if (!ch->isVisible() || !ch->inDockFlow() || ch->dock == Dock::None ||
             ch->dock == Dock::Bottom)
             continue;
+        // MENYFLIKSFÄLTET överst: ikonen står bredvid dess flikrad.
+        if (const auto* band = dynamic_cast<const Ribbon*>(ch))
+            return band->dock == Dock::Top ? band : nullptr;
         if (const auto* värd = dynamic_cast<const DockHost*>(ch))
             return värd->dock == Dock::Fill || värd->dock == Dock::Top
                        ? värd->topBandBar()
@@ -174,10 +178,12 @@ gfx::Sizef AppIcon::contentSize(const Ctx& c) const
         // annars stilens.
         float sida =
             w->topBar.height > 0.0f ? w->topBar.height : c.style->barHeight;
-        if (const Bar* rad = rowBeside()) {
+        if (const Widget* rad = rowBeside()) {
             if (rad == &w->menuBar)
                 sida += w->menuBar.height > 0.0f ? w->menuBar.height
                                                  : c.style->menuRowH;
+            else if (const auto* band = dynamic_cast<const Ribbon*>(rad))
+                sida += band->tabRowHeight(c);
             else if (const auto* värd = dynamic_cast<const DockHost*>(rad->parent()))
                 sida += värd->topBandHeight(c);
             else

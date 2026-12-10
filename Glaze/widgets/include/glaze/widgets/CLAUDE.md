@@ -905,8 +905,21 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   meny = intryckt platta. `setIconSize` som Buttons (en större ikon gör knappen
   och fältet högre). **`performClick()`** (REQ8 9) är klicket utan tryck (`fireClick` — också
   på en knapp med poster), och skyddade **`showsArrow()`** svarar false för överflödsknappen.
-  `setProp`: text, img, imagePos, checkable, checked, split, iconSize. Tooltipen är BASENS.
+  `setProp`: text, img, imagePos, checkable, checked, split, iconSize. Tooltipen är BASENS. **I EN
+  `RibbonGroup`** ritas den i gruppens form (`form(c)` — Large: `ribbonLargeIcon` över texten, pilen i en remsa
+  under; Medium; Small: bara ikonen), och `ribbonExtent(c, storlek)` är måttet gruppen lägger ut med.
   INTE HÄR: radiogrupper (`checkable` + `onClick`) och en meny som öppnas annat än under knappen.
+- **`ribbon.h`** + **`ribbon_tab.h`** + **`ribbon_group.h`** — MENYFLIKSFÄLTET (CAD_UI steg 6; AutoCAD, Office), tre
+  widgets med RIKTIGA BARN (verktygsfältets väg — regel 8 gratis). `Ribbon` (Dock::Top ur konstruktorn) äger
+  flikraden (flikradens regler, `src/tab_row.h`), VALET (läst effektivt: den valda om den syns, annars den första
+  synliga), MINIMERINGEN (knappen, dubbelklick; ett tryck på en flik fäller ut) och placerar den valda flikens
+  grupper under raden — de andra får en tom yta, och `RibbonTab::showsChildren` frågar fältet. `RibbonTab` äger sin
+  SYNLIGHET (kontextuell: `setContextual`, rubriken i `accent`) och lägger grupperna i rad med KOLLAPSEN (tillståndslös,
+  från höger, ett steg som gör gruppen smalare: Large→Medium, sedan allt Small; `levels`). `RibbonGroup` lägger
+  verktygen i kolumner (Large en egen i full höjd, Medium/Small tre rader), läser NIVÅN UR SIN BREDD (`levelFor`) och
+  svarar verktyget med dess form (`itemSizeFor`) — placering, ritning och träff ur samma indata; storleken är ett anrop
+  med barnet (`setItemSize(barn, RibbonSize)`), en satt `width` kollapsar inte, och dialogstartaren fyrar `onLaunch`.
+  SKRIVEN GRÄNS: ingen utfällning ovanpå syskonen. Reglerna i headerna.
 - **`status_bar.h`** — `StatusBar : Bar`, statusraden: Dock=Bottom i
   INNEHÅLLSYTAN, inga default-barn. Ett publikt VÄRDE-FÄLT på `AppWindow` —
   `window.statusBar` — skapat med fönstret, adopterat i konstruktorn och DOLT

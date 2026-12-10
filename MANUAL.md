@@ -1241,6 +1241,9 @@ Varje inbyggd widget är en klass i `glaze::` med en egen header — men appen i
 | `glaze::DockPanel` | `dockpanel` | `widget-dock` | Panel med rubrik, fäll- och stängknapp |
 | `glaze::ToolBar` | `toolbar` | `widget-tool-bar` | Verktygsfält (en `Bar`, dockad överst) |
 | `glaze::ToolButton` | `toolbutton` | `widget-tool-bar` | Platt verktygsknapp; växlingsbar, inget tabbstopp |
+| `glaze::Ribbon` | `ribbon` | `widget-ribbon` | Menyfliksfältet: flikrad och den valda flikens grupper |
+| `glaze::RibbonTab` | `ribbontab` | `widget-ribbon` | En flik i fältet; grupperna som barn, valfritt kontextuell |
+| `glaze::RibbonGroup` | `ribbongroup` | `widget-ribbon` | En grupp verktyg med rubrik nederst och valfri dialogstartare |
 | `glaze::Bar` | `bar` | `widget-bars` | Flexrad: barnen packas vänster → höger |
 | `glaze::TopBar` | `topbar` | `widget-bars` | Fönstrets namnlist (skapas av `AppWindow`) |
 | `glaze::StatusBar` | `statusbar` | `widget-bars` | Statusrad; fältet `statusBar` på varje fönster |
@@ -3271,6 +3274,78 @@ Menyns STRUKTUR står i filen (previewn ritar pilen och bygger menyn — den öp
 - Ett fält flödar bara över när det är kortare än sitt innehåll: dockat i ett vanligt fönster (bredden är fönstrets), i ett band, eller med en satt längd. Ett flytande fält och ett i sin egen längd (`Dock::None`) flödar aldrig över. Överflödsknappen är fältets egen — den går inte att lossa och står inte bland appens barn i `.glazeui`.
 
 <!-- END:widget-tool-bar -->
+
+<!-- BEGIN:widget-ribbon | ribbon menyfliksfält menyfliksområde band ribbonbar ribbontab ribbongroup flikar grupper panel autocad office stora-ikoner large medium small setitemsize ribbonsize kollaps collapse minimera minimize kontextuell contextual dialogstartare dialog-launcher onlaunch -->
+## Ribbon — menyfliksfältet (`widget-ribbon`)
+
+**Alias:** ribbon, menyfliksfält, menyfliksområde, band, ribbonbar, ribbontab, ribbongroup, flikar, grupper, autocad, office, stora ikoner, large, medium, small, setitemsize, ribbonsize, kollaps, collapse, minimera, minimize, kontextuell, contextual, dialogstartare, dialog launcher, onlaunch
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [ribbon.h](Glaze/widgets/include/glaze/widgets/ribbon.h), [ribbon_tab.h](Glaze/widgets/include/glaze/widgets/ribbon_tab.h), [ribbon_group.h](Glaze/widgets/include/glaze/widgets/ribbon_group.h), [tests/ribbon_gate.cpp](tests/ribbon_gate.cpp)
+
+AutoCADs och Offices menyfliksfält i tre widgets med RIKTIGA BARN: `Ribbon` (flikraden överst och den valda flikens grupper under den, dockad överst ur konstruktorn), `RibbonTab` (en flik — grupperna som barn) och `RibbonGroup` (en grupp — verktygen som barn, rubriken nederst). Verktygen är vanliga widgets: oftast `ToolButton`, men en `Dropdown` eller `Checkbox` står i en grupp som en rad. Fältet är ETT tabbstopp. Registreringsnamn `ribbon`, `ribbontab`, `ribbongroup`.
+
+### API
+- `Ribbon`: `tabCount()`/`tab(i)`; `setSelectedIndex(int)`/`selectedIndex()` (den valda om den syns, annars den första synliga); `setMinimized(bool)`/`isMinimized()`; `Handler<ChangeArgs> onChange` (användaren bytte flik).
+- `RibbonTab`: `explicit RibbonTab(TrText t = {})`; `setText`; `setContextual(bool)` — rubriken i `accent`. Synligheten är flikens: `show()`/`hide()`.
+- `RibbonGroup`: `explicit RibbonGroup(TrText t = {})`; `setText`; `setItemSize(Widget& barn, glaze::RibbonSize)`/`itemSize(barn)` — `Large` (stor ikon, texten under, egen kolumn), `Medium` (liten ikon och text, förval), `Small` (bara ikonen); `setDialogLauncher(bool)` + `Handler<ClickArgs> onLaunch` (pilen ↘ i rubrikraden).
+- Medium och Small står i kolumner om tre rader; ett Large-verktyg avslutar kolumnen före sig. Bara en `ToolButton` byter form.
+
+### Exempel
+```cpp
+class Cad : public glaze::AppWindow {
+public:
+    Cad() : glaze::AppWindow("Cad", 1200, 800)
+    {
+        start.setText("Start");
+        rita.setText("Rita");
+        linje.setText("Linje");
+        linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+        flytta.setText("Flytta");
+        flytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+        rita.setDialogLauncher(true);
+        rita.onLaunch = [this] { /* öppna ritinställningarna */ };
+
+        root().adopt(band);          // dockat överst
+        band.adopt(start);
+        start.adopt(rita);
+        rita.adopt(linje);
+        rita.adopt(flytta);
+        rita.setItemSize(linje, glaze::RibbonSize::Large);
+    }
+
+private:
+    glaze::Ribbon      band;
+    glaze::RibbonTab   start;
+    glaze::RibbonGroup rita;
+    glaze::ToolButton  linje, flytta;
+};
+```
+
+### .glazeui
+```cpp
+start.setText("Start");
+rita.setText("Rita");
+rita.setDialogLauncher(true);
+textFlik.setText("Textredigerare");
+textFlik.setContextual(true);
+root().adopt(band);
+band.adopt(start);
+start.adopt(rita);
+rita.adopt(linje);
+band.adopt(textFlik);
+
+rita.setItemSize(linje, glaze::RibbonSize::Large);
+```
+
+### Fallgropar
+- `setItemSize` tar barnet som argument — i en handskriven `.glazeui` står raden EFTER trädbygget (som `dockPanel`), och barnet måste ha `name`.
+- KOLLAPSEN sker av sig själv när fältet är för smalt: grupperna tas ned från höger, först Large till Medium, sedan allt till Small. En grupp med SATT `width` kollapsar aldrig.
+- Ett verktyg ritas i gruppens form, inte i sina egna `imagePos`/`iconSize` — en `ToolButton` utan text visar bara ikonen också som Medium.
+- Minimerat är fältet bara flikraden: knappen längst till höger och ett dubbelklick på en flik växlar, och ett tryck på en flik fäller ut fältet. Höjden ändras, så innehållet under flyttar.
+- Fältet dockar sig överst ur konstruktorn — i en panel med `x`/`y`, sätt `dock = glaze::Dock::None`.
+- Med den stora programikonen (`appIcon.setLarge(true)`) står ikonen bredvid flikraden när fältet är dockat överst.
+- SKRIVNA GRÄNSER: ingen utfällning ovanpå innehållet (minimerat fält, en grupp hopfälld till en knapp, gruppens `▾`), inga tangenttips, ingen användaranpassning.
+
+<!-- END:widget-ribbon -->
 
 <!-- BEGIN:widget-bars | bar topbar statusbar spacer captionbutton statusrad namnlist titlebar titelrad remsa flex fönsterknappar caption chrome statusstrip statuspanel statusbarpanel fält panels plain ren-rad knapprad setplain -->
 ## Bar, TopBar, StatusBar, Spacer, CaptionButton — fönstrets remsor (`widget-bars`)

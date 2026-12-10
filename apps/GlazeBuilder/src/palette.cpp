@@ -114,6 +114,12 @@ const PaletteEntry kPalette[] = {
     // FLIKREMSAN — TAL på bredden (en nyplacerad remsa har inga flikar och
     // hade blivit en ensam baslinje), höjden ur stilen (`tabHeaderH`).
     {"glaze::TabStrip",     "TabStrip",      300.0f, 0.0f},
+    // MENYFLIKSFÄLTET — fältet med tal på bredden (en nyplacerad rad har inga
+    // flikar), höjden ur stilen; fliken med Panels tal (fältet ger den dess
+    // yta); gruppen AUTO (rubriken och luften syns även tom).
+    {"glaze::Ribbon",       "Ribbon",        400.0f, 0.0f},
+    {"glaze::RibbonTab",    "RibbonTab",     300.0f, 100.0f},
+    {"glaze::RibbonGroup",  "RibbonGroup",   0.0f,   0.0f},
     // FILVÄLJARFÄLTET autosizar på båda axlarna, som talfältet —
     // bredden ur stilen (`filePickerDefaultW`), höjden ur fältet.
     {"glaze::FilePicker",   "FilePicker",    0.0f,   0.0f},

@@ -290,7 +290,7 @@ DockGeometry DockHost::layoutIn(const detail::DockModel& m, const Ctx& c,
     // Den stora programikonen står i hörnet: fälten börjar bredvid den.
     float ikon = 0.0f;
     if (const AppWindow* w = appWindow()) {
-        const Bar* rad = w->appIcon.rowBeside();
+        const Widget* rad = w->appIcon.rowBeside();
         if (rad && rad->parent() == this)
             ikon = w->appIcon.reservedWidth(c, AppIcon::Row::Menu);
     }

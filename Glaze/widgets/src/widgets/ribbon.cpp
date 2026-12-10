@@ -1,0 +1,467 @@
+// Ribbon — MENYFLIKSFÄLTET: flikraden (flikradens regler, `../tab_row.h`),
+// ytan under den, minimeringen och valet. Grupperna och verktygen är flikarnas
+// och gruppernas. Inga tal och inga färger: måtten är stilens `tab*` och
+// `ribbon*`, färgerna temats.
+
+#include "glaze/widgets/ribbon.h"
+
+#include <algorithm>
+
+#include <gfx/platform.h>
+
+#include "../prop_parse.h"
+#include "../tab_row.h"
+#include "glaze/app_window.h"
+#include "glaze/strings.h"
+#include "glaze/widgets/app_icon.h"
+#include "glaze/widgets/ribbon_tab.h"
+
+namespace glaze {
+
+// Registrerar typnamnet i widget-registret — hela widgeten bor här.
+GLAZE_REGISTER_WIDGET("ribbon", Ribbon)
+
+// ---------------------------------------------------------------- flikarna
+
+int Ribbon::tabCount() const
+{
+    int n = 0;
+    for (const Widget* ch : children())
+        if (dynamic_cast<const RibbonTab*>(ch))
+            ++n;
+    return n;
+}
+
+RibbonTab* Ribbon::tab(int index) const
+{
+    int n = 0;
+    for (Widget* ch : children())
+        if (auto* t = dynamic_cast<RibbonTab*>(ch))
+            if (n++ == index)
+                return t;
+    return nullptr;
+}
+
+std::vector<int> Ribbon::visibleTabs() const
+{
+    std::vector<int> ut;
+    int              n = 0;
+    for (const Widget* ch : children())
+        if (const auto* t = dynamic_cast<const RibbonTab*>(ch)) {
+            if (t->isVisible())
+                ut.push_back(n);
+            ++n;
+        }
+    return ut;
+}
+
+// ---------------------------------------------------------------- valet
+
+void Ribbon::setSelectedIndex(int index)
+{
+    if (index < 0) {
+        gfx::log("Ribbon(%s): setSelectedIndex(%d) — negativt, ingen ändring",
+                 name.c_str(), index);
+        return;
+    }
+    if (selectedIndex_ == index)
+        return;
+    selectedIndex_ = index;
+    invalidate();
+}
+
+// EFFEKTIVT: den lagrade fliken (klampad) om den syns, annars den första som
+// syns — en kontextuell flik som göms lämnar valet åt den första.
+int Ribbon::selectedIndex() const
+{
+    const std::vector<int> syns = visibleTabs();
+    if (syns.empty())
+        return -1;
+    const int vald = std::clamp(selectedIndex_, 0, tabCount() - 1);
+    return std::find(syns.begin(), syns.end(), vald) != syns.end() ? vald
+                                                                   : syns.front();
+}
+
+bool Ribbon::showsTab(const RibbonTab& t) const
+{
+    return !minimized_ && t.isVisible() && tab(selectedIndex()) == &t;
+}
+
+namespace {
+
+// Står fokus i en flik fältet inte visar? Då går det till fältet — ett fokus
+// i en bortklippt yta hade tagit tangenterna utan att synas.
+void vaktaFokus(Ribbon& r)
+{
+    AppWindow* fönster = r.appWindow();
+    if (!fönster)
+        return;
+    const Widget* f = fönster->focusedWidget();
+    for (const Widget* p = f ? f->parent() : nullptr; p; p = p->parent())
+        if (const auto* t = dynamic_cast<const RibbonTab*>(p))
+            if (t->parent() == &r && !r.showsTab(*t)) {
+                r.focus();
+                return;
+            }
+}
+
+} // namespace
+
+void Ribbon::setMinimized(bool on)
+{
+    if (minimized_ == on)
+        return;
+    minimized_ = on;
+    vaktaFokus(*this);
+    invalidate();
+    relayoutSiblings();   // höjden ändrades — syskonen flyttar
+}
+
+bool Ribbon::setProp(const std::string& key, const std::string& value)
+{
+    if (key == "selectedIndex") {
+        int i = 0;
+        if (!propparse::parseInt(value, i))
+            return false;
+        setSelectedIndex(i);
+        return true;
+    }
+    if (key == "minimized") {
+        setMinimized(propparse::parseBool(value));
+        return true;
+    }
+    return Widget::setProp(key, value);   // basen SIST — konventionen
+}
+
+// ---------------------------------------------------------------- geometrin
+
+float Ribbon::tabRowHeight(const Ctx& c) const
+{
+    return c.style->tabHeaderH;
+}
+
+float Ribbon::contentH(const Ctx& c) const
+{
+    const auto& m = *c.style;
+    return 2.0f * m.ribbonGroupPadY + 3.0f * m.ribbonRowH + m.ribbonTitleH;
+}
+
+namespace {
+
+// Den stora programikonens plats bredvid flikraden: (vänster, höger).
+std::pair<float, float> ikonensPlats(const Ribbon& r, const Ctx& c)
+{
+    const AppWindow* w = r.appWindow();
+    if (!w || w->appIcon.rowBeside() != &r)
+        return {0.0f, 0.0f};
+    const float bredd = w->appIcon.reservedWidth(c, AppIcon::Row::Menu);
+    return AppIcon::onRightSide() ? std::pair{0.0f, bredd}
+                                  : std::pair{bredd, 0.0f};
+}
+
+} // namespace
+
+gfx::Rectf Ribbon::rowRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    const auto [v, h] = ikonensPlats(*this, c);
+    const float rad   = tabRowHeight(c);
+    return gfx::Rectf{b.x + v, b.y, std::max(0.0f, b.w - v - h - rad), rad};
+}
+
+gfx::Rectf Ribbon::minimizeRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    const auto [v, h] = ikonensPlats(*this, c);
+    const float rad   = tabRowHeight(c);
+    return gfx::Rectf{b.x + b.w - h - rad, b.y, rad, rad};
+}
+
+gfx::Rectf Ribbon::contentRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    const float rad = tabRowHeight(c);
+    return gfx::Rectf{b.x, b.y + rad, b.w, minimized_ ? 0.0f : contentH(c)};
+}
+
+std::vector<gfx::Rectf> Ribbon::tabRects(const Ctx& c, const gfx::Rectf& b) const
+{
+    const gfx::Rectf       s    = rowRect(c, b);
+    const std::vector<int> syns = visibleTabs();
+    const int              vald = selectedIndex();
+    std::vector<float>     bredd;
+    int                    pos = -1;
+    for (std::size_t i = 0; i < syns.size(); ++i) {
+        const RibbonTab* t = tab(syns[i]);
+        bredd.push_back(
+            tabrow::naturalWidth(c, s.h, {&t->text(), {}, t->isContextual()}, false));
+        if (syns[i] == vald)
+            pos = int(i);
+    }
+    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, false), pos);
+}
+
+int Ribbon::tabAt(const Ctx& c, float mx, float my) const
+{
+    const gfx::Rectf r  = resolve(c);
+    const gfx::Rectf b  = Draw::bounds(c, r);
+    const float      lx = Draw::localX(c, r, mx);
+    const float      ly = Draw::localY(c, r, my);
+    if (!rowRect(c, b).contains(lx, ly))
+        return -1;
+    const std::vector<gfx::Rectf> rekt = tabRects(c, b);
+    const std::vector<int>        syns = visibleTabs();
+    for (std::size_t i = 0; i < rekt.size(); ++i)
+        if (rekt[i].contains(lx, ly))
+            return syns[i];
+    return -1;
+}
+
+bool Ribbon::minimizeAt(const Ctx& c, float mx, float my) const
+{
+    const gfx::Rectf r = resolve(c);
+    return minimizeRect(c, Draw::bounds(c, r))
+        .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+}
+
+// `c` är FLIKENS Ctx: `c.area` är fältets yta (fysisk). Den visade fliken får
+// innehållet under flikraden, de andra en tom yta där.
+gfx::Rectf Ribbon::placeChild(const Widget& child, const Ctx& c) const
+{
+    const float y = c.area.y + tabRowHeight(c) * c.scale;
+    if (const auto* t = dynamic_cast<const RibbonTab*>(&child); t && showsTab(*t))
+        return gfx::Rectf{c.area.x, y, c.area.w, contentH(c) * c.scale};
+    return gfx::Rectf{c.area.x, y, 0.0f, 0.0f};
+}
+
+gfx::Rectf Ribbon::clipRect(const Ctx& c) const
+{
+    return resolve(c);
+}
+
+gfx::Sizef Ribbon::contentSize(const Ctx& c) const
+{
+    switch (c.ui) {
+    case UI::Slate:
+    default: {
+        // AXELREGELN: höjden är flikraden och (utfällt) gruppernas höjd;
+        // AUTO-bredden flikarnas naturliga bredder och knappen.
+        const float rad = tabRowHeight(c);
+        gfx::Sizef  s{width, height};
+        if (s.h <= 0.0f)
+            s.h = rad + (minimized_ ? 0.0f : contentH(c));
+        if (s.w <= 0.0f) {
+            float w = c.style->tabGap + rad;
+            for (int i : visibleTabs()) {
+                const RibbonTab* t = tab(i);
+                w += tabrow::naturalWidth(c, rad, {&t->text(), {}, false}, false) +
+                     c.style->tabGap;
+            }
+            s.w = w;
+        }
+        return s;
+    }
+    }
+}
+
+// ---------------------------------------------------------------- ritningen
+//
+// Flikarna är flikradens (`tabrow::drawTabs` — formen per familj och den
+// kontextuella flikens rubrik i `accent`). Fältets eget: innehållets yta
+// `panel` med en hårlinje nederst, linjen under flikraden — i Slate och Glaze
+// ÖPPEN under den valda fliken, som flikkontrollens ram — och
+// minimeringsknappen (flikradens platta, pilen upp för att minimera och ned
+// för att fälla ut).
+//
+//   SLATE   linjerna `border`
+//   GLAZE   linjerna `buttonBorder`, flikarnas familjeform
+//   CAD     linjerna `buttonBorder`, hela — den valda flikens accentstreck
+//           står på linjen
+//   minimerat  ingen yta och ingen vald flik — bara raden och dess linje
+//   inaktiv    linjerna `border`, rubrikerna `textDim`
+//   fokus      ingen ring — den valda fliken är markeringen
+void Ribbon::draw(const Ctx& c)
+{
+    const gfx::Rectf b   = c.bounds();
+    const auto&      m   = *c.style;
+    const auto&      col = c.theme->colors;
+    const bool       på  = isEnabled();
+    const float      rad = tabRowHeight(c);
+
+    gfx::Color linjeFärg = col.border;
+    bool       lucka     = true;   // linjen öppen under den valda fliken
+    switch (c.ui) {
+    case UI::Cad:
+        linjeFärg = på ? col.buttonBorder : col.border;
+        lucka     = false;
+        break;
+    case UI::Glaze:
+        linjeFärg = på ? col.buttonBorder : col.border;
+        break;
+    case UI::Slate:
+    default:
+        break;
+    }
+    const float lw = Draw::penWidth(c, Pen{linjeFärg, m.borderWidth});
+
+    const std::vector<gfx::Rectf> rekt = tabRects(c, b);
+    const std::vector<int>        syns = visibleTabs();
+    const int                     vald = minimized_ ? -1 : selectedIndex();
+    int                           pos  = -1;
+    for (std::size_t i = 0; i < syns.size(); ++i)
+        if (syns[i] == vald)
+            pos = int(i);
+
+    if (!minimized_) {
+        const gfx::Rectf inne = contentRect(c, b);
+        Draw::rect(c, inne, 0.0f, col.panel);
+        Draw::rect(c, {inne.x, inne.y + inne.h - lw, inne.w, lw}, 0.0f, linjeFärg);
+    }
+    // Linjen under flikraden — överst i innehållet, eller i radens nederkant
+    // när fältet är minimerat.
+    const float y = minimized_ ? b.y + rad - lw : b.y + rad;
+    if (lucka && pos >= 0) {
+        const gfx::Rectf& t  = rekt[std::size_t(pos)];
+        const float       x0 = t.x + lw, x1 = t.x + t.w - lw;
+        Draw::rect(c, {b.x, y, std::max(0.0f, x0 - b.x), lw}, 0.0f, linjeFärg);
+        Draw::rect(c, {x1, y, std::max(0.0f, b.x + b.w - x1), lw}, 0.0f, linjeFärg);
+    } else {
+        Draw::rect(c, {b.x, y, b.w, lw}, 0.0f, linjeFärg);
+    }
+
+    std::vector<tabrow::Tab> innehåll;
+    for (int i : syns) {
+        const RibbonTab* t = tab(i);
+        innehåll.push_back({&t->text(), {}, t->isContextual()});
+    }
+    int hover = -1;
+    for (std::size_t i = 0; i < syns.size(); ++i)
+        if (syns[i] == hoverTab_)
+            hover = int(i);
+    tabrow::State st;
+    st.selected = pos;
+    st.hover    = hover;
+    st.enabled  = på;
+    st.hovered  = hovered();
+    st.pressed  = pressed();
+    tabrow::drawTabs(c, rowRect(c, b), rekt, innehåll, st);
+
+    const gfx::Rectf k    = Draw::inset(minimizeRect(c, b), m.tabCloseInset);
+    const bool       het  = hovered() && hoverMin_;
+    const bool       nere = pressed() && pressMin_ && pressStill_;
+    tabrow::drawButtonPlate(c, k, het, nere, på);
+    const float g  = m.toolArrowGlyph;
+    const float gh = m.toolArrowGlyphH;
+    Draw::chevron(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - gh) / 2.0f, g, gh},
+                  minimized_ ? Dir::Down : Dir::Up,
+                  Pen{tabrow::glyphColor(c, på && het, på), m.borderWidth});
+}
+
+// ---------------------------------------------------------------- beteendet
+
+bool Ribbon::selectFromUser(int index)
+{
+    if (index < 0 || index >= tabCount() || index == selectedIndex())
+        return false;
+    selectedIndex_ = index;
+    vaktaFokus(*this);
+    invalidate();
+    fireEvent(onChange);
+    return true;
+}
+
+// Pilarna och Home/End bland de SYNLIGA flikarna, stannar i kanten. Alt är
+// menyernas och appens.
+bool Ribbon::keyDown(gfx::Key k, std::uint32_t mods)
+{
+    const std::vector<int> syns = visibleTabs();
+    if (syns.empty() || mods != 0)
+        return false;
+    const int pos =
+        int(std::find(syns.begin(), syns.end(), selectedIndex()) - syns.begin());
+    const int sist = int(syns.size()) - 1;
+    int       mål  = pos;
+    switch (k) {
+    case gfx::Key::Left:  mål = std::max(pos - 1, 0); break;
+    case gfx::Key::Right: mål = std::min(pos + 1, sist); break;
+    case gfx::Key::Home:  mål = 0; break;
+    case gfx::Key::End:   mål = sist; break;
+    default:
+        return false;
+    }
+    selectFromUser(syns[std::size_t(mål)]);
+    return true;   // också i kanten — tangenten är fältets
+}
+
+// TRYCKET: minimeringsknappen börjar en knapptryckning; en flik väljs direkt
+// — och ett minimerat fält fälls ut igen.
+void Ribbon::mouseDown(const Ctx& c, float mx, float my)
+{
+    if (fälldUt_ > 0)
+        --fälldUt_;
+    pressMin_   = minimizeAt(c, mx, my);
+    pressStill_ = pressMin_;
+    if (pressMin_) {
+        invalidate();
+        return;
+    }
+    const int t = tabAt(c, mx, my);
+    if (t < 0)
+        return;
+    if (minimized_) {
+        setMinimized(false);
+        fälldUt_ = 2;
+    }
+    selectFromUser(t);
+}
+
+void Ribbon::mouseDrag(const Ctx& c, float mx, float my)
+{
+    if (!pressMin_)
+        return;
+    const bool kvar = minimizeAt(c, mx, my);
+    if (kvar == pressStill_)
+        return;
+    pressStill_ = kvar;
+    invalidate();
+}
+
+bool Ribbon::mouseUp(const Ctx& c, float mx, float my)
+{
+    const bool tryckt = pressMin_;
+    pressMin_         = false;
+    pressStill_       = false;
+    if (!tryckt)
+        return false;
+    invalidate();
+    if (isEnabled() && minimizeAt(c, mx, my))
+        setMinimized(!minimized_);
+    return false;
+}
+
+// Dubbelklick på en flik växlar minimeringen (AutoCAD, Office) — utom när
+// följdens första tryck fällde ut ett minimerat fält: då står det kvar utfällt.
+void Ribbon::mouseDoubleClick(const Ctx& c, float mx, float my)
+{
+    const bool nyssUt = fälldUt_ > 0;
+    fälldUt_          = 0;
+    if (!nyssUt && isEnabled() && tabAt(c, mx, my) >= 0)
+        setMinimized(!minimized_);
+}
+
+void Ribbon::mouseMove(const Ctx& c, float mx, float my)
+{
+    const int  t = tabAt(c, mx, my);
+    const bool k = minimizeAt(c, mx, my);
+    if (t == hoverTab_ && k == hoverMin_)
+        return;
+    hoverTab_ = t;
+    hoverMin_ = k;
+    invalidate();
+}
+
+TrText Ribbon::toolTipAt(const Ctx& c, float x, float y) const
+{
+    if (minimizeAt(c, x, y))
+        return tr(minimized_ ? str::RibbonExpand : str::RibbonMinimize);
+    return Widget::toolTipAt(c, x, y);
+}
+
+} // namespace glaze

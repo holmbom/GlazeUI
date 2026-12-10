@@ -36,6 +36,9 @@ versionen sätts.
 - **New** — Avståndsskalan i stilen: `glaze::Gap` (`None`, `XS` … `XL`), `Style::gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24 i Slate och Glaze, hälften i Cad) och `gapSize(stil, steg)`.
 - **New** — `glaze::TabStrip`: en flikrad utan sidor — flikarna som data (`addTab`/`setTab`/`setTabs`/`removeTab`), valfri stängknapp och `+` (`onTabClose`, `onAdd`), och flikarna mot innehållet ovanför eller nedanför (`setAlignment`). Den ritar och krymper flikarna exakt som `TabControl`.
 - **New** — `TabCloseArgs` står i `widget.h` (flikkontrollen och flikremsan delar den).
+- **New** — Menyfliksfältet: `glaze::Ribbon`, `glaze::RibbonTab` och `glaze::RibbonGroup`. Verktygen är riktiga barn i tre storlekar (`setItemSize(barn, glaze::RibbonSize::Large/Medium/Small)`), grupperna kollapsar från höger när fältet är för smalt, fältet kan minimeras till flikraden, flikar kan vara kontextuella och en grupp kan ha en dialogstartare (`onLaunch`).
+- **New** — `ToolButton` ritas i en grupps form (stor ikon över texten, ikon och text, bara ikonen), och `ribbonExtent` är måttet för en form.
+- **New** — `AppIcon::rowBeside()` svarar med en `Widget` och känner menyfliksfältets flikrad — den stora programikonen står bredvid den.
 
 ## 0.12.0
 

@@ -1356,6 +1356,71 @@ void WidgetGallery::initializeComponent()
     remsaTxt.x = 8;
     remsaTxt.y = 112;
 
+    grpBand.x = 3488;
+    grpBand.y = 432;
+    grpBand.width = 304;
+    grpBand.height = 244;
+    grpBand.setBorder(true);
+
+    bandRub.setText("31 · Ribbon");
+    bandRub.x = 8;
+    bandRub.y = 6;
+
+    bandN.x = 8;
+    bandN.y = 30;
+    bandN.width = 288;
+    bandN.dock = glaze::Dock::None;
+
+    bandStart.setText("Start");
+
+    bandRita.setText("Rita");
+    bandRita.width = 176;
+
+    bandLinje.setText("Linje");
+    bandLinje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+
+    bandCirkel.setText("Cirkel");
+    bandCirkel.setImg(glaze::stockIcon(glaze::StockIcon::Circle, 16, glaze::IconStyle::Auto));
+    bandCirkel.setSplit(true);
+    bandCirkel.addItem({}, "Centrum, radie");
+
+    bandRekt.setText("Rekt");
+    bandRekt.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
+
+    bandAndra.setText("Ändra");
+    bandAndra.setDialogLauncher(true);
+    bandAndra.width = 104;
+
+    bandFlytta.setText("Flytta");
+    bandFlytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+
+    bandKopiera.setText("Kopiera");
+    bandKopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
+
+    bandRadera.setImg(glaze::stockIcon(glaze::StockIcon::Delete, 16, glaze::IconStyle::Auto));
+    bandRadera.setToolTip("Radera");
+
+    bandVy.setText("Vy");
+
+    bandKont.setText("Text");
+    bandKont.setContextual(true);
+
+    bandD.setMinimized(true);
+    bandD.x = 8;
+    bandD.y = 176;
+    bandD.width = 288;
+    bandD.dock = glaze::Dock::None;
+    bandD.disable();
+
+    bandDStart.setText("Start");
+
+    bandDVy.setText("Vy");
+
+    bandTxt.setText("Stort, mellan och litet, startaren / minimerat, av");
+    bandTxt.setRole(glaze::Label::Role::Dim);
+    bandTxt.x = 8;
+    bandTxt.y = 214;
+
     stangBtn.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     sldN.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { sldChanged(s, e); };
     grid1.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { gridChanged(s, e); };
@@ -1645,6 +1710,29 @@ void WidgetGallery::initializeComponent()
     grpRemsa.adopt(remsaN);
     grpRemsa.adopt(remsaD);
     grpRemsa.adopt(remsaTxt);
+    root().adopt(grpBand);
+    grpBand.adopt(bandRub);
+    grpBand.adopt(bandN);
+    bandN.adopt(bandStart);
+    bandStart.adopt(bandRita);
+    bandRita.adopt(bandLinje);
+    bandRita.adopt(bandCirkel);
+    bandRita.adopt(bandRekt);
+    bandStart.adopt(bandAndra);
+    bandAndra.adopt(bandFlytta);
+    bandAndra.adopt(bandKopiera);
+    bandAndra.adopt(bandRadera);
+    bandN.adopt(bandVy);
+    bandN.adopt(bandKont);
+    grpBand.adopt(bandD);
+    bandD.adopt(bandDStart);
+    bandD.adopt(bandDVy);
+    grpBand.adopt(bandTxt);
+
+    bandRita.setItemSize(bandLinje, glaze::RibbonSize::Large);
+    bandRita.setItemSize(bandCirkel, glaze::RibbonSize::Large);
+
+    bandAndra.setItemSize(bandRadera, glaze::RibbonSize::Small);
 
     dockVard.setLayout("v1;dockU=bottom,0,70,0,0;dockV=left,110,0,0,0");
 }

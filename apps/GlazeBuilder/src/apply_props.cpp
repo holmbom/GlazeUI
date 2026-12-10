@@ -4450,6 +4450,40 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         }
     }
 
+    // MENYFLIKSFÄLTETS STORLEKAR — `setItemSize(barn, glaze::RibbonSize::X)`:
+    // barnet är en IDENTIFIERARE slagen mot gruppens barn på `name` (`argBarn`
+    // — satsen står efter trädbygget, som `dockPanel`), storleken EXAKT med
+    // typens prefix. ATOMISKT: fel argument ⇒ logg + OPAK rad, gruppen orörd.
+    if (auto* rg = dynamic_cast<glaze::RibbonGroup*>(&w);
+        rg && call.method == "setItemSize") {
+        std::vector<std::string> a = delaArgument(call.args);
+        glaze::Widget*           barn = nullptr;
+        glaze::RibbonSize        storlek = glaze::RibbonSize::Medium;
+        const std::string        s = a.size() == 2 ? trimma(a[1]) : std::string();
+        const std::string        prefix = "glaze::RibbonSize::";
+        bool ok = a.size() == 2 && argBarn(*rg, a, 0, barn) &&
+                  s.rfind(prefix, 0) == 0;
+        if (ok) {
+            const std::string svans = s.substr(prefix.size());
+            if (svans == "Large")
+                storlek = glaze::RibbonSize::Large;
+            else if (svans == "Medium")
+                storlek = glaze::RibbonSize::Medium;
+            else if (svans == "Small")
+                storlek = glaze::RibbonSize::Small;
+            else
+                ok = false;
+        }
+        if (!ok) {
+            gfx::log("%s(%s): opak setItemSize-rad (ett barn i gruppen och "
+                     "glaze::RibbonSize::…, gruppen lämnas ORÖRD)", origin,
+                     w.name.c_str());
+            return false;
+        }
+        rg->setItemSize(*barn, storlek);
+        return true;
+    }
+
     // STATUSRADENS FÄLT — kollektionsvokabulären:
     // `addPanel([text[, bredd[, fyll]]])` · `setPanel(index, text[, bredd[,
     // fyll]])` · `setPanels({…})` och textens egen `setPanelText(index,

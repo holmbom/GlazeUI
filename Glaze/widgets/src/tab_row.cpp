@@ -239,7 +239,10 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
                            {t.x, nedåt ? t.y + t.h - m.tabMarkerW : t.y, t.w,
                             m.tabMarkerW},
                            0.0f, på ? col.accent : col.textDim);
-            rubrik(i, !på ? col.textDim : i == st.selected ? col.accent : col.text);
+            rubrik(i, !på ? col.textDim
+                      : i == st.selected || innehåll[std::size_t(i)].accent
+                          ? col.accent
+                          : col.text);
             stäng(i);
         }
         break;
@@ -257,7 +260,9 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
                                col.sheenHigh, m.sheenUpper);
                 flikRam(t, kant);
             }
-            rubrik(i, på ? col.text : col.textDim);
+            rubrik(i, !på ? col.textDim
+                      : innehåll[std::size_t(i)].accent ? col.accent
+                                                        : col.text);
             stäng(i);
         }
         break;
@@ -273,7 +278,9 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
             } else if (tänd(i)) {
                 flik(t, col.panelHeader);
             }
-            rubrik(i, på ? col.text : col.textDim);
+            rubrik(i, !på ? col.textDim
+                      : innehåll[std::size_t(i)].accent ? col.accent
+                                                        : col.text);
             stäng(i);
         }
         break;

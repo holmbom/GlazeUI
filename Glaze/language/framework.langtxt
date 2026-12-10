@@ -70,6 +70,10 @@
 # cells verktygstips när värdet i den inte går att tolka (430, "Ogiltigt
 # värde" — Windows formulärfel "Invalid value").
 #
+# Id 440–449 är MENYFLIKSFÄLTETS: minimeringsknappens tooltip i sina två
+# lägen (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" —
+# Windows och Offices ord; "Minimize the Ribbon"/"Expand the Ribbon").
+#
 # Id 81–83: meddelanderutans "Abort" (81 — att låna `Cancel` är fel på
 # engelska och finska), filstorlekens byte-enhet (82 — "B", men finskans tavu
 # "t": "12 kt", "3,4 Mt") och macOS appmenys "Avsluta "-prefix (83 — med sitt
@@ -105,6 +109,9 @@
 #         lisää") och "Kontroll"/"Ohjausobjekti" (Microsofts term för en
 #         UI-kontroll) — utan modersmålstalare
 #   nb/fi 430: "Ugyldig verdi"/"Virheellinen arvo" — utan modersmålstalare
+#   nb/fi 440–441: "Minimer båndet"/"Utvid båndet" och "Pienennä
+#         valintanauha"/"Laajenna valintanauha" — Microsofts ord, utan
+#         modersmålstalare
 
 default sv
 
@@ -212,6 +219,8 @@ id 406 "Filen gick inte att skriva."
 id 420 "Visa mer"
 id 421 "Kontroll"
 id 430 "Ogiltigt värde"
+id 440 "Minimera menyfliksområdet"
+id 441 "Expandera menyfliksområdet"
 
 # ---------------------------------------------------------------- engelska
 lang en English
@@ -317,6 +326,8 @@ id 406 "The file could not be written."
 id 420 "See more"
 id 421 "Control"
 id 430 "Invalid value"
+id 440 "Minimize the Ribbon"
+id 441 "Expand the Ribbon"
 
 # ------------------------------------------------- norska (bokmål: nb)
 lang nb Norsk bokmål
@@ -422,6 +433,8 @@ id 406 "Filen kunne ikke skrives."
 id 420 "Vis mer"
 id 421 "Kontroll"
 id 430 "Ugyldig verdi"
+id 440 "Minimer båndet"
+id 441 "Utvid båndet"
 
 # ----------------------------------------------------------------- finska
 lang fi Suomi
@@ -527,3 +540,5 @@ id 406 "Tiedostoon ei voitu kirjoittaa."
 id 420 "Näytä lisää"
 id 421 "Ohjausobjekti"
 id 430 "Virheellinen arvo"
+id 440 "Pienennä valintanauha"
+id 441 "Laajenna valintanauha"

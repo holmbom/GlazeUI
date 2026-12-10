@@ -484,6 +484,14 @@ constexpr Style kSlateRegular{
     /* expanderHeaderH */ 24.0f,     // = dockHeaderH: ett avsnitt i en palett
                                      // är en rubrik bland panelernas
     /* expanderPadX    */ 8.0f,      // = dockHeaderPadX
+
+    // ---- Menyfliksfältet. SIST i tabellen, som fälten.
+    /* ribbonRowH      */ 24.0f,     // = dockHeaderH: tre rader är 72
+    /* ribbonLargeIcon */ 32.0f,     // den stora ikonen — dubbla 16
+    /* ribbonLargeMinW */ 44.0f,     // en kort text under en 32-ikon andas
+    /* ribbonTitleH    */ 20.0f,     // radhöjden 14.72 + luft
+    /* ribbonGroupPadX */ 4.0f,      // = gapXS: verktygen står tätt i en grupp
+    /* ribbonGroupPadY */ 3.0f,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -588,6 +596,11 @@ constexpr Style kGlazeRegular = [] {
     m.dockHandlePadX = 10.0f;   // = dockHeaderPadX i familjen
     m.expanderHeaderH = 26.0f;  // = dockHeaderH i familjen
     m.expanderPadX    = 10.0f;  // = dockHeaderPadX i familjen
+    m.ribbonRowH      = 26.0f;  // = dockHeaderH i familjen
+    m.ribbonLargeMinW = 48.0f;
+    m.ribbonTitleH    = 22.0f;
+    m.ribbonGroupPadX = 6.0f;
+    m.ribbonGroupPadY = 4.0f;
 
     // ---- Filväljaren — Slates tal, och det är ett BESLUT:
     // dialogen är byggd av listvyn, delaren och fälten, som alla redan bär
@@ -762,6 +775,13 @@ constexpr Style kCadRegular = [] {
     // ---- Det hopfällbara avsnittet — dockningsrubrikens rad
     m.expanderHeaderH = 22.0f;  // = dockHeaderH
     m.expanderPadX    = 6.0f;   // = dockHeaderPadX
+
+    // ---- Menyfliksfältet — raden är kontrollens (22), grupprubriken tät
+    m.ribbonRowH      = 22.0f;  // = controlH: tre rader är 66
+    m.ribbonLargeMinW = 40.0f;
+    m.ribbonTitleH    = 18.0f;
+    m.ribbonGroupPadX = 3.0f;
+    m.ribbonGroupPadY = 2.0f;
 
     return m;
 }();

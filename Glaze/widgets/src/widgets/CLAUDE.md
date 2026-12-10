@@ -773,7 +773,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   kandidat hade SAMMA upplösta text men fel sort (en separator bär en TOM
   literal). Posttillstånden `setItemIcon/Enabled/Checked` går genom
   `itemAtPath` till `detail::setMenuItem*` (menu.cpp).
-- **`app_icon.cpp`** — PROGRAMIKONEN. `contentSize` (`measureScope()`
+- **`app_icon.cpp`** — PROGRAMIKONEN (`rowBeside` svarar också med ett `Ribbon` överst — flikraden). `contentSize` (`measureScope()`
   `Root` — den läser namnlistens och menyradens tillstånd) är geometrins enda källa: FRISTÅENDE (registret, previewn) namnlistens
   kvadrat, utan synlig TopBar eller med `noIcon` {0, 0}, annars kvadraten
   namnlist [+ raden under när `rowBeside()` svarar — stor begärd, menyraden på egen rad, det översta verktygsfältet eller en `DockHost`s yttersta band vid överkanten (värdens `iconRowChanged` ritar om fönstret när banden ändras)] med
@@ -885,6 +885,13 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   posterna — en knapps klick och speglade poster bär knappens `HandlerGuard` och aktiverar genom KNAPPENS
   meny (`mirrorItems`), en kontrolls post fokuserar det första tabbstoppet i `focusOrder()` inom den
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
+- **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
+  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta `panel`, linjen under raden ÖPPEN
+  under den valda fliken i Slate/Glaze, minimeringsknappen och den stora programikonens plats (`appIcon.rowBeside() ==
+  this`); `fälldUt_` håller dubbelklicket i följden som fällde ut. Fliken: `levels(c, bredd)` och placeringen i rad;
+  ritar ingenting (skrivet beslut, pixel_gate `renLayout`). Gruppen: `layout(c, nivå)` är EN sanning för
+  placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
+  Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
 - **`floating_panel.cpp`** — DEN FLYTTBARA PANELEN (REQ8 14): rubriken ritas av `drawPanelHeader` (../dock/), greppet med
   `Draw::grip`, dragtröskeln `detail::pastDragThreshold`. Läget vid trycket sparas och draget räknas alltid därifrån
   (`moveTo`/`resizeTo` med (0, 0) = avbrottets återgång); på ritytan via `toLocal`/`toWorld` + `setChildAnchor`.

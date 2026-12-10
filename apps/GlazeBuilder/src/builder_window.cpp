@@ -308,6 +308,12 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::TabStrip",   "showAddButton", FieldKind::Bool, "true;false", ""},
     {"glaze::TabStrip",   "alignment",     FieldKind::Enum, "Top;Bottom",
      "glaze::TabStrip::Alignment::"},
+    {"glaze::Ribbon",     "selectedIndex", FieldKind::Integer, "", ""},
+    {"glaze::Ribbon",     "minimized",     FieldKind::Bool, "true;false", ""},
+    {"glaze::RibbonTab",  "text",          FieldKind::Text, "", ""},
+    {"glaze::RibbonTab",  "contextual",    FieldKind::Bool, "true;false", ""},
+    {"glaze::RibbonGroup", "text",         FieldKind::Text, "", ""},
+    {"glaze::RibbonGroup", "dialogLauncher", FieldKind::Bool, "true;false", ""},
     // FILVÄLJARFÄLTET. Sökvägen är en sträng (Text), läget ett enum
     // med dialogens prefix. Filtren är ANROP (kollektionen) och har ingen
     // panelrad.

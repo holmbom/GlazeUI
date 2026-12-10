@@ -131,18 +131,26 @@ void CadWindow::initializeComponent()
     anpassaKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Menu, 16, glaze::IconStyle::Auto));
     anpassaKnapp.setToolTip("Anpassa");
 
-    ritfalt.name = "ritfalt";
-    ritfalt.setText("Rita och ändra");
+    menyband.name = "menyband";
+
+    startFlik.name = "startFlik";
+    startFlik.setText("Start");
+
+    ritaGrupp.name = "ritaGrupp";
+    ritaGrupp.setText("Rita");
 
     linje.name = "linje";
+    linje.setText("Linje");
     linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
     linje.setToolTip("Linje");
 
     polylinje.name = "polylinje";
+    polylinje.setText("Polylinje");
     polylinje.setImg(glaze::stockIcon(glaze::StockIcon::Polyline, 16, glaze::IconStyle::Auto));
     polylinje.setToolTip("Polylinje");
 
     cirkel.name = "cirkel";
+    cirkel.setText("Cirkel");
     cirkel.setImg(glaze::stockIcon(glaze::StockIcon::Circle, 16, glaze::IconStyle::Auto));
     cirkel.setToolTip("Cirkel");
     cirkel.setSplit(true);
@@ -152,6 +160,7 @@ void CadWindow::initializeComponent()
     cirkel.addItem({}, "3 punkter");
 
     bage.name = "bage";
+    bage.setText("Båge");
     bage.setImg(glaze::stockIcon(glaze::StockIcon::Arc, 16, glaze::IconStyle::Auto));
     bage.setToolTip("Båge");
     bage.setSplit(true);
@@ -160,40 +169,50 @@ void CadWindow::initializeComponent()
     bage.addItem({}, "Centrum, start, slut");
 
     rektangel.name = "rektangel";
+    rektangel.setText("Rektangel");
     rektangel.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
     rektangel.setToolTip("Rektangel");
 
     skraffering.name = "skraffering";
+    skraffering.setText("Skraffering");
     skraffering.setImg(glaze::stockIcon(glaze::StockIcon::Hatch, 16, glaze::IconStyle::Auto));
     skraffering.setToolTip("Skraffering");
 
-    ritSep1.name = "ritSep1";
+    andraGrupp.name = "andraGrupp";
+    andraGrupp.setText("Ändra");
 
     flytta.name = "flytta";
+    flytta.setText("Flytta");
     flytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
     flytta.setToolTip("Flytta");
 
     kopiera.name = "kopiera";
+    kopiera.setText("Kopiera");
     kopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
     kopiera.setToolTip("Kopiera");
 
     rotera.name = "rotera";
+    rotera.setText("Rotera");
     rotera.setImg(glaze::stockIcon(glaze::StockIcon::Rotate, 16, glaze::IconStyle::Auto));
     rotera.setToolTip("Rotera");
 
     spegla.name = "spegla";
+    spegla.setText("Spegla");
     spegla.setImg(glaze::stockIcon(glaze::StockIcon::Flip, 16, glaze::IconStyle::Auto));
     spegla.setToolTip("Spegla");
 
     skala.name = "skala";
+    skala.setText("Skala");
     skala.setImg(glaze::stockIcon(glaze::StockIcon::Scale, 16, glaze::IconStyle::Auto));
     skala.setToolTip("Skala");
 
     forskjut.name = "forskjut";
+    forskjut.setText("Förskjut");
     forskjut.setImg(glaze::stockIcon(glaze::StockIcon::Offset, 16, glaze::IconStyle::Auto));
     forskjut.setToolTip("Förskjut");
 
     klipp.name = "klipp";
+    klipp.setText("Klipp");
     klipp.setImg(glaze::stockIcon(glaze::StockIcon::Trim, 16, glaze::IconStyle::Auto));
     klipp.setToolTip("Klipp");
     klipp.setSplit(true);
@@ -201,6 +220,7 @@ void CadWindow::initializeComponent()
     klipp.addItem({}, "Förläng");
 
     avrunda.name = "avrunda";
+    avrunda.setText("Avrunda");
     avrunda.setImg(glaze::stockIcon(glaze::StockIcon::Fillet, 16, glaze::IconStyle::Auto));
     avrunda.setToolTip("Avrunda");
     avrunda.setSplit(true);
@@ -208,6 +228,7 @@ void CadWindow::initializeComponent()
     avrunda.addItem({}, "Fasa");
 
     faltning.name = "faltning";
+    faltning.setText("Fältning");
     faltning.setImg(glaze::stockIcon(glaze::StockIcon::Array, 16, glaze::IconStyle::Auto));
     faltning.setToolTip("Fältning");
     faltning.setSplit(true);
@@ -223,9 +244,11 @@ void CadWindow::initializeComponent()
     explodera.setImg(glaze::stockIcon(glaze::StockIcon::Explode, 16, glaze::IconStyle::Auto));
     explodera.setToolTip("Explodera");
 
-    ritSep2.name = "ritSep2";
+    kommentarGrupp.name = "kommentarGrupp";
+    kommentarGrupp.setText("Kommentarer");
 
     textKnapp.name = "textKnapp";
+    textKnapp.setText("Text");
     textKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Text, 16, glaze::IconStyle::Auto));
     textKnapp.setToolTip("Text");
     textKnapp.setSplit(true);
@@ -233,6 +256,7 @@ void CadWindow::initializeComponent()
     textKnapp.addItem({}, "Enradig text");
 
     mattKnapp.name = "mattKnapp";
+    mattKnapp.setText("Mått");
     mattKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Dimension, 16, glaze::IconStyle::Auto));
     mattKnapp.setToolTip("Mått");
     mattKnapp.setSplit(true);
@@ -242,7 +266,14 @@ void CadWindow::initializeComponent()
     mattKnapp.addItem({}, "Radie");
     mattKnapp.addItem({}, "Diameter");
 
-    ritSep3.name = "ritSep3";
+    lagerGrupp.name = "lagerGrupp";
+    lagerGrupp.setText("Lager");
+    lagerGrupp.setDialogLauncher(true);
+
+    lagerKnapp.name = "lagerKnapp";
+    lagerKnapp.setText("Lageregenskaper");
+    lagerKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
+    lagerKnapp.setToolTip("Lageregenskaper");
 
     lagerVal.name = "lagerVal";
     lagerVal.setItems({"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"});
@@ -250,19 +281,40 @@ void CadWindow::initializeComponent()
     lagerVal.setToolTip("Aktuellt lager");
     lagerVal.width = 150;
 
-    lagerKnapp.name = "lagerKnapp";
-    lagerKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
-    lagerKnapp.setToolTip("Lageregenskaper");
-
-    ritSep4.name = "ritSep4";
+    blockGrupp.name = "blockGrupp";
+    blockGrupp.setText("Block");
 
     blockKnapp.name = "blockKnapp";
+    blockKnapp.setText("Infoga");
     blockKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
     blockKnapp.setToolTip("Infoga block");
 
+    verktygGrupp.name = "verktygGrupp";
+    verktygGrupp.setText("Verktyg");
+
     matKnapp.name = "matKnapp";
+    matKnapp.setText("Mät");
     matKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Measure, 16, glaze::IconStyle::Auto));
     matKnapp.setToolTip("Mät");
+
+    infogaFlik.name = "infogaFlik";
+    infogaFlik.setText("Infoga");
+
+    kommenteraFlik.name = "kommenteraFlik";
+    kommenteraFlik.setText("Kommentera");
+
+    vyFlik.name = "vyFlik";
+    vyFlik.setText("Vy");
+
+    hanteraFlik.name = "hanteraFlik";
+    hanteraFlik.setText("Hantera");
+
+    utdataFlik.name = "utdataFlik";
+    utdataFlik.setText("Utdata");
+
+    textFlik.name = "textFlik";
+    textFlik.setText("Textredigerare");
+    textFlik.setContextual(true);
 
     vard.name = "vard";
     vard.dock = glaze::Dock::Fill;
@@ -618,34 +670,43 @@ void CadWindow::initializeComponent()
     statusBar.adopt(tjocklekKnapp);
     statusBar.adopt(skalaVal);
     statusBar.adopt(anpassaKnapp);
-    root().adopt(ritfalt);
-    ritfalt.adopt(linje);
-    ritfalt.adopt(polylinje);
-    ritfalt.adopt(cirkel);
-    ritfalt.adopt(bage);
-    ritfalt.adopt(rektangel);
-    ritfalt.adopt(skraffering);
-    ritfalt.adopt(ritSep1);
-    ritfalt.adopt(flytta);
-    ritfalt.adopt(kopiera);
-    ritfalt.adopt(rotera);
-    ritfalt.adopt(spegla);
-    ritfalt.adopt(skala);
-    ritfalt.adopt(forskjut);
-    ritfalt.adopt(klipp);
-    ritfalt.adopt(avrunda);
-    ritfalt.adopt(faltning);
-    ritfalt.adopt(radera);
-    ritfalt.adopt(explodera);
-    ritfalt.adopt(ritSep2);
-    ritfalt.adopt(textKnapp);
-    ritfalt.adopt(mattKnapp);
-    ritfalt.adopt(ritSep3);
-    ritfalt.adopt(lagerVal);
-    ritfalt.adopt(lagerKnapp);
-    ritfalt.adopt(ritSep4);
-    ritfalt.adopt(blockKnapp);
-    ritfalt.adopt(matKnapp);
+    root().adopt(menyband);
+    menyband.adopt(startFlik);
+    startFlik.adopt(ritaGrupp);
+    ritaGrupp.adopt(linje);
+    ritaGrupp.adopt(polylinje);
+    ritaGrupp.adopt(cirkel);
+    ritaGrupp.adopt(bage);
+    ritaGrupp.adopt(rektangel);
+    ritaGrupp.adopt(skraffering);
+    startFlik.adopt(andraGrupp);
+    andraGrupp.adopt(flytta);
+    andraGrupp.adopt(kopiera);
+    andraGrupp.adopt(rotera);
+    andraGrupp.adopt(spegla);
+    andraGrupp.adopt(skala);
+    andraGrupp.adopt(forskjut);
+    andraGrupp.adopt(klipp);
+    andraGrupp.adopt(avrunda);
+    andraGrupp.adopt(faltning);
+    andraGrupp.adopt(radera);
+    andraGrupp.adopt(explodera);
+    startFlik.adopt(kommentarGrupp);
+    kommentarGrupp.adopt(textKnapp);
+    kommentarGrupp.adopt(mattKnapp);
+    startFlik.adopt(lagerGrupp);
+    lagerGrupp.adopt(lagerKnapp);
+    lagerGrupp.adopt(lagerVal);
+    startFlik.adopt(blockGrupp);
+    blockGrupp.adopt(blockKnapp);
+    startFlik.adopt(verktygGrupp);
+    verktygGrupp.adopt(matKnapp);
+    menyband.adopt(infogaFlik);
+    menyband.adopt(kommenteraFlik);
+    menyband.adopt(vyFlik);
+    menyband.adopt(hanteraFlik);
+    menyband.adopt(utdataFlik);
+    menyband.adopt(textFlik);
     root().adopt(vard);
     vard.adopt(egenskaper);
     egenskaper.adopt(egenskapsGrid);
@@ -701,6 +762,23 @@ void CadWindow::initializeComponent()
     navFalt.adopt(navZoom);
     navFalt.adopt(navAllt);
     navFalt.adopt(navOrbit);
+
+    ritaGrupp.setItemSize(linje, glaze::RibbonSize::Large);
+    ritaGrupp.setItemSize(polylinje, glaze::RibbonSize::Large);
+    ritaGrupp.setItemSize(cirkel, glaze::RibbonSize::Large);
+    ritaGrupp.setItemSize(bage, glaze::RibbonSize::Large);
+
+    andraGrupp.setItemSize(radera, glaze::RibbonSize::Small);
+    andraGrupp.setItemSize(explodera, glaze::RibbonSize::Small);
+
+    kommentarGrupp.setItemSize(textKnapp, glaze::RibbonSize::Large);
+    kommentarGrupp.setItemSize(mattKnapp, glaze::RibbonSize::Large);
+
+    lagerGrupp.setItemSize(lagerKnapp, glaze::RibbonSize::Large);
+
+    blockGrupp.setItemSize(blockKnapp, glaze::RibbonSize::Large);
+
+    verktygGrupp.setItemSize(matKnapp, glaze::RibbonSize::Large);
 
     vard.dockPanel(paletter, lager, glaze::Dock::Fill);
 

@@ -138,23 +138,73 @@ bool ToolButton::hot() const
 // Inaktiv ⇒ ikonen i inaktivt tillstånd (`Draw::stateGlyph`): sänkt
 // OPACITET, tonad mot vad som än ligger under — remsan, en panel, en
 // gruppram (se headern) — och Mono för en ikon i `IconStyle::Auto`.
+// En SATT ikonstorlek vinner; annars storleksklassen, och för en bild ur
+// pixlar (klass 0) stilens reservsida.
+float ToolButton::ownIconSide(const Ctx& c) const
+{
+    const float k = iconSize_ > 0.0f ? iconSize_ : img_.sizeClass();
+    return k > 0.0f ? k : c.style->iconFallback;
+}
+
+// FORMEN: i en `RibbonGroup` gruppens (läst ur verktygets Ctx — gruppens
+// innehållsyta — så placeringen och ritningen räknar ur samma indata), annars
+// knappens egna attribut. Glyfläget ritar ingen text.
+ToolButton::Form ToolButton::form(const Ctx& c) const
+{
+    if (const auto* g = dynamic_cast<const RibbonGroup*>(parent()))
+        return formFor(c, g->itemSizeFor(*this, c));
+    return Form{imagePos_, ownIconSide(c), !glyphOnly_, false};
+}
+
+ToolButton::Form ToolButton::formFor(const Ctx& c, RibbonSize size) const
+{
+    switch (size) {
+    case RibbonSize::Large:
+        return Form{ImagePos::Above, c.style->ribbonLargeIcon, true, true};
+    case RibbonSize::Small:
+        // Utan bild visar den lilla formen texten — annars vore knappen tom.
+        return Form{ImagePos::Left, ownIconSide(c), !img_.valid(), false};
+    case RibbonSize::Medium:
+    default:
+        return Form{ImagePos::Left, ownIconSide(c), true, false};
+    }
+}
+
 Content ToolButton::content(const Ctx& c, gfx::Color fg) const
 {
-    // En SATT ikonstorlek vinner; annars är
-    // storleksklassen 0 för en bild ur pixlar.
-    const float k = iconSize_ > 0.0f ? iconSize_ : img_.sizeClass();
+    return content(c, fg, Form{imagePos_, ownIconSide(c), !glyphOnly_, false});
+}
 
-    // Glyfläget ritar ingen text — knappen är bara bilden.
-    Content ct{img_, glyphOnly_ ? std::string() : text(), fg, imagePos_,
-               c.style->iconGap, k > 0.0f ? k : c.style->iconFallback};
+Content ToolButton::content(const Ctx& c, gfx::Color fg, const Form& f) const
+{
+    Content ct{img_, f.showText ? text() : std::string(), fg, f.pos,
+               c.style->iconGap, f.iconSide};
     ct.imgEnabled = isEnabled();
     return ct;
 }
 
+gfx::Sizef ToolButton::ribbonExtent(const Ctx& c, RibbonSize size) const
+{
+    const auto&      m  = *c.style;
+    const Form       f  = formFor(c, size);
+    const gfx::Sizef ct = Draw::measure(c, content(c, {}, f));
+    if (f.large)
+        return gfx::Sizef{std::max(m.ribbonLargeMinW, ct.w + 2.0f * m.toolButtonPadX),
+                          3.0f * m.ribbonRowH};
+    return gfx::Sizef{ct.w + 2.0f * m.toolButtonPadX +
+                          (showsArrow() ? m.toolArrowW : 0.0f),
+                      m.ribbonRowH};
+}
+
 // Pilens ruta längst till höger, aldrig bredare än knappen själv — en satt
 // bredd under `toolArrowW` ger pilen hela knappen och innehållet ingenting.
+// I menyfliksfältets STORA form är den en remsa NEDERST (pilen under texten).
 gfx::Rectf ToolButton::arrowRect(const Ctx& c, const gfx::Rectf& b) const
 {
+    if (form(c).large) {
+        const float h = std::min(c.style->toolArrowW, b.h);
+        return gfx::Rectf{b.x, b.y + b.h - h, b.w, h};
+    }
     const float w = std::min(c.style->toolArrowW, b.w);
     return gfx::Rectf{b.x + b.w - w, b.y, w, b.h};
 }
@@ -250,10 +300,11 @@ void ToolButton::draw(const Ctx& c)
     // MED POSTER delas ytan: innehållet till vänster och pilens ruta längst
     // till höger. Utan poster — eller utan pil (`showsArrow`) — är innehållet
     // hela knappen.
+    const Form       f    = form(c);
     const gfx::Rectf pil  = arrowRect(c, b);
-    const gfx::Rectf inne = showsArrow()
-                                ? gfx::Rectf{b.x, b.y, pil.x - b.x, b.h}
-                                : b;
+    const gfx::Rectf inne = !showsArrow() ? b
+                            : f.large     ? gfx::Rectf{b.x, b.y, b.w, pil.y - b.y}
+                                          : gfx::Rectf{b.x, b.y, pil.x - b.x, b.h};
 
     switch (c.ui) {
     // GLAZE — den TÄNDA knappen är en Glaze-knapp: laminerad platta med
@@ -284,7 +335,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg));
+        Draw::content(c, inne, content(c, fg, f));
         break;
 
     // CAD — platt: ingen platta i vila (ikonen står på remsans yta), en platta
@@ -306,7 +357,7 @@ void ToolButton::draw(const Ctx& c)
                            m.borderWidth});
         else if (checked_)
             Draw::frame(c, b, m.cornerRadius, Pen{col.border, m.borderWidth});
-        Draw::content(c, inne, content(c, fg));
+        Draw::content(c, inne, content(c, fg, f));
         break;
 
     // SLATE — en PLATTA som bara finns när den behövs: menyradens
@@ -333,7 +384,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg));
+        Draw::content(c, inne, content(c, fg, f));
         break;
     }
 
@@ -344,9 +395,14 @@ void ToolButton::draw(const Ctx& c)
     // dem.
     if (!showsArrow())
         return;
-    if (split_ && (platta || checked_))
-        Draw::line(c, pil.x, b.y, pil.x, b.y + b.h,
-                   Pen{col.border, m.borderWidth});
+    if (split_ && (platta || checked_)) {
+        if (f.large)
+            Draw::line(c, b.x, pil.y, b.x + b.w, pil.y,
+                       Pen{col.border, m.borderWidth});
+        else
+            Draw::line(c, pil.x, b.y, pil.x, b.y + b.h,
+                       Pen{col.border, m.borderWidth});
+    }
     const float g  = m.toolArrowGlyph;
     const float gh = m.toolArrowGlyphH;
     Draw::chevron(c,
@@ -359,14 +415,15 @@ void ToolButton::draw(const Ctx& c)
 // `menuPress_`). Ett tryck i huvuddelen av en delad knapp är ett vanligt
 // tryck. Pildelen är SAMMA ruta som ritningen (`arrowRect`), projicerad — och
 // utan pil (`showsArrow`) finns ingen pildel att dela knappen med.
-void ToolButton::mouseDown(const Ctx& c, float mx, float)
+void ToolButton::mouseDown(const Ctx& c, float mx, float my)
 {
     menuPress_ = false;
     if (!hasMenu())
         return;
     if (split_ && showsArrow()) {
         const gfx::Rectf r = resolve(c);
-        if (Draw::localX(c, r, mx) < arrowRect(c, Draw::bounds(c, r)).x)
+        if (!arrowRect(c, Draw::bounds(c, r))
+                 .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my)))
             return;   // huvuddelen — ett vanligt tryck
     }
     menuPress_ = true;

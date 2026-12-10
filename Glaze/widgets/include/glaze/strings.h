@@ -249,10 +249,19 @@ inline constexpr std::uint32_t ToolBarControl = 421;  // "Kontroll"
 // färg) — det går före cellens eget.
 inline constexpr std::uint32_t InvalidValue = 430;  // "Ogiltigt värde"
 
+// ------------------------- MENYFLIKSFÄLTET
+// Blocket 440–449 är menyfliksfältets.
+//
+// MINIMERINGSKNAPPENS TOOLTIP — knappen längst till höger i flikraden, i sina
+// två lägen (Windows "Minimera menyfliksområdet"/"Expandera menyfliksområdet").
+inline constexpr std::uint32_t RibbonMinimize = 440;  // "Minimera menyfliksområdet"
+inline constexpr std::uint32_t RibbonExpand   = 441;  // "Expandera menyfliksområdet"
+
 // NÄSTA LEDIGA ID ÄR 84 (blocket 160–199 är dockningens; 167 nästa där —
 // 255–269 färgväljarens och färgdialogens, 257 nästa där — 400–409 utskriftens, 407 nästa
-// där — 420–429 verktygsfältets överflöde, 422 nästa där — och 430–439
-// egenskapslistans, 431 nästa där).
+// där — 420–429 verktygsfältets överflöde, 422 nästa där — 430–439
+// egenskapslistans, 431 nästa där — och 440–449 menyfliksfältets, 442 nästa
+// där).
 // Talet står som en KOMMENTAR och inte som en konstant: `lang_gate` del 2
 // läser den här filen som TEXT och kräver att varje
 // `inline constexpr std::uint32_t <Namn> = <tal>;` finns i alla fyra

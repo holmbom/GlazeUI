@@ -863,6 +863,17 @@ struct Style {
     // kategoriradens (`valuecell::drawCategoryRow`) i dockningsrubrikens höjd.
     float expanderHeaderH;       // rubrikradens höjd
     float expanderPadX;          // pilens indrag från vänsterkanten
+
+    // ---- MENYFLIKSFÄLTET (`Ribbon`, `RibbonTab`, `RibbonGroup`). Sist i
+    // structen och i `kSlateRegular`, av samma skäl som fälten ovan. Flikraden
+    // är flikarnas (`tab*`); gruppens innehåll är TRE rader, och ett stort
+    // verktyg är lika högt som raderna tillsammans.
+    float ribbonRowH;            // en rad i en grupp (Medium- och Small-verktyg)
+    float ribbonLargeIcon;       // ett Large-verktygs ikon
+    float ribbonLargeMinW;       // ett Large-verktygs minsta bredd
+    float ribbonTitleH;          // grupprubrikens rad nederst
+    float ribbonGroupPadX;       // gruppens luft i sidled (och mellan grupperna)
+    float ribbonGroupPadY;       // gruppens luft ovanför raderna och under dem
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

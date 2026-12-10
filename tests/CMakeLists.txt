@@ -232,6 +232,13 @@ target_link_libraries(stack_gate PRIVATE glaze)
 add_executable(tabstrip_gate tabstrip_gate.cpp)
 target_link_libraries(tabstrip_gate PRIVATE glaze)
 
+# ribbon_gate  MENYFLIKSFÄLTETS grind (CAD_UI steg 6). Headless: gruppens
+#              kolumner och storlekar, nivån läst ur bredden, en satt bredd,
+#              dialogstartaren; flikens kollaps från höger; fältets effektiva
+#              val, innehållsyta, minimering, tryck, pilar och dubbelklick.
+add_executable(ribbon_gate ribbon_gate.cpp)
+target_link_libraries(ribbon_gate PRIVATE glaze)
+
 # spinbox_gate  TALFÄLTETS grind — och KOMPOSITSTÖDETS första
 #               riktiga prov. Headless: värdet (klampning och avrundning vid
 #               LÄSNING, ordningsoberoende settrar), tolkningen av användarens
@@ -367,6 +374,7 @@ set_tests_properties(stockicon_gate PROPERTIES TIMEOUT 600)
 add_test(NAME groupbox_gate COMMAND groupbox_gate)
 add_test(NAME stack_gate COMMAND stack_gate)
 add_test(NAME tabstrip_gate COMMAND tabstrip_gate)
+add_test(NAME ribbon_gate COMMAND ribbon_gate)
 add_test(NAME spinbox_gate COMMAND spinbox_gate)
 set_tests_properties(spinbox_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 add_test(NAME menu_gate COMMAND menu_gate)

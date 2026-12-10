@@ -105,6 +105,8 @@ bool isKnownEvent(const std::string& name)
            // FLIKARNA — stängknappens begäran och flikremsans `+`, samma
            // skäl: `flikar.onTabClose = [this] { stang(); };` är en koppling.
            name == "onTabClose" || name == "onAdd" ||
+           // MENYFLIKSFÄLTET — gruppens dialogstartare.
+           name == "onLaunch" ||
            // RITYTAN — målarna, musen, tangenten och
            // användarens kamerarörelse: `karta.onPaint = [this] { rita(); };`
            // är en koppling och inte en opak rad (en handler utan args kan

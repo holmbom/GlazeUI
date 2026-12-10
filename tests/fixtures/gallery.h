@@ -427,6 +427,24 @@ private:
     glaze::TabStrip remsaN;
     glaze::TabStrip remsaD;
     glaze::Label remsaTxt;
+    glaze::Panel grpBand;
+    glaze::Label bandRub;
+    glaze::Ribbon bandN;
+    glaze::RibbonTab bandStart;
+    glaze::RibbonGroup bandRita;
+    glaze::ToolButton bandLinje;
+    glaze::ToolButton bandCirkel;
+    glaze::ToolButton bandRekt;
+    glaze::RibbonGroup bandAndra;
+    glaze::ToolButton bandFlytta;
+    glaze::ToolButton bandKopiera;
+    glaze::ToolButton bandRadera;
+    glaze::RibbonTab bandVy;
+    glaze::RibbonTab bandKont;
+    glaze::Ribbon bandD;
+    glaze::RibbonTab bandDStart;
+    glaze::RibbonTab bandDVy;
+    glaze::Label bandTxt;
     void initializeComponent();
 #pragma endregion
 
