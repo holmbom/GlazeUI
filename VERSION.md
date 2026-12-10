@@ -21,6 +21,8 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Graphite följer ett ritprograms standardgränssnitt i båda lägena: en yta, ljusare fält, mörkare remsor och rubrikrader, en mörk arbetsyta; ljust läge med ljusblå accentyta och mörk `onAccent`.
+
 ## 0.13.0
 
 - **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.

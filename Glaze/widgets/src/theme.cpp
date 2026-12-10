@@ -263,6 +263,12 @@ void derivePanelHeader(Theme::Colors& c)
 // accenten, med texten i palettens vanliga textfärg.
 constexpr float kRowSelected = 0.25f;
 
+// GRAPHITES RUBRIKRADER — remsornas ton (se `Theme::graphite`). Mot fälten:
+// 1.41:1 ljust · 1.79:1 mörkt; text 7.81:1 · 11.2:1; textDim 3.61:1 · 6.12:1;
+// accent 3.78:1 · 5.06:1 (`checkPanelHeader`: 1.3 · 4.5 · 3 · 3).
+constexpr gfx::Color kGraphiteHeaderLight{217, 217, 217, 255};   // #d9d9d9
+constexpr gfx::Color kGraphiteHeaderDark{46, 52, 64, 255};       // #2e3440
+
 void deriveRowSelected(Theme::Colors& c)
 {
     c.rowSelected   = mix(c.panel, c.accent, kRowSelected);
@@ -535,21 +541,24 @@ const Theme& Theme::glazeDefault()
 }
 
 // Graphite — CADS palett.
-// Blågrå ytor i några få tonsteg, en mörkare arbetsyta och en lugn blå accent:
-// ett tätt gränssnitt för ritprogram, där innehållet (ritytan) ska vara det
-// mörkaste och det som syns mest. Den påminner om de stora ritprogrammens
-// mörka gränssnitt men är VÅR: designad mot grinden, inte mätt ur något annat
-// program.
+// Ritprogrammens gränssnitt i några få tonsteg: ytan (`windowBg`), fälten
+// LJUSARE än ytan (`panel`), remsorna runt innehållet — namnlisten, flikraderna
+// och statusraden — ett steg MÖRKARE (`titlebar`), och rubrikraderna (paletternas
+// rubrik och kategorierna) mörka som remsorna. Tonerna följer ett ritprograms
+// standardgränssnitt i båda lägena; ritytans arbetsyta är mörk blågrå.
 //
 // Varje färg är GRINDAD (tests/contrast_gate.cpp mäter Graphite med samma krav
 // som Slates genererade familj): text 4.5:1 mot sin bakgrund, kontrollkanter
-// och tillståndsmarkeringar 3:1, i BÅDA lägena. Mätvärdena står vid färgerna.
+// och tillståndsmarkeringar 3:1, i BÅDA lägena. Där förebildens ton inte klarar
+// sitt krav vinner läsbarheten — sekundärtexten och accentytan är ljusare
+// respektive mörkare än förebilden. Mätvärdena står vid färgerna.
 //
 // Mörkt läge är förvalet för ett ritprogram men appens val (`setThemeMode`).
 // Som i Lavender är accenten TVÅ färger i mörkt läge: `accent` ljus nog att
 // läsas som text mot den mörka ytan, `accentSurface` mörk nog att bära vit text.
-// Namnlisten (`titlebar`) är ett steg MÖRKARE än fönstret i mörkt läge och ett
-// steg mörkare i ljust — chromet ramar in i stället för att flyta ihop med ytan.
+// I LJUST läge är accentytan ljusblå och bär MÖRK text (`onAccent`), som en
+// tänd lägesknapp. Hårlinjerna (`border`) är MÖRKARE än ytan i mörkt läge: en
+// avgränsning ritad som en skugga, inte som en ljus linje.
 const Theme& Theme::graphite()
 {
     static const Theme t = [] {
@@ -557,35 +566,35 @@ const Theme& Theme::graphite()
         "Graphite",  // Cads palett. lang_gate:rad API-namn
         // ---------------------------------------------------------- light
         Variant{Colors{
-            {233, 236, 240, 255},   // windowBg     — kall ljusgrå
-            {248, 249, 251, 255},   // panel        — fälten, nästan vita
-            {209, 215, 223, 255},   // appWorkspace — försänkt
-            {27, 32, 41, 255},      // text         — 13.79:1 mot windowBg
-            {79, 88, 100, 255},     // textDim      — 6.08:1
-            {244, 246, 249, 255},   // button
-            {226, 231, 238, 255},   // buttonHover  — ett tonsteg
-            {211, 218, 227, 255},   // buttonPress  — ett till
-            {233, 236, 240, 255},   // buttonDisabled — = windowBg
-            {117, 126, 139, 255},   // buttonBorder — 3.47:1, 3.15:1 mot skrivskyddat
+            {245, 245, 245, 255},   // windowBg     — #f5f5f5, ytan
+            {255, 255, 255, 255},   // panel        — fälten, vita
+            {227, 227, 227, 255},   // appWorkspace — försänkt
+            {60, 60, 60, 255},      // text         — 10.12:1 mot windowBg
+            {110, 110, 110, 255},   // textDim      — 4.68:1 (förebildens #9d9d9d: 2.49)
+            {250, 250, 250, 255},   // button
+            {235, 235, 235, 255},   // buttonHover  — ett tonsteg
+            {220, 220, 220, 255},   // buttonPress  — ett till
+            {245, 245, 245, 255},   // buttonDisabled — = windowBg
+            {133, 133, 133, 255},   // buttonBorder — 3.44:1, 3.14:1 mot skrivskyddat
             {255, 255, 255, 0},     // sheen        — Cad lamineras inte
             {255, 255, 255, 0},     // sheenHigh
-            {194, 201, 210, 255},   // border       — hårlinjen, en antydan
-            {29, 107, 192, 255},    // accent       — 4.52:1, 3.70:1 mot arbetsytan
-            {29, 107, 192, 255},    // accentSurface      — samma i ljust läge
-            {25, 94, 169, 255},     // accentSurfaceHover — vit text 6.53:1
-            {21, 82, 148, 255},     // accentSurfacePress — vit text 7.88:1
-            {255, 255, 255, 255},   // onAccent     — 5.36:1 på accentytan
+            {217, 217, 217, 255},   // border       — hårlinjen = remsornas ton
+            {47, 109, 176, 255},    // accent       — 4.89:1, 4.20:1 mot arbetsytan
+            {204, 230, 255, 255},   // accentSurface      — LJUSBLÅ, mörk text 11.70:1
+            {173, 212, 250, 255},   // accentSurfaceHover — 9.72:1
+            {148, 197, 245, 255},   // accentSurfacePress — 8.28:1
+            {31, 39, 51, 255},      // onAccent     — MÖRK på den ljusa accentytan
             {0, 0, 0, 40},          // shadow
-            {25, 97, 176, 255},     // link         — 5.25:1
-            {19, 76, 140, 255},     // linkHover    — 7.26:1, mörknar
-            {217, 223, 230, 255},   // titlebar     — ett steg under windowBg
-            {27, 32, 41, 255},      // titlebarText
-            {205, 212, 221, 255},   // chromeHover
-            {191, 200, 211, 255},   // chromePress
+            {47, 109, 176, 255},    // link         — 4.89:1
+            {31, 85, 144, 255},     // linkHover    — 6.98:1, mörknar
+            {217, 217, 217, 255},   // titlebar     — remsornas ton, #d9d9d9
+            {60, 60, 60, 255},      // titlebarText
+            {200, 200, 200, 255},   // chromeHover
+            {191, 191, 191, 255},   // chromePress  — glyfen 5.30:1
             {196, 43, 28, 255},     // chromeClose  — rött av hävd
-            {27, 32, 41, 255},      // chromeGlyph  — 10.49:1 mot kapselns hover
+            {60, 60, 60, 255},      // chromeGlyph  — 5.45:1 mot kapselns hover
             {255, 255, 255, 255},   // chromeCloseGlyph
-            {180, 188, 199, 255},   // frame
+            {189, 189, 189, 255},   // frame
             {255, 95, 87, 255},     // trafficClose      — macOS-cirklarna,
             {204, 76, 69, 255},     // trafficClosePress   samma i båda lägena
             {254, 188, 46, 255},    // trafficMin
@@ -596,35 +605,35 @@ const Theme& Theme::graphite()
         }},
         // ----------------------------------------------------------- dark
         Variant{Colors{
-            {58, 67, 81, 255},      // windowBg     — blågrå
-            {47, 54, 65, 255},      // panel        — fälten, ett steg mörkare
-            {37, 43, 52, 255},      // appWorkspace — försänkt, mörkast
-            {231, 234, 239, 255},   // text         — 8.29:1 mot windowBg
-            {167, 176, 188, 255},   // textDim      — 4.56:1
-            {70, 80, 96, 255},      // button       — text 6.76:1
-            {80, 91, 108, 255},     // buttonHover  — text 5.70:1
-            {91, 103, 121, 255},    // buttonPress  — text 4.76:1
-            {58, 67, 81, 255},      // buttonDisabled — = windowBg
-            {142, 152, 166, 255},   // buttonBorder — 3.42:1, 4.10:1 mot skrivskyddat
+            {59, 68, 83, 255},      // windowBg     — #3b4453, blågrå yta
+            {78, 90, 110, 255},     // panel        — fälten, LJUSARE än ytan
+            {33, 40, 48, 255},      // appWorkspace — #212830, ritytans arbetsyta
+            {245, 245, 245, 255},   // text         — 9.01:1 mot windowBg, 6.40:1 mot fält
+            {176, 182, 192, 255},   // textDim      — 4.82:1 (förebildens #a2a8b2: 4.11)
+            {70, 80, 96, 255},      // button       — text 7.40:1
+            {80, 91, 108, 255},     // buttonHover
+            {91, 103, 121, 255},    // buttonPress  — text 5.19:1
+            {59, 68, 83, 255},      // buttonDisabled — = windowBg
+            {152, 162, 177, 255},   // buttonBorder — 3.81:1, 4.72:1 mot skrivskyddat
             {255, 255, 255, 0},     // sheen
             {255, 255, 255, 0},     // sheenHigh
-            {88, 99, 116, 255},     // border       — hårlinjen
-            {93, 168, 238, 255},    // accent       — LJUS: 3.95:1, 5.63:1 mot arbetsytan
-            {45, 109, 177, 255},    // accentSurface      — MÖRK: vit text 5.11:1
-            {40, 98, 160, 255},     // accentSurfaceHover — 6.01:1
-            {34, 86, 141, 255},     // accentSurfacePress — 7.22:1
-            {249, 250, 252, 255},   // onAccent
+            {42, 48, 59, 255},      // border       — hårlinjen, MÖRKARE än ytan
+            {121, 169, 219, 255},   // accent       — LJUS: 3.98:1, 6.03:1 mot arbetsytan
+            {74, 120, 168, 255},    // accentSurface      — MÖRK: vit text 4.62:1
+            {65, 105, 154, 255},    // accentSurfaceHover — 5.66:1
+            {57, 92, 136, 255},     // accentSurfacePress — 6.86:1
+            {255, 255, 255, 255},   // onAccent
             {0, 0, 0, 110},         // shadow       — mörk botten kräver mer alfa
-            {125, 185, 242, 255},   // link         — 4.80:1
-            {167, 207, 246, 255},   // linkHover    — 6.14:1, ljusnar
-            {46, 53, 64, 255},      // titlebar     — ett steg under windowBg
-            {231, 234, 239, 255},   // titlebarText
-            {74, 84, 100, 255},     // chromeHover
-            {86, 97, 114, 255},     // chromePress
+            {133, 187, 238, 255},   // link         — 4.84:1
+            {169, 207, 244, 255},   // linkHover    — 6.04:1, ljusnar
+            {34, 41, 51, 255},      // titlebar     — #222933, remsorna runt innehållet
+            {245, 245, 245, 255},   // titlebarText
+            {52, 61, 76, 255},      // chromeHover
+            {62, 72, 89, 255},      // chromePress
             {196, 43, 28, 255},     // chromeClose
-            {231, 234, 239, 255},   // chromeGlyph  — 5.27:1 mot kapselns hover
+            {245, 245, 245, 255},   // chromeGlyph
             {255, 255, 255, 255},   // chromeCloseGlyph
-            {31, 36, 44, 255},      // frame
+            {22, 27, 34, 255},      // frame
             {255, 95, 87, 255},     // trafficClose
             {204, 76, 69, 255},     // trafficClosePress
             {254, 188, 46, 255},    // trafficMin
@@ -638,6 +647,12 @@ const Theme& Theme::graphite()
         // deriveRoles (kapseln, den skrivskyddade fältytan, panelrubriken …).
         deriveRoles(th.light.colors);
         deriveRoles(th.dark.colors);
+        // RUBRIKRADERNA är ett UNDANTAG från härledningen: i Graphite står de i
+        // remsornas mörkare ton och inte ett steg mot texten från fälten —
+        // paletternas rubrik och kategorierna ramar in som namnlisten gör.
+        // `checkPanelHeader` grindar dem som de härledda.
+        th.light.colors.panelHeader = kGraphiteHeaderLight;
+        th.dark.colors.panelHeader  = kGraphiteHeaderDark;
         return th;
     }();
     return t;

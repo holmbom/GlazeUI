@@ -279,8 +279,9 @@ public:
     //   glazeDefault        "Lavender": husets designade palett, violett
     //                       på lavendeltonade neutraler. Glaze har med flit
     //                       BARA ett tema.
-    //   graphite            "Graphite": Cads palett — blågrå ytor och en
-    //                       mörkare rityta i ett tätt gränssnitt för
+    //   graphite            "Graphite": Cads palett — en yta, ljusare fält,
+    //                       mörkare remsor och rubrikrader och en mörk
+    //                       arbetsyta i ett tätt gränssnitt för
     //                       ritprogram. Handskriven och grindad av
     //                       tests/contrast_gate.cpp. Cad har med flit BARA
     //                       det temat.

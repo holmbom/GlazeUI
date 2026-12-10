@@ -637,7 +637,9 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   "Windows" (Win11-gråskalan, REFERENSEN — grindas inte) och
   **`glazeDefault()`** = "Lavender" (husets violetta palett, KNAPP.md; Glaze
   har med flit BARA det temat) och **`graphite()`** = "Graphite" (Cads
-  palett, blågrå ytor och en mörkare arbetsyta; Cad har med flit BARA det
+  palett: en yta, LJUSARE fält, mörkare remsor och rubrikrader — `panelHeader`
+  satt efter härledningen, ett skrivet undantag — och en mörk arbetsyta; i ljust
+  läge en ljusblå accentyta med mörk `onAccent`; Cad har med flit BARA det
   temat, och den GRINDAS av `tests/contrast_gate.cpp` med familjens krav).
   En GENERERAD familj: **`Theme::slate(Hue)`** — nio paletter byggda ur en
   ljushetstrappa i theme.cpp och grindade av `tests/contrast_gate.cpp`.
