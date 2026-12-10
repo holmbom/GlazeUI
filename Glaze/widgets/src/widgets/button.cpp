@@ -8,20 +8,21 @@
 //   Slate         en rundad platta som LYFTER med raise-skuggan vid hover
 //   Glaze         en LAMINERAD yta — två klippta ljusfält över en tonad
 //                 kropp, bestämd kontur, kort låg skugga
-//   Minimalistic  OUTLINE — ingen egen yta i vila; kanten ÄR formen
+//   Cad           PLATT — en yta i `button` med hårlinje, tillståndet i
+//                 fyllnaden (ingen skugga, ingen laminering)
 // Just det är skälet att ritningen är en switch och inte bara en tabell:
 // hade skillnaden bara varit måtten hade Style räckt.
 //
 // STANDARDKNAPPEN — den knapp Enter trycker just nu i ett
 // fönster med en acceptknapp (`AppWindow::isDefaultButton`) — tar befintliga
-// ROLLER och inga nya mått. I Glaze och Minimalistic är fyllningen accentytan i
+// ROLLER och inga nya mått. I Glaze och Cad är fyllningen accentytan i
 // sina tre tillstånd (`accentSurface`/`…Hover`/`…Press`) och texten `onAccent`,
 // paret som contrast_gate redan grindar till 4,5:1. Per familj:
 //   Slate         ingen accentyta: en vanlig platta med konturen i `accent` —
 //                 fokusringen tar över den när knappen har fokus
 //   Glaze         UTAN laminering — det vita fältet sänker `onAccent` till
 //                 2,91:1 på accentytan (mätt i listbox.cpp)
-//   Minimalistic  kanten i fyllningens färg
+//   Cad  kanten i fyllningens färg
 // En inaktiverad knapp är aldrig standard.
 //
 // contentSize() talar LOGISKA px, som resten av widget-filen: `Draw::measure`
@@ -166,7 +167,7 @@ gfx::Sizef Button::contentSize(const Ctx& c) const
         // någon storlek (annars vore knappen osynlig), och ingen knapp som
         // redan HAR mått påverkas. Det är den här vägen som gör Style:ns
         // höjd till det man FÅR: Glazes Regular 14.72 + 2 × 6.3 = 27.3,
-        // Minimalistics 12.16 + 2 × 2.92 = 18.0. Höjden SKRIVS aldrig, den
+        // Cads 12.16 + 2 × 2.92 = 18.0. Höjden SKRIVS aldrig, den
         // FALLER UT.
         //
         // ALLA tre ritningarna delar den här grenen med flit — axelregeln
@@ -174,7 +175,7 @@ gfx::Sizef Button::contentSize(const Ctx& c) const
         // per UI hade kunnat glida isär från de andra.
         const gfx::Sizef m = Draw::measure(c, content(c));
         if (s.w <= 0.0f) s.w = m.w + 2.0f * c.style->buttonPadX;
-        if (s.h <= 0.0f) s.h = m.h + 2.0f * c.style->buttonPadY;
+        if (s.h <= 0.0f) s.h = controlHeight(*c.style, m.h, c.style->buttonPadY);
         return s;
     }
     }
@@ -224,32 +225,20 @@ void Button::draw(const Ctx& c)
         Draw::content(c, contentRect(c, b), content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        rad + m.focusOffset, Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
 
-    // MINIMALISTIC — "Outline": knappen HAR ingen egen yta i vila. Kanten
-    // ÄR formen, och det är därför den mäts hårdast av alla roller
-    // (buttonBorder ≥ 3:1 mot bakgrunden i BÅDA lägena — grindat i
-    // tests/contrast_gate.cpp).
-    //
-    // De fyra tillstånden (princip 7) ligger i FYLLNADEN och i kantens
-    // färg — aldrig i en förskjutning: vid 18 px höjd är 1 px en artondel
-    // av knappen och läser som ett hopp, inte som ett tryck.
-    //   vila       bara kant + text (ytan är fönstrets)
-    //   hover      en svag fyllning tänds INNANFÖR kanten
-    //   tryck      fyllningen mörknar och kanten går mot accenten
-    //   inaktiv    kant och text dimmas, ingen fyllning
-    // STANDARDKNAPPEN fyller accentytan och ritar kanten i SAMMA färg —
-    // fyllningen betyder tillståndet, familjens regel.
-    case UI::Minimalistic:
-        // YTAN FYLLS I VILA: familjens övriga teman ger komponenterna en
-        // egen bakgrund, och Minimalistic gör det också i vila och inte bara
-        // vid hover — annars flyter kontrollerna ihop med fönstret. Färgen
-        // är `button` = `panel`, en ljushetssteg från `windowBg` i alla nio
-        // paletter. `fillColor()` väljer tillståndsfärgen, så
-        // hover/tryck/inaktiv följer den.
-        Draw::rect(c, b, rad, fillColor(c));
+    // CAD — PLATT YTA OCH HÅRLINJE (doc/research/CAD_UI.md): knappen fylls i
+    // vila, kanten är `buttonBorder` (grindad ≥ 3:1 mot bakgrunden), och
+    // tillstånden syns i FYLLNADEN — aldrig i en skugga eller en förskjutning.
+    //   vila       `button`, kant `buttonBorder`
+    //   hover      `buttonHover`
+    //   tryck      `buttonPress`, kanten `accent`
+    //   fokus      ringen PÅ kanten (`focusOffset` 0) — den ersätter hårlinjen
+    //   inaktiv    `buttonDisabled`, kant `border`, text `textDim`
+    // STANDARDKNAPPEN fyller accentytan och ritar kanten i SAMMA färg.
+    case UI::Cad:
+        Draw::rect(c, b, rad, fillColor(c));   // tillståndets fyllning
 
         Draw::frame(c, b, rad,
                     Pen{!isEnabled()        ? col.border
@@ -261,8 +250,7 @@ void Button::draw(const Ctx& c)
         Draw::content(c, b, content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        rad + m.focusOffset, Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
 
     case UI::Slate:
@@ -280,8 +268,7 @@ void Button::draw(const Ctx& c)
         Draw::content(c, b, content(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), rad + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, rad);
         break;
     }
 }

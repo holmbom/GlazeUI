@@ -35,6 +35,10 @@
 // `invalidate()` som inte når ramen (K11: gammalt svar kvar) och en satt
 // `height` som inte vinner (K11: ett svar i stället för nullopt).
 //
+// AVSNITT 6 mäter DEN TÄTA RITNINGENS GOLV: fokusringen ryms i `overdraw`,
+// `Style::controlH` golvar kontrollhöjden och `Style::pixelSnap` fäster
+// Draws kanter på hela fysiska px (detaljerna vid avsnittet).
+//
 // VAD DEN INTE TÄCKER — skrivet så anspråket inte överdrivs:
 //   - TU-lokala implementationer registrerar sig inte: `DropdownRows`
 //     (dropdown.cpp) och `MenuRows` (menu.cpp) returnerar båda `{0,0}` och
@@ -49,11 +53,13 @@
 // för targetet `glaze` strippas widgetarnas självregistreringar, registret
 // blir tomt och loopen hade varit "grön" på noll typer.
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gfx/null_renderer.h>
@@ -713,6 +719,143 @@ void tabellensHojd()
     }
 }
 
+
+// ------------------------------------------- 6. DEN TÄTA RITNINGENS GOLV
+//
+// Tre förmågor en tät ritning (Cad) bygger på, mätta oberoende av vilka tal
+// en stil väljer:
+//   G1  FOKUSRINGEN ryms i skadans marginal: `Widget::drawFocusRing` sticker
+//       ut `focusOffset` px (pennan ritas innanför ringens rekt), och
+//       `overdraw` är det `paintBounds` ritar om — i varje inbyggd stil.
+//   G2  KONTROLLHÖJDEN: `Style::controlH` är ett GOLV för knappen, fältet,
+//       rullgardinen och färgväljaren (`controlHeight`), i LOGISKA px i båda
+//       skalorna; ett golv under det naturliga måttet ändrar ingenting, och
+//       en satt höjd vinner.
+//   G3  PIXELFÄSTNINGEN: med `Style::pixelSnap` når rektanglarnas kanter,
+//       pennorna och hårlinjernas ändar renderaren som HELA fysiska px —
+//       utan den rakt igenom, så Slate och Glaze ritar som förut.
+// SABOTAGEN den fäller: en ring som läser `focusOffset` med fel tecken
+// eller en stil vars ring sticker ut förbi `overdraw` (G1); en kontroll som
+// räknar höjden förbi `controlHeight` (G2); en `fäst` som glömts i
+// `Draw::rect`, `frame` eller `line`, eller som fäster också utan flaggan (G3).
+
+// Fångar det Draw lämnar renderaren.
+struct Inspelning final : gfx::NullRenderer {
+    std::vector<gfx::Rectf> rektar;
+    std::vector<float>      pennor;
+    std::vector<float>      linjeTal;
+    void fillRoundedRect(const gfx::Rectf& r, float, gfx::Color) override
+    {
+        rektar.push_back(r);
+    }
+    void fillRect(const gfx::Rectf& r, gfx::Color) override { rektar.push_back(r); }
+    void strokeRoundedRect(const gfx::Rectf& r, float, gfx::Color,
+                           float w) override
+    {
+        rektar.push_back(r);
+        pennor.push_back(w);
+    }
+    void line(float x1, float y1, float x2, float y2, gfx::Color) override
+    {
+        linjeTal.insert(linjeTal.end(), {x1, y1, x2, y2});
+    }
+};
+
+bool heltal(float v) { return std::floor(v) == v; }
+
+bool alltHelt(const Inspelning& in)
+{
+    for (const gfx::Rectf& r : in.rektar)
+        if (!heltal(r.x) || !heltal(r.y) || !heltal(r.w) || !heltal(r.h))
+            return false;
+    for (float v : in.pennor)
+        if (!heltal(v))
+            return false;
+    for (float v : in.linjeTal)
+        if (!heltal(v))
+            return false;
+    return !in.rektar.empty() && !in.linjeTal.empty();
+}
+
+void tätaGolvet()
+{
+    std::printf("\n=== 6. den täta ritningens golv ===\n");
+
+    // ---- G1: ringen ryms i overdraw.
+    const std::pair<glaze::UI, const char*> uin[] = {
+        {glaze::UI::Glaze, "Glaze"}, {glaze::UI::Slate, "Slate"},
+        {glaze::UI::Cad, "Cad"}};
+    for (const auto& [u, namn] : uin)
+        for (int i = 0; i < glaze::styleCount(u); ++i) {
+            const glaze::Style& st = glaze::styleAt(u, i);
+            ok(st.focusOffset <= st.overdraw,
+               std::string("G1: fokusringen ryms i overdraw — ") + namn + "/" +
+                   st.name +
+                   " (" + std::to_string(st.focusOffset) + " ≤ " +
+                   std::to_string(st.overdraw) + ")");
+        }
+
+    // ---- G2: kontrollhöjdens golv.
+    const glaze::Style& bas  = glaze::defaultStyle(glaze::UI::Slate);
+    glaze::Style        golv = bas;   // egna adresser: mätcachens miljö
+    golv.controlH            = 40.0f;
+    glaze::Style lågt        = bas;
+    lågt.controlH            = 1.0f;   // under det naturliga måttet
+    for (const float scale : {1.0f, 2.0f}) {
+        const std::string skala = " (skala " + std::to_string(int(scale)) + ")";
+        FalskFont         f(7.0f * scale, bas.uiFontSize * scale);
+        auto höjd = [&](const char* typ, const glaze::Style& st) {
+            std::unique_ptr<glaze::Widget> w = glaze::makeWidget(typ);
+            if (auto* b = dynamic_cast<glaze::Button*>(w.get()))
+                b->setText("OK");
+            return w ? Meter::measure(*w, ctxFör(st, f, scale)).h : -1.0f;
+        };
+        for (const char* typ : {"button", "textinput", "dropdown", "colorpicker"}) {
+            const float natur = höjd(typ, bas);
+            ok(natur > 0.0f && natur < 40.0f && nära(höjd(typ, golv), 40.0f),
+               std::string("G2: golvet 40 lyfter ") + typ + skala +
+                   " — naturligt " + std::to_string(natur));
+            ok(nära(höjd(typ, lågt), natur),
+               std::string("G2: ett golv under det naturliga ändrar inte ") +
+                   typ + skala);
+        }
+        glaze::Button satt;
+        satt.setText("OK");
+        satt.height = 12.0f;
+        ok(nära(Meter::measure(satt, ctxFör(golv, f, scale)).h, 12.0f),
+           "G2: en satt höjd vinner över golvet" + skala);
+    }
+
+    // ---- G3: pixelfästningen.
+    glaze::Style fäst   = bas;
+    fäst.pixelSnap      = true;
+    FalskFont      f(7.0f, bas.uiFontSize);
+    const gfx::Color fg{10, 20, 30, 255};
+    auto rita = [&](const glaze::Style& st, Inspelning& in) {
+        glaze::Ctx c = ctxFör(st, f, 1.25f);
+        c.r          = &in;
+        c.box        = gfx::Rectf{10.3f, 20.6f, 100.0f, 50.0f};
+        glaze::Draw::rect(c, gfx::Rectf{0.3f, 0.7f, 10.1f, 5.2f}, 0.0f, fg);
+        glaze::Draw::frame(c, gfx::Rectf{1.1f, 2.2f, 30.3f, 9.9f}, 2.0f,
+                           glaze::Pen{fg, 1.3f});
+        glaze::Draw::frame(c, gfx::Rectf{1.1f, 2.2f, 30.3f, 9.9f}, 0.0f,
+                           glaze::Pen{fg, 0.0f});
+        glaze::Draw::line(c, 0.2f, 3.3f, 20.4f, 3.3f, glaze::Pen{fg, 0.0f});
+        glaze::Draw::line(c, 0.2f, 3.3f, 20.4f, 3.3f, glaze::Pen{fg, 2.3f});
+        glaze::Draw::line(c, 4.3f, 0.1f, 4.3f, 9.7f, glaze::Pen{fg, 2.3f});
+    };
+    Inspelning med, utan;
+    rita(fäst, med);
+    rita(bas, utan);
+    ok(alltHelt(med), "G3: med pixelSnap når kanterna, pennorna och "
+                      "hårlinjernas ändar renderaren som hela px");
+    ok(!utan.rektar.empty() && !heltal(utan.rektar.front().x),
+       "G3: utan pixelSnap går flyttalen rakt igenom (Slate ritar som förut)");
+    ok(med.rektar.size() == utan.rektar.size() &&
+           med.linjeTal.size() == utan.linjeTal.size(),
+       "G3: fästningen ritar samma former, bara på hela px");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -728,6 +871,7 @@ int main(int argc, char** argv)
     hojdForBredd();
     mätcachen();
     tabellensHojd();
+    tätaGolvet();
 
     std::printf("\n%d fall, %d fel\n", g_fall, g_fel);
     return g_fel == 0 ? 0 : 1;

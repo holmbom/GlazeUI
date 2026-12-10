@@ -28,7 +28,7 @@ tre-fils-modellen och de hårda reglerna.
   lagringen).
   **De fyra utseende-väljarna** (2026-08-12) visar att axlarna är skilda:
   `temaDd` = LÄGET (System/Ljust/Mörkt), `uiDd` = RITNINGEN
-  (Glaze/Slate/Minimalistic), `themeDd` = FÄRGEN och `styleDd` = MÅTTEN.
+  (Glaze/Slate/Cad), `themeDd` = FÄRGEN och `styleDd` = MÅTTEN.
   De två sista fylls ur det VALDA UI:t (`glaze::themeCount/themeAt` resp.
   `styleCount/styleAt`) — teman och styles hör till sitt UI, det finns
   ingen global lista. `uiDdChanged` kallar `setUI` (som återställer de två
@@ -66,7 +66,7 @@ tre-fils-modellen och de hårda reglerna.
   (`kompBild → valA → valB → skjut → skjutVarde → forlopp → obestamd`).
   Panelerna ankras mot varandra: `prova` under `utseende`, `komp` bredvid
   `utseende`, `panel` bredvid `prova` och under `komp`.
-  **Poängen är stilbytet, och den är verifierad renderad:** i Minimalistic
+  **Poängen är stilbytet, och den är verifierad renderad:** i Cad
   är knapparna ~18 px höga mot Slates ~27 och märkbart smalare — med
   `x = 160` gapade raden, med ankaret står de 12 px isär i BÅDA. Ett spikat
   tal är en POSITION och sann i exakt en Style; ett ankare är en RELATION
@@ -148,7 +148,7 @@ tre-fils-modellen och de hårda reglerna.
   oförändrade, och det är räknat och inte gissat: en Top-carve flyttar
   `area.y` men lämnar `area.y + area.h` orörd, så de botten-ankrade
   knapparna står stilla och klientstorleken behöver inte ändras. Verifierat
-  RENDERAT (glaze-render) i Slate och Minimalistic vid minimimåttet.
+  RENDERAT (glaze-render) i Slate och Cad vid minimimåttet.
 - **`widget_gallery.h/.cpp`** — **galleriet: alla widgets, var och en i
   minst TVÅ tillstånd** (normalt + inaktiverat), öppnat från startsidans
   `galleriBtn` ("Alla widgets…") eller direkt med **`demo --gallery`**.
@@ -321,6 +321,10 @@ tre-fils-modellen och de hårda reglerna.
       drift med `addPage` (i `nySida`, FAS1_B_WIDGETS); en inaktiverad med översatta rubriker. Den ligger i galleriets
       egen flikkontroll, så Ctrl+Tab inifrån en av dess sidor tas av den
       INRE — fokus närmast vinner).
+    **Band och paletter** (CAD_UI, byggd i `gallery_palettes.cpp` — demoCads komponenter i varje ritning) — 38 Ribbon
+      (Start med Rita/Ändra, Linje med RIK tooltip, kontextuell Textredigerare) · 39 TabStrip överst och underst ·
+      40 TabStrip stående Left/Right · 41 StackPanel med tre Expander · 42 DockHost med en onålad palett (stående
+      handtag); fötterna spända och radbrutna (`spänn`), texterna 2100–2132.
     **Väljare** (post 20, sjunde fliken) — 22 ColorPicker (en textfärg vars
       provtext under följer valet LIVE — `prov->setColor(…)` i `onChange` —
       en STRÄCKT med färgen i kodens form `gfx::Color{…}` och en
@@ -644,10 +648,9 @@ tre-fils-modellen och de hårda reglerna.
   (`setDialogResult(OK/Cancel)`, REQ2_DIALOGER) som fönstrets standard- och
   avbrytknapp (`setAcceptButton`/`setCancelButton`): Enter = OK, Escape =
   Avbryt, och accentytan följer fokus mellan knapparna.
-- **`free_window.h/.cpp`** — transparent fönster (VISION-exemplet): rund
-  platta + text som sticker ut, `setTransparent(true)` före show; klick
-  utanför formen går igenom till fönstret under (Windows). Stäng-knappen
-  är ankarlös (= centrerad).
+- **`free_window.h/.cpp`** — transparent fönster (VISION-exemplet): rund platta + text som sticker ut,
+  `setTransparent(true)` före show; klick utanför formen går igenom till fönstret under (Windows). Stäng-knappen är
+  ankarlös (= centrerad).
 - **`tray_window.h/.cpp`** (SYSTEMFÄLTET, 2026-10-12) — **`demo --tray`**, en
   app som BOR i systemfältet; HANDKODAT som `about_dialog`/`free_window` —
   kodvägen (ikonen kan stå i `.glazeui` sedan FONSTER_OCH_TIMER, se
@@ -954,7 +957,7 @@ Erik E9: *"demot ska ha all text som ändras … appen ska ju demo:a vad som
   (`"Reglage: " + värde`, `"Hej " + namn + "!"`). `syncSprak()` delas av
   `onLoad` och kroken, så start och drift inte kan glida isär.
 - **DET SOM MEDVETET INTE ÖVERSÄTTS:** egennamn i listor (Glaze · Slate ·
-  Minimalistic), API-namn (Custom · Information · OKCancel · None · Left …),
+  Cad), API-namn (Custom · Information · OKCancel · None · Left …),
   tal (0.8 · 1.0 · 1.25), `name`-rader, assetnycklar, dock-värden och
   GENVÄGAR (`"Ctrl+N"` är den KANONISKA serialiseringsformen och får aldrig
   översättas — visningen översätts av ramverket).

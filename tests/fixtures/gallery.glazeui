@@ -1275,6 +1275,183 @@ void WidgetGallery::initializeComponent()
     mdTxt.x = 8;
     mdTxt.anchorTop = {"mdA", 6};
 
+    grpStapel.x = 1276;
+    grpStapel.y = 132;
+    grpStapel.width = 304;
+    grpStapel.height = 268;
+    grpStapel.setBorder(true);
+
+    stapRub.setText("29 · Expander, StackPanel");
+    stapRub.x = 8;
+    stapRub.y = 6;
+
+    stapN.setSpacing(glaze::Gap::XS);
+    stapN.setPadding(glaze::Gap::XS);
+    stapN.x = 8;
+    stapN.y = 30;
+    stapN.width = 288;
+    stapN.height = 200;
+    stapN.setBorder(true);
+
+    expN.setText("Utfällt");
+    expN.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
+    expN.height = 52;
+
+    expNTxt.setText("Innehållet under rubriken");
+    expNTxt.dock = glaze::Dock::Top;
+
+    expF.setText("Fällt");
+    expF.setExpanded(false);
+
+    expD.setText("Inaktiverat");
+    expD.disable();
+    expD.height = 52;
+
+    expDTxt.setText("Barnen följer inte med");
+    expDTxt.dock = glaze::Dock::Top;
+
+    stapRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    stapRad.setPadding(glaze::Gap::XS);
+    stapRad.setBorder(true);
+    stapRad.height = 40;
+
+    stapA.setText("A");
+
+    stapB.setText("B");
+
+    stapC.setText("C");
+
+    stapTxt.setText("Utfällt / fällt / inaktiverat / vågrät rad");
+    stapTxt.setRole(glaze::Label::Role::Dim);
+    stapTxt.x = 8;
+    stapTxt.y = 240;
+
+    grpRemsa.x = 1276;
+    grpRemsa.y = 412;
+    grpRemsa.width = 304;
+    grpRemsa.height = 140;
+    grpRemsa.setBorder(true);
+
+    remsaRub.setText("30 · TabStrip");
+    remsaRub.x = 8;
+    remsaRub.y = 6;
+
+    remsaN.setTabs({{"Start"}, {"Ritning1*", glaze::stockIcon(glaze::StockIcon::FileDwg, 16, glaze::IconStyle::Auto)}, {"Ritning2"}});
+    remsaN.setSelectedIndex(1);
+    remsaN.setClosable(true);
+    remsaN.setShowAddButton(true);
+    remsaN.x = 8;
+    remsaN.y = 30;
+    remsaN.width = 288;
+
+    remsaD.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    remsaD.setAlignment(glaze::TabStrip::Alignment::Bottom);
+    remsaD.x = 8;
+    remsaD.y = 72;
+    remsaD.width = 288;
+    remsaD.disable();
+
+    remsaTxt.setText("Överst, stängbar med + / underst, av");
+    remsaTxt.setRole(glaze::Label::Role::Dim);
+    remsaTxt.x = 8;
+    remsaTxt.y = 112;
+
+    grpBand.x = 3488;
+    grpBand.y = 432;
+    grpBand.width = 304;
+    grpBand.height = 244;
+    grpBand.setBorder(true);
+
+    bandRub.setText("31 · Ribbon");
+    bandRub.x = 8;
+    bandRub.y = 6;
+
+    bandN.x = 8;
+    bandN.y = 30;
+    bandN.width = 288;
+    bandN.dock = glaze::Dock::None;
+
+    bandStart.setText("Start");
+
+    bandRita.setText("Rita");
+    bandRita.width = 176;
+
+    bandLinje.setText("Linje");
+    bandLinje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+
+    bandCirkel.setText("Cirkel");
+    bandCirkel.setImg(glaze::stockIcon(glaze::StockIcon::Circle, 16, glaze::IconStyle::Auto));
+    bandCirkel.setSplit(true);
+    bandCirkel.addItem({}, "Centrum, radie");
+
+    bandRekt.setText("Rekt");
+    bandRekt.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
+
+    bandAndra.setText("Ändra");
+    bandAndra.setDialogLauncher(true);
+    bandAndra.width = 104;
+
+    bandFlytta.setText("Flytta");
+    bandFlytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+
+    bandKopiera.setText("Kopiera");
+    bandKopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
+
+    bandRadera.setImg(glaze::stockIcon(glaze::StockIcon::Delete, 16, glaze::IconStyle::Auto));
+    bandRadera.setToolTip("Radera");
+
+    bandVy.setText("Vy");
+
+    bandKont.setText("Text");
+    bandKont.setContextual(true);
+
+    bandD.setMinimized(true);
+    bandD.x = 8;
+    bandD.y = 176;
+    bandD.width = 288;
+    bandD.dock = glaze::Dock::None;
+    bandD.disable();
+
+    bandDStart.setText("Start");
+
+    bandDVy.setText("Vy");
+
+    bandTxt.setText("Stort, mellan och litet, startaren / minimerat, av");
+    bandTxt.setRole(glaze::Label::Role::Dim);
+    bandTxt.x = 8;
+    bandTxt.y = 214;
+
+    grpStaende.x = 3804;
+    grpStaende.y = 360;
+    grpStaende.width = 304;
+    grpStaende.height = 324;
+    grpStaende.setBorder(true);
+
+    staRub.setText("32 · Stående flikar");
+    staRub.x = 8;
+    staRub.y = 6;
+
+    staV.setTabs({{"Rita"}, {"Ändra", glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto)}, {"Kommentarer"}});
+    staV.setSelectedIndex(1);
+    staV.setAlignment(glaze::TabStrip::Alignment::Left);
+    staV.x = 8;
+    staV.y = 30;
+    staV.height = 260;
+
+    staH.setTabs({{"Modell"}, {"Layout1"}});
+    staH.setClosable(true);
+    staH.setShowAddButton(true);
+    staH.setAlignment(glaze::TabStrip::Alignment::Right);
+    staH.x = 268;
+    staH.y = 30;
+    staH.height = 260;
+    staH.disable();
+
+    staTxt.setText("Vänster / höger, stängbar med +, av");
+    staTxt.setRole(glaze::Label::Role::Dim);
+    staTxt.x = 8;
+    staTxt.y = 298;
+
     stangBtn.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     sldN.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { sldChanged(s, e); };
     grid1.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { gridChanged(s, e); };
@@ -1546,6 +1723,52 @@ void WidgetGallery::initializeComponent()
     grpMd.adopt(mdD);
     grpMd.adopt(mdA);
     grpMd.adopt(mdTxt);
+    root().adopt(grpStapel);
+    grpStapel.adopt(stapRub);
+    grpStapel.adopt(stapN);
+    stapN.adopt(expN);
+    expN.adopt(expNTxt);
+    stapN.adopt(expF);
+    stapN.adopt(expD);
+    expD.adopt(expDTxt);
+    stapN.adopt(stapRad);
+    stapRad.adopt(stapA);
+    stapRad.adopt(stapB);
+    stapRad.adopt(stapC);
+    grpStapel.adopt(stapTxt);
+    root().adopt(grpRemsa);
+    grpRemsa.adopt(remsaRub);
+    grpRemsa.adopt(remsaN);
+    grpRemsa.adopt(remsaD);
+    grpRemsa.adopt(remsaTxt);
+    root().adopt(grpBand);
+    grpBand.adopt(bandRub);
+    grpBand.adopt(bandN);
+    bandN.adopt(bandStart);
+    bandStart.adopt(bandRita);
+    bandRita.adopt(bandLinje);
+    bandRita.adopt(bandCirkel);
+    bandRita.adopt(bandRekt);
+    bandStart.adopt(bandAndra);
+    bandAndra.adopt(bandFlytta);
+    bandAndra.adopt(bandKopiera);
+    bandAndra.adopt(bandRadera);
+    bandN.adopt(bandVy);
+    bandN.adopt(bandKont);
+    grpBand.adopt(bandD);
+    bandD.adopt(bandDStart);
+    bandD.adopt(bandDVy);
+    grpBand.adopt(bandTxt);
+    root().adopt(grpStaende);
+    grpStaende.adopt(staRub);
+    grpStaende.adopt(staV);
+    grpStaende.adopt(staH);
+    grpStaende.adopt(staTxt);
+
+    bandRita.setItemSize(bandLinje, glaze::RibbonSize::Large);
+    bandRita.setItemSize(bandCirkel, glaze::RibbonSize::Large);
+
+    bandAndra.setItemSize(bandRadera, glaze::RibbonSize::Small);
 
     dockVard.setLayout("v1;dockU=bottom,0,70,0,0;dockV=left,110,0,0,0");
 }

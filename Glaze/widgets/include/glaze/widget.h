@@ -94,7 +94,7 @@ struct Anchors {
 // SYSKONANKARE — placera en kant mot en ANNAN
 // WIDGET i stället för mot förälderns kant. Ett spikat `x = 210` uttrycker
 // en POSITION, och en position är bara sann i EN Style: Slates knapphöjd
-// är 26.7 px och Minimalistics 18, så vid stilbyte stämmer talet inte och
+// är 26.7 px och Cads 18, så vid stilbyte stämmer talet inte och
 // felet KASKADERAR åt höger. Syskonankaret uttrycker RELATIONEN — "8 px
 // efter knapp7" — och den är sann i varje Style, eftersom positionen
 // härleds ur grannens FAKTISKA, stil-mätta rect vid varje `resolve()`.
@@ -239,6 +239,12 @@ struct ChangeArgs : EventArgs {};
 // `onExpand`/`onCollapse`: `row` är APPENS radindex. Ärver `ChangeArgs`, så en
 // handler skriven för `ChangeArgs&` tar emot den också.
 struct RowArgs : ChangeArgs { int row = -1; };
+
+// `onTabClose` — VILKEN flik användaren bad att få stänga, på flikkontrollen
+// och flikremsan. Fliken tas aldrig bort av widgeten: appen gör det i handlern.
+struct TabCloseArgs : EventArgs {
+    int index = -1;   // flikens index
+};
 
 // AKTIVERINGEN — användaren "öppnade" den aktuella
 // posten: dubbelklick på den eller Enter (WinForms `ItemActivate`, wx
@@ -1165,6 +1171,21 @@ public:
     const std::string& toolTip() const { return toolTip_.str(); }
     const TrText&      toolTipToken() const { return toolTip_; }
 
+    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, AutoCADs verktygstips): med en
+    // BESKRIVNING blir `toolTip` en RUBRIK i fetstil, och beskrivningen står
+    // under den, bruten vid `Style::toolTipMaxW`; en BILD (`ImageSource`, en
+    // asset eller en standardikon) står sist, i sin naturliga storlek. Båda
+    // hör till widgetens EGEN tooltip — en del-tooltip ur `toolTipAt` är ren
+    // text. Utan rubrik visas ingenting (tom `toolTip` = ingen tooltip).
+    // Setter-fält i `.glazeui` som `toolTip`. SKRIVEN GRÄNS: bilden visas
+    // direkt, inte i ett andra steg efter en längre vila som AutoCADs — en
+    // popup kan inte växa efter att den visats (Wayland).
+    void               setToolTipDescription(TrText t);
+    const std::string& toolTipDescription() const { return toolTipDesc_.str(); }
+    const TrText&      toolTipDescriptionToken() const { return toolTipDesc_; }
+    void               setToolTipImage(ImageSource img);
+    const ImageSource& toolTipImage() const { return toolTipImg_; }
+
     // TOOLTIP PER DEL — tooltipen vid (x, y), FYSISKA
     // fönsterkoordinater som mus-krokarnas, med widgetens behavior-Ctx
     // (`ctxFor`). Basen svarar med widgetens egen (`toolTipToken()`) var
@@ -1428,6 +1449,10 @@ public:
     {
         if (key == "toolTip") {
             setToolTip(value);
+            return true;
+        }
+        if (key == "toolTipDescription") {
+            setToolTipDescription(value);
             return true;
         }
         return false;
@@ -1835,6 +1860,18 @@ public:
     // läser den också för textregeln (ett tecken i ett textfält når ingen
     // genväg) och för att slå på OS:ets textinmatning.
     virtual bool wantsTextInput() const { return false; }
+
+    // FOKUSRINGEN runt en form — EN regel för varje kontroll, också en egen
+    // widget. `shape` är formen ringen följer (widget-lokala LOGISKA px, som
+    // `Draw`) och `shapeRadius` dess hörnradie. Stilen avgör var ringen står:
+    // `focusOffset` > 0 UTANFÖR kanten (Slate 1, Glaze 3), 0 PÅ kanten — ringen
+    // ersätter hårlinjen —, < 0 INNANFÖR. Radien följer koncentriskt och
+    // golvas vid 0; pennan `focusWidth` ritas innanför ringens rekt (fasadens
+    // `strokeRoundedRect`), så ringen sticker ut `focusOffset` px och ryms i
+    // `overdraw` (measure_gate). Färgen är `accent`. PUBLIK och statisk:
+    // textfältets delade ritning (src/text_field.cpp) är ingen medlem.
+    static void drawFocusRing(const Ctx& c, const gfx::Rectf& shape,
+                              float shapeRadius);
 
 protected:
     // Storlek i LOGISKA px; default `{width, height}` rakt av. Widgets med
@@ -3022,6 +3059,8 @@ private:
     // AppWindow (friend), som invaliderar widgeten när den ändras.
     // TOOLTIPEN — bara texten bor här; visningen är fönstrets.
     TrText     toolTip_;
+    TrText     toolTipDesc_;   // den rika tooltipens beskrivning
+    ImageSource toolTipImg_{}; // och bild
     // PEKARENS FORM — satt av appen, tom = `cursorAt`.
     // Fönstret läser den (friend) i `AppWindow::updateCursor`.
     std::optional<gfx::PointerShape> cursor_;

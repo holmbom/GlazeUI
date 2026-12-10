@@ -188,12 +188,13 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   direkt efter länkningen och FÖRE invalideringen, `detach` kör
   `childRemoved(barn)` efter `setOwnerForTree(nullptr)` — barnet är ute ur
   listan men ännu inte förstört.
-- **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och
-  `DockHost`: `sash::draw` (familjernas form — Glaze en greppstav på en
-  hårlinje, Slate/Minimalistic en linje som tänds i `accent`),
-  `sash::cursor` (↔/↕), och de två räknestegen `paneFromPointer` (pekaren
-  → rutans mått, med greppets offset så skiktet inte hoppar) och
-  `clampPane` (minimimåtten; den fasta rutans vinner när båda inte ryms).
+- **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och `DockHost`: `sash::draw` (Glaze en greppstav
+  på en hårlinje, Slate/Cad en linje som tänds i `accent`), `sash::cursor` (↔/↕), `paneFromPointer` (med
+  greppets offset, så skiktet inte hoppar) och `clampPane` (den fasta rutans minimimått vinner).
+- **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
+  bredderna och vattenfyllningen (`layout`, stående som en transponerad rad), stängknappen och rubrikens yta, formen
+  per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
+  knapparnas platta — så de två aldrig ritar eller krymper olika.
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`number_text.h`** (INTERN) — talet som text för `SpinBox` och de typade cellerna: `isNumberChar`,
   `filterNumberChars` (talfältens tangentfilter), `parseUser`, `effective` (klampning, avrundning, −0 → 0),
@@ -201,7 +202,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`value_cell.h/.cpp`** (INTERN) — DE TYPADE CELLERNA, `glaze::valuecell`, delade av PropertyGrid och DataGrid (och
   listvyns och kolumnhuvudets kryssruta): textformerna, talets tolkning och sparning (`commitNumber` → Ok/Empty/
   Invalid), geometrin (`numberFieldRect` — ritningen och talets editor i samma yta), måtten, ritningen (kryss, färg,
-  tal, fel, knapp, kategoriraden) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
+  tal, fel, knapp, kategoriraden — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
   tolkar eller ser olika ut; inga tal, inga färger, inget statiskt tillstånd.
 - **`column_sizing.h`** (INTERN, header-only) — KOLUMNLÄGENAS räkning, `glaze::columnsizing`, delad av ColumnPanel och
   PropertyGrid (`baseWidth`, `autosizeShare`, `effectiveWidth`), ren aritmetik i logiska px.
@@ -209,7 +210,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `scrollbarArm`/`scrollbarTimer`/`scrollbarPointer`); tiderna bär widgetarna, klockan `detail::scrollbarNowMs`.
 - **`text_field.h/.cpp`** (INTERN) — TEXTFÄLTET, delat av `TextInput` och `TextArea` (`sash.h`-prejudikatet):
   `drawSurface` (ytan och kanten per familj med `switch (c.ui)` och de fyra tillståndens tabeller; svaret är
-  markeringens färgpar), `drawFocusRing`, `drawRun` (EN textrad med valfri markering i tre segment — TextInputs rad
+  markeringens färgpar), `drawFocusRing` (= `Widget::drawFocusRing` med fältets hörnradie), `drawRun` (EN textrad med valfri markering i tre segment — TextInputs rad
   och varje rad i det flerradiga fältet), `caretWidth` (aldrig under en fysisk px), UTF-8-gränserna
   (`nextBoundary`/`prevBoundary`/`floorBoundary` — den sista för en position ur en ANNAN text, `setText` i båda
   fälten), `wordAt` (dubbelklickets ord: ordtecken — ASCII-alnum, `_`, allt utanför ASCII — blanktecken eller
@@ -262,6 +263,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   att bli 12 (`std::stof`-fällan); `SpinBox` har en egen literal-tolk, en
   känd dubblering. `parseImg` ("lista/nyckel" → `AssetHandle`, delad av
   `Button`, `Picture` och verktygsknappen) bor här av `parseAlign`s skäl.
+  **`parseGap`** är avståndsskalans steg (`none`/`xs`/`s`/`m`/`l`/`xl` →
+  `Gap`) för StackPanel och Expander.
   **`parseHexColor`/`hexColorText`** är färgens textform `#RRGGBB` — STRIKT
   (valfritt `#`, exakt sex hexsiffror — åtta, `#RRGGBBAA`, bara med
   alfaflaggan, som färgväljaren sätter — inga blanksteg, ingen kortform) —
@@ -364,13 +367,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   uppladdningsbudgeten och LRU:n — utan pixlar svarar den med den textur den
   har, annars nullptr —; en RenderTexture svarar nullptr. `sourceSize` svarar
   källans mått för valregeln, ur handtaget.
-- **`draw.cpp`** — implementationen av **`Draw`** (publika headern är
-  [../include/glaze/draw.h](../include/glaze/draw.h)): RITANDET och inget
-  annat. **Inga konstanter, inga mått, inga färger** — allt sådant kommer in
-  som argument. Det ENDA filen vet på egen hand är DPI: `phys()` är det enda
-  stället widget-relativa LOGISKA px blir absoluta FYSISKA (`c.box` +
-  `c.scale`), och det är därför ritkod aldrig innehåller `resolve()` eller `*
-  c.scale`. Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
+- **`draw.cpp`** — implementationen av **`Draw`** ([../include/glaze/draw.h](../include/glaze/draw.h)): RITANDET
+  och inget annat — inga konstanter, mått eller färger. Det ENDA filen vet själv är DPI: `phys()` är det enda
+  stället LOGISKA px blir FYSISKA (`c.box` + `c.scale`), därför står varken `resolve()` eller `* c.scale` i
+  ritkod. **PIXELFÄSTNINGEN** är det enda Draw läser ur stilen (`Style::pixelSnap`, Cad): `fäst`/`fästPenna`/
+  `fästKoord` ger `rect`, `frame` och raka linjer kanter, pennor och hårlinjeändar på HELA fysiska px; utan
+  flaggan (eller utan stil) går talen rakt igenom (`measure_gate` G3). Primitiverna listas vid `draw.h` i include-CLAUDE.md; här det
   implementationen bär: `laminate` tar andelarna och färgerna som PARAMETRAR
   (Draw känner aldrig en widgets Style-fält); glyf-formernas proportioner är
   TECKNENS definition (rutan som skickas in är hela måttet); `elide` ritar en
@@ -406,7 +408,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   öppna streck `line`; proportionerna står här och bara här.
 - **`style.cpp`** — MÅTT-tabellerna + uppslaget `styleCount/styleAt/
   defaultStyle(UI)`: HÄR bor varje tal som styr utseendet, i logiska px, per UI
-  (`kSlateRegular` / `kGlazeRegular` / `kMinimalisticRegular`). Ett mått som
+  (`kSlateRegular` / `kGlazeRegular` / `kCadRegular`). Ett mått som
   FLERA widgets läser får inte heta `<widget>…` (`sheenLower`/`sheenUpper` i
   den delade sektionen — fem widgets laminerar); omvänt fick sliderns tumme
   EGNA `sliderShadowDy/Blur`. `kSlateRegular` är BASEN och skrivs ut i sin
@@ -722,13 +724,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   sessionens slut stoppar timern. Tröskeln är EUKLIDISK (MER än
   `dragThreshold`), utanför klientytan finns inget mål, och efter `MouseLeave`
   står pekaren på −1e9. Grind: `dnd_gate`, `tree_gate` Q8–Q9. **(6) DRAG FRÅN ANDRA PROGRAM** (`externalDrag`, en gren per händelse): inträdet läser `gfx::dropPayload`, gör sessionen Active med `dropId` (ingen källa, ingen dragbild; ett gammalt besök avslutas, ett internt drag går före), over hoppar över samma punkt och modifierare (regel 1, ingen present per rörelse — ramen ritas om med målets skada), leave är `dragCancel`, Drop `dragRelease` (OS:ets nej eller ett dolt fönster ⇒ `dragCancel`); `externalDropReply` är svaret. `handleEvent`s mus- och tangentgrenar och `dropPointer` frågar `internalDragActive()`. I app.cpp: `App::externalDrag` (drophandlern — dispatch, svaret, `postWakeup`), `dispatchDepth_` (RAII i `dispatch`, nollat i en nästlad pump) och modalfiltrets syntetiska `DragLeave`.
-- **`tooltip.h`** (INTERN) **+ `tooltip.cpp`** — TOOLTIPEN: plattan
-  (`ToolTipBody`, `switch (c.ui)`, bryter mot `Style::toolTipMaxW`; `measure`
-  är den ENDA mätningen, så storleken och radbrytningen aldrig går isär),
-  popup-fönstret (`ToolTipWindow` — `Chrome::None` + `setPopup(true)`,
-  stänger sig vid ett tryck och meddelar ägaren via `onClose`) och
-  `AppWindow`s `toolTip*`-metoder (sessionen `tip_`, fönstret `tipWin_`, ett
-  per ägare, lat; timer-id:t `kToolTipTimerId` i ramverkets höga intervall).
+- **`tooltip.h`** (INTERN) **+ `tooltip.cpp`** — TOOLTIPEN: plattan (`ToolTipBody`, `switch (c.ui)`, bryter mot
+  `Style::toolTipMaxW`; `measure` är den ENDA mätningen, så storleken och radbrytningen aldrig går isär — den RIKA
+  plattan, fet rubrik, beskrivning och bild, är `rikaBlock` för båda, och `toolTipShow` ger den bara när texten är
+  källans EGEN `toolTipToken()`), popup-fönstret (`ToolTipWindow` — `Chrome::None` + `setPopup(true)`, stänger sig
+  vid ett tryck och meddelar ägaren via `onClose`) och `AppWindow`s `toolTip*`-metoder (sessionen `tip_`, fönstret
+  `tipWin_`, ett per ägare, lat; timer-id:t `kToolTipTimerId` i ramverkets höga intervall).
   Fem saker att inte råka bryta:
   **(1) POPUP, inte overlay** — en tooltip får gå utanför fönstret, och
   Wayland saknar skärmrymd, så placeringen går genom popup-kontraktet
@@ -917,11 +918,12 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   tangentnamnet efter dem översätts). `MenuPath` med sin PRIVATA validator och
   `menuTokenMatches` bor också här.
 - **`theme.cpp`** — `Theme::resolve()` (System → `gfx::systemTheme()` per
-  anrop) + de två HANDSKRIVNA paletterna (`glazeDefault()` "Lavender" — varje
-  färg grindad, mätvärdet i kommentaren — och `slateDefault()` "Windows", med
-  trafikljusen lika i båda lägena; Windows är REFERENSEN och grindas inte). **PALETTGENERATORN**
-  (`Theme::slate(Hue)`/`Theme::minimalistic(Hue)`): `color::hsl` (färghjälparna bor i **`color.cpp`**, publika i glaze/color.h) + en
-  LJUSHETSTRAPPA (`struct Ladder`, en per familj och läge) som mappar hue →
+  anrop) + de tre HANDSKRIVNA paletterna (`glazeDefault()` "Lavender" och
+  `graphite()` "Graphite" — varje färg grindad, mätvärdet i kommentaren,
+  Graphite också av `contrast_gate` — och `slateDefault()` "Windows", med
+  trafikljusen lika i alla; Windows är REFERENSEN och grindas inte). **PALETTGENERATORN**
+  (`Theme::slate(Hue)`): `color::hsl` (färghjälparna bor i **`color.cpp`**, publika i glaze/color.h) + en
+  LJUSHETSTRAPPA (`struct Ladder`, en per läge) som mappar hue →
   hel `Theme`; Neutral är samma funktion med mättnad 0. Trappan skrivs och
   kommenteras, hexvärdena är dess utfall, och `contrast_gate` mäter dem. TVÅ
   saker avgörs av MÄTNING, för de beror på kulören: `onAccent` är den av
@@ -929,9 +931,9 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   flyttar ALLTID BORT från den (annars landar hover i dödbandet runt
   luminans 0.19 där ingendera når 4.5:1). `themeCount/themeAt/defaultTheme`
   mappar UI → temalistan (index 0 = default). Nya roller: rot-CLAUDE.md
-  (SIST i `Colors`, i båda handskrivna och i generatorn); de HÄRLEDDA räknas
+  (SIST i `Colors`, i de tre handskrivna och i generatorn); de HÄRLEDDA räknas
   i **`deriveRoles()`** (kapseln, `fieldReadOnly`, `dropHint` =
-  `accentSurface` med `kDropHintAlpha`, `canvasGrid`, `stock*`, `panelHeader`) i ETT anrop från alla tre ställena —
+  `accentSurface` med `kDropHintAlpha`, `canvasGrid`, `stock*`, `panelHeader`) i ETT anrop från alla fyra ställena —
   en glömd härledd roll blir svart. **`deriveStatus()`**
   (`warningSurface`/`onWarning`/`errorSurface`/`onError`) är den enda som
   INTE läser paletten: FASTA vinklar (amber 44°, röd 358°) vid en ljushet,

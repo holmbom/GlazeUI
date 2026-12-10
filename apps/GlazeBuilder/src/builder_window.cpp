@@ -108,6 +108,8 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // ett översättnings-id visas skrivskyddat (översättningsspärren nedan gäller
     // varje Prop vars värde är `glaze::tr(N)`, inte bara `text`).
     {nullptr, "toolTip",   FieldKind::Text, "", ""},
+    {nullptr, "toolTipDescription", FieldKind::Text, "", ""},
+    {nullptr, "toolTipImage", FieldKind::Raw, "", ""},
     // PEKAREN — basens egenskap, alla typer. Valen är
     // `gfx::PointerShape`s poster; `resetCursor()` (tillbaka till typens
     // egen) är en Call och har ingen panelrad.
@@ -303,6 +305,17 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::TabControl", "selectedIndex", FieldKind::Integer, "", ""},
     {"glaze::TabControl", "closable",  FieldKind::Bool, "true;false", ""},
     {"glaze::TabPage",    "text",      FieldKind::Text, "", ""},
+    {"glaze::TabStrip",   "selectedIndex", FieldKind::Integer, "", ""},
+    {"glaze::TabStrip",   "closable",      FieldKind::Bool, "true;false", ""},
+    {"glaze::TabStrip",   "showAddButton", FieldKind::Bool, "true;false", ""},
+    {"glaze::TabStrip",   "alignment",     FieldKind::Enum, "Top;Bottom;Left;Right",
+     "glaze::TabStrip::Alignment::"},
+    {"glaze::Ribbon",     "selectedIndex", FieldKind::Integer, "", ""},
+    {"glaze::Ribbon",     "minimized",     FieldKind::Bool, "true;false", ""},
+    {"glaze::RibbonTab",  "text",          FieldKind::Text, "", ""},
+    {"glaze::RibbonTab",  "contextual",    FieldKind::Bool, "true;false", ""},
+    {"glaze::RibbonGroup", "text",         FieldKind::Text, "", ""},
+    {"glaze::RibbonGroup", "dialogLauncher", FieldKind::Bool, "true;false", ""},
     // FILVÄLJARFÄLTET. Sökvägen är en sträng (Text), läget ett enum
     // med dialogens prefix. Filtren är ANROP (kollektionen) och har ingen
     // panelrad.
@@ -349,6 +362,20 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     // dockningspanelens rader.
     {"glaze::FloatingPanel", "text",     FieldKind::Text, "", ""},
     {"glaze::FloatingPanel", "closable", FieldKind::Bool, "true;false", ""},
+    // DEN STAPLADE PANELEN — riktningen och luftens två steg ur stilens
+    // avståndsskala.
+    {"glaze::StackPanel", "orientation", FieldKind::Enum,
+     "Vertical;Horizontal", "glaze::StackPanel::Orientation::"},
+    {"glaze::StackPanel", "spacing",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
+    {"glaze::StackPanel", "padding",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
+    // DET HOPFÄLLBARA AVSNITTET — rubriken, läget och luften (bilden går
+    // bildradens väg, som dockningspanelens).
+    {"glaze::Expander",   "text",        FieldKind::Text, "", ""},
+    {"glaze::Expander",   "expanded",    FieldKind::Bool, "true;false", ""},
+    {"glaze::Expander",   "padding",     FieldKind::Enum,
+     "None;XS;S;M;L;XL", "glaze::Gap::"},
     // TERMINALEN — programmet som tre texter, läget och
     // schemat som enum, historiken som heltal; textstorleken är ett MÅTT
     // (Raw, som fältens). Miljön och de egna färgerna är Call-satser utan

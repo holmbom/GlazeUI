@@ -51,11 +51,11 @@ void draw(const Ctx& c, const gfx::Rectf& r, bool vertical, bool hot)
         break;
     }
 
-    // MINIMALISTIC — "spår är streck": bara
+    // CAD — "spår är streck": bara
     // linjen, och tillståndet i linjens FÄRG. Ritas som Slate — skrivet här
     // och inte underförstått: ett skikt i en outline-familj har ingen yta
     // att avstå från, så de två formspråken landar i samma streck.
-    case UI::Minimalistic:
+    case UI::Cad:
 
     // SLATE — en YTA delad av en hårlinje i
     // kontrollkanten. Het: linjen blir `accent` i fokusringens tjocklek, så

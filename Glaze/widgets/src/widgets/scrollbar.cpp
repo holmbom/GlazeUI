@@ -93,7 +93,7 @@ void Scrollbar::draw(const Ctx& c)
         break;
     }
 
-    // MINIMALISTIC — INGEN RÄNNA ALLS. Det är
+    // CAD — INGEN RÄNNA ALLS. Det är
     // hela skillnaden mot de två andra familjerna, och den räcker: en
     // rullningslist utan ränna är en tumme som svävar i innehållet, vilket
     // är precis vad "ingen egen yta i vila" betyder för den här widgeten.
@@ -112,7 +112,7 @@ void Scrollbar::draw(const Ctx& c)
     //              för tre nivåer och trycket syns i att den FLYTTAR SIG
     //   fokus      — (listen är inte fokuserbar)
     //   inaktiv    — (listen inaktiveras inte i dag)
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::scrollThumbDraw(c, c.bounds(), metrics(), m.scrollPad,
                               m.scrollThumbMin,
                               hovered() || pressed() ? col.text : col.textDim);

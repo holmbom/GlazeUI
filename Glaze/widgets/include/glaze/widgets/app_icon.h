@@ -79,7 +79,7 @@ public:
     bool isLarge() const { return large_; }
     // Raden som står bredvid den stora ikonen JUST NU, eller nullptr när ikonen
     // inte är stor.
-    const Bar* rowBeside() const;
+    const Widget* rowBeside() const;
 
     // ---------------------------------------------------------- programmenyn
     // MenuBars platta form, med den TOMMA stigen `{}` som roten. Okänd stig

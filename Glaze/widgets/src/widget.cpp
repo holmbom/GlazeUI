@@ -125,6 +125,17 @@ bool Widget::setProp(const std::string& key, const std::string& value)
         setToolTip(value);
         return true;
     }
+    if (key == "toolTipDescription") {
+        setToolTipDescription(value);
+        return true;
+    }
+    if (key == "toolTipImage") {
+        AssetHandle h;
+        if (!parseImg(value, h))
+            return false;
+        setToolTipImage(h);
+        return true;
+    }
     // PEKARENS FORM — basens, som tooltipen. Värdet är
     // enumens namn med typens prefix eller utan (`gfx::PointerShape::Hand`,
     // `PointerShape::Hand`, `Hand`, och previewns gemena `hand`):
@@ -307,6 +318,26 @@ void Widget::setToolTip(TrText t)
     if (toolTip_ == t)
         return;
     toolTip_ = std::move(t);
+    if (AppWindow* f = liveOwner())
+        f->toolTipChanged(*this);
+}
+
+// Den RIKA tooltipens delar — samma regel som rubriken: en visad tooltip som
+// inte längre stämmer stängs, och nästa vila visar den nya.
+void Widget::setToolTipDescription(TrText t)
+{
+    if (toolTipDesc_ == t)
+        return;
+    toolTipDesc_ = std::move(t);
+    if (AppWindow* f = liveOwner())
+        f->toolTipChanged(*this);
+}
+
+void Widget::setToolTipImage(ImageSource img)
+{
+    if (toolTipImg_ == img)
+        return;
+    toolTipImg_ = std::move(img);
     if (AppWindow* f = liveOwner())
         f->toolTipChanged(*this);
 }
@@ -1455,6 +1486,15 @@ std::optional<Point> Widget::fromWindow(gfx::Pointf window) const
 // Ytan som faktiskt ritas: resolve() + stilens overdraw-marginal (skugga,
 // fokusring — logiska px × scale). Damage-beräkningen och "skär widgeten
 // damage-recten?"-testet använder den här, aldrig resolve() rakt av.
+void Widget::drawFocusRing(const Ctx& c, const gfx::Rectf& shape,
+                           float shapeRadius)
+{
+    const auto& m = *c.style;
+    Draw::frame(c, Draw::inset(shape, -m.focusOffset),
+                std::max(0.0f, shapeRadius + m.focusOffset),
+                Pen{c.theme->colors.accent, m.focusWidth});
+}
+
 gfx::Rectf Widget::paintBounds(const Ctx& c) const
 {
     const gfx::Rectf r = resolve(c);

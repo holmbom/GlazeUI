@@ -16,7 +16,7 @@ bool uiByName(const std::string& v, glaze::UI& out)
 {
     if (v == "Glaze")        { out = glaze::UI::Glaze;        return true; }
     if (v == "Slate")        { out = glaze::UI::Slate;        return true; }
-    if (v == "Minimalistic") { out = glaze::UI::Minimalistic; return true; }
+    if (v == "Cad")          { out = glaze::UI::Cad;          return true; }
     return false;
 }
 
@@ -24,7 +24,7 @@ const char* uiName(glaze::UI u)
 {
     switch (u) {
     case glaze::UI::Glaze:        return "Glaze";
-    case glaze::UI::Minimalistic: return "Minimalistic";
+    case glaze::UI::Cad:          return "Cad";
     case glaze::UI::Slate:
     default:                      return "Slate";
     }
@@ -32,13 +32,13 @@ const char* uiName(glaze::UI u)
 
 // "slate" → UI::Slate — FAMILJEN i temavärdet `familj(Namn)`. Skild från
 // `ui=`: temats namnrymd hör till sin egen familj, och taggen får därför
-// (medvetet) bära ett Slate-tema på Minimalistics form. Namnrymden hålls
+// (medvetet) bära ett Slate-tema på Cads form. Namnrymden hålls
 // isär i UPPSLAGET, inte av en vakt.
 bool familyByName(const std::string& v, glaze::UI& out)
 {
     if (v == "glaze")        { out = glaze::UI::Glaze;        return true; }
     if (v == "slate")        { out = glaze::UI::Slate;        return true; }
-    if (v == "minimalistic") { out = glaze::UI::Minimalistic; return true; }
+    if (v == "cad")          { out = glaze::UI::Cad;          return true; }
     return false;
 }
 

@@ -217,13 +217,11 @@ void Slider::draw(const Ctx& c)
                     Pen{col.buttonBorder, m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
 
-    // MINIMALISTIC — SPÅRET ÄR ETT STRECK, inte en ränna
+    // CAD — SPÅRET ÄR ETT STRECK, inte en ränna
     //. En hårlinje i full längd, den
     // passerade delen i `accent` ovanpå. Ingen försänkt yta, ingen kontur
     // runt den, ingen radie att tala om — det finns ingen ränna att runda.
@@ -244,7 +242,7 @@ void Slider::draw(const Ctx& c)
     // bakgrunden och som redan bär varje annan form i familjen. Kanten är
     // formen; det gäller den här widgeten också. (Försöket att i stället
     // grinda `accentSurface`/bg står dokumenterat i
-    // tests/contrast_gate.cpp — det fällde fyra hues i Minimalistic och sju
+    // tests/contrast_gate.cpp — det fällde fyra hues i Cad och sju
     // i Slate.)
     //
     // De fyra tillstånden (princip 7):
@@ -254,7 +252,7 @@ void Slider::draw(const Ctx& c)
     //   tryck      tummen `accentSurfacePress` — aldrig en förskjutning
     //   fokus      fristående ring runt TUMMEN, halv tjocklek
     //   inaktiv    passerad del och tumme `textDim`, kant `border`
-    case UI::Minimalistic: {
+    case UI::Cad: {
         const Pen rail{col.border, m.borderWidth};
         const Pen filled{isEnabled() ? col.accent : col.textDim,
                          m.borderWidth};
@@ -277,9 +275,7 @@ void Slider::draw(const Ctx& c)
                          m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
 
@@ -314,9 +310,7 @@ void Slider::draw(const Ctx& c)
         Draw::circle(c, th, thumbFill(c), Pen{hotBorder(c), m.borderWidth});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(th, -m.focusOffset),
-                        th.w / 2.0f + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, th, th.w / 2.0f);
         break;
     }
     }

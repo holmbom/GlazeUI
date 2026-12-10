@@ -361,13 +361,14 @@ void MenuBar::draw(const Ctx& c)
                 Draw::rect(c, r, m.cornerRadius, col.buttonHover);
             break;
 
-        // MINIMALISTIC fyller inte — den markerar med ett STRECK i
-        // underkanten, familjens rad-markör (`rowMarkerW`) lagd på tvären.
-        case UI::Minimalistic:
-            if (het)
-                Draw::rect(c, {r.x, r.y + r.h - m.rowMarkerW, r.w,
-                               m.rowMarkerW},
-                           0.0f, col.accent);
+        // CAD markerar med en PLATTA i knapparnas toner — den öppna menyn
+        // `buttonPress`, hovern `buttonHover` — och texten står kvar: en
+        // menyrad i ett ritprogram är en rad knappar, inte en lista.
+        case UI::Cad:
+            if (öppen && på)
+                Draw::rect(c, r, m.cornerRadius, col.buttonPress);
+            else if (het)
+                Draw::rect(c, r, m.cornerRadius, col.buttonHover);
             break;
 
         case UI::Slate:
@@ -380,7 +381,7 @@ void MenuBar::draw(const Ctx& c)
         }
 
         return !på                        ? col.textDim
-               : c.ui == UI::Minimalistic ? (het ? col.accent : col.text)
+               : c.ui == UI::Cad ? col.text
                : (öppen ? (c.ui == UI::Glaze ? col.onAccent : col.windowBg)
                         : col.text);
     };

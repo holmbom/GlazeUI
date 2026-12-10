@@ -395,7 +395,7 @@ private:
     // gjort det med avsikt, precis som en raderad handler ger ett
     // kompileringsfel i stället för runtime-magi (rot-CLAUDE.md). Ingen
     // idiotsäkring: måtten och paletterna är designade för sin form (Glazes
-    // Regular är höjd 27/font 13 för en laminerad platta, Minimalistics
+    // Regular är höjd 27/font 13 för en laminerad platta, Cads
     // höjd 18/font 10 för en outline-kant), och kontrastgrinden prövar bara
     // par inom en familj — men den som blandar har själv valt det.
     //

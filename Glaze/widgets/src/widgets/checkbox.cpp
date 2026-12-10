@@ -138,17 +138,11 @@ void Checkbox::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
 
-    // MINIMALISTIC — "Outline", men med passets DJÄRVASTE drag
-    //. Familjens första regel är "ingen egen
-    // yta i vila"; dess andra är "FYLLNING BETYDER TILLSTÅND". Ikryssad ÄR
-    // ett tillstånd — därför är det enda stället där regel två slår regel
-    // ett: den ikryssade rutan fylls med `accentSurface` och bocken ritas i
-    // `onAccent`.
+    // CAD — rutan fylls i vila som knappen, och IKRYSSAD fylls den med
+    // `accentSurface` och bocken ritas i `onAccent`.
     //
     // Skälet är avläsbarhet, inte smak: en tom kant med en accentbock i
     // läser som "en bock ritad bredvid en ruta", medan en fylld ruta läser
@@ -157,22 +151,20 @@ void Checkbox::draw(const Ctx& c)
     // (tests/contrast_gate.cpp), så draget kostar ingen tydlighet.
     //
     // De fyra tillstånden (princip 7):
-    //   vila       ej ikryssad: BARA kant `buttonBorder` (ytan är fönstrets)
+    //   vila       ej ikryssad: `button`, kant `buttonBorder`
     //              ikryssad:    fylld `accentSurface`, bock `onAccent`
     //   hover      fyllningen tänds innanför kanten (`buttonHover`) resp.
     //              går till `accentSurfaceHover`
     //   tryck      `buttonPress` resp. `accentSurfacePress` — aldrig en
     //              förskjutning: noll djup rakt igenom
-    //   fokus      fristående ring runt RUTAN, halv tjocklek
+    //   fokus      ringen PÅ rutans kant
     //   inaktiv    kanten dimmas till `border`, bocken till `textDim`,
-    //              ingen fyllning alls
+    //              ingen accentyta
     //   mellanläge är ETT TILLSTÅND som ikryssad: rutan fylls på
     //              samma sätt och strecket ritas i `onAccent` — Windows 11
     //              ritar mellanläget så
-    case UI::Minimalistic: {
-        // YTAN FYLLS I VILA — se button.cpp. Den IKRYSSADE
-        // rutan bär sin accentyta, och den TOMMA rutan får en
-        // vilofärg, så en okryssad ruta inte är ett hål i fönstret.
+    case UI::Cad: {
+        // Den IKRYSSADE rutan bär sin accentyta, den TOMMA vilofärgen.
         const bool filled = isChecked() && isEnabled();
         if (filled)
             Draw::rect(c, box, m.checkRadius,
@@ -192,9 +184,7 @@ void Checkbox::draw(const Ctx& c)
                    labelColor(c));
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
     }
 
@@ -223,9 +213,7 @@ void Checkbox::draw(const Ctx& c)
 
         // Ringen läggs runt RUTAN (som hover-markeringen), inte hela texten.
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(box, -m.focusOffset),
-                        m.checkRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, box, m.checkRadius);
         break;
     }
 }

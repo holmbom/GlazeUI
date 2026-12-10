@@ -39,7 +39,7 @@
 // färg är temats textfärg, och det tillkommer inga temaroller: färgen är
 // DATA, som en cells text, och inte en widgetfärg (regel 3 rubbas inte).
 // MARKERINGENS textfärg vinner på en VALD rad (den är markeringens enda
-// tydliga signal i Minimalistic, och röd text på en blå markering kan bli
+// tydliga signal i Cad, och röd text på en blå markering kan bli
 // oläslig), och en inaktiv tabell dimmar allt till `textDim`. Färgen ligger
 // i RADEN och följer den genom sorteringen; `setRow` är tilldelning och
 // nollar en utelämnad färg, `setCell` lämnar den. Datagridens AKTUELLA cell
@@ -464,8 +464,8 @@ protected:
     // (efter raderna); inget när `rowHeaders` är av. Namnen ritas av
     // `drawCell`, i rubrikens textfärg `fg` och utan appfärger; `drawRowHeaderMarks`
     // är subklassens plats för de märken valet lämnar i remsan i stället för
-    // en tonad yta — listvyns kryssruta (zonen före namnet, `leadW`) och
-    // Minimalistics valstreck. Märkena ritas i `fg`/rubrikens färger.
+    // en tonad yta — listvyns kryssruta (zonen före namnet, `leadW`). Märkena
+    // ritas i `fg`/rubrikens färger.
     // Standard ritar ingenting.
     void         drawRowHeaders(const Ctx& c) const;
     virtual void drawRowHeaderMarks(const Ctx&, int /*position*/, int /*row*/,

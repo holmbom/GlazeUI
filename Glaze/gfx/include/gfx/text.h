@@ -23,6 +23,11 @@ enum class FontFamily { UI, Mono };
 // → fet → kursiv → vanlig), och ritytan syntetiserar resten.
 enum class FontStyle : std::uint8_t { Regular, Bold, Italic, BoldItalic };
 
+// TEXTEN VRIDEN ETT KVARTS VARV (`Renderer::drawTextTurned`, CAD_UI steg 8 —
+// stående rubriker och flikar). `Up` läses NEDIFRÅN OCH UPP (raden vriden
+// moturs), `Down` UPPIFRÅN OCH NED (medurs).
+enum class TextTurn : std::uint8_t { Up, Down };
+
 constexpr bool isBold(FontStyle s)
 {
     return s == FontStyle::Bold || s == FontStyle::BoldItalic;
@@ -58,11 +63,13 @@ inline constexpr float kUi    = 13.0f;   // all widget-text (AppWindow)
 inline constexpr float kMono  = 13.0f;   // Mono — samma storlek som UI
 inline constexpr float kTitle = 12.0f;   // fönster-chromets titelrad
 
-// Kompakt UI-text. En stil som vill ner under ~20 px kontrollhöjd MÅSTE
-// välja den här: radhöjden ensam sätter golvet, och den är
-// 14.72 logiska px vid kUi mot 12.16 vid kUiCompact. Storleken väljs av
-// stilen (`Style::uiFontSize`), men talet bor HÄR — fasaden är enda
-// sifferkällan för typografi, även när det är en stil som pekar på den.
+// TÄT UI-text — ett ritprograms storlek (ritningen Cad): ett snäpp under kUi.
+// Storleken väljs av stilen (`Style::uiFontSize`), men talet bor HÄR — fasaden
+// är enda sifferkällan för typografi, även när det är en stil som pekar på den.
+inline constexpr float kUiDense = 12.0f;
+
+// KOMPAKT text — det minsta som läses: talen längs en axel eller en
+// skalstock på ritytan (galleriet). Ingen stil väljer den för sina kontroller.
 inline constexpr float kUiCompact = 10.0f;
 
 // RUBRIKEN — textstorleken för `Label::Role::Heading`.
@@ -71,18 +78,17 @@ inline constexpr float kUiCompact = 10.0f;
 // stilbyte når därför hela vägen ut. Talen bor här av samma skäl som
 // resten av typografin — fasaden är enda sifferkällan.
 //
-// TVÅ konstanter och inte en: en familj som valt `kUiCompact` (10) för
-// brödtexten kan inte rimligen ha 20 px rubrik — det vore dubbla
-// storleken och skulle spränga just den täthet familjen finns för.
-inline constexpr float kUiHeading        = 20.0f;   // mot kUi (13)
-inline constexpr float kUiHeadingCompact = 15.0f;   // mot kUiCompact (10)
+// TVÅ konstanter och inte en: en tät familj (`kUiDense`, 12) kan inte rimligen
+// ha 20 px rubrik — det hade sprängt just den täthet familjen finns för.
+inline constexpr float kUiHeading      = 20.0f;   // mot kUi (13)
+inline constexpr float kUiHeadingDense = 16.0f;   // mot kUiDense (12)
 
 // UNDERRUBRIKEN — Markdown-vyns H2, mellan rubriken
 // och brödtexten (`Style::subheadingFontSize`). Utan den hade H2 och H3 inte
 // gått att skilja åt. Två konstanter av rubrikens skäl: en kompakt familj kan
 // inte ha en underrubrik som är större än sin egen rubrik.
-inline constexpr float kUiSubheading        = 16.0f;   // mellan 20 och 13
-inline constexpr float kUiSubheadingCompact = 12.0f;   // mellan 15 och 10
+inline constexpr float kUiSubheading      = 16.0f;   // mellan 20 och 13
+inline constexpr float kUiSubheadingDense = 14.0f;   // mellan 16 och 12
 } // namespace fontsize
 
 // UTF-8-textmätning — abstrakt och backend-fri. All text i GUI:t ska gå

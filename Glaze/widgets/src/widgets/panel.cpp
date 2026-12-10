@@ -71,27 +71,13 @@ gfx::Rectf Panel::innerRect(const Ctx& c) const
 void Panel::draw(const Ctx& c)
 {
     switch (c.ui) {
-    // MINIMALISTIC — "Ytor separeras med en LINJE, inte med en fyllning"
-    //. Panelen har alltså INGEN fyllning
-    // alls: när `border` är satt ritas bara hårlinjen, annars ingenting.
-    // Det är familjens grundsats tillämpad på en container — bakgrunden är
-    // fönstrets hela vägen igenom, och gruppering görs med en linje och med
-    // luft.
+    // CAD — en YTA i `panel` med hårlinjen `border` när den är satt. Stegen
+    // mellan ytorna är små (Graphite: `panel` ett tonsteg från `windowBg`), så
+    // panelen syns utan att bli en platta, och grupperingen bärs av linjen.
     //
     // De fyra tillstånden (princip 7): inget av dem finns. En yta har inget
     // läge — remsorna i drawAfterChildren har det.
-    case UI::Minimalistic:
-        // YTAN FYLLS — familjens övriga teman ger paneler en egen bakgrund,
-        // och utan den flyter grupperna ihop med fönstret: en panel vore
-        // bara sin kant, och en RAMLÖS panel vore ingenting alls.
-        //
-        // Det AVVIKER från familjens grundsats "ytor separeras med en
-        // LINJE, inte med en fyllning" —
-        // ett produktbeslut, inte ett förbiseende. Kvar av grundsatsen är
-        // att linjen finns och att stegen är SMÅ: `panel` ligger ett enda
-        // ljushetssteg från `windowBg` i alla nio paletter (0.995 mot
-        // 0.960 ljust, 0.150 mot 0.105 mörkt), så ytan syns utan att bli
-        // en platta.
+    case UI::Cad:
         Draw::rect(c, c.bounds(), c.style->panelRadius,
                    c.theme->colors.panel);
         if (border_)
@@ -424,7 +410,7 @@ void Panel::drawAfterChildren(const Ctx& c)
     // INGEN RÄNNA här — och det är inte en glömska. Overlayn ritas EFTER
     // barnen och svävar över innehållet; en opak ränna hade täckt det som
     // står under. Den fristående listen äger sin remsa och får därför en.
-    // (I Minimalistic sammanfaller de två av en annan orsak: DEN familjen
+    // (I Cad sammanfaller de två av en annan orsak: DEN familjen
     // har ingen ränna någonstans.)
     for (const bool vertical : {true, false}) {
         const gfx::Rectf tr = track(c, vertical);
@@ -461,9 +447,9 @@ void Panel::overlayThumb(const Ctx& c, const gfx::Rectf& tr,
                                     : col.accentSurface);
         break;
 
-    // MINIMALISTIC — bara tummen, i textfärgerna.
+    // CAD — bara tummen, i textfärgerna.
     //   vila `textDim` · hover/tryck `text`
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::scrollThumbDraw(c, tr, sm, m.scrollPad, m.scrollThumbMin,
                               down || hot ? col.text : col.textDim);
         break;

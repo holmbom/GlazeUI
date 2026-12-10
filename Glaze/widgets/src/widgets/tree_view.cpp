@@ -1359,49 +1359,11 @@ void TreeView::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline" i trädform, ListBoxens recept: INGEN yta i
-    // vila och ingen radfyllning för valet, som markeras med ett accent-
-    // STRECK i vänsterkanten (`rowMarkerW`) och accentfärgad text. En rad
-    // är ingen kontroll, så "fyllning betyder tillstånd" får inte lånas.
-    // Kryssrutans kant är alltid `buttonBorder` (ListBoxens).
+    // CAD DELAR SLATES FÄLT, ett skrivet beslut (doc/research/CAD_UI.md): ett
+    // ritprograms listor markerar HELA raden, och Minimalistics vänsterstreck
+    // utgick med Cad-ritningen. Familjerna skiljer sig i måtten (`listRowH` 20)
+    // och färgerna, inte i receptet.
     //
-    //   vila     ingen yta, ingen radfyllning, text `text` eller nodens
-    //            färg, pil `textDim`
-    //   hover    `buttonHover` innanför trädets kant
-    //   vald     accent-markör i vänsterkanten, text och pil `accent`
-    //   fokus    fristående ring (stilens halva tjocklek); med flerval en
-    //            hårlinje runt den aktuella raden
-    //   inaktiv  markör, text och pil i `textDim`/`border`, kanten `border`
-    case UI::Minimalistic:
-        Draw::clip(c, in);
-        for (int i = första; i < int(rad.size()); ++i) {
-            const gfx::Rectf r = rowRect(c, i);
-            if (r.y > in.y + in.h)
-                break;
-            const bool ärVald = rad[std::size_t(i)].n->selected;
-            if (i == hov)
-                Draw::rect(c, r, 0.0f, col.buttonHover);
-            const gfx::Color fg = !på      ? col.textDim
-                                  : ärVald ? col.accent
-                                           : col.text;
-            if (ärVald)
-                Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f, fg);
-            innehåll(i, ärVald, fg, ärVald ? fg : på ? col.textDim : col.border,
-                     på ? col.buttonBorder : col.border);
-        }
-        if (aktuell >= 0)
-            Draw::frame(c, rowRect(c, aktuell), 0.0f,
-                        Pen{rad[std::size_t(aktuell)].n->selected ? col.accent
-                                                                  : col.text,
-                            m.borderWidth});
-        if (dropEffect() != DragEffect::None)
-            drawDropIndicator(c, col.accent);
-        Draw::endClip(c);
-        drawHeader(c);   // efter raderna (inget utan kolumner)
-        Draw::frame(c, b, 0.0f,
-                    Pen{på ? col.buttonBorder : col.border, m.borderWidth});
-        break;
-
     // SLATE — ett FÄLT, ListBoxens recept: `panel`-
     // yta, hårlinje `border`, och den VALDA raden fylls med `rowSelected` medan
     // texten och pilen går till `onRowSelected`. Kryssrutans kant som Glazes.
@@ -1415,6 +1377,7 @@ void TreeView::draw(const Ctx& c)
     //   inaktiv  markeringen faller till `buttonDisabled`, text `textDim`,
     //            pil `border`, ikonerna tonade
     case UI::Slate:
+    case UI::Cad:
     default:
         Draw::rect(c, b, 0.0f, col.panel);
         Draw::clip(c, in);
@@ -1447,8 +1410,7 @@ void TreeView::draw(const Ctx& c)
     }
 
     if (focused() && på)
-        Draw::frame(c, Draw::inset(b, -m.focusOffset), m.focusOffset,
-                    Pen{col.accent, m.focusWidth});
+        drawFocusRing(c, b, 0.0f);
 }
 
 // INSÄTTNINGSMARKERINGEN — trädets egen (`ownsDropIndicator`), för den

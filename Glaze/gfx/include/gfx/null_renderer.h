@@ -130,6 +130,11 @@ public:
     {
         return 0.0f;
     }
+    float drawTextTurned(Font&, float, float, const std::string&, Color,
+                         TextTurn) override
+    {
+        return 0.0f;
+    }
     std::unique_ptr<Image> loadImage(const std::string&) override
     {
         return std::make_unique<NullImage>();

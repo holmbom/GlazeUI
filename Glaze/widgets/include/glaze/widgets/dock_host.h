@@ -52,10 +52,12 @@
 // HANDTAGEN: en infälld panel (`setCollapsed(true)`) och en ONÅLAD panel
 // (knappnålen, `setPinned(false)`) blir ett handtag i en egen remsa vid sin
 // kant, UTANFÖR alla panelremsor; flera på samma kant står bredvid varandra.
-// Vid Top/Bottom bär handtaget titeln, vid Left/Right är det en kvadrat med
-// ikonen eller titelns första tecken, och titeln är dess tooltip
+// Handtaget bär ikonen och titeln — vid Left/Right STÅENDE, titeln vriden och
+// läst uppifrån och ned (CAD_UI steg 8) — och titeln är också dess tooltip
 // (`Widget::toolTipAt`). Ett klick på handtaget fäller ut en NÅLAD panel
-// DOCKAD — den trycker undan huvudytan — och en ONÅLAD som OVERLAY.
+// DOCKAD — den trycker undan huvudytan — och en ONÅLAD som OVERLAY. Med
+// `Style::dockHoverOpenMs` > 0 (Cad) fäller ett ONÅLAT handtag ut sin overlay
+// också när pekaren VILAR på det så länge, som ett ritprograms paletter.
 //
 // OVERLAYN (Visual Studios Auto Hide): den onålade panelen glider fram
 // OVANPÅ huvudytan och remsorna vid sin kant, innanför handtagen, och trycker
@@ -453,6 +455,12 @@ private:
     // Overlayn fälls in — Escape, ett klick på dess handtag. Inget
     // `onChange` (drifttillstånd).
     void collapseOverlay();
+    // VILAN PÅ ETT HANDTAG (`Style::dockHoverOpenMs`): `armHoverOpen` startar
+    // en en-gångs-timer när pekaren kommer till ett onålat handtag och
+    // stoppar den annars; `hoverOpen` (timerns handler) fäller ut panelen om
+    // pekaren fortfarande står där.
+    void armHoverOpen(const Ctx& c);
+    void hoverOpen();
 
     // ---- glidningen
     // EN glidning per panel. Andelen är 0–1 av den fulla tjockleken; `now`
@@ -800,6 +808,8 @@ private:
     // den fortfarande är en öppen, onålad panel i modellen.
     DockPanel*        overlay_ = nullptr;
     Timer             hideTimer_;   // lämna-prövningen
+    Timer             hoverTimer_;  // vilan på ett onålat handtag
+    DockPanel*        hoverOpen_ = nullptr;   // handtaget vilan gäller (jämförs)
     std::vector<Anim> anims_;       // glidningarna
     bool              stepPosted_ = false;   // ett steg väntar i svansen
     bool              drawn_ = false;   // ritad minst en gång — glidningens villkor

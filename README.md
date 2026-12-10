@@ -18,8 +18,9 @@ any other source file.
 
 - **Widgets:** Label, Button, Checkbox, Radio, TextInput, TextArea, SpinBox,
   Slider, Progress, Dropdown, ListBox, ListView, TreeView, DataGrid,
-  PropertyGrid, TabControl, GroupBox, Splitter, ColorPicker, DatePicker,
-  FilePicker, MarkdownView, Picture, Link, MenuBar, ToolBar, StatusBar and
+  PropertyGrid, TabControl, TabStrip, GroupBox, StackPanel, Expander, Splitter,
+  ColorPicker, DatePicker,
+  FilePicker, MarkdownView, Picture, Link, MenuBar, ToolBar, Ribbon, StatusBar and
   more.
 - **Docking:** panels with tabs, pinning and floating windows (`DockHost`).
 - **Our own dialogs:** message box, file dialog, color dialog and input box,
@@ -27,7 +28,7 @@ any other source file.
 - **Canvas:** a 2D and 3D scene with a camera: shapes in layers on the GPU,
   text and images, meshes, point clouds, terrain, custom shader programs and
   picking.
-- **Look:** three UI families (Glaze, Slate, Minimalistic), each with its own
+- **Look:** three UI families (Glaze, Slate, Cad), each with its own
   themes, light and dark mode, and sizes, plus an optional window gradient.
 - **Languages:** the framework's strings are built in for Swedish, English,
   Norwegian and Finnish; an app adds its own in a `language.bin`.

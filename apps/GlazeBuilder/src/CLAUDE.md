@@ -257,16 +257,16 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `applyDesignTag` sätter det **APP-GLOBALA** utseendet i ordningen
   **UI → Theme → Style**; ordningen är bärande eftersom `setUI` återställer
   de två andra axlarna till familjens defaults — och det ÄR semantiken för
-  en partiell tagg (bara `ui=Minimalistic` ⇒ Minimalistics defaults, aldrig
-  verktygets palett på Minimalistics form). Odekodbart värde ⇒ logg + axeln
+  en partiell tagg (bara `ui=Cad` ⇒ Cads defaults, aldrig
+  verktygets palett på Cads form). Odekodbart värde ⇒ logg + axeln
   behandlas som osatt; ett `style`-index utanför intervallet loggas INNAN
   `styleAt`s tysta klampning tar över.
 - **`apply_props.h/.cpp`** — `bld::applyProp` + `bld::applyCall`: modellens
   råa C++-uttryckstext applicerad på en RIKTIG `glaze::Widget`. EN
   sanning, delad av builderns preview och glaze-render (APP_API steg 1).
   `applyProp` känner basfälten direkt, **`name`** (den gamla nyckeln `id` är
-  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall`,
-  **TEXTFÄLTEN `text`/`title`/`toolTip`/`placeholder`/`dialogTitle` genom EN regel,
+  en OPAK rad som vilket okänt fält som helst), `img` via `parseImgCall` — och bildvärdets ÖVRIGA former (`glaze::stockIcon(…)`, `glaze::drawnIcon(…)`, `{}`) via `argImg` → `sättBild`, typen `setImg` på Button, ToolButton, Picture, DockPanel och Expander (`preview_gate` `fallBildfaltet`),
+  **TEXTFÄLTEN `text`/`title`/`toolTip`/`toolTipDescription`/`placeholder`/`dialogTitle` genom EN regel,
   `applyTextField`** (🐛 58, också i setter-fallbacken och för komponenterna):
   en literal genom `setProp`, `glaze::tr(N)` genom den VIRTUELLA
   `setTextToken` — ALDRIG `setProp` med den upplösta strängen (previewn får
@@ -504,7 +504,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   — `setSelected(rad, på)`, `setChecked(rad, på)` där listan bär kryss och
   `selectAll()`/`clearSelection()`, atomiskt; `nullopt` = inget av orden —,
   `setTime(timme, minut)` (EXAKT två heltal), flikarnas
-  `addPage()`/`addPage(text)`/`setPage(index, text)`/`setPages({…})` och
+  `addPage()`/`addPage(text)`/`setPage(index, text)`/`setPages({…})`, flikremsans
+  `addTab`/`setTab` (text, valfri bild)/`setTabs` (`glaze::TabStrip::Tab`)/`removeTab` och
   statusradens `addPanel`/`setPanel`/`setPanelText`/`setPanels` — texterna via
   `argText` (tokenet bevaras), panellistan via `parseStatusPanelsLiteral`
   (positionellt, `glaze::StatusPanel{…}` eller designerat I FÄLTORDNING). Setter-
@@ -596,8 +597,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   **Komponentlistan (2026-10-07):** `ToolBar` (200 × auto — StatusBar-formen,
   dockad remsa som äger sin höjd), `ToolButton` (auto × auto), `GroupBox`
   (200 × 120 — den autosizar ur sina barn, men en NYPLACERAD ram har inga,
-  och en yta man ska släppa saker i behöver ett mått; Panel-formen) och
-  `SpinBox` (auto × auto — bredden ur `spinDefaultW`, höjden är fältets) och
+  och en yta man ska släppa saker i behöver ett mått; Panel-formen), `StackPanel` (200 × 150, ärver Panel;
+  Enum `orientation`/`spacing`/`padding`) och `Expander` (200 × 120, gruppramens skäl) och `SpinBox` (auto × auto — bredden ur `spinDefaultW`, höjden är fältets) och
   `TreeView` (160 × 120 — ListBox-formen: trädet autosizar med flit inte, och
   den ärver Panel genom `glaze::ColumnPanel` i `kTypeParents`, alltså
   clip/border) och `ListView` (240 × 140 — tabellen autosizar med flit inte; i
@@ -615,8 +616,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   setter-fälten `selectedIndex` och `closable`) och `TabPage` (200 × 120 —
   utanför en flikkontroll är sidan en panel, inne i en placeras den av den;
   ärver `glaze::Panel` och därmed clip/border, och sidans `text` är FLIKENS
-  rubrik). Sidorna uttrycks med trädbyggets `adopt` och ingen kollektion,
-  och `preview_gate`s `fallFlikar` kör hela kedjan i källordning.
+  rubrik). Sidorna uttrycks med trädbyggets `adopt`, och `preview_gate`s `fallFlikar` kör kedjan;
+  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`; `Ribbon`/`RibbonTab`/`RibbonGroup` ärver Widget, och gruppens `setItemSize(barn, glaze::RibbonSize::…)` slår barnet med `argBarn` (`fallMenyfliksfalt`).
   FILVÄLJARFÄLTET (post 25): `FilePicker` (auto × auto — talfältets form,
   bredden ur `filePickerDefaultW`, höjden ur fältet; ärver `glaze::Widget`,
   setter-fälten `path` (Text) och `mode` (Enum `Open;Save;Folder` med
@@ -696,7 +697,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   kunna den. Drag-and-drop-paret (post 21) står som `{nullptr, "allowDrag"/
   "allowDrop", Bool}` — basens egenskaper, alltså varje typ, och Bool och
   inte Raw eftersom värdet bara kan vara `true`/`false`. Tooltipen
-  (post 14) står som `{nullptr, "toolTip", Text}` — samma textrad som
+  (post 14) står som `{nullptr, "toolTip", Text}` (den rika: `toolTipDescription` Text, `toolTipImage` Raw) — samma textrad som
   `text`, så ett tr-värde visas UPPLÖST och skrivskyddat med id:t bredvid,
   precis som en översatt `text`. Pekaren (FONSTER_OCH_TIMER) står som
   `{nullptr, "cursor", Enum}` med de elva formerna och prefixet
@@ -795,7 +796,7 @@ Grammatiken:
 "// glazeui-design:" WS ( nyckel "=" värde WS* )*
 nyckel  = [a-z]+
 värde   = alla tecken UTOM blanksteg
-ui=Glaze|Slate|Minimalistic · theme=<familj>(<namn>) · style=<index>
+ui=Glaze|Slate|Cad · theme=<familj>(<namn>) · style=<index>
 lang=<BCP-47-tagg>   sv · en · nb · fi — RITBORDETS språk (SPRÅKPAKET §5d)
 ```
 
@@ -806,7 +807,7 @@ lang=<BCP-47-tagg>   sv · en · nb · fi — RITBORDETS språk (SPRÅKPAKET §5
 - **Värden får inte innehålla blanksteg** — raden splittas på whitespace, så
   `theme=slate( Teal )` är tre fält och inte ett värde.
 - `theme` bär sin FAMILJ i värdet därför att namnrymden är per UI:
-  `slate(Neutral)` och `minimalistic(Neutral)` är två olika paletter. Att
+  ett temanamn betyder något bara i sin familj (`slate(Teal)`, `cad(Graphite)`). Att
   korsa familjer är tillåtet och användarens val — namnrymden hålls isär i
   UPPSLAGET (`themeAt(ui, i)`), inte av en vakt.
 - Okänd NYCKEL ignoreras vid avkodning men **skrivs tillbaka** (regel 4).

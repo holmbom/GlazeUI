@@ -149,7 +149,7 @@ void Splitter::draw(const Ctx& c)
     // dockningsytan, och dess form per UI står på ETT ställe (`sash.cpp`).
     // Delaren själv har ingen yta — rutorna ÄR ytan.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         sash::draw(c, layout(c, c.bounds()).sash, vertical_, hot());

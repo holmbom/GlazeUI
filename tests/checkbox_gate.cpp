@@ -23,7 +23,7 @@
 // bara svarar för Checked (C3), `clicked` utan grenen för två lägen (C2:
 // mellanläget går till Checked), `setProp` utan `checkState` (C6).
 //
-// VAD DEN INTE MÄTER: hur mellanläget SER UT (strecket och Minimalistics
+// VAD DEN INTE MÄTER: hur mellanläget SER UT (strecket och Cads
 // fyllning) — det ritas i alla tre UI och ögnas i demons galleri, och en
 // pixelgrind för en glyf vore en referens skriven ur produktionen.
 

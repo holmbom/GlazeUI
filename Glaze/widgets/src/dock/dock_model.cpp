@@ -597,13 +597,12 @@ gfx::Rectf skär(gfx::Rectf& yta, Dock kant, float t)
     return r;
 }
 
-// Ett handtags LÄNGD längs kanten. Stående: en kvadrat. Liggande: titeln
-// (och ikonen, med listornas sida och luft) med luft på var sida.
-float handtagsLängd(const Ctx& c, const DockPanel& p, bool stående)
+// Ett handtags LÄNGD längs kanten: titeln (och ikonen, med listornas sida
+// och luft) med luft på var sida — också stående, där titeln är vriden
+// (CAD_UI steg 8; förut en kvadrat med första tecknet).
+float handtagsLängd(const Ctx& c, const DockPanel& p)
 {
     const auto& m = *c.style;
-    if (stående)
-        return m.dockHandleH;
     const float text = p.text().empty() ? 0.0f : Draw::measure(c, p.text()).w;
     float ikon = 0.0f;
     if (p.img().valid())
@@ -867,7 +866,7 @@ DockGeometry computeLayout(const DockModel& m, const gfx::Rectf& b,
         for (const auto& h : handtag) {
             if (h.first != kant)
                 continue;
-            const float l = handtagsLängd(c, *h.second, stående);
+            const float l = handtagsLängd(c, *h.second);
             g.handles.push_back(
                 {h.second, kant,
                  stående ? gfx::Rectf{remsa.x, pos, remsa.w, l}

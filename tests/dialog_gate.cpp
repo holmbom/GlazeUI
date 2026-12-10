@@ -72,7 +72,7 @@
 //       OK med knappen svarar "b\nc" — fönstret direkt, inte den fria funktionen
 //   W11 PIXLAR (pixel_gate:s väg, `renderFrame`/`captureFrame`): två knappar
 //       med samma text — medelfärgen i acceptknappens yta skiljer sig från den
-//       andras i Glaze och Minimalistic, och efter `avbryt.focus()` har rollerna
+//       andras i Glaze och Cad, och efter `avbryt.focus()` har rollerna
 //       bytts. Slates standardknapp har en vanlig yta och skiljer sig i konturen,
 //       med fokus i ringen, så där mäts en ruta över knappens vänstra kant
 //
@@ -1206,10 +1206,10 @@ void fallPixlar()
     constexpr double kStor  = 12.0;   // rollerna SKILJER sig
     constexpr double kLiten = 4.0;    // samma roll ⇒ samma yta
     for (const glaze::UI ui :
-         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic}) {
+         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad}) {
         const std::string vad = ui == glaze::UI::Glaze   ? "Glaze"
                                 : ui == glaze::UI::Slate ? "Slate"
-                                                         : "Minimalistic";
+                                                         : "Cad";
         Pixelfonster p;
         p.setUI(ui);
         p.setOffscreen(true);

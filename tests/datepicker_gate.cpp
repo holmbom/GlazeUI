@@ -1109,8 +1109,8 @@ void skrivPng()
     w.n.setDate(vald);
 
     const glaze::UI       ui[]    = {glaze::UI::Glaze, glaze::UI::Slate,
-                                     glaze::UI::Minimalistic};
-    const char*           uiN[]   = {"Glaze", "Slate", "Minimalistic"};
+                                     glaze::UI::Cad};
+    const char*           uiN[]   = {"Glaze", "Slate", "Cad"};
     const glaze::ThemeMode läge[]  = {glaze::ThemeMode::Light,
                                       glaze::ThemeMode::Dark};
     const char*           lägeN[] = {"ljust", "morkt"};

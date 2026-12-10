@@ -17,7 +17,7 @@ regel 3); grind `tests/measure_gate.cpp`.
 ## TEXTEN är ett TOKEN — `TrText`
 
 `Label` · `Button` · `Checkbox` · `Radio` · `Link` · `ToolButton` ·
-`GroupBox` · `DockPanel` · `TabPage` · `MarkdownView` lagrar sin `text_` som en
+`GroupBox` · `Expander` · `DockPanel` · `TabPage` · `MarkdownView` lagrar sin `text_` som en
 **`glaze::TrText`**, som bär ANTINGEN en literal ELLER ett
 översättnings-id. Etiketter INNE I data är också `TrText`:
 `Table::Column::text` (kolumnrubriken) och `TreeNode`s text — medan
@@ -147,8 +147,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   ur sender), fokuserbar, Space togglar (Enter går till standardknappen).
   **TRE LÄGEN** (FAS1_B_WIDGETS): `CheckState`; `setThreeState` styr BARA
   användarens cykel av → på → mellanläge, `isChecked()` är sann också i
-  mellanläget. Minimalistic FYLLER den markerade rutan — familjens enda
-  undantag från "ingen yta i vila". **`setColor`** som Buttons (REQ3): bara
+  mellanläget. Cad FYLLER den markerade rutan med accentytan. **`setColor`** som Buttons (REQ3): bara
   texten (`labelColor`), rutan och märket följer temat.
 - **`textinput.h`** — `TextInput`: enradigt textfält. **`align`**
   (APP_API_2 B1): SAMMA fält och samma namn som på `Label` (regel 6), så en
@@ -365,8 +364,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `setProvisionalIndex` gör det aldrig. `handleStripFirst(c, mx, my, down)`
   kapslar PropertyGrids remsa-först-mönster åt subklasser, och
   `ownsSurface()` är den ENDA skillnaden mellan en fristående lista och
-  dropdownens popup (Minimalistic fyller ingen yta i vila — utom när
-  widgeten ÄR fönstret). De SKRIVNA BEGRÄNSNINGARNA (autostorlek, rullning,
+  dropdownens popup (en popup ritar kanten i `buttonBorder`, så den syns mot
+  det som ligger bakom). De SKRIVNA BEGRÄNSNINGARNA (autostorlek, rullning,
   ellips, sidbläddring) står i headern.
   **SNABBMENYN** (REQ3_TRAD_LISTOR_FALT): `rowAt(localX, localY)` i LOGISKA px
   (`MouseArgs::local`; −1 i remsan och nedanför — den interna i fysiska px heter
@@ -481,7 +480,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   radens del, och `drawRowHeaders` (en gång per ritning, bredvid
   `drawHeader`) ritar remsan med huvudets yta och hårlinjer, namnen genom
   `drawCell(…, false)` och subklassens märken i `drawRowHeaderMarks`
-  (listvyns kryssruta, Minimalistics valstreck). Remsan tonas aldrig av val,
+  (listvyns kryssruta). Remsan tonas aldrig av val,
   hover eller appfärger. **BREDD EFTER INNEHÅLLET**: `cellContentW` är DATAradernas bredaste cell
   (också dolda, så en fällning aldrig ändrar en bredd) ur en cache PER CELL (`cellW_` mot font, stil,
   skala och ikonstorlek) — kroken `cellContentWidth` mäter en inaktuell cell (indrag, zon och ikon i
@@ -560,8 +559,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
 - **`data_grid.h`** — `DataGrid : Table`, DATAGRIDDEN (wxGrid, WinForms DataGridView): listvyns tabell
   med REDIGERBARA celler. Den AKTUELLA cellen behåller markeringens färger, resten bär appens
   (`drawCell(…, appColors)`). Med **radrubriker** är kolumn 0 en rubrik: `editable(0)` är false,
-  `firstColumn()` håller den aktuella cellen borta från den, och `drawRowHeaderMarks` ritar
-  Minimalistics radvalsstreck i remsan.
+  och `firstColumn()` håller den aktuella cellen borta från den.
   **EDITORERNA ÄR RIKTIGA BARN, exakt tre**: privata nästlade `TextEditor : TextInput` (fritext och
   tal), `ChoiceEditor : Dropdown` och `ColorEditor : ColorPicker` (talfältets `Field`-prejudikat — en
   tangent går bara till den FOKUSERADE widgeten), ägda, dolda i vila och oåtkomliga för `unadopt`
@@ -618,25 +616,24 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `dragScrollZone` från rullningsytans kant, åt ett håll med spelrum — varje
   subklass ärver den; skyddade `inRowColumn` är radlistornas träffväg (remsan och
   sidramen är ingen rad). `setProp`: border/clip.
-- **`group_box.h`** — `GroupBox : Widget`, GRUPPRAMEN (post 13; wxStaticBox,
-  WinForms GroupBox): en ram med rubriken I KANTEN — linjen
-  bryts där rubriken står (`Draw::frameGap`). **INTE en Panel** (beslut): den
-  scrollar aldrig, klipper alltid, har alltid sin ram, och innerytan har
-  rubrikbandet upptill i stället för en ramtjocklek. Rubriken är `text`
-  (TrText + `setTextToken`, inget `title`-alias). Geometrin är tre privata
-  metoder som tar ytan `b` som argument — ritningen skickar `c.bounds()`,
-  containerkrokarna `Draw::bounds(c, resolve(c))` — så det man ser och det
-  barnen placeras mot inte kan glida isär. **Tom rubrik flyttar ingenting**:
-  rubrikbandet reserveras ändå (WinForms gör likadant). **AUTOSTORLEK UR
-  BARNEN** — kompositstödets opt-in, gruppramen är dess första användare:
-  en AUTO-axel blir `childrenExtent()` (REQ7_LAYOUT: också barn nere till höger
-  och spända) + luften, minst så bred som rubriken. **Med BREDDEN KÄND** (satt
-  `width`, och `heightForWidth` för en sträckt, Top/Bottom-dockad eller nästlad
-  ram) mäts barnen i innerbredden, så en radbruten etikett räknas med sina
-  rader: ramen svarar bara med sin luft (`childInsets`), och BASENS
-  `contentSize`/`heightForWidth` räknar autostorleken ur den.
-  Radien är **`groupRadius`** och inte `panelRadius` (den är 0 och hör till
-  det parkerade utseendepasset). `enabled` kaskadar inte (Panel-regeln).
+- **`group_box.h`** — `GroupBox : Widget`, GRUPPRAMEN (wxStaticBox, WinForms GroupBox): rubriken I
+  KANTEN (`Draw::frameGap`). **INTE en Panel** (beslut): den scrollar aldrig, klipper alltid, och innerytan
+  har rubrikbandet upptill — reserverat också med tom rubrik. Rubriken är `text` (TrText, inget
+  `title`-alias). Geometrin är tre privata metoder som tar ytan `b` som argument (ritningen och
+  containerkrokarna delar dem). **AUTOSTORLEK UR BARNEN** — kompositstödets första användare: ramen
+  svarar bara med sin luft (`childInsets`), och BASENS `contentSize`/`heightForWidth` räknar
+  `childrenExtent()` + luften, minst rubrikens bredd, med barnen i innerbredden när bredden är känd.
+  Radien är `groupRadius`, inte `panelRadius`. `enabled` kaskadar inte (Panel-regeln).
+- **`stack_panel.h`** — `StackPanel : Panel`, STAPELN (WPF StackPanel): PLACERAR barnen
+  (`placesChildren` — deras dock/anchors ignoreras) i barnordning, lodrätt eller vågrätt (nästlad
+  `Orientation`), med `spacing`/`padding` som STEG ur stilens skala (`Gap`, style.h). Tvärs spända utom
+  med satt tvärmått, längs mätta (`heightForWidth` med barnets bredd), `flexGrow` delar resten, dolda tar
+  ingen plats. En Panel med flit: den RULLAR (`contentExtent` ur stapeln). Reglerna i headern.
+- **`expander.h`** — `Expander : Widget`, DET HOPFÄLLBARA AVSNITTET: kategoriraden som rubrik
+  (`expanderHeaderH`) över innehållet med luften `padding`; gruppramens form (ingen Panel, autostorlek
+  ur `childInsets`). FÄLLT: rubrikens höjd också med satt `height`, innehållsytan TOM och barnen INTE
+  dolda (`showsChildren()` false, fokus till rubriken). `setExpanded` fyrar aldrig; användarens tryck på
+  rubriken, Space och Vänster/Höger fyrar `onExpand`/`onCollapse`. Reglerna i headern.
 - **`splitter.h`** — `Splitter : Widget`, DELAREN (post 15; WinForms
   SplitContainer, wxSplitterWindow). Rutorna är de TVÅ FÖRSTA
   barnen (ett tredje placeras inte) och delaren PLACERAR dem själv
@@ -665,8 +662,9 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   staplar (`dockPanel(p, mål, var)`), remsor i en ordning användaren kan
   ändra (`dockPanel(p, kant)` = ytterst; barnordningen är z-ordningen och
   flyttas aldrig), och allt annat är HUVUDYTAN. En INFÄLLD eller ONÅLAD panel
-  är ett HANDTAG utanför panelremsorna (stående: ikon eller första tecknet,
-  titeln via `toolTipAt`); en onålad fälls ut som OVERLAY (`frontChild`)
+  är ett HANDTAG utanför panelremsorna (ikonen och titeln — stående vriden —, titeln
+  också via `toolTipAt`); en onålad fälls ut som OVERLAY (`frontChild`), i Cad också vid VILA på handtaget
+  (`Style::dockHoverOpenMs`)
   ovanpå huvudytan utan att trycka undan den, högst en åt gången, och fälls in
   när pekaren (geometriskt, `AppWindow::mousePosition`), fokus, ett tryck och
   popuperna alla lämnat den (en upprepad `glaze::Timer` var
@@ -692,42 +690,30 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `f=` i strängen; rubriken utan knappnål, dubbelklick och ▾ Flytande/Docka;
   levande drag, inte på Wayland (`isFloatDragSupported()`); fönstrets Alt+F4
   stänger panelen, ägarens kaskad rör den inte.
-- **`tab_control.h`** + **`tab_page.h`** — FLIKARNA (post 19, 2026-10-08;
-  WinForms TabControl/TabPage, wxNotebook). `TabPage : Panel` är en sida vars
-  `text` (TrText + `setTextToken`, inget `title`-alias) är FLIKENS rubrik;
-  sidan ritar ingen egen yta (bara sin ram när `setBorder` är satt) och
-  `setText` invaliderar FÖRÄLDERN, där rubriken ritas och flikens bredd
-  räknas. `TabControl : Widget` har SIDORNA SOM RIKTIGA BARN i adopt-ordning
-  — samma skäl som delarens rutor: ett kedjat `flikar.page(0).adopt(x)` går
-  inte att emittera, `flikar.adopt(sida); sida.adopt(x);` är trädbyggets egna
-  satser. Ett barn som inte är en `TabPage` loggas, döljs och placeras inte.
-  **SIDORNAS VOKABULÄR** (FAS1_B_WIDGETS): `addPage(text)` → `TabPage&`,
-  `setPage`, `setPages` (atomisk) — i en handskriven `.glazeui` EFTER trädbygget.
-  Flikkontrollen PLACERAR (`placesChildren` — den valda sidan får ytan under
-  flikraden, innanför ramen, de andra en tom rekt) och KLIPPER sina barn, och
-  den ÄGER deras SYNLIGHET: den valda syns, de andra är `hide()`-dolda, så en
-  dold sidas kontroller varken ritas, träffas eller står i tabbordningen.
-  **VALET:** `setSelectedIndex` LAGRAR talet som det är och `selectedIndex()` läser det KLAMPAT
-  (−1 utan sidor) — talfältets `value()`-prejudikat — så `flikar.setSelectedIndex(1);` FÖRE
-  trädbyggets adopt gäller när sidan kommer; negativt ⇒ logg + no-op. `page(i)`/`pageCount()`/
-  `pageIndex()`/`selectedPage()` är läsvägarna. **BORTTAGNINGEN** är trädets `unadopt`/
-  `releaseOwned`, och VALET FÖLJER SIDAN (den valda borttagen ⇒ grannen till höger, till vänster
-  när den var sist — Qt:s `SelectRightTab`; inget event) genom basens `childAdded`/`childRemoved`.
-  **ANVÄNDAREN** byter flik med ett tryck (väljer vid TRYCKET, som Windows) och tangenterna —
-  flikkontrollen i fokus: Vänster/Höger (stannar i kanten), Home/End, Ctrl+Tab/Ctrl+Shift+Tab och
-  Ctrl+PageDown/PageUp (runt om); fokus i sidan: Ctrl-varianterna, genom basens
-  `descendantKeyDown`, och fokus flyttar då till den nya sidans första tabbstopp (flikkontrollen
-  när sidan saknar ett). Flikkontrollen är ETT tabbstopp och sidans kontroller följer efter den.
-  `onChange` fyras EN gång per användarbyte, aldrig av sättaren. **FOKUS STANNAR ALDRIG I EN DOLD
-  SIDA:** ett programmatiskt byte som gömmer sidan med fokus flyttar fokus till flikkontrollen.
-  **STÄNGBARA FLIKAR** (`setClosable`): ett ✕ längst till höger i fliken (synligt på den valda
-  och den pekaren står över), ett klick fyrar `onTabClose` med `TabCloseArgs { index }` —
-  flikkontrollen tar ALDRIG bort sidan själv (appen gör `unadopt` i handlern). Ett tryck på ✕
-  väljer inte fliken. **DEN FULLA RADEN:** flikarna krymper lika långt mot `tabMinW` (ellips),
-  och räcker inte det förskjuts raden så att den VALDA syns hel — ingen rullning med pilknappar.
-  `setProp`: selectedIndex, closable (sidan: text + Panels). SKRIVNA BEGRÄNSNINGAR: ingen
-  autostorlek (Panel-beslutet), flikarna står alltid överst, inga ikoner i flikarna, ingen
-  omordning med musen, ingen tooltip på själva fliken.
+- **`tab_control.h`** + **`tab_page.h`** — FLIKARNA (WinForms TabControl/TabPage, wxNotebook). `TabPage :
+  Panel` är en sida vars `text` (TrText, inget `title`-alias) är FLIKENS rubrik; sidan ritar ingen egen yta
+  (bara sin ram med `setBorder`) och `setText` invaliderar FÖRÄLDERN. `TabControl : Widget` har SIDORNA SOM
+  RIKTIGA BARN i adopt-ordning — ett kedjat `flikar.page(0).adopt(x)` går inte att emittera,
+  `flikar.adopt(sida); sida.adopt(x);` är trädbyggets satser; ett barn som inte är en `TabPage` loggas,
+  döljs och placeras inte. **SIDORNAS VOKABULÄR**: `addPage(text)` → `TabPage&`, `setPage`, `setPages`
+  (atomisk) — i en handskriven `.glazeui` EFTER trädbygget. Flikkontrollen PLACERAR (den valda sidan under
+  flikraden, innanför ramen, de andra en tom rekt), KLIPPER och ÄGER SYNLIGHETEN: de ovalda är `hide()`-dolda.
+  **VALET** lagras som det sätts och läses KLAMPAT (−1 utan sidor), så ett val FÖRE trädbygget gäller när
+  sidan kommer; negativt ⇒ logg + no-op. **BORTTAGNINGEN** är trädets `unadopt`/`releaseOwned`, och VALET
+  FÖLJER SIDAN (den valda borttagen ⇒ grannen till höger, den sista: vänster; inget event). **ANVÄNDAREN**
+  byter vid TRYCKET och med tangenterna — i fokus Vänster/Höger (stannar i kanten), Home/End,
+  Ctrl+Tab/Ctrl+Shift+Tab och Ctrl+PageDown/PageUp (runt om); fokus i sidan: Ctrl-varianterna genom
+  `descendantKeyDown`, och fokus följer till den nya sidans första tabbstopp. ETT tabbstopp; `onChange` EN
+  gång per användarbyte. Fokus stannar aldrig i en dold sida. **STÄNGBARA FLIKAR** (`setClosable`): ✕ fyrar
+  `onTabClose` (`TabCloseArgs`, widget.h) — appen tar bort sidan. **DEN FULLA RADEN** krymper och förskjuts
+  (flikradens regler, `src/tab_row.h`, delade med TabStrip). `setProp`: selectedIndex, closable. SKRIVNA
+  BEGRÄNSNINGAR: ingen autostorlek, flikarna alltid överst, inga ikoner, ingen omordning eller fliktooltip.
+- **`tab_strip.h`** — `TabStrip : Widget`, FLIKREMSAN (CAD_UI steg 5; Qt QTabBar): en rad flikar UTAN sidor —
+  flikarna är DATA (`Tab { TrText text; ImageSource img; }`) i kollektionsvokabulären (`addTab`/`setTab`/
+  `setTabs` + `removeTab`), och vad ett byte betyder är appens. Flikkontrollens val, tangenter och ✕
+  (`onTabClose`) plus `setShowAddButton` (`+`, `onAdd`) och `Alignment` Top/Bottom/Left/Right (vilken sida remsan
+  står på — fliken öppnar sig mot innehållet; Left/Right STÅENDE, rubriken vriden, Upp/Ner byter). Remsan ändrar
+  aldrig sina flikar själv. Reglerna i headern.
 - **`property_grid.h`** — `PropertyGrid : Panel`: tvåkolumners egenskaps-
   lista (namn | värde). Rader är DATA (`Row` — 19 fält i den designerade
   init-ordningen: name, value (alltid TEXT), choices, readOnly, tag (OPAK),
@@ -921,8 +907,21 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   meny = intryckt platta. `setIconSize` som Buttons (en större ikon gör knappen
   och fältet högre). **`performClick()`** (REQ8 9) är klicket utan tryck (`fireClick` — också
   på en knapp med poster), och skyddade **`showsArrow()`** svarar false för överflödsknappen.
-  `setProp`: text, img, imagePos, checkable, checked, split, iconSize. Tooltipen är BASENS.
+  `setProp`: text, img, imagePos, checkable, checked, split, iconSize. Tooltipen är BASENS. **I EN
+  `RibbonGroup`** ritas den i gruppens form (`form(c)` — Large: `ribbonLargeIcon` över texten, pilen i en remsa
+  under; Medium; Small: bara ikonen), och `ribbonExtent(c, storlek)` är måttet gruppen lägger ut med.
   INTE HÄR: radiogrupper (`checkable` + `onClick`) och en meny som öppnas annat än under knappen.
+- **`ribbon.h`** + **`ribbon_tab.h`** + **`ribbon_group.h`** — MENYFLIKSFÄLTET (CAD_UI steg 6; AutoCAD, Office), tre
+  widgets med RIKTIGA BARN (verktygsfältets väg — regel 8 gratis). `Ribbon` (Dock::Top ur konstruktorn) äger
+  flikraden (flikradens regler, `src/tab_row.h`), VALET (läst effektivt: den valda om den syns, annars den första
+  synliga), MINIMERINGEN (knappen, dubbelklick; ett tryck på en flik fäller ut) och placerar den valda flikens
+  grupper under raden — de andra får en tom yta, och `RibbonTab::showsChildren` frågar fältet. `RibbonTab` äger sin
+  SYNLIGHET (kontextuell: `setContextual`, rubriken i `accent`) och lägger grupperna i rad med KOLLAPSEN (tillståndslös,
+  från höger, ett steg som gör gruppen smalare: Large→Medium, sedan allt Small; `levels`). `RibbonGroup` lägger
+  verktygen i kolumner (Large en egen i full höjd, Medium/Small tre rader), läser NIVÅN UR SIN BREDD (`levelFor`) och
+  svarar verktyget med dess form (`itemSizeFor`) — placering, ritning och träff ur samma indata; storleken är ett anrop
+  med barnet (`setItemSize(barn, RibbonSize)`), en satt `width` kollapsar inte, och dialogstartaren fyrar `onLaunch`.
+  SKRIVEN GRÄNS: ingen utfällning ovanpå syskonen. Reglerna i headerna.
 - **`status_bar.h`** — `StatusBar : Bar`, statusraden: Dock=Bottom i
   INNEHÅLLSYTAN, inga default-barn. Ett publikt VÄRDE-FÄLT på `AppWindow` —
   `window.statusBar` — skapat med fönstret, adopterat i konstruktorn och DOLT

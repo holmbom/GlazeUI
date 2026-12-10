@@ -1,5 +1,5 @@
 // GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte här.
-// glazeui-design: ui=Minimalistic theme=minimalistic(Violet) style=0
+// glazeui-design: ui=Cad theme=cad(Graphite) style=0
 #include "design_order.h"
 
 DesignFixture::DesignFixture() { initializeComponent(); }

@@ -1,0 +1,153 @@
+#pragma once
+#include <glaze/glaze.h>
+
+// DEMOCAD — ett ritprograms GRÄNSSNITT i ritningen Cad med temat Graphite
+// (doc/research/CAD_UI.md). Det påminner om de stora ritprogrammen men är
+// GlazeUI: kapselklustret, ramverkets ikoner och typsnitt, vårt namn.
+//
+// BARA GRÄNSSNITTET (Erik 2026-12-10): ingen funktion bakom knappar,
+// rullgardiner och listor — det som rör sig är ramverkets eget (dockningen,
+// flikarna, menyerna, ritytans panorering och zoom). Texterna är svenska
+// literaler och inte tr-id: demoCad är en verkstad för utseendet, som
+// `demo --slate`.
+//
+// Uppifrån och ned: namnlisten med den stora programknappen och programmenyn,
+// snabbåtkomstfältet och en sökruta; ett verktygsfält i menyfliksfältets
+// ställe tills fältet finns; en dockningsyta med Egenskaper till vänster
+// (kategorier som fälls ihop), Lager och Verktygspaletter som flikar till
+// höger och Kommandoraden nederst; i huvudytan filflikarna med startsidan och
+// ritningen — en mörk rityta med rutnät, en planlösning, vyetiketten och
+// navigeringsfältet — och Modell/Layout-flikarna under den; statusraden med
+// koordinaterna och lägesknapparna.
+//
+// Hela fönstret står i `.glazeui` (hård regel 8) och läses av glaze-render och
+// GlazeBuilder; `.cpp` bär bara startlogiken: ritningen Cad i mörkt läge.
+class CadWindow : public glaze::AppWindow {
+#pragma region GlazeBuilder
+    // GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte för hand.
+public:
+    CadWindow();
+
+private:
+    glaze::ToolButton qatNy;
+    glaze::ToolButton qatOppna;
+    glaze::ToolButton qatSpara;
+    glaze::ToolButton qatSparaSom;
+    glaze::ToolButton qatSkrivUt;
+    glaze::ToolButton qatAngra;
+    glaze::ToolButton qatGorOm;
+    glaze::TextInput sokFalt;
+    glaze::ToolButton hjalpKnapp;
+    glaze::Label koordinater;
+    glaze::Spacer statusFyll;
+    glaze::ToolButton modellKnapp;
+    glaze::ToolButton rutnatKnapp;
+    glaze::ToolButton snapKnapp;
+    glaze::ToolButton ortoKnapp;
+    glaze::ToolButton polarKnapp;
+    glaze::ToolButton osnapKnapp;
+    glaze::ToolButton sparKnapp;
+    glaze::ToolButton tjocklekKnapp;
+    glaze::Dropdown skalaVal;
+    glaze::ToolButton anpassaKnapp;
+    glaze::Ribbon menyband;
+    glaze::RibbonTab startFlik;
+    glaze::RibbonGroup ritaGrupp;
+    glaze::ToolButton linje;
+    glaze::ToolButton polylinje;
+    glaze::ToolButton cirkel;
+    glaze::ToolButton bage;
+    glaze::ToolButton rektangel;
+    glaze::ToolButton skraffering;
+    glaze::RibbonGroup andraGrupp;
+    glaze::ToolButton flytta;
+    glaze::ToolButton kopiera;
+    glaze::ToolButton rotera;
+    glaze::ToolButton spegla;
+    glaze::ToolButton skala;
+    glaze::ToolButton forskjut;
+    glaze::ToolButton klipp;
+    glaze::ToolButton avrunda;
+    glaze::ToolButton faltning;
+    glaze::ToolButton radera;
+    glaze::ToolButton explodera;
+    glaze::RibbonGroup kommentarGrupp;
+    glaze::ToolButton textKnapp;
+    glaze::ToolButton mattKnapp;
+    glaze::RibbonGroup lagerGrupp;
+    glaze::ToolButton lagerKnapp;
+    glaze::Dropdown lagerVal;
+    glaze::RibbonGroup blockGrupp;
+    glaze::ToolButton blockKnapp;
+    glaze::RibbonGroup verktygGrupp;
+    glaze::ToolButton matKnapp;
+    glaze::RibbonTab infogaFlik;
+    glaze::RibbonTab kommenteraFlik;
+    glaze::RibbonTab vyFlik;
+    glaze::RibbonTab hanteraFlik;
+    glaze::RibbonTab utdataFlik;
+    glaze::RibbonTab textFlik;
+    glaze::DockHost vard;
+    glaze::DockPanel egenskaper;
+    glaze::PropertyGrid egenskapsGrid;
+    glaze::DockPanel referenser;
+    glaze::Label referensText;
+    glaze::DockPanel lager;
+    glaze::ListView lagerLista;
+    glaze::DockPanel paletter;
+    glaze::TabStrip palettFlikar;
+    glaze::StackPanel palettStapel;
+    glaze::Expander avsnittRita;
+    glaze::StackPanel ritaRad;
+    glaze::ToolButton palLinje;
+    glaze::ToolButton palPolylinje;
+    glaze::ToolButton palCirkel;
+    glaze::ToolButton palBage;
+    glaze::ToolButton palRektangel;
+    glaze::ToolButton palSkraffering;
+    glaze::Expander avsnittAndra;
+    glaze::StackPanel andraRad;
+    glaze::ToolButton palFlytta;
+    glaze::ToolButton palKopiera;
+    glaze::ToolButton palRotera;
+    glaze::ToolButton palSpegla;
+    glaze::ToolButton palSkala;
+    glaze::ToolButton palTrimma;
+    glaze::ToolButton palForskjut;
+    glaze::ToolButton palAvrunda;
+    glaze::Expander avsnittKommentarer;
+    glaze::StackPanel kommentarRad;
+    glaze::ToolButton palText;
+    glaze::ToolButton palMatt;
+    glaze::ToolButton palVinkel;
+    glaze::Expander avsnittBlock;
+    glaze::StackPanel blockRad;
+    glaze::ToolButton palBlock;
+    glaze::ToolButton palInfoga;
+    glaze::DockPanel kommandorad;
+    glaze::TextInput kommando;
+    glaze::TextArea historik;
+    glaze::Panel dokument;
+    glaze::TabControl filflikar;
+    glaze::TabPage startSida;
+    glaze::Label startRubrik;
+    glaze::Label startText;
+    glaze::Link nyRitning;
+    glaze::Link oppnaRitning;
+    glaze::Label senasteRubrik;
+    glaze::ListBox senasteLista;
+    glaze::TabPage ritningSida;
+    glaze::TabStrip layoutFlikar;
+    glaze::Canvas rityta;
+    glaze::Label vyEtikett;
+    glaze::ToolBar navFalt;
+    glaze::ToolButton navPan;
+    glaze::ToolButton navZoom;
+    glaze::ToolButton navAllt;
+    glaze::ToolButton navOrbit;
+    void initializeComponent();
+#pragma endregion
+
+    // Allt härunder är användarens — GlazeBuilder appendar bara handlers.
+    void onLoad(glaze::Widget* sender, glaze::EventArgs& e);
+};

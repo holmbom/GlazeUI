@@ -80,11 +80,10 @@ gfx::Sizef CaptionButton::contentSize(const Ctx& c) const
 
 void CaptionButton::draw(const Ctx& c)
 {
-    // KAPSELN ligger FÖRE familjeswitchen och ritas alltså likadant i alla
-    // tre. Skälet är inte trafikljusens — de speglar en
-    // konvention vi inte äger — utan att namnlisten ÄR chrome: den ska se
-    // likadan ut oavsett vilken ritning appens innehåll använder. Ett
-    // fönster byter inte skepnad för att widgetarna inuti gör det.
+    // KAPSELN ligger FÖRE familjeswitchen: klustrets form och fack är EN
+    // regel, för namnlisten ÄR chrome. Det familjerna skiljer sig i är
+    // kroppen — bara Glaze ritar den — och det tända fackets hörn (Cad
+    // rakt, se `drawCapsule`).
     if (shape_ == Shape::Capsule) {
         drawCapsule(c);
         return;
@@ -171,14 +170,13 @@ void CaptionButton::draw(const Ctx& c)
         break;
     }
 
-    // MINIMALISTIC — glyfknapp UTAN platta:
-    // bara glyfen, och hover ritas som en HÅRLINJERUTA. Familjens grundsats
-    // ("ingen egen yta i vila, kanten är formen") gäller chromet också — en
-    // fylld hover-platta i en namnlist som själv är ofylld hade varit den
-    // enda färgade ytan i hela fönstret.
+    // CAD — glyfknapp UTAN platta (bara för den äldre glyfformen; kapseln är
+    // förvalet i alla tre): bara glyfen, och hover ritas som en HÅRLINJERUTA —
+    // chromet ska inte dra blicken, och en fylld platta i namnlisten hade
+    // varit det starkaste i den.
     //
     // Återställ-glyfens överlapp fylls i `windowBg` och inte i `titlebar`:
-    // Minimalistics bar ÄR `windowBg`, och `titlebar` där hade lämnat en
+    // Cads bar ÄR `windowBg`, och `titlebar` där hade lämnat en
     // färgplätt mitt i den. Bar, CaptionButton och chromets färgsättning är
     // ETT paket (se bar.cpp).
     //
@@ -189,7 +187,7 @@ void CaptionButton::draw(const Ctx& c)
     //   tryck      rutan går till `accent`, som knappens tryckta kant
     //   fokus      — (INTE fokuserbar)
     //   inaktiv    ingen ruta
-    case UI::Minimalistic: {
+    case UI::Cad: {
         if (shape_ == Shape::Circle) {
             drawTrafficLight(c);
             break;
@@ -259,7 +257,7 @@ Pen CaptionButton::glyphPen(const Ctx& c) const
 //
 // `restoreFill` är färgen den FRÄMRE rutan i återställ-glyfen fylls med för
 // att dölja överlappet mot den bakre. Den måste vara VAD SOM FAKTISKT LIGGER
-// BAKOM knappen — `titlebar` i Slate/Glaze, `windowBg` i Minimalistic vars
+// BAKOM knappen — `titlebar` i Slate/Glaze, `windowBg` i Cad vars
 // bar är fylld i just den färgen. Får den fel värde blir det en färgplätt
 // mitt i namnlisten.
 void CaptionButton::drawGlyphs(const Ctx& c, const Pen& pen,
@@ -298,9 +296,12 @@ void CaptionButton::drawGlyphs(const Ctx& c, const Pen& pen,
 //
 // De fyra tillstånden (princip 7):
 //   vila       bara kapselkroppen `capsuleBody` + konturen `capsuleBorder`
-//              (Slate: ingen kapsel, bara tecknet på namnlisten)
+//              (Slate och Cad: ingen kapsel, bara tecknet på namnlisten —
+//              Cad är PLATT, och en pille runt knapparna var det enda runda
+//              i namnlisten)
 //   hover      facket fylls `capsuleHover` — DÄMPAT, inte full accentyta, och i
-//              Slate en ljus grå; stängfacket `chromeClose` med `chromeCloseGlyph`
+//              Slate en ljus grå; stängfacket `chromeClose` med `chromeCloseGlyph`;
+//              i Cad en RAK yta med familjens radie (`cornerRadius`), ingen pille
 //   tryck      facket fylls `capsulePress`
 //   fokus      — (INTE fokuserbar; fönsterknappar tar aldrig tabbstopp)
 //   inaktiv    inget tänt fack (hot() kräver isEnabled)
@@ -334,9 +335,9 @@ void CaptionButton::drawCapsule(const Ctx& c) const
     const gfx::Rectf body{seg.x - (first ? 0.0f : r), seg.y,
                           seg.w + (first ? 0.0f : r) + (last ? 0.0f : r),
                           seg.h};
-    // SLATE ritar ingen kapsel: knapparna står direkt på namnlisten, och bara
-    // det tända facket syns.
-    const bool kapsel = c.ui != UI::Slate;
+    // SLATE och CAD ritar ingen kapsel: knapparna står direkt på namnlisten,
+    // och bara det tända facket syns.
+    const bool kapsel = c.ui == UI::Glaze;
     if (kapsel) {
         Draw::clip(c, seg);
         Draw::rect(c, body, r, col.capsuleBody,
@@ -367,7 +368,8 @@ void CaptionButton::drawCapsule(const Ctx& c) const
         // relation till den (1.31–2.20:1). `chromeGlyph` är rätt tecken på en
         // chrome-yta, och det är vad `glyph` redan är.
         const gfx::Rectf lit = Draw::inset(seg, m.capsuleInset);
-        Draw::rect(c, lit, lit.h / 2.0f, under);
+        Draw::rect(c, lit, c.ui == UI::Cad ? m.cornerRadius : lit.h / 2.0f,
+                   under);
     }
 
     // `under` är det som FAKTISKT ligger bakom glyfen — återställ-glyfens

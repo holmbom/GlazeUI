@@ -619,13 +619,13 @@ void fallHarledning()
         return;
 
     for (glaze::UI ui :
-         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic}) {
+         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad}) {
         const glaze::Style& st = glaze::defaultStyle(ui);
         FalskFont           f(7.0f, st.uiFontSize);
         const glaze::Ctx    c = ctxFör(ui, f);
         const char* namn = ui == glaze::UI::Glaze   ? "Glaze"
                            : ui == glaze::UI::Slate ? "Slate"
-                                                    : "Minimalistic";
+                                                    : "Cad";
 
         glaze::ToolButton ikon;
         ikon.setImg(ok);
@@ -658,13 +658,13 @@ void fallIkonstorlek()
     if (!ok.valid())
         return;
     for (glaze::UI ui :
-         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic}) {
+         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad}) {
         const glaze::Style& st = glaze::defaultStyle(ui);
         FalskFont           f(7.0f, st.uiFontSize);
         const glaze::Ctx    c = ctxFör(ui, f);
         const std::string   namn = ui == glaze::UI::Glaze   ? "Glaze"
                                    : ui == glaze::UI::Slate ? "Slate"
-                                                            : "Minimalistic";
+                                                            : "Cad";
 
         glaze::ToolBar    tb;
         glaze::ToolButton vanlig, stor;
@@ -795,10 +795,10 @@ void fallSlojan()
     // tonningen är ingen slöja i remsans färg, som skulle synas som
     // en ruta på varje annan yta (en panel, en gruppram). I alla tre UI.
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string namn  = ui == glaze::UI::Slate   ? "Slate"
                                   : ui == glaze::UI::Glaze ? "Glaze"
-                                                           : "Minimalistic";
+                                                           : "Cad";
         const float       tonad = 1.0f - glaze::defaultStyle(ui).iconFade;
 
         glaze::ToolButton a;
@@ -870,10 +870,10 @@ void fallPixlar()
     glaze::Bitmap bild(16, 16);
     bild.fill(gfx::Color{40, 120, 200, 255});
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string namn  = ui == glaze::UI::Slate   ? "Slate"
                                   : ui == glaze::UI::Glaze ? "Glaze"
-                                                           : "Minimalistic";
+                                                           : "Cad";
         const float       tonad = 1.0f - glaze::defaultStyle(ui).iconFade;
 
         glaze::ToolButton a;
@@ -956,10 +956,10 @@ void fallRullgardin()
     // BREDDEN: med poster växer AUTO-bredden med EXAKT `toolArrowW`, i alla
     // tre UI — och en satt bredd vinner.
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string   namn = ui == glaze::UI::Slate   ? "Slate"
                                    : ui == glaze::UI::Glaze ? "Glaze"
-                                                            : "Minimalistic";
+                                                            : "Cad";
         const glaze::Style& st = glaze::defaultStyle(ui);
         FalskFont           f(7.0f, st.uiFontSize);
         const glaze::Ctx    c = ctxFör(ui, f);
@@ -2142,10 +2142,10 @@ void fallGlyf()
     const glaze::ImageSource ikon =
         glaze::stockIcon(glaze::StockIcon::MoreHorizontal);
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string namn  = ui == glaze::UI::Slate   ? "Slate"
                                   : ui == glaze::UI::Glaze ? "Glaze"
-                                                           : "Minimalistic";
+                                                           : "Cad";
         const glaze::Style& st = glaze::defaultStyle(ui);
         FalskFont           f(7.0f, st.uiFontSize);
         const glaze::Ctx    c   = ctxFör(ui, f);

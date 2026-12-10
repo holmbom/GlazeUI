@@ -100,7 +100,7 @@ constexpr glaze::ColorDisplay kFargVisningar[] = {glaze::ColorDisplay::Swatch,
                                                   glaze::ColorDisplay::Both};
 
 constexpr glaze::UI        kUIs[]   = {glaze::UI::Glaze, glaze::UI::Slate,
-                                       glaze::UI::Minimalistic};
+                                       glaze::UI::Cad};
 constexpr int              kUIStart = 1;   // Slate, som fönstret sätter
 constexpr glaze::ThemeMode kLagen[] = {glaze::ThemeMode::System,
                                        glaze::ThemeMode::Light,
@@ -978,7 +978,7 @@ void TablesWindow::reglageUtseende(glaze::Panel& yta)
     glaze::GroupBox* g = grupp(s, "Utseende");
     Stapel           i(*g, "utseendeRad", 0.0f);
     Rad*             r = i.rad();
-    val(*r, "UI", {"Glaze", "Slate", "Minimalistic"}, kUIStart,
+    val(*r, "UI", {"Glaze", "Slate", "Cad"}, kUIStart,
         [this](int v) { setUI(kUIs[v]); });
     r = i.rad();
     val(*r, "Läge", {"System", "Ljust", "Mörkt"}, 0,

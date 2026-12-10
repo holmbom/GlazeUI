@@ -97,11 +97,6 @@
 
 namespace glaze {
 
-// Args till `onTabClose` — VILKEN flik användaren bad att få stänga.
-struct TabCloseArgs : EventArgs {
-    int index = -1;   // sidans index bland flikkontrollens sidor
-};
-
 class TabControl : public Widget {
 public:
     TabControl() = default;
@@ -183,9 +178,10 @@ private:
     gfx::Rectf              frameRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf              pageRect(const Ctx& c, const gfx::Rectf& b) const;
     std::vector<gfx::Rectf> tabRects(const Ctx& c, const gfx::Rectf& b) const;
-    // Fliken `t`s stängknapp (kvadraten längst till höger) och rubrikens yta.
+    // Fliken `t`s stängknapp (kvadraten längst till höger). Flikarnas regler
+    // — bredderna, krympningen, rubriken och ritningen — är flikradens
+    // (src/tab_row.h), delade med TabStrip.
     gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t) const;
-    gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& t) const;
 
     // TRÄFFEN — en FYSISK muspunkt mot geometrin ovan. −1 = ingen.
     int tabAt(const Ctx& c, float mx, float my) const;

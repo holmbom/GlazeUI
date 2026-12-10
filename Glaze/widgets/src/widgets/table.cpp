@@ -734,7 +734,7 @@ gfx::Rectf Table::cellInContent(const Ctx& c, int position, int column,
 }
 
 // Radens band är det SYNLIGA bandet — markeringen fyller det man ser, och
-// Minimalistics markör står kvar i vänsterkanten när tabellen rullats i
+// Cads markör står kvar i vänsterkanten när tabellen rullats i
 // sidled. Cellerna (`cellRect`) följer den horisontella scrollen.
 gfx::Rectf Table::rowRect(const Ctx& c, int position) const
 {

@@ -778,7 +778,7 @@ public:
     //    repaint resolvar om), Light (alltid ljust), Dark (alltid mörkt).
     //
     // **setUI ÅTERSTÄLLER theme och style** till den nya familjens defaults:
-    // en Glaze-palett ritad med Minimalistics mått är inte grindad mot
+    // en Glaze-palett ritad med Cads mått är inte grindad mot
     // princip 0, och en halv kombination är ingen design. Vill man blanda
     // gör man det EXPLICIT efteråt med setTheme/setStyle.
     void setUI(UI u);

@@ -557,18 +557,11 @@ void ListView::drawCheck(const Ctx& c, int position, int row, gfx::Color bock,
 
 // Märkena i radrubrikens remsa: remsan tonas aldrig av valet, så
 // rutan ritas i rubrikens färger — kanten som i alla tre recepten för en ovald
-// rad, bocken i rubrikens textfärg — och Minimalistics valstreck, valets enda
-// yta i den familjen, står kvar vid radens vänsterkant (receptet står i
-// `draw`).
+// rad, bocken i rubrikens textfärg.
 void ListView::drawRowHeaderMarks(const Ctx& c, int position, int row,
                                   gfx::Color fg) const
 {
     const auto& col = c.theme->colors;
-    if (c.ui == UI::Minimalistic && isSelected(row)) {
-        const gfx::Rectf r = rowRect(c, position);
-        Draw::rect(c, {r.x, r.y, c.style->rowMarkerW, r.h}, 0.0f,
-                   isEnabled() ? col.accent : col.textDim);
-    }
     drawCheck(c, position, row, fg,
               isEnabled() ? col.buttonBorder : col.border);
 }
@@ -867,47 +860,11 @@ void ListView::draw(const Ctx& c)
                     Pen{på ? col.buttonBorder : col.border, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline" i listform (ListBox): ingen yta i vila och
-    // INGEN radfyllning för valet, som bärs av ett accent-STRECK i
-    // vänsterkanten (`rowMarkerW`) och av textfärgen — en rad är ingen
-    // kontroll, så "fyllning betyder tillstånd" lånas inte hit. Kryssrutans
-    // kant är alltid `buttonBorder` (trädets och ListBoxens), bocken i radens
-    // TEMAfärg — `accent` på den valda.
+    // CAD DELAR SLATES FÄLT, ett skrivet beslut (doc/research/CAD_UI.md): ett
+    // ritprograms listor markerar HELA raden, och Minimalistics vänsterstreck
+    // utgick med Cad-ritningen. Familjerna skiljer sig i måtten (`listRowH` 20)
+    // och färgerna, inte i receptet.
     //
-    //   vila     ingen yta, ingen radfyllning, text `text` eller RADENS färg
-    //   hover    `buttonHover` innanför kanten
-    //   vald     accent-markör i vänsterkanten, text `accent`
-    //   fokus    fristående ring; med flerval en hårlinje runt den aktuella
-    //   inaktiv  markör och text `textDim`, kanten och rutans kant `border`
-    case UI::Minimalistic:
-        Draw::clip(c, vp);
-        for (int p = första; p < n; ++p) {
-            const gfx::Rectf r = rowRect(c, p);
-            if (r.y >= vp.y + vp.h)
-                break;
-            const int  rad  = rowAtDisplay(p);
-            if (!isDataRow(rad))
-                continue;   // kategori- och tomrader: `drawSpanRows`
-            const bool vald = isSelected(rad);
-            if (p == hov)
-                Draw::rect(c, r, 0.0f, col.buttonHover);
-            const gfx::Color fg = !på    ? col.textDim
-                                  : vald ? col.accent
-                                         : col.text;
-            if (vald)
-                Draw::rect(c, {r.x, r.y, m.rowMarkerW, r.h}, 0.0f, fg);
-            drawCells(c, p, rad, fg, på && !vald);
-            drawCheck(c, p, rad, fg, på ? col.buttonBorder : col.border);
-        }
-        Draw::endClip(c);
-        drawRowHeaders(c);
-        drawSpanRows(c);
-        ramaAktuell(isSelected(currentRow()) ? col.accent : col.text);
-        drawHeader(c);
-        Draw::frame(c, b, 0.0f,
-                    Pen{på ? col.buttonBorder : col.border, m.borderWidth});
-        break;
-
     // SLATE — ett FÄLT (ListBox): `panel`-yta, hårlinje `border`, och den
     // VALDA raden fylls med `rowSelected` medan texten går till `onRowSelected`.
     // Kryssrutan som Glazes: kanten `buttonBorder`, bocken i radens
@@ -920,6 +877,7 @@ void ListView::draw(const Ctx& c)
     //   inaktiv  markeringen faller till `buttonDisabled`, all text `textDim`,
     //            rutans kant `border`
     case UI::Slate:
+    case UI::Cad:
     default:
         Draw::rect(c, b, 0.0f, col.panel);
         Draw::clip(c, vp);
@@ -952,8 +910,7 @@ void ListView::draw(const Ctx& c)
     }
 
     if (focused() && på)
-        Draw::frame(c, Draw::inset(b, -m.focusOffset), m.focusOffset,
-                    Pen{col.accent, m.focusWidth});
+        drawFocusRing(c, b, 0.0f);
 }
 
 } // namespace glaze

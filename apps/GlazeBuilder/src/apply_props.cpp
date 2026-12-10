@@ -31,7 +31,8 @@ namespace {
 bool ärTextfält(const std::string& field)
 {
     return field == "text" || field == "title" || field == "toolTip" ||
-           field == "placeholder" || field == "dialogTitle";
+           field == "toolTipDescription" || field == "placeholder" ||
+           field == "dialogTitle";
 }
 
 // Ett textfälts värde på previewns widget eller komponent (`Mål` har `name`,
@@ -107,6 +108,33 @@ bool argImg(const std::string& v, glaze::ImageSource& ut);
 
 // `{}` med valfria blanksteg — programmenyns rotstig.
 bool tommaKlamrar(const std::string& v);
+
+// BILDFÄLTETS TYPADE MÅL — de ramverkstyper vars `setImg` tar ett
+// `ImageSource`. En egen widget utanför listan faller igenom till setProp.
+bool sättBild(glaze::Widget& w, const glaze::ImageSource& bild)
+{
+    if (auto* b = dynamic_cast<glaze::Button*>(&w)) {
+        b->setImg(bild);
+        return true;
+    }
+    if (auto* t = dynamic_cast<glaze::ToolButton*>(&w)) {
+        t->setImg(bild);
+        return true;
+    }
+    if (auto* pic = dynamic_cast<glaze::Picture*>(&w)) {
+        pic->setImg(bild);
+        return true;
+    }
+    if (auto* d = dynamic_cast<glaze::DockPanel*>(&w)) {
+        d->setImg(bild);
+        return true;
+    }
+    if (auto* e = dynamic_cast<glaze::Expander*>(&w)) {
+        e->setImg(bild);
+        return true;
+    }
+    return false;
+}
 
 // `true`/`false` (tomt = true) — definierad bland Call-grenarnas parsrar;
 // menyradens plats i namnlisten behöver den redan här.
@@ -225,12 +253,31 @@ void applyProp(glaze::Widget& w, const Prop& p, const char* origin)
     // resolvas till handtags-formen "lista/nyckel" som setProp tar —
     // previewn ritar den RIKTIGA ikonen. Oparsbar form ⇒ faller igenom
     // till opak-vägen nedan.
+    //
+    // Bildvärdets ÖVRIGA former — en standardikon `glaze::stockIcon(…)`, appens
+    // ritade `glaze::drawnIcon(…)` och `{}` (ingen bild) — har ingen
+    // "lista/nyckel"-text. De byggs som ett `ImageSource` med `argImg` (EN regel
+    // för varje bild i grammatiken, programikonens och cellernas) och går direkt
+    // till typens `setImg` (`sättBild`). Annars hade raden blivit opak, och
+    // previewn visat en tom knapp för en form appen ritar.
+    // DEN RIKA TOOLTIPENS BILD — basens, på varje widget, i bildvärdets
+    // former (`glaze::img(…)`, standard- och appikonerna, `{}` = ingen).
+    if (p.field == "toolTipImage") {
+        glaze::ImageSource bild{};
+        if (argImg(p.value, bild)) {
+            w.setToolTipImage(bild);
+            return;
+        }
+    }
     if (p.field == "img") {
         std::string lista, nyckel;
         if (parseImgCall(p.value, lista, nyckel)) {
             w.setProp("img", lista + "/" + nyckel);
             return;
         }
+        glaze::ImageSource bild{};
+        if (argImg(p.value, bild) && sättBild(w, bild))
+            return;
     }
 
     // PROGRAMIKONENS BILDER — bildfältets form, men
@@ -4359,6 +4406,92 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                 tc->setPages(std::move(texter));
             return true;
         }
+    }
+
+    // FLIKREMSANS FLIKAR — kollektionsvokabulären:
+    // `addTab(text[, bild])` · `setTab(index, text[, bild])` · `setTabs({…})`
+    // med aggregatet `glaze::TabStrip::Tab` (text, bild — positionellt eller
+    // designerat) och `removeTab(index)`. Texten är en literal eller
+    // `glaze::tr(N)`, bilden `argImg`s former. ATOMISKT: fel argument ⇒ logg +
+    // OPAK rad; ett index utanför är widgetens logg + no-op.
+    if (auto* ts = dynamic_cast<glaze::TabStrip*>(&w)) {
+        const std::string& mm = call.method;
+        if (mm == "addTab" || mm == "setTab" || mm == "setTabs" ||
+            mm == "removeTab") {
+            std::vector<std::string>          a = delaArgument(call.args);
+            int                               index = 0;
+            glaze::TrText                     text;
+            glaze::ImageSource                bild{};
+            std::vector<glaze::TabStrip::Tab> flikar;
+            bool                              ok = false;
+            if (mm == "addTab" || mm == "setTab") {
+                const std::size_t bas = mm == "setTab" ? 1u : 0u;
+                ok = a.size() >= bas + 1 && a.size() <= bas + 2 &&
+                     (bas == 0 || argInt(a, 0, index)) &&
+                     argText(a, bas, text) &&
+                     (a.size() <= bas + 1 || argImg(a[bas + 1], bild));
+            } else if (mm == "removeTab") {
+                ok = a.size() == 1 && argInt(a, 0, index);
+            } else {
+                static const char* const kFält[] = {"text", "img"};
+                ok = parseAggregatLista(
+                    call.args, {}, {"glaze::TabStrip::Tab"}, kFält, true, flikar,
+                    [](glaze::TabStrip::Tab& t, std::size_t k,
+                       const std::string& val) {
+                        return k == 0 ? argText({val}, 0, t.text)
+                                      : argImg(val, t.img);
+                    });
+            }
+            if (!ok) {
+                gfx::log("%s(%s): opak %s-rad (argumenten avkodas inte, "
+                         "flikarna lämnas ORÖRDA)", origin, w.name.c_str(),
+                         mm.c_str());
+                return false;
+            }
+            if (mm == "addTab")
+                ts->addTab(std::move(text), std::move(bild));
+            else if (mm == "setTab")
+                ts->setTab(index, std::move(text), std::move(bild));
+            else if (mm == "removeTab")
+                ts->removeTab(index);
+            else
+                ts->setTabs(std::move(flikar));
+            return true;
+        }
+    }
+
+    // MENYFLIKSFÄLTETS STORLEKAR — `setItemSize(barn, glaze::RibbonSize::X)`:
+    // barnet är en IDENTIFIERARE slagen mot gruppens barn på `name` (`argBarn`
+    // — satsen står efter trädbygget, som `dockPanel`), storleken EXAKT med
+    // typens prefix. ATOMISKT: fel argument ⇒ logg + OPAK rad, gruppen orörd.
+    if (auto* rg = dynamic_cast<glaze::RibbonGroup*>(&w);
+        rg && call.method == "setItemSize") {
+        std::vector<std::string> a = delaArgument(call.args);
+        glaze::Widget*           barn = nullptr;
+        glaze::RibbonSize        storlek = glaze::RibbonSize::Medium;
+        const std::string        s = a.size() == 2 ? trimma(a[1]) : std::string();
+        const std::string        prefix = "glaze::RibbonSize::";
+        bool ok = a.size() == 2 && argBarn(*rg, a, 0, barn) &&
+                  s.rfind(prefix, 0) == 0;
+        if (ok) {
+            const std::string svans = s.substr(prefix.size());
+            if (svans == "Large")
+                storlek = glaze::RibbonSize::Large;
+            else if (svans == "Medium")
+                storlek = glaze::RibbonSize::Medium;
+            else if (svans == "Small")
+                storlek = glaze::RibbonSize::Small;
+            else
+                ok = false;
+        }
+        if (!ok) {
+            gfx::log("%s(%s): opak setItemSize-rad (ett barn i gruppen och "
+                     "glaze::RibbonSize::…, gruppen lämnas ORÖRD)", origin,
+                     w.name.c_str());
+            return false;
+        }
+        rg->setItemSize(*barn, storlek);
+        return true;
     }
 
     // STATUSRADENS FÄLT — kollektionsvokabulären:

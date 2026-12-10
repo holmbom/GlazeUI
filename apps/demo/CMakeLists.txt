@@ -19,6 +19,7 @@ add_executable(demo WIN32 MACOSX_BUNDLE
     src/main.cpp
     ${DEMO_WINDOWS}
     src/widget_gallery.cpp
+    src/gallery_palettes.cpp  # galleriets flik "Band och paletter"
     src/gallery_canvas.cpp    # galleriets flik "Rityta"
     src/gallery_3d.cpp        # galleriets flik "3D"
     src/gallery_3d_tools.cpp  # galleriets flik "3D-verktyg"

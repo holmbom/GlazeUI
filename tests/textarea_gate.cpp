@@ -344,7 +344,7 @@ void fallSkalor()
 {
     int prövade = 0;
     for (const glaze::UI ui :
-         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Minimalistic}) {
+         {glaze::UI::Glaze, glaze::UI::Slate, glaze::UI::Cad}) {
         const glaze::Style& st = glaze::defaultStyle(ui);
         // Radhöjder i LOGISKA px: de kända (13 → 14.72, 10 → 12.16) och en
         // ojämn.
@@ -1199,8 +1199,8 @@ void skrivPng()
     w.setOffscreen(true);
 
     const glaze::UI        ui[]    = {glaze::UI::Glaze, glaze::UI::Slate,
-                                      glaze::UI::Minimalistic};
-    const char*            uiN[]   = {"Glaze", "Slate", "Minimalistic"};
+                                      glaze::UI::Cad};
+    const char*            uiN[]   = {"Glaze", "Slate", "Cad"};
     const glaze::ThemeMode läge[]  = {glaze::ThemeMode::Light,
                                       glaze::ThemeMode::Dark};
     const char*            lägeN[] = {"ljust", "morkt"};

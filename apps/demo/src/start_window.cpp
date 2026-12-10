@@ -40,7 +40,7 @@ void StartWindow::onLoad(glaze::Widget*, glaze::EventArgs&)
                                           : 4);
     // De tre utseende-axlarna mot faktiskt state (app-globalt, som läget).
     uiDd.setSelectedIndex(ui() == glaze::UI::Slate          ? 1
-                          : ui() == glaze::UI::Minimalistic ? 2
+                          : ui() == glaze::UI::Cad ? 2
                                                             : 0);
     syncThemeAndStyleDropdowns();
     syncSprak();
@@ -341,7 +341,7 @@ namespace {
 glaze::UI uiByIndex(int i)
 {
     return i == 1 ? glaze::UI::Slate
-           : i == 2 ? glaze::UI::Minimalistic
+           : i == 2 ? glaze::UI::Cad
                     : glaze::UI::Glaze;
 }
 
@@ -394,7 +394,7 @@ void StartWindow::syncThemeAndStyleDropdowns()
 
 // UI-bytet: setUI sätter ritningen OCH återställer tema + mått till
 // familjens defaults. Bara BUTTON har än så länge en egen `case
-// UI::Minimalistic:`/`case UI::Glaze:` — övriga widgets faller på
+// UI::Cad:`/`case UI::Glaze:` — övriga widgets faller på
 // `default:` och ritar Slates FORM i den valda familjens färger och mått.
 // Det är väntat, inte en bugg.
 void StartWindow::uiDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
@@ -403,7 +403,7 @@ void StartWindow::uiDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
     syncThemeAndStyleDropdowns();
 }
 
-// Färgaxeln: en UI kan ha FLERA teman (Slate har tio, Minimalistic nio).
+// Färgaxeln: en UI kan ha FLERA teman (Slate har tio, Glaze och Cad ett).
 // Listan kommer ur themeAt() — EN sanning, samma som defaultTheme läser.
 void StartWindow::themeDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 {

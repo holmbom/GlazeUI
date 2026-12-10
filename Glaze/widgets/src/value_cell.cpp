@@ -323,7 +323,7 @@ gfx::Color errorText(const Ctx& c)
 // KNAPPEN per UI i knappens färgroller, platt (ingen skugga, ingen laminering):
 //   vila       `button`, kanten `buttonBorder` (Slate `border`)
 //   hover      `buttonHover`, i Slate kanten `accent`
-//   tryck      `buttonPress`; Glaze sänker innehållet, Minimalistic tänder
+//   tryck      `buttonPress`; Glaze sänker innehållet, Cad tänder
 //              kanten i `accent`
 //   inaktiv    `buttonDisabled`, kanten `border`, text och bild dämpade
 void drawCellButton(const Ctx& c, const gfx::Rectf& cell, const std::string& text,
@@ -353,7 +353,7 @@ void drawCellButton(const Ctx& c, const gfx::Rectf& cell, const std::string& tex
                           : b,
                       ct);
         break;
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::rect(c, b, rad, fyll,
                    Pen{!enabled  ? col.border
                        : pressed ? col.accent
@@ -394,6 +394,16 @@ void drawCategoryRow(const Ctx& c, const gfx::Rectf& r, const std::string& text,
     }
     Draw::text(c, {x, r.y, std::max(0.0f, r.x + r.w - x), r.h}, text,
                enabled ? col.text : col.textDim);
+}
+
+float categoryRowWidth(const Ctx& c, const std::string& text,
+                       const ImageSource& img, float padX)
+{
+    const auto& m    = *c.style;
+    const float sida = imageSide(c, img);
+    return padX + m.treeExpanderW + m.gridPadX +
+           (sida > 0.0f ? sida + m.iconGap : 0.0f) + Draw::measure(c, text).w +
+           padX;
 }
 
 // ------------------------------------------------------------- TOOLTIPEN

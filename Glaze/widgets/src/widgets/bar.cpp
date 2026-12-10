@@ -311,7 +311,7 @@ void Bar::draw(const Ctx& c)
         innerEdge(c, c.theme->colors.frame);
         break;
 
-    // MINIMALISTIC — "en bar är en HÅRLINJE mot innehållet, inte en färgad
+    // CAD — "en bar är en HÅRLINJE mot innehållet, inte en färgad
     // remsa". Remsan fylls i `windowBg`, inte
     // i `titlebar`: baren FÖRSVINNER visuellt och bara linjen står kvar.
     //
@@ -321,7 +321,7 @@ void Bar::draw(const Ctx& c)
     // lämnat en färgplätt mitt i en ofylld bar. `windowBg` ger samma intryck
     // som ingen fyllning och håller chromet helt. TopBar, CaptionButton och
     // den här raden är ETT paket och ändras tillsammans.
-    case UI::Minimalistic:
+    case UI::Cad:
         fillBody(c, c.theme->colors.windowBg);
         innerEdge(c, c.theme->colors.frame);
         break;
@@ -339,7 +339,7 @@ void Bar::draw(const Ctx& c)
     // ALLA TRE FYLLER `windowBg`. Skälet är kapseln:
     // dess kropp härleds ur `titlebar`, så på en `titlebar`-bar hade
     // tonen hamnat 0.003 från underlaget och försvunnit — medan den syns i
-    // Minimalistic, vars bar redan är `windowBg`. Att fylla likadant
+    // Cad, vars bar redan är `windowBg`. Att fylla likadant
     // överallt tar bort skillnaden i stället för att lägga en `switch`
     // i chromet, och namnlisten förblir familjeoberoende. `titlebar` lever
     // kvar som kapselkroppens bas och som `titlebarText`s partner.

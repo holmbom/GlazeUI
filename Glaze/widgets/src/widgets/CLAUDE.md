@@ -66,14 +66,15 @@ Rotens hårda regel 3 (UI/Theme/Style/Draw). Konsekvenser som gäller VARJE fil 
   skriven fyra-tillstånds-tabell som KOMMENTAR i varje cpp. Rör du en
   `case UI::Slate:` — uppdatera tabellen i samma ändring.
 - **ALLA TRE RITNINGARNA:** varje `draw()` har en `case UI::Glaze:` OCH en
-  `case UI::Minimalistic:`. Formspråken: Glaze
+  `case UI::Cad:`. Formspråken: Glaze
   ("Soft Laminate" — **lamineringen KRÄVER konturen**) och
-  Minimalistic ("Outline" —
-  ingen yta i vila, fyllning betyder tillstånd, spår är streck).
+  Cad (PLATT och TÄT — ytor utan lyft, hårlinjer fästa på hela px, radien 2,
+  ETT radmått: kontroll 22 och listrad 20; listorna markerar hela raden som
+  Slate).
   `contentSize()` har med flit BARA `case UI::Slate: default:` (axelregeln är
   gemensam). **En widget som ritas LIKADANT i två familjer skriver ändå sin
   `case`, med skälet i klartext** — att text är text i varje formspråk är ett
-  BESLUT, och beslut hör hemma i filen. Minimalistic ritar FÄRRE och ANDRA
+  BESLUT, och beslut hör hemma i filen. Cad ritar FÄRRE och ANDRA
   lager än en fylld familj, och det går inte att uttrycka i en `Style`-tabell
   — därför är ritningsvalet en switch.
 
@@ -119,9 +120,9 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   fyra rader (skugga, fylld+konturad rekt, innehåll, fokusring);
   **`case UI::Glaze:`** lägger till `Draw::laminate` (ljusfälten ur
   `sheen`/`sheenHigh`) och `contentRect()` (innehållet sjunker vid tryck);
-  **`case UI::Minimalistic:`** tar BORT — ingen fyllning i vila, kanten ur
-  `buttonBorder` är formen och går mot `accent` vid tryck, och trycket syns i
-  FYLLNADEN (1 px är en artondel av en 18 px knapp). `contentSize()` delas av
+  **`case UI::Cad:`** tar BORT — en platt yta utan skugga, kanten i
+  `buttonBorder` som går mot `accent` vid tryck, och trycket syns i FYLLNADEN
+  (ingen tryckrörelse: 1 px är för mycket i en 22 px knapp). `contentSize()` delas av
   alla tre. **En inaktiv knapps IKON tonas** (`Content::imgEnabled` →
   `Draw::stateGlyph`: 1 − `iconFade`, och Mono för `IconStyle::Auto`). `img` parsas av `propparse::parseImg`; ikonens sida är en SATT
   **`iconSize`** (`setIconSize`, negativt ⇒ logg + no-op, 0 = AUTO), annars
@@ -129,7 +130,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   i `tool_button.cpp`. Tryck tar bort både skugga och laminering, hela
   tryckrörelsen i Glaze. **STANDARDKNAPPEN** (`shownAsDefault()`):
   `fillColor` tar accentytans tre tillstånd, `labelColor` `onAccent`; Glaze
-  laminerar INTE (2,91:1), och Minimalistics kant tar fyllnadens färg. Slate
+  laminerar INTE (2,91:1), och Cads kant tar fyllnadens färg. Slate
   har ingen accentyta: en vanlig platta med konturen i `accent`, och med fokus
   bär ringen markeringen. **TEXTFÄRGEN** (`setColor(std::optional<gfx::Color>)`, B7)
   på Button/Checkbox/Radio: `labelColor` = `onAccent` på standardknappen,
@@ -139,9 +140,9 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `clicked()` = `onClick` + `closeWithResult` med svaret; `performClick()`
   vaktar aktiveringen. Checkboxen bär samma tre former: Glaze lamineras rutan
   (och **bocken är `text`, inte `accent` — 2.40:1 på den laminerade kroppen i
-  mörkt läge**), Minimalistic fyller den MARKERADE rutan (ikryssad eller
-  mellanläget) med `accentSurface` och ritar märket i `onAccent` — familjens
-  enda ställe där "fyllning betyder tillstånd" slår "ingen yta i vila". Märket
+  mörkt läge**), Cad fyller den MARKERADE rutan (ikryssad eller
+  mellanläget) med `accentSurface` och ritar märket i `onAccent`, så valet
+  läses som en fylld ruta i den täta ritningen. Märket
   är `Draw::check` eller mellanlägets `Draw::checkDash` (privata `drawMark`) i en
   `boxRect()`, båda med pennan `checkStroke` (2 px, hela fysiska px på
   pixelrutnätet); Label ritas MEDVETET likadant i alla tre. Beteende: Space/Enter
@@ -178,22 +179,21 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   **`Style::panelRadius`** (rundade hörn kräver rundat barnklipp), och
   `clipRadius()`/`innerRadius()` är KONCENTRISKA (`panelRadius − panelInset`
   när ramen finns). Värdet är **0 i alla tre stiltabellerna**, och att
-  **Glaze-grenen faller igenom till Slate** är ett VAL. Minimalistic ritar
+  **Glaze-grenen faller igenom till Slate** är ett VAL. Cad ritar
   ingen fyllning alls — bara hårlinjen när `border`.
-- **`group_box.cpp`** — GRUPPRAMEN (post 13). `draw()` är tre
-  rader — ytan `panel`, ramen `border` med en LUCKA (`Draw::frameGap`) och
-  rubriken i luckan — och **ALLA TRE ritgrenarna ritar likadant, som ett
-  SKRIVET beslut**: gruppramen är en YTA som en ramad Panel (`panel` +
-  `border`), och familjerna skiljer sig i MÅTTEN (`group*`) och färgerna.
-  Rubriken står halvt över ytan, halvt utanför. Geometrin (`frameRect`/
-  `titleRect`/`innerRect`) tar ytan som argument; luckan kapas mot ramens
-  högra del så en för lång rubrik aldrig bryter bågen på andra sidan.
-  `clipRadius` är KONCENTRISK (`groupRadius − groupPad`, 0 med dagens tal —
-  formeln är kontraktet). Autostorleken är basens: `childInsets` ger ramens
-  luft (som `innerRect` läser), och `contentSize` lägger bara till rubrikens
-  minsta bredd. Grind:
-  `groupbox_gate` (också autostorleken); `pixel_gate`s ramar har SATTA mått
-  med flit — en autosizande ram KRYMPER när nivåmätningen döljer barnen.
+- **`group_box.cpp`** — GRUPPRAMEN. `draw()` är tre rader — ytan `panel`, ramen `border` med en LUCKA
+  (`Draw::frameGap`) och rubriken i luckan — LIKA i alla tre ritgrenarna (skrivet beslut: en ramad yta;
+  familjerna skiljer sig i `group*`-måtten och färgerna). Geometrin (`frameRect`/`titleRect`/`innerRect`)
+  tar ytan som argument; luckan kapas så en lång rubrik aldrig bryter bågen. `clipRadius` är KONCENTRISK
+  (`groupRadius − groupPad` — formeln är kontraktet). Autostorleken är basens ur `childInsets`, plus
+  rubrikens minsta bredd. Grind: `groupbox_gate`; `pixel_gate`s ramar (och galleriets staplar och
+  avsnitt) har SATTA mått — en autosizande yta KRYMPER när nivåmätningen döljer barnen.
+- **`stack_panel.cpp`** — STAPELN: `layout(c, w, h)` är EN sanning i logiska px (axlarna som
+  argument, ≤ 0 = okänd) för `placeChild` (barnets Ctx — ingen egen `resolve`), `contentExtent` (basens
+  väg hade lagt ut stapeln en gång per barn), `contentSize` och `heightForWidth`. Grind: `stack_gate`.
+- **`expander.cpp`** — AVSNITTET: kategoriraden lika i alla tre (skrivet beslut), `innerRect` TOM fälld
+  också när layouten sträcker avsnittet, `applyExpanded` EN väg för sättaren och användaren, och klicket
+  fäller bara när trycket var på rubriken (`pressHeader_`). Grind: `stack_gate`.
 - **`splitter.cpp`** — DELAREN (post 15). `layout()` är EN sanning
   (logiska px, rutorna + skiktet) som ritningen, `placeChild` och
   musvägen läser; den räknar med förhandsvisningens mått medan
@@ -230,7 +230,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vägrar den som försvar bakom —, `writeBackBars` skriver kant och packat
   band. OVERLAYN: `overlayPanel()` prövar `overlay_`, `syncOverlay` håller EN
   åt gången, `frontChild()` ger den, `hideCheck` (pekaren GEOMETRISKT) går på
-  `hideTimer_`, glidningen stegas en gång per bild i svansen. FLYTANDE:
+  `hideTimer_`, glidningen stegas en gång per bild i svansen. VILAN (`dockHoverOpenMs`, Cad): `armHoverOpen` ur
+  `mouseMove` startar `hoverTimer_` när pekaren KOMMER till ett onålat handtag, `hoverOpen` fäller ut om den
+  står kvar, och `frameStep` glömmer `hover_` när värden inte längre är hovrad (en pekare som gick via ett barn
+  hördes aldrig — dock_gate V2). STÅENDE HANDTAG ritar ikonen överst och titeln vriden. FLYTANDE:
   `panelFloatingChanged`/`barFloatingChanged` (tillståndet först),
   `syncFloats` i svansen (ett hinder väntar utan logg),
   `floatingItemDestroyed` (ett dött objekt släpps NU), `pruneModel`,
@@ -242,39 +245,26 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   går genom `carryStep(objekt, x, y)` (börja eller flytta, källan = objektets
   fönster just nu) och `carryRelease` — panel och fält kan inte glida isär.
   Grind: `dock_gate`, tooltip_gate 20–24.
-- **`tab_control.cpp`** / **`tab_page.cpp`** — FLIKARNA (post 19). Geometrin
-  är EN sanning i logiska px som tar ytan som argument (gruppramens form): `stripRect` (flikraden, `tabHeaderH`), `frameRect`
-  (visningsytan), `pageRect` (den minus `panelInset`) och `tabRects` — en
-  rekt per sida, så bred som rubriken plus `2 × tabPadX` (stängknappens
-  kvadrat ERSÄTTER högerluften och läggs på `tabMinW`), VATTENFYLLD mot ett
-  gemensamt tak när raden inte rymmer alla och sedan FÖRSKJUTEN så att den
-  valda slutar vid radens högerkant. Ritningen, `placeChild`, `clipRect`,
-  träffen (`tabAt`/`closeAt`) och hovern läser samma funktioner.
-  **`syncPages(intoPage)` är EN väg för synligheten**: den valda sidan visas
-  FÖRST, fokus i ett barn som ska gömmas flyttar (till den nya sidans första
-  stopp ur `AppWindow::focusOrder()` när användaren bytte inifrån sidan,
-  annars till flikkontrollen), och SIST göms resten — då står den nya sidans
-  kontroller redan i tabbordningen och fokus flyttar exakt en gång.
-  `childAdded`/`childRemoved` (basens trädkrokar) håller valet: `shown_`
-  (sidan som VISAS, jämförd men aldrig dereferenserad efter borttagningen)
-  avgör om indexet ska följa sidan eller stå kvar på platsen. `selectFromUser`
-  har DataGridens ordning — tillståndet, omritningen, handlern SIST.
-  **RITNINGEN** per UI: Slate och Glaze ritar en FLIK — den valda är sidans
-  `panel`-yta som sticker upp, en rundad rekt (`tabRadius`) en hel flikhöjd
-  NEDANFÖR fliken klippt vid flikens underkant (kapselns teknik), och ramens
-  överkant är öppen under den (`Draw::frameGap`) — LUCKAN ÄR FLIKENS INSIDA,
-  mellan dess sidlinjer (`Draw::penWidth`), så linjerna möts i slutna hörn;
-  Glaze med `buttonBorder` och den TÄNDA ovalda fliken laminerad med kontur,
-  Slate med `border` och en `panelHeader`-platta (knappens hover syns inte mot fönstrets bakgrund i ljust läge). Minimalistic har INGEN
-  flikform: rubriker i rad, den valda med `rowMarkerW`-strecket i underkanten
-  och texten i `accent` (menyradens recept), ytan `panel` med hel kant.
-  Stängknappen följer verktygsknappens recept och ✕ är `tabCloseGlyph`;
-  flikkontrollen ritar INGEN fokusring (den valda fliken bär sidans yta). Hovern ritar om bara
-  flikraden, ett byte hela flikkontrollen. `TabPage::draw` ritar bara Panels
-  ram när `border` är satt (ytan är flikkontrollens). **`setPages`** prövar ALLA sidor
-  (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper
-  dem med `unadopt` och skriver tillbaka det LAGRADE valet före `syncPages`;
-  `addPage` är `add<TabPage>`. Grind: `tests/tab_gate.cpp`.
+- **`tab_control.cpp`** / **`tab_page.cpp`** — FLIKARNA (post 19). Geometrin är EN sanning i logiska px som
+  tar ytan som argument: `stripRect` (flikraden, `tabHeaderH`), `frameRect` (visningsytan), `pageRect` (den
+  minus `panelInset`) och `tabRects`, som FLIKRADEN räknar (`../tab_row.h`, delad med TabStrip: naturalbredd,
+  vattenfyllning mot `tabMinW`, förskjutning så den valda syns). Ritningen, `placeChild`, `clipRect`, träffen
+  och hovern läser samma funktioner. **`syncPages(intoPage)` är EN väg för synligheten**: den valda sidan
+  visas FÖRST, fokus i ett barn som ska gömmas flyttar (till den nya sidans första stopp ur
+  `AppWindow::focusOrder()` när användaren bytte inifrån sidan, annars till flikkontrollen), och SIST göms
+  resten. `childAdded`/`childRemoved` håller valet: `shown_` (sidan som VISAS, jämförd men aldrig
+  dereferenserad efter borttagningen) avgör om indexet följer sidan. `selectFromUser` har DataGridens
+  ordning — tillståndet, omritningen, handlern SIST. **RITNINGEN**: ramen här (Slate/Glaze ÖPPEN under den
+  valda fliken med `Draw::frameGap` — luckan är flikens INSIDA, mellan dess sidlinjer, så hörnen sluts; Cad
+  en hel hårlinje), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
+  fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
+  (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
+  tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
+- **`tab_strip.cpp`** — FLIKREMSAN: datan, valet (läst klampat; följer en borttagen flik), baslinjen mot
+  innehållet på `Alignment`-sidan, `+` efter den sista fliken (`addRect`) och musen (valet vid trycket, ✕ och
+  `+` vid ett släpp över samma knapp, `pressStill_`). STÅENDE (`vertical()`, Left/Right): samma geometri längs
+  höjden — `rowRect`, `addRect` och måttets axlar byts, flikarna är flikradens `layout(…, true)`. Flikarna är
+  flikradens. Grind: `tabstrip_gate` (T7 stående).
 - **`scrollbar.cpp`** — fristående listen: `track`/`thumb`/`localPos` i
   logiska px, tumdrag (dragOff mot hopp), rännklick sidvis, hjul. Tummen
   kommer ur SAMMA `Draw::scrollThumb` som ritar den.
@@ -285,16 +275,16 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   filerna i SAMMA ändring (härledningen får skilja sig — Panel vet vilken
   AXEL som dras). `value()` KLAMPAR VID LÄSNING (FAS1_B_WIDGETS, som
   reglaget). **Slates tumme är `border`/`textDim`**, Glaze ritar
-  `accentSurface` och Minimalistic ritar INGEN RÄNNA alls.
+  `accentSurface` och Cad ritar INGEN RÄNNA alls.
 - **`textinput.cpp`** — fältet, selektionen i tre segment och careten. **`readOnly`** spärrar allt som ÄNDRAR
   texten och behåller allt som LÄSER den: `wantsTextInput()` blir false (släcker textflödet OCH caret-timern, och
   "text vinner över genvägen" gäller då inte), `keyDown` svarar tidigt på Backspace/Delete/Ctrl+X/Ctrl+V medan
   navigering, Ctrl+A och Ctrl+C faller igenom. Ytan byter till `fieldReadOnly` i alla tre grenarna — i
-  **Minimalistic** familjens ENDA fältfyllning, INNANFÖR kanten (grindat `buttonBorder` ≥ 3:1 mot den). Vidare:
+  **Cad** familjens ENDA fältfyllning, INNANFÖR kanten (grindat `buttonBorder` ≥ 3:1 mot den). Vidare:
   caret/anchor, `keyDown`/`textInput`/`mouseDown`/`mouseDrag`, horisontell scroll (`ensureCaretVisible`,
   `scrollX_` logisk) och `caretBlink` (invaliderar ENDAST `caretRect`); textmätningen via `Draw`. Innehållet ritas
   av **`drawContent(c, selFill, selText)`**, DELAD av alla tre ritningarna — selektionsPARET skickas in
-  (Slate/Glaze `accent`+`windowBg`, Minimalistic `accentSurface`+`onAccent`). **Ytan per familj, fokusringen,
+  (Slate/Glaze `accent`+`windowBg`, Cad `accentSurface`+`onAccent`). **Ytan per familj, fokusringen,
   markeringens rad, caretens bredd, UTF-8-gränserna, filtret, historiken och genvägsfrågan bor i
   `../text_field.cpp`**, som det flerradiga fältet också läser; `draw()` har kvar sin `switch (c.ui)`.
   **EN REDIGERINGSVÄG**: varje ändring går genom `replace(b, e, ins, kind)`, som registrerar steget (utom i
@@ -388,7 +378,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   stegar i RADER. Radens INNEHÅLL ritas av `drawRow`, DELAD av alla tre — det
   som skiljer familjerna är MARKERINGEN: Slate fyller den valda raden med
   `rowSelected` (text `onRowSelected`), Glaze med det GRINDADE `accentSurface`/
-  `onAccent` (OLAMINERAT), Minimalistic `rowMarkerW`-strecket. Hover är
+  `onAccent` (OLAMINERAT), och Cad DELAR Slates gren. Hover är
   `buttonHover` och SVAG — spegelvänt mot popupen. Kryssets färg följer RADENS
   textfärg. DISABLED har en egen gren per UI (`textDim` + `buttonDisabled`).
   **FLERVALET** är listvyns: `selected_` parallell med `items_`,
@@ -474,8 +464,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   raden ur `rows_`, `keys_`, `cellColors_`, `cellImages_` och `cellW_`, räknar ned `current_`, säger
   `rowRemoved` FÖRE den nya ordningen (sorteringen läser subklassens tillstånd), landar den aktuella på samma
   plats (förbi tomrader) och rapporterar raderna en försvunnen kategori dolde. **GEOMETRIN** utgår från
-  `scrollViewport` (raderna under huvudet); `rowRect` är det SYNLIGA bandet (markeringen fyller det man ser och
-  Minimalistics markör står kvar vid vänsterkanten när man rullar i sidled), `cellRect` följer den horisontella
+  `scrollViewport` (raderna under huvudet); `rowRect` är det SYNLIGA bandet (markeringen fyller det man ser, också
+  rullad i sidled), `cellRect` följer den horisontella
   scrollen, och scrollen läses alltid KLAMPAD. `clipRect` är raderna, så datagridens editorer aldrig ritas över
   huvudet. `contentExtent` är bara radernas och kolumnernas. Hjulet stegar i RADER lodrätt och i `wheelStep`
   vågrätt. **IKONSTORLEKEN** (0 = AUTO): kroken **`baseRowH`** (`listRowH`/DataGrids `gridRowH`), och `rowH` =
@@ -498,7 +488,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `c.area` och `resolve()`.
 - **`column_panel.cpp`** — KOLUMNHUVUDET för Table och TreeView (loggraderna säger `ColumnPanel(namn)`).
   **HUVUDET** (`drawHeader`, per UI): Slate och Glaze en remsa i `windowBg` (barernas yta — Glaze med linjerna i
-  den bestämda `buttonBorder`), Minimalistic ingen yta; sorteringspilen är dropdownens chevron i `textDim`, och
+  den bestämda `buttonBorder`), Cad som Slate; sorteringspilen är dropdownens chevron i `textDim`, och
   avdelaren TÄNDS i `accent`/`focusWidth` under pekaren och medan den dras. **RUBRIKERNA PÅ FLERA RADER**:
   `headerH` är `tableHeaderH` för EN rad och en `Draw::lineHeight` till per rad; `headerLineCount` är det satta
   talet eller AUTO:s, CACHAT i `HeaderCache` mot fontpekaren OCH radhöjden, skalan, `cellPadX`,
@@ -539,7 +529,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   kroken `rowReplaced(rad)`, `setCell` lämnar färgen.
 - **`list_view.cpp`** — LISTVYN: valet och de tre recepten — samma som
   ListBox (Slate `rowSelected`/`onRowSelected`, Glaze `accentSurface`/`onAccent`
-  olaminerat, Minimalistic `rowMarkerW`-strecket, hover `buttonHover`,
+  olaminerat, Cad som Slate, hover `buttonHover`,
   inaktiv `buttonDisabled`/`textDim`), plus en hårlinje runt den AKTUELLA
   raden i radens textfärg när listan har fokus OCH flerval. Ramen ritas EFTER
   radloopen, annars hade nästa rads fyllning täckt dess underkant. Radloopen
@@ -626,7 +616,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   rutnätet `border`, inget för kategori- och tomrader. Det som skiljer familjerna
   är den AKTUELLA cellen, som listvyns val: Slate `rowSelected`/`onRowSelected`, Glaze
   `accentSurface`/`onAccent` olaminerat med ramen i `buttonBorder`,
-  Minimalistic `rowMarkerW`-strecket och texten i `accent`; resten av en rad
+  Cad som Slate; resten av en rad
   bär appens färger (cellens, annars radens — `drawCell(…, på && !markerad)`,
   som också fyller cellens bakgrund), också i en skrivskyddad kolumn; med
   radrubriker (REQ8 7) är kolumn 0 en rubrik (`editable(0)` false,
@@ -689,7 +679,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `enabledChanged` stänger redigeringen och fäller in en inaktiv grid
   (`rebuildVisible` läser `isEnabled()`), som ritas med `textDim` och
   värdekolumnen på `fieldReadOnly`. Glaze markerar aktiv rad med
-  `accentSurface` + `onAccent`, Minimalistic med `rowMarkerW`-strecket.
+  `accentSurface` + `onAccent`, Cad namncellen i `rowSelected` +
+  `onRowSelected` (raden man redigerar läses som ett val).
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.
@@ -718,10 +709,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   hjulsteg går genom `stepFromUser` = `userSet` + commit. Scrollbaren har
   samma par utan fokusdelen.
   Ritgrenarna: Link är Slate även i Glaze (en länk är TEXT), men
-  Minimalistic drar bort understrykningen i vila och tänder den vid hover —
+  Cad drar bort understrykningen i vila och tänder den vid hover —
   det håller bara därför att `link` är grindad ≥ 4.5:1 och ensam skiljer
   länken från vanlig text. Slidern lamineras i Glaze (tumme + kontur +
-  `sliderShadow*`, EGNA skuggfält och inte knappens) medan Minimalistic gör
+  `sliderShadow*`, EGNA skuggfält och inte knappens) medan Cad gör
   spåret till ett STRECK och tummen till en fylld `accentSurface`-cirkel
   **med hårlinje** (fyllningen ensam når inte 3:1 mot bakgrunden).
 - **`progress.cpp`** — den enda som rör hård regel 1: obestämt läge
@@ -749,7 +740,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
 - **`caption_button.cpp`** — kind/shape/restoreGlyph + setProp (alla tre
   nycklarna har en gren — settertabellen och previewn kräver det); klicket är
   basens `clicked()` → onClick. **`drawCapsule` ligger FÖRE `switch (c.ui)`**
-  — likadant i alla tre familjerna, för namnlisten ÄR chrome. Kapselns
+  — klustret är en regel, för namnlisten ÄR chrome; bara Glaze ritar kroppen,
+  och Cads tända fack är rakt (`cornerRadius`, ingen pille). Kapselns
   rundade ände görs UTAN per-hörn-radie — kroppen ritas som en rundad rekt
   som sträcks förbi facket åt de inre skarvarna och klipps med
   `Draw::clip` till det egna facket, så bågen hamnar utanför klippet där
@@ -762,11 +754,11 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   (`clusterHot` — macOS-beteendet), utan hårdkodade färger.
   **TECKNET är utbrutet till `drawGlyphs(c, pen, restoreFill)`**, delat av
   alla tre ritningarna: plattan (Slate fylld · Glaze fylld + laminerad +
-  hårlinje `border` · Minimalistic ingen platta, bara en hårlinjeruta vid
+  hårlinje `border` · Cad ingen platta, bara en hårlinjeruta vid
   hover) ritas av respektive gren, glyfen av den gemensamma metoden.
   `restoreFill` är det som ligger BAKOM knappen och som återställ-glyfens
   främre ruta fylls med — `titlebar` i Slate/Glaze, **`windowBg` i
-  Minimalistic** vars bar är fylld i just den. Får den fel värde blir det en
+  Cad** vars bar är fylld i just den. Får den fel värde blir det en
   färgplätt mitt i namnlisten; bar.cpp och den här filen är ETT paket.
   TRAFIKLJUSEN ritas likadant i alla tre — de speglar en macOS-KONVENTION,
   och en gul ring betyder inte "minimera".
@@ -776,9 +768,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   inte barn, så `titleRect` är EN sanning som ritningen och hit-testen
   (`titleAt` via `Draw::project`) delar. Recepten per UI: Slate fyller den
   ÖPPNA rubriken med `accent`, Glaze med det grindade `accentSurface`/
-  `onAccent`, Minimalistic fyller inte alls utan markerar med ett
-  `rowMarkerW`-streck i underkanten — samma stark/svag-par som en listrad,
-  och INGA nya temaroller. Klick togglar (deferred, Dropdown-ordningen),
+  `onAccent`, Cad med en platta — `buttonPress` öppen, `buttonHover` tänd —
+  och texten i `text`, alltså INGA nya temaroller. Klick togglar (deferred, Dropdown-ordningen),
   hover på annan rubrik BYTER meny medan en är öppen. Menyernas innehåll
   byggs i appens `onLoad`; `setProp` känner bara Bars nycklar, för ett
   menyträd har ingen textform i grammatiken.
@@ -788,7 +779,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   kandidat hade SAMMA upplösta text men fel sort (en separator bär en TOM
   literal). Posttillstånden `setItemIcon/Enabled/Checked` går genom
   `itemAtPath` till `detail::setMenuItem*` (menu.cpp).
-- **`app_icon.cpp`** — PROGRAMIKONEN. `contentSize` (`measureScope()`
+- **`app_icon.cpp`** — PROGRAMIKONEN (`rowBeside` svarar också med ett `Ribbon` överst — flikraden). `contentSize` (`measureScope()`
   `Root` — den läser namnlistens och menyradens tillstånd) är geometrins enda källa: FRISTÅENDE (registret, previewn) namnlistens
   kvadrat, utan synlig TopBar eller med `noIcon` {0, 0}, annars kvadraten
   namnlist [+ raden under när `rowBeside()` svarar — stor begärd, menyraden på egen rad, det översta verktygsfältet eller en `DockHost`s yttersta band vid överkanten (värdens `iconRowChanged` ritar om fönstret när banden ändras)] med
@@ -846,7 +837,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `tests/colorpicker_gate.cpp`.
 - **`date_picker.cpp`** — DATUMVÄLJAREN. Den stängda kontrollen är TALFÄLTETS form: fältet (`Field : TextInput`) i
   `childArea()` (allt utom knappen och `dateGap`), och kompositen ritar bara KNAPPEN — talfältets platta per
-  familj (Glaze laminerad, Minimalistic kant, Slate hårlinje som tänds i `accent`) med `Icon::Calendar`. ÖPPEN
+  familj (Glaze laminerad, Cad kant, Slate hårlinje som tänds i `accent`) med `Icon::Calendar`. ÖPPEN
   kalender = `buttonPress`. Medan popupen är öppen når tangenterna aldrig `Field` (ägarfönstret skickar dem till
   popupen), som öppnar på Ned/F4 (efter en commit av texten), COMMITTAR texten på Enter (som sedan svarar false)
   och fokusförlust (`commitText(postad)` + `fireChange`), och sväljer allt utom siffror och `-` (med `showTime`
@@ -860,7 +851,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `väljMarkören`, så musen och tangenterna delar övergången); tangenttabellen per läge står vid klassen. Vyns
   tillstånd är LÄGET, MARKÖREN och den VISADE månaden (följer markören); varje öppning börjar bland dagarna, och
   valet, dagens datum och gränserna sätts vid öppning. **Fyra kanaler per ruta** (`ritaRuta`, samma för dagar och
-  översikter): vald = fyllning (Glaze/Minimalistic `accentSurface` + `onAccent`, Slate `accent` + `windowBg`),
+  översikter): vald = fyllning (Glaze/Cad `accentSurface` + `onAccent`, Slate `accent` + `windowBg`),
   dagens = talet och en hårlinjering i `accent`, markören = fokusringen INNANFÖR rutan (bara med fokus), pekaren
   = `buttonHover`. Utanför månaden eller gränserna: talet i `textDim`. Popupens Tab STÄNGER (vyn är dess enda
   stopp). Valet köar STÄNGNINGEN FÖRE händelsen (menyns ordning). Storleken mäts ur ägarens Ctx och sätts FÖRE
@@ -881,7 +872,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `button.cpp`-mallen utan platta i vila; plattan finns när knappen är aktiv OCH tänd (hover, tryck, öppen
   meny) eller ikryssad, och **ikryssat läge är `buttonPress` med kanten i `accent`** — färgade ikoner
   försvinner på den fyllda accentytan, och `accent` är grindad ≥ 3:1 som tillståndsmarkering. Glaze
-  laminerar den tända plattan, Minimalistic fyller bara vid tillstånd; inaktiv ikon tonas med OPACITET,
+  laminerar den tända plattan, Cad fyller bara vid tillstånd; inaktiv ikon tonas med OPACITET,
   aldrig en slöja. `clicked()` växlar FÖRE `onClick`. **RULLGARDINEN** (DOCKNING E4a): med poster delas
   ytan i innehållet och `arrowRect` (EN geometri för ritningen och den delade knappens träff i
   `mouseDown`); pilen står i textens färg och skiljelinjen i `border` bara där plattan finns. `mouseDown`
@@ -900,6 +891,13 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   posterna — en knapps klick och speglade poster bär knappens `HandlerGuard` och aktiverar genom KNAPPENS
   meny (`mirrorItems`), en kontrolls post fokuserar det första tabbstoppet i `focusOrder()` inom den
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
+- **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
+  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta `panel`, linjen under raden ÖPPEN
+  under den valda fliken i Slate/Glaze, minimeringsknappen och den stora programikonens plats (`appIcon.rowBeside() ==
+  this`); `fälldUt_` håller dubbelklicket i följden som fällde ut. Fliken: `levels(c, bredd)` och placeringen i rad;
+  ritar ingenting (skrivet beslut, pixel_gate `renLayout`). Gruppen: `layout(c, nivå)` är EN sanning för
+  placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
+  Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
 - **`floating_panel.cpp`** — DEN FLYTTBARA PANELEN (REQ8 14): rubriken ritas av `drawPanelHeader` (../dock/), greppet med
   `Draw::grip`, dragtröskeln `detail::pastDragThreshold`. Läget vid trycket sparas och draget räknas alltid därifrån
   (`moveTo`/`resizeTo` med (0, 0) = avbrottets återgång); på ritytan via `toLocal`/`toWorld` + `setChildAnchor`.

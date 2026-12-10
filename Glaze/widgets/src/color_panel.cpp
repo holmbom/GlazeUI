@@ -126,14 +126,14 @@ void ColorSwatches::draw(const Ctx& c)
     // ALLA TRE FAMILJERNA RITAR PALETTEN LIKADANT, och det är ett BESLUT
     // (Picture- och Label-prejudikatet): en färgruta är INNEHÅLL, och den
     // ska visa exakt den färg man får — en laminering i Glaze eller en
-    // ram i stället för en fyllning i Minimalistic hade gjort rutan till en
+    // ram i stället för en fyllning i Cad hade gjort rutan till en
     // annan färg än värdet. Konturen är kontrollkanten `buttonBorder`, så
     // en vit ruta syns mot en vit yta; markeringarna är temats roller:
     //   vald     (= kontrollens färg)  ring `text`, fokusringens tjocklek
     //   pekaren                        ring `textDim`, hårlinje
     //   markören (paletten har fokus)  ring `accent`, fokusringens tjocklek
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         for (int i = 0; i < antal(); ++i)
@@ -362,7 +362,7 @@ gfx::Sizef ColorPanel::layout(const Ctx& c)
     // Måtten från FÖRRA öppningen nollas först: en satt axel vinner i
     // mätningen (axelregeln), så utan det hade en popup som öppnats i
     // Slate mätts med Slates palett och reglage även efter ett byte till
-    // Minimalistic.
+    // Cad.
     for (Widget* barn : children())
         barn->width = barn->height = 0.0f;
 
@@ -442,9 +442,9 @@ void ColorPanel::draw(const Ctx& c)
         Draw::rect(c, b, 0.0f, col.panel,
                    Pen{col.buttonBorder, m.borderWidth});
         break;
-    // MINIMALISTIC — popupen ÄR ett eget fönster (ListBoxens
-    // `ownsSurface`): ytan fylls, kanten är formen.
-    case UI::Minimalistic:
+    // CAD — popupen ÄR ett eget fönster (ListBoxens `ownsSurface`): ytan
+    // `panel` med kontrollkanten, som tooltipen.
+    case UI::Cad:
         Draw::rect(c, b, 0.0f, col.panel,
                    Pen{col.buttonBorder, m.borderWidth});
         break;

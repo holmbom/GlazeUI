@@ -21,6 +21,35 @@ versionen sätts.
 
 ## Nästa
 
+## 0.13.0
+
+- **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.
+- **New** — `Widget::drawFocusRing(c, form, radie)`: fokusringen i EN regel för varje kontroll och en egen widget. `Style::focusOffset` 0 ställer ringen på kanten (den ersätter hårlinjen), negativt innanför; Cads ring står på kanten.
+- **New** — `Style::controlH` och `controlHeight(stil, innehåll, luft)`: ett golv för knappars och fälts höjd, så en stil kan ge ett radmått som ett heltal. 0 (Slate och Glaze) lämnar höjden som förut.
+- **New** — `Style::pixelSnap`: Draws rektanglar, konturer och raka linjer fästs på hela fysiska px. På i Cad, av i Slate och Glaze.
+- **New** — `apps/demoCad`: ett ritprograms gränssnitt i ritningen Cad med temat Graphite — namnlistens snabbåtkomstfält, programmenyn, dockade paletter, ritytan med en planlösning, kommandoraden och statusraden. Bara gränssnittet, ingen funktion bakom knapparna.
+- **Fix** — Previewn (glaze-render, GlazeBuilder) ritar `setImg(glaze::stockIcon(…))`, `setImg(glaze::drawnIcon(…))` och `setImg({})` på Button, ToolButton, Picture och DockPanel — förut blev de opaka rader och knappen ritades tom.
+- **New** — `Theme::graphite()`, "Graphite": Cads enda tema, handskrivet med ljust och mörkt läge och grindat av `contrast_gate`. `Theme::minimalistic(Hue)` och `minimalisticDefault()` är borttagna — de nio kulörerna är Slates.
+- **New** — Cad-ritningen är platt och tät: 12 px text, kontroller 22 px och listrader 20 px, hårlinjer på hela px, radien 2 och inga skuggor. Listorna (ListBox, ListView, TreeView, DataGrid) markerar hela raden som Slate, PropertyGrids aktiva rad fyller namncellen, och menyradens öppna rubrik är en platta.
+- **New** — `gfx::fontsize::kUiDense`, `kUiHeadingDense` och `kUiSubheadingDense` (12/16/14): den täta ritningens textstorlekar. `kUiHeadingCompact` och `kUiSubheadingCompact` är borttagna.
+- **New** — `Style::rowMarkerW` heter `tabMarkerW`: det är bara den valda flikens streck. `DataGrid::drawRowHeaderMarks` är borttagen (den ritade bara Cads radstreck).
+- **New** — `glaze::StackPanel`: en panel som staplar sina barn lodrätt eller vågrätt, rullar när de inte ryms och tar luften mellan och runt dem ur stilen.
+- **New** — `glaze::Expander`: ett hopfällbart avsnitt, en rubrikrad (kategoriradens) över sitt innehåll; `setExpanded`, `onExpand`/`onCollapse`. Staplade i en `StackPanel` blir de en palett med avsnitt.
+- **New** — Avståndsskalan i stilen: `glaze::Gap` (`None`, `XS` … `XL`), `Style::gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24 i Slate och Glaze, hälften i Cad) och `gapSize(stil, steg)`.
+- **New** — `glaze::TabStrip`: en flikrad utan sidor — flikarna som data (`addTab`/`setTab`/`setTabs`/`removeTab`), valfri stängknapp och `+` (`onTabClose`, `onAdd`), och flikarna mot innehållet ovanför eller nedanför (`setAlignment`). Den ritar och krymper flikarna exakt som `TabControl`.
+- **New** — `TabCloseArgs` står i `widget.h` (flikkontrollen och flikremsan delar den).
+- **New** — Menyfliksfältet: `glaze::Ribbon`, `glaze::RibbonTab` och `glaze::RibbonGroup`. Verktygen är riktiga barn i tre storlekar (`setItemSize(barn, glaze::RibbonSize::Large/Medium/Small)`), grupperna kollapsar från höger när fältet är för smalt, fältet kan minimeras till flikraden, flikar kan vara kontextuella och en grupp kan ha en dialogstartare (`onLaunch`).
+- **New** — `ToolButton` ritas i en grupps form (stor ikon över texten, ikon och text, bara ikonen), och `ribbonExtent` är måttet för en form.
+- **New** — `AppIcon::rowBeside()` svarar med en `Widget` och känner menyfliksfältets flikrad — den stora programikonen står bredvid den.
+- **New** — Den rika tooltipen: `setToolTipDescription(…)` och `setToolTipImage(…)` på varje widget. Med en beskrivning blir tooltipens text en fet rubrik, beskrivningen står under den och bilden sist. Båda finns i `.glazeui`.
+- **New** — Vriden text: `Renderer::drawTextTurned` och `Draw::textTurned` ritar texten ett kvarts varv vriden (`gfx::TextTurn::Up`/`Down`), pixel för pixel samma glyfer som rak text.
+- **New** — `TabStrip::Alignment::Left`/`Right`: stående flikar i kanten av ett innehåll, med rubriken vriden.
+- **New** — Dockningens stående handtag visar titeln vriden (förut bara första tecknet), och i Cad fäller ett onålat handtag ut sin panel när pekaren vilar på det (`Style::dockHoverOpenMs`).
+- **Fix** — En kontroll i namnlisten (ett sökfält, en rullgardin) fyllde hela remsans höjd; den står nu centrerad i sin egen höjd och blir aldrig högre än en verktygsknapp där.
+- **New** — Cad ritar ingen kapsel runt fönsterknapparna: bara tecknen, och den tända knappen är ett rakt fack.
+- **Fix** — En radbruten `Label` klippte bort prickarna och ringen på första radens versaler (Ö, Å, Ä stod som O, A, A); klippet går nu ut `Style::overdraw` uppåt.
+- **New** — Demons galleri har fliken "Band och paletter": menyfliksfältet, flikremsan, stående flikar, stapeln med avsnitt och paletterna med ett stående handtag — i den ritning som är vald på startsidan.
+
 ## 0.12.0
 
 - **New** — Dra och släpp från andra program: filer och text från Utforskaren, Finder, en filhanterare eller en webbläsare släpps på samma mål som ett drag inom fönstret (`setAllowDrop`, förval nej; `DragArgs::external`, `DragData::files()`/`isPending()`, bara Copy) — Windows, macOS och Linux (Wayland och X11).

@@ -18,11 +18,11 @@
 //                                av rena builder_core.
 //
 // VÄRDESYNTAXEN speglar C++-API:t, för namnrymden är PER UI och inte global
-// ("Neutral" betyder olika saker i Slate och Minimalistic):
+// (ett temanamn är bara meningsfullt tillsammans med sin familj):
 //
-//   ui=Glaze | Slate | Minimalistic
+//   ui=Glaze | Slate | Cad
 //   theme=<familj>(<namn>)   t.ex. slate(Teal), slate(Windows),
-//                            minimalistic(Neutral), glaze(Lavender)
+//                            cad(Graphite), glaze(Lavender)
 //   style=<index>            index i familjens style-lista (0 = default)
 //   lang=<BCP-47-tagg>       sv · en · nb · fi — RITBORDETS språk
 //
@@ -57,8 +57,8 @@ DesignTag decodeDesignLine(const std::string& designLine);
 // Sätter det APP-GLOBALA utseendet ur taggen. ORDNINGEN är bärande:
 // `setUI` återställer tema OCH mått till familjens defaults, så UI först,
 // därefter theme, därefter style. Det är också semantiken för en PARTIELL
-// tagg: bara `ui=Minimalistic` ⇒ Minimalistics defaults, aldrig verktygets
-// egna Slate/Teal på Minimalistics form.
+// tagg: bara `ui=Cad` ⇒ Cads defaults, aldrig verktygets
+// egna Slate/Teal på Cads form.
 void applyDesignTag(glaze::AppWindow& w, const DesignTag& tag);
 
 // Kort människoläsbar beskrivning av det som faktiskt gäller efter

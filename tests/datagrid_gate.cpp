@@ -760,23 +760,23 @@ void fallRitningen()
           "R2: Slate — den aktuella cellens text i onRowSelected, resten (även "
           "den skrivskyddade) i text");
 
-    // ---- MINIMALISTIC — samma ytor; markören i vänsterkanten.
+    // ---- CAD — samma ytor; den aktuella cellen i Slates recept.
     rec.fyll.clear();
     rec.texter.clear();
     const glaze::Theme::Variant& mini =
-        glaze::defaultTheme(glaze::UI::Minimalistic).light;
-    g.draw(ctxFör(glaze::UI::Minimalistic, mini));
+        glaze::defaultTheme(glaze::UI::Cad).light;
+    g.draw(ctxFör(glaze::UI::Cad, mini));
     check(rec.harFyll({x[2], y0 + rh, 60, rh}, mini.colors.fieldReadOnly) &&
               !rec.fyllSkär(mini.colors.fieldReadOnly, x[0], x[2], y0,
                             y0 + 3 * rh),
-          "R3: Minimalistic — samma ytor som de andra (fältets)");
-    check(rec.harFyll({x[0], y0 + rh, stil.rowMarkerW, rh}, mini.colors.accent) &&
-              !rec.harFyll({x[0], y0 + rh, 80, rh}, mini.colors.accent) &&
-              rec.textFärg("a1", mini.colors.accent),
-          "R3: Minimalistic — ett accent-STRECK (ingen fyllning) och "
-          "accent-text i den aktuella cellen");
+          "R3: Cad — samma ytor som de andra (fältets)");
+    check(rec.harFyll({x[0], y0 + rh, 80, rh}, mini.colors.rowSelected) &&
+              rec.textFärg("a1", mini.colors.onRowSelected) &&
+              rec.textFärg("a0", mini.colors.text),
+          "R3: Cad — den aktuella cellen fylls som i Slate (rowSelected, "
+          "text onRowSelected)");
     check(rec.textFärg("i0", mini.colors.text),
-          "R3: Minimalistic — den skrivskyddade kolumnens text i full kontrast");
+          "R3: Cad — den skrivskyddade kolumnens text i full kontrast");
 
     // ---- GLAZE — samma ytor; den aktuella cellen i det GRINDADE paret.
     rec.fyll.clear();
@@ -820,7 +820,7 @@ void fallRitningen()
     const std::pair<glaze::UI, const glaze::Theme::Variant*> familjer[] = {
         {glaze::UI::Slate, &slate},
         {glaze::UI::Glaze, &glz},
-        {glaze::UI::Minimalistic, &mini}};
+        {glaze::UI::Cad, &mini}};
     for (const auto& [ui, tema] : familjer) {
         rec.fyll.clear();
         rec.texter.clear();
@@ -837,7 +837,7 @@ void fallRitningen()
         const std::string fam = std::string(" (") +
                                 (ui == glaze::UI::Slate   ? "Slate"
                                  : ui == glaze::UI::Glaze ? "Glaze"
-                                                          : "Minimalistic") +
+                                                          : "Cad") +
                                 ")";
         const auto vid = [&](const std::string& s, float facit,
                              const std::string& vad) {
@@ -866,15 +866,14 @@ void fallRadfargen()
 {
     const gfx::Color röd{201, 13, 77, 255};   // ingen temafärg
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = ui == glaze::UI::Slate   ? " (Slate)"
                               : ui == glaze::UI::Glaze ? " (Glaze)"
-                                                       : " (Minimalistic)";
+                                                       : " (Cad)";
         const glaze::Theme::Variant& v   = glaze::defaultTheme(ui).light;
         const auto&                  col = v.colors;
-        const gfx::Color aktFg = ui == glaze::UI::Slate   ? col.onRowSelected
-                                 : ui == glaze::UI::Glaze ? col.onAccent
-                                                          : col.accent;
+        const gfx::Color aktFg =
+            ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
         StegFont   f;
         Inspelning rec;
         Prov       g;
@@ -931,16 +930,15 @@ void fallCellfargerOchRadrubriker()
     const gfx::Color grön{0, 140, 0, 255};
     const gfx::Color gul{240, 220, 10, 255};
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = ui == glaze::UI::Slate   ? " (Slate)"
                               : ui == glaze::UI::Glaze ? " (Glaze)"
-                                                       : " (Minimalistic)";
+                                                       : " (Cad)";
         const glaze::Theme::Variant& v   = glaze::defaultTheme(ui).light;
         const auto&                  col = v.colors;
         const auto&                  m   = glaze::defaultStyle(ui);
-        const gfx::Color aktFg = ui == glaze::UI::Slate   ? col.onRowSelected
-                                 : ui == glaze::UI::Glaze ? col.onAccent
-                                                          : col.accent;
+        const gfx::Color aktFg =
+            ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
         StegFont   f;
         Inspelning rec;
         Prov       g;

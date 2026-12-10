@@ -1,11 +1,12 @@
-// contrast_gate — KONTRASTGRINDEN för de genererade palettfamiljerna.
+// contrast_gate — KONTRASTGRINDEN för Slates genererade palettfamilj och
+// Cads handskrivna Graphite.
 //
 // Kör:  ./build/tests/contrast_gate [-v]
 // Exit: 0 = alla mätningar klarar sitt krav · 1 = minst en föll
 //
 // Det här programmet är SKÄLET att paletterna får genereras. 36 roller ×
-// 2 lägen × 9 hues × 2 familjer = 1 296 värden är inte granskningsbart för
-// hand — men det är trivialt att MÄTA, och en ljushetstrappa som glider
+// 2 lägen × 9 hues = 648 värden är inte granskningsbart för hand — men det
+// är trivialt att MÄTA, och en ljushetstrappa som glider
 // faller då direkt i stället för om ett år. Principen
 // (tydlighet före smak), gjord körbar:
 //
@@ -17,15 +18,18 @@
 // Vad som mäts, och varför just det:
 //   text/bg, text/panel   vanlig text på båda ytorna den kan hamna på
 //   textDim/bg            sekundär text är TEXT — samma krav
-//   buttonBorder/bg       för Minimalistic ÄR kanten hela knappformen
+//   buttonBorder/bg       kontrollkanten — den som bär formen där ytan inte gör det
 //   link/bg, linkHover/bg en länk är text
 //   accent/bg             fokusring, bock, tryckt kant = tillståndsmarkering
 //   onAccent/accentSurface (+ hover/press) — texten på en fylld accentyta
 //   accent/appWorkspace   spårens FYLLNING mot spåret (slider, progress) —
 //                         det är fyllnaden som bär spårets betydelse
 //
+// GRAPHITE, Cads handskrivna palett, mäts med SAMMA krav som familjen
+// (`runTheme`): den designades mot grinden, och mätvärdena står i theme.cpp.
+//
 // Vad som med FLIT inte mäts:
-//   "Windows" och "Lavender" — de två HANDSKRIVNA paletterna. Windows är
+//   "Windows" och "Lavender" — två HANDSKRIVNA paletter. Windows är
 //   Microsofts egen och REFERENSEN allt jämförs mot (dess `border` mäter
 //   1.39:1 mot bakgrunden; vi skriver inte om Windows för att blidka vår
 //   egen grind). Lavender är grindad för hand med mätvärdena i
@@ -34,7 +38,6 @@
 //   en form. Kontrollkanten (`buttonBorder`) är den som bär. Samma sak
 //   gäller `border` runt ett SPÅR. Mot `appWorkspace`:
 //     Slate         1.91–2.14 (ljust) · 1.95–2.18 (mörkt) — 0 av 18 når 3:1
-//     Minimalistic  2.43–3.17 (ljust) · 2.81–3.53 (mörkt) — 9 av 18
 //   Ett krav här hade alltså fällt HELA Slate-familjen på en hårlinje som
 //   bara är en antydan. Spårets synlighet ligger i FYLLNADEN, som mäts.
 //   accentSurface mot bakgrunden — en accentyta är en YTA, och dess
@@ -42,17 +45,14 @@
 //   ligger där de ligger; ett krav här hade tvingat fram en trappa som
 //   gjorde onAccent omöjlig i andra änden av kulörcirkeln.
 //
-//   SLIDERTUMMEN I MINIMALISTIC: en fylld `accentSurface`-cirkel HELT UTAN
-//   kontur, där ytan själv bär formen, klarar inte kravet 3:1 i någon av
-//   familjerna:
-//     Minimalistic  min 2.28:1 (Indigo/mörk) · 4 hues under kravet
+//   SLIDERTUMMEN UTAN KONTUR: en fylld `accentSurface`-cirkel HELT UTAN
+//   kontur, där ytan själv bär formen, klarar inte kravet 3:1:
 //     Slate         min 1.50:1 (Indigo/mörk) · 7 hues under kravet
 //   Slutsatsen är inte att trappan ska ändras (en accentyta som är ljus nog
 //   att separera från en mörk bakgrund kan inte längre bära vit text — det
 //   är samma dödband som `onAccent`-mätningen redan hanterar), utan att
 //   ritningen ger tummen en hårlinje i `buttonBorder`, den roll som ÄR
-//   grindad ≥ 3:1 mot bakgrunden och som Minimalistic låter bära varje
-//   annan form. Undantaget ovan gäller därför fortfarande.
+//   grindad ≥ 3:1 mot bakgrunden. Undantaget ovan gäller därför fortfarande.
 
 #include <cmath>
 #include <cstdio>
@@ -94,7 +94,7 @@ const Measure kMeasures[] = {
     // filhuvudet; den rollen grindas därför INTE).
     // Min över nio hues × två lägen:
     //   Slate         3.02:1 (Green/ljus) · 3.11:1 (Teal/ljus) — NOLL marginal
-    //   Minimalistic  3.73:1 (Green/ljus)
+    //   Graphite      3.70:1 (ljus)
     // De två Slate-raderna är varningen till nästa trappjustering: sänks
     // accentens ljushet ett snäpp i ljust läge faller den här grinden först.
     {"accent/work",  3.0f, [](const glaze::Theme::Colors& c) { return contrast(c.accent, c.appWorkspace); }},
@@ -129,7 +129,7 @@ const Measure kMeasures[] = {
     //                     texten behåller full kontrast och det är bara
     //                     ytan som blir tyst, så kravet är textens 4.5:1
     //                     och inte kantens 3:1.
-    //   btnBorder/roField för MINIMALISTIC ÄR kanten hela fältet — en
+    //   btnBorder/roField där kanten bär fältets form — en
     //                     fyllning som närmar sig kanten äter upp formen.
     //                     `appWorkspace` rakt av mätte 3.05:1 i Slate/ljust
     //                     (noll marginal), vilket är skälet att tonen bara
@@ -195,6 +195,32 @@ int runFamily(const Family& fam, bool verbose)
     return fails;
 }
 
+// En HANDSKRIVEN palett som grindas: samma mätningar som familjen, båda
+// lägena. Graphite är den enda — Windows och Lavender är undantagen ovan.
+int runTheme(const glaze::Theme& t, bool verbose)
+{
+    std::printf("\n=== %s (handskriven, 2 lägen) ===\n", t.name.c_str());
+    int fails = 0;
+    for (int mode = 0; mode < 2; ++mode) {
+        const auto& col = mode == 0 ? t.light.colors : t.dark.colors;
+        const std::string where = t.name + (mode == 0 ? "/ljus" : "/mörk");
+        for (int i = 0; i < kMeasureCount; ++i) {
+            const float v = kMeasures[i].value(col);
+            if (v < kMeasures[i].required) {
+                std::printf("  FEL  %-14s %-12s %5.2f:1  (krav %.1f)\n",
+                            where.c_str(), kMeasures[i].name, v,
+                            kMeasures[i].required);
+                ++fails;
+            } else if (verbose) {
+                std::printf("  ok   %-14s %-12s %5.2f:1\n", where.c_str(),
+                            kMeasures[i].name, v);
+            }
+        }
+    }
+    std::printf("  => %s\n", fails == 0 ? "GRÖN" : "FÄLLD");
+    return fails;
+}
+
 // ------------------------------------------------------ NAMNUNIKHETEN
 //
 // Teman och styles slås upp PER UI, och en väljare (demons dropdown) kan
@@ -204,14 +230,14 @@ int runFamily(const Family& fam, bool verbose)
 // jämförelse är en tickande bomb (`Style::name` är `const char*`).
 // Namnjämförelsen förutsätter alltså att namnet är UNIKT inom sitt UI.
 //
-// Det är trivialt sant (Slate: "Windows" + nio hue-namn;
-// Minimalistic: nio; Glaze: "Lavender"; styles: exakt en per UI, alla
-// döpta "Regular"), men INGENTING i koden garanterar det. Därför en grind
+// Det är trivialt sant (Slate: "Windows" + nio hue-namn; Glaze:
+// "Lavender"; Cad: "Graphite"; styles: exakt en per UI, alla döpta
+// "Regular"), men INGENTING i koden garanterar det. Därför en grind
 // och inte en konvention: dubbletter inom ett UI fäller bygget i stället
 // för att tyst göra väljaren omöjlig att synka.
 //
 // Namn får däremot gärna sammanfalla MELLAN UI:n — "Regular" finns tre
-// gånger och "Neutral" två, och det är avsiktligt (namnrymden är per UI).
+// gånger, och det är avsiktligt (namnrymden är per UI).
 struct UiEntry {
     const char* name;
     glaze::UI   ui;
@@ -220,7 +246,7 @@ struct UiEntry {
 const UiEntry kUIs[] = {
     {"Glaze", glaze::UI::Glaze},
     {"Slate", glaze::UI::Slate},
-    {"Minimalistic", glaze::UI::Minimalistic},
+    {"Cad", glaze::UI::Cad},
 };
 
 int checkNameUniqueness()
@@ -272,9 +298,8 @@ int checkNameUniqueness()
 //
 // Den här kontrollen itererar ALLA inbyggda teman — inte bara de
 // genererade — och det är hela poängen med att den står för sig själv:
-// familjegrinden ovan undantar med flit "Windows" och "Lavender", de två
-// HANDSKRIVNA paletterna, så en mätning bara i `kMeasures` hade lämnat två
-// av tjugo omätta. Statusrollerna är dessutom HÄRLEDDA på ett enda ställe
+// grinden ovan undantar med flit "Windows" och "Lavender", två HANDSKRIVNA
+// paletter, så en mätning bara i `kMeasures` hade lämnat två av tolv omätta. Statusrollerna är dessutom HÄRLEDDA på ett enda ställe
 // (`deriveStatus`) och ärvs därför av båda undantagen — då ska de också
 // mätas där.
 int checkStatusRoles(bool verbose)
@@ -418,13 +443,13 @@ int main(int argc, char** argv)
     const bool verbose = argc > 1 && std::strcmp(argv[1], "-v") == 0;
 
     const Family families[] = {
-        {"Minimalistic", &glaze::Theme::minimalistic},
         {"Slate", &glaze::Theme::slate},
     };
 
     int fails = 0;
     for (const Family& f : families)
         fails += runFamily(f, verbose);
+    fails += runTheme(glaze::Theme::graphite(), verbose);
 
     fails += checkNameUniqueness();
     fails += checkStatusRoles(verbose);

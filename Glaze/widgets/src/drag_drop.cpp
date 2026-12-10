@@ -807,19 +807,12 @@ void AppWindow::drawDragFeedback(Ctx c)
                    Pen{col.buttonBorder, m.borderWidth});
         break;
 
-    // MINIMALISTIC — "Outline": konturen är formen. Ytan fylls ändå med
-    // fönstrets EGEN bakgrund — plattan svävar över godtyckligt innehåll
-    // och måste vara läsbar där, och `windowBg` är ytan familjen redan
-    // ritar allt mot. Ingen ny ton, bara ingen genomlysning.
-    case UI::Minimalistic:
-        Draw::rect(c, platta, m.cornerRadius, col.windowBg,
-                   Pen{col.buttonBorder, m.borderWidth});
-        break;
-
-    // SLATE — en YTA: `panel` med kontrollkanten `buttonBorder`: plattan
-    // svävar över godtyckligt innehåll, ofta en yta i samma färg, där
-    // familjens hårlinje inte syntes — popupernas regel.
+    // SLATE OCH CAD — en YTA: `panel` med kontrollkanten `buttonBorder`:
+    // plattan svävar över godtyckligt innehåll, ofta en yta i samma färg, där
+    // familjens hårlinje inte syntes — popupernas regel. Cad delar den: en
+    // tät ritnings flytande etiketter är samma sorts fält som dess popuper.
     case UI::Slate:
+    case UI::Cad:
     default:
         Draw::rect(c, platta, m.cornerRadius, col.panel,
                    Pen{col.buttonBorder, m.borderWidth});

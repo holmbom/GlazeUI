@@ -19,6 +19,7 @@
 
 #include "../scene_clip.h"
 #include "../font_fallback.h"
+#include "../text_turn.h"
 #include "gfx/drop.h"
 #include "gfx/renderer.h"
 
@@ -295,6 +296,10 @@ public:
     // Ritar UTF-8-text med övre vänstra hörnet i (x, y); returnerar bredden.
     float draw(MetalRenderer& r, float x, float y,
                const std::string& utf8, Color color);
+    // Samma rad VRIDEN ett kvarts varv (`Renderer::drawTextTurned`):
+    // (x, y) är det vridna blockets hörn, regeln i ../text_turn.h.
+    float drawTurned(MetalRenderer& r, float x, float y, const std::string& utf8,
+                     Color color, TextTurn turn);
 
     Sizef measure(const std::string& utf8) const override;
     float height() const override;
@@ -445,6 +450,8 @@ public:
                       Color c) override;
     float drawText(Font& f, float x, float y,
                    const std::string& utf8, Color c) override;
+    float drawTextTurned(Font& f, float x, float y, const std::string& utf8,
+                         Color c, TextTurn turn) override;
     std::unique_ptr<Font> loadFont(const std::string& path,
                                    float sizePt) override;
     std::unique_ptr<Font> loadFont(FontFamily family, float sizePt,
@@ -497,6 +504,9 @@ public:
     // Intern ritväg för glyf-/bild-quads — batchar mot texturen.
     void texturedQuad(id<MTLTexture> tex, const Rectf& dst, const Rectf& uv,
                       Color c);
+    // En glyf VRIDEN (../text_turn.h): samma tillstånd som `texturedQuad`,
+    // uv i de fyra hörnen.
+    void texturedQuadTurned(id<MTLTexture> t, const detail::TurnedGlyph& g, Color c);
 
     // Scenen (metal_scene.mm) — se renderer.h för
     // kontraktet.

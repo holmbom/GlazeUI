@@ -17,25 +17,23 @@
 // Theme är en renodlad palettbärare — data användaren får sätta
 // (setColorsLight/setColorsDark). VILKEN RITNING som körs ägs av `UI` och
 // MÅTTEN av `Style` (båda i glaze/style.h) — tre skilda axlar. En UI kan
-// ha FLERA teman: Slate har tio, Minimalistic nio, Glaze ett.
+// ha FLERA teman: Slate har tio, Glaze och Cad ett var.
 //
-// **Namnrymden är per UI, inte global**: "Neutral" för Minimalistic och "Neutral"
-// för Slate är två OLIKA paletter, eftersom Slate ritar FYLLDA ytor där
-// Minimalistic ritar KANTER och samma mättnadsprofil därför ger ett annat
-// intryck. Därför `Theme::slate(Hue)` / `Theme::minimalistic(Hue)`, aldrig
-// en platt `Theme::neutral()`.
+// **Namnrymden är per UI, inte global**: ett tema hör till exakt en ritning
+// och slås upp via den (`themeAt(ui, i)`). Därför `Theme::slate(Hue)` och
+// inte en platt `Theme::teal()` — kulörfamiljen är Slates.
 
 namespace glaze {
 
 // Temavalet: System följer OS:et (resolvas per repaint), Light/Dark låser.
 enum class ThemeMode { System, Light, Dark };
 
-// Kulören en genererad palettfamilj byggs ur. **ENUM och inte en fri
+// Kulören Slates genererade palettfamilj byggs ur. **ENUM och inte en fri
 // float**: kontrasten varierar kraftigt med hue — gult och cyan
 // är mycket ljusare än blått vid samma HSL-ljushet — så en fri vinkel kan
 // hamna under 3:1 utan att någon märker det. Ett enum går att GRINDA, och
-// det gör kontrasttestet (tests/contrast_gate.cpp) för varje hue × läge ×
-// familj. Neutral är samma generator med mättnad 0 — ingen särfallskod.
+// det gör kontrasttestet (tests/contrast_gate.cpp) för varje hue × läge.
+// Neutral är samma generator med mättnad 0 — ingen särfallskod.
 enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };
 
 // Alla hues i ordning. Väljare (demons tema-dropdown) och kontrastgrinden
@@ -157,7 +155,7 @@ public:
         // KOMPILERAT.
         //
         // Grindad i tests/contrast_gate.cpp: `text` ≥ 4.5:1 mot den (värdet
-        // ska läsas) och `buttonBorder` ≥ 3:1 (Minimalistic ritar ingen
+        // ska läsas) och `buttonBorder` ≥ 3:1 (Cad ritar ingen
         // annan form än kanten — en fyllning som närmar sig kanten äter
         // upp fältet).
         gfx::Color fieldReadOnly;
@@ -281,18 +279,21 @@ public:
     //   glazeDefault        "Lavender": husets designade palett, violett
     //                       på lavendeltonade neutraler. Glaze har med flit
     //                       BARA ett tema.
-    //   minimalisticDefault = minimalistic(Hue::Neutral).
+    //   graphite            "Graphite": Cads palett — blågrå ytor och en
+    //                       mörkare rityta i ett tätt gränssnitt för
+    //                       ritprogram. Handskriven och grindad av
+    //                       tests/contrast_gate.cpp. Cad har med flit BARA
+    //                       det temat.
     static const Theme& slateDefault();
     static const Theme& glazeDefault();
-    static const Theme& minimalisticDefault();
+    static const Theme& graphite();
 
-    // De GENERERADE familjerna: en palett per hue, byggd ur en LJUSHETS-
+    // Slates GENERERADE familj: en palett per hue, byggd ur en LJUSHETS-
     // TRAPPA (theme.cpp). Trappan bär designen; hexvärdena är dess utfall —
-    // 36 roller × 2 lägen × 9 hues × 2 familjer är varken granskningsbart
-    // eller underhållbart handskrivet, och en ny färgroll hade krävt 36 nya
-    // rader. Grindade av tests/contrast_gate.cpp.
+    // 36 roller × 2 lägen × 9 hues är varken granskningsbart eller
+    // underhållbart handskrivet, och en ny färgroll hade krävt 18 nya rader.
+    // Grindade av tests/contrast_gate.cpp.
     static const Theme& slate(Hue h);
-    static const Theme& minimalistic(Hue h);
 };
 
 // ------------------------------------------------------- UI -> dess teman
@@ -302,8 +303,8 @@ public:
 // EN sanning — demons dropdown och defaultTheme läser samma lista.
 //
 //   Slate         10: "Windows" + de nio hues
-//   Minimalistic   9: de nio hues, Neutral först
 //   Glaze          1: "Lavender"
+//   Cad            1: "Graphite"
 int          themeCount(UI u);
 const Theme& themeAt(UI u, int index);   // klampas till giltigt index
 const Theme& defaultTheme(UI u);         // = themeAt(u, 0)

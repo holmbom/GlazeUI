@@ -1125,9 +1125,10 @@ Layoutfälten är RÅA fältrader (allt annat tillstånd är settrar):
 
 ### Fallgropar
 - För tätt: fokusringen (upp till 4 px) och Glazes skugga ritas UTANFÖR widgetens yta och kapas av en klippande förälder — håll minst 8 px mellan klickbara kontroller och mot kanten. Vilka tal man väljer står i [UI_GUIDELINES.md](UI_GUIDELINES.md).
-- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 18 i Minimalistic) — ankra mot grannen, så följer layouten stilbytet.
+- Ett spikat `x = 210` är bara sant i EN Style (knapphöjden är 20.7 px i Slate och 22 i Cad) — ankra mot grannen, så följer layouten stilbytet.
 - Syskonankare träffar bara TIDIGARE syskon i adopt-ordningen; framåtreferens, självreferens och okänt namn faller TYST tillbaka på `x`/`y`. Kontrollera ordningen och att målet har `name`.
 - Containrar och listor (`Panel`, `ListBox`, `ListView`, `TreeView`, `PropertyGrid`, `Splitter`, `TabControl` …) har ingen autostorlek — ge dem mått eller docka/sträck dem.
+- Att stapla barn utan koordinater och luftrader: `StackPanel` (`widget-stack-panel`) — luften är ett steg ur stilens skala (`glaze::Gap`), så samma fil ger rätt avstånd i Slate och i den täta Cad.
 - Ett dolt ankarmål räknas ändå (följaren lämnar ett hål, också när föräldern räknas ur innehållet); en dold dockad remsa skär ingenting.
 - Ett gammalt `right`/`bottom` på ett barn bundet bara uppifrån eller från vänster ändrar ingenting i layouten men blir LUFT när föräldern räknas ur innehållet — ta bort det om det inte är menat.
 - Layoutfälten har inga settrar: ändrar du dem utanför en handler — också i ritytans `onTick` — anropa `invalidate()`.
@@ -1229,14 +1230,20 @@ Varje inbyggd widget är en klass i `glaze::` med en egen header — men appen i
 | `glaze::Separator` | `separator` | `widget-separator` | Skiljelinje, vågrät eller lodrät |
 | `glaze::Panel` | `panel` | `widget-panel` | Container: barn, klipp, ram, rullning |
 | `glaze::GroupBox` | `groupbox` | `widget-group-box` | Ram med rubrik; storleken ur barnen |
+| `glaze::StackPanel` | `stackpanel` | `widget-stack-panel` | Panel som staplar sina barn lodrätt eller vågrätt, luften ur stilens skala |
+| `glaze::Expander` | `expander` | `widget-expander` | Hopfällbart avsnitt: en rubrikrad över innehållet |
 | `glaze::FloatingPanel` | `floatingpanel` | `widget-floating-panel` | Panel med rubrik som användaren flyttar och storleksändrar; förankras på en rityta |
 | `glaze::TabControl` | `tabcontrol` | `widget-tab-control` | Flikar; sidorna är `TabPage`-barn |
 | `glaze::TabPage` | `tabpage` | `widget-tab-control` | En fliksida (en `Panel`) |
+| `glaze::TabStrip` | `tabstrip` | `widget-tab-strip` | Flikrad utan sidor (filflikar, Modell/Layout); stäng- och `+`-knapp |
 | `glaze::Splitter` | `splitter` | `widget-splitter` | Två rutor med dragbart skikt |
 | `glaze::DockHost` | `dockhost` | `widget-dock` | Värd för dockningsbara paneler; layouten som sträng |
 | `glaze::DockPanel` | `dockpanel` | `widget-dock` | Panel med rubrik, fäll- och stängknapp |
 | `glaze::ToolBar` | `toolbar` | `widget-tool-bar` | Verktygsfält (en `Bar`, dockad överst) |
 | `glaze::ToolButton` | `toolbutton` | `widget-tool-bar` | Platt verktygsknapp; växlingsbar, inget tabbstopp |
+| `glaze::Ribbon` | `ribbon` | `widget-ribbon` | Menyfliksfältet: flikrad och den valda flikens grupper |
+| `glaze::RibbonTab` | `ribbontab` | `widget-ribbon` | En flik i fältet; grupperna som barn, valfritt kontextuell |
+| `glaze::RibbonGroup` | `ribbongroup` | `widget-ribbon` | En grupp verktyg med rubrik nederst och valfri dialogstartare |
 | `glaze::Bar` | `bar` | `widget-bars` | Flexrad: barnen packas vänster → höger |
 | `glaze::TopBar` | `topbar` | `widget-bars` | Fönstrets namnlist (skapas av `AppWindow`) |
 | `glaze::StatusBar` | `statusbar` | `widget-bars` | Statusrad; fältet `statusBar` på varje fönster |
@@ -2611,6 +2618,143 @@ ram.adopt(svartvit);
 
 <!-- END:widget-group-box -->
 
+<!-- BEGIN:widget-stack-panel | stackpanel stapel staplad-panel stackpanel flowlayoutpanel vbox hbox boxlayout column row kolumn rad orientation riktning spacing padding luft avstånd gap avståndsskala palett -->
+## StackPanel — stapeln (`widget-stack-panel`)
+
+**Alias:** stackpanel, stapel, staplad panel, flowlayoutpanel, vbox, hbox, boxlayout, column, row, kolumn, rad, orientation, riktning, spacing, padding, luft, avstånd, gap, avståndsskala, palett
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/stack_panel.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/stack_gate.cpp](tests/stack_gate.cpp)
+
+En `Panel` som LÄGGER UT sina barn själv: i barnordning uppifrån och ned (eller från vänster till höger), med luften ur stilens AVSTÅNDSSKALA i stället för koordinater. Den rullar när barnen inte ryms (Panels hjul och remsor) och har Panels `setBorder`/`setClip`. Registreringsnamn `stackpanel`.
+
+### API
+- `enum class StackPanel::Orientation { Vertical, Horizontal };` · `void setOrientation(Orientation)` / `orientation()` — förval `Vertical`.
+- `void setSpacing(Gap)` / `spacing()` — luften MELLAN två synliga barn, förval `Gap::S`.
+- `void setPadding(Gap)` / `padding()` — luften RUNT barnen, innanför ramen, förval `Gap::None`.
+- `enum class Gap { None, XS, S, M, L, XL };` (style.h) — talen är stilens `gapXS` … `gapXL`: 4 · 8 · 12 · 16 · 24 i Slate och Glaze, 2 · 4 · 6 · 8 · 12 i Cad. `gapSize(stil, steg)` ger talet.
+- Barnen med `adopt`/`add<T>`. Deras `dock`, `anchors`, `x`/`y` och syskonankare ignoreras — stapeln placerar.
+
+### Exempel
+```cpp
+class Palett : public glaze::AppWindow {
+public:
+    Palett() : glaze::AppWindow("Palett", 240, 320)
+    {
+        stapel.setPadding(glaze::Gap::S);   // 8 px i Slate, 4 i Cad
+        stapel.dock = glaze::Dock::Fill;
+
+        namn.setPlaceholder("Namn");        // spänd över bredden
+        tunn.setText("Tunn linje");
+        spara.setText("Spara");
+        spara.width = 80;                   // satt bredd: står mot början
+
+        root().adopt(stapel);
+        stapel.adopt(namn);
+        stapel.adopt(tunn);
+        stapel.adopt(spara);
+    }
+
+private:
+    glaze::StackPanel stapel;
+    glaze::TextInput  namn;
+    glaze::Checkbox   tunn;
+    glaze::Button     spara;
+};
+```
+
+### .glazeui
+```cpp
+stapel.setPadding(glaze::Gap::S);
+stapel.dock = glaze::Dock::Fill;
+rad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+rad.setSpacing(glaze::Gap::XS);
+root().adopt(stapel);
+stapel.adopt(namn);
+stapel.adopt(rad);
+rad.adopt(ok);
+```
+
+### Fallgropar
+- TVÄRS är ett barn SPÄNT över stapeln (minus luften) — utom när tvärmåttet är satt (`width` i en lodrät, `height` i en vågrät): då står det med sitt mått mot början. Vill du ha en knapp i naturlig storlek i en lodrät stapel, lägg den i en vågrät rad.
+- LÄNGS får varje barn sitt mätta mått; i en lodrät stapel höjden för den bredd det får (en radbruten `Label`, en `GroupBox`). En `Spacer` delar det som blir över när stapeln är KORTARE än sin yta — en längre stapel rullar, och ingenting växer.
+- Ett dolt barn tar varken plats eller lucka. Ett barn som byter storlek (en `Expander` som fälls) flyttar syskonen av sig själv.
+- Utan mått blir stapeln så stor som barnen och luften kräver (en lodrät: det bredaste barnet × summan). Ramen (`setBorder`) läggs till runt om.
+- I Slate och Glaze ritas fokusringen UTANFÖR kontrollen: med `padding` `None` kapas den av stapelns klipp vid kanten. Ge stapeln `Gap::S` om den ska bära fältet med fokus nära kanten (Cads ring står på kanten och kapas inte).
+- Talen i `.glazeui` är STEG (`glaze::Gap::S`), aldrig px — samma fil ger rätt luft i varje stil.
+
+<!-- END:widget-stack-panel -->
+
+<!-- BEGIN:widget-expander | expander avsnitt hopfällbart fällbart collapsible accordion dragspel sektion section palett palette onexpand oncollapse setexpanded isexpanded fäll fäll-ihop fäll-ut rubrikrad header -->
+## Expander — det hopfällbara avsnittet (`widget-expander`)
+
+**Alias:** expander, avsnitt, hopfällbart, fällbart, collapsible, accordion, dragspel, sektion, section, palett, palette, onexpand, oncollapse, setexpanded, isexpanded, fäll, fäll ihop, fäll ut, rubrikrad, header
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/expander.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/stack_gate.cpp](tests/stack_gate.cpp)
+
+En RUBRIKRAD (pil, valfri bild, text) över sitt innehåll; ett tryck på rubriken fäller innehållet ihop och ut. Rubriken är samma rad som kategorierna i `PropertyGrid` och tabellerna, i dockningsrubrikens höjd. Staplade i en rullande `StackPanel` i en `DockPanel` blir de en palett med hopfällbara avsnitt. Den är INTE en `Panel` (den rullar inte — stapeln runt den gör det). Registreringsnamn `expander`.
+
+### API
+- `explicit Expander(TrText t = {})`
+- `void setText(TrText)` / `text()` / `textToken()` — rubriken; `glaze::tr(id)` går.
+- `void setImg(ImageSource)` / `img()` — bilden före texten (`{}` = ingen).
+- `void setExpanded(bool)` / `bool isExpanded() const` — utfälld (förval) eller fälld. Fyrar aldrig.
+- `void setPadding(Gap)` / `padding()` — luften runt innehållet, förval `Gap::S`.
+- `Handler<ChangeArgs> onExpand, onCollapse` — ANVÄNDAREN fällde ut eller ihop; läs `isExpanded()` ur sender.
+- Innehållet med `adopt`/`add<T>`; barnen placeras som i en panel (`dock`, `anchors`) under rubriken.
+
+### Exempel
+```cpp
+class Verktyg : public glaze::AppWindow {
+public:
+    Verktyg() : glaze::AppWindow("Verktyg", 260, 400)
+    {
+        stapel.setSpacing(glaze::Gap::None);   // rubrikerna mot varandra
+        stapel.dock = glaze::Dock::Fill;
+
+        rita.setText("Rita");
+        rad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+        rad.dock = glaze::Dock::Top;
+        linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16,
+                                      glaze::IconStyle::Auto));
+        linje.setToolTip("Linje");
+
+        block.setText("Block");
+        block.setExpanded(false);              // fälld från början
+        block.onExpand = [this] { fyllBlocklistan(); };
+
+        root().adopt(stapel);
+        stapel.adopt(rita);
+        rita.adopt(rad);
+        rad.adopt(linje);
+        stapel.adopt(block);
+    }
+
+private:
+    void fyllBlocklistan() { /* … */ }
+
+    glaze::StackPanel stapel, rad;
+    glaze::Expander   rita, block;
+    glaze::ToolButton linje;
+};
+```
+
+### .glazeui
+```cpp
+rita.setText("Rita");
+block.setText("Block");
+block.setExpanded(false);
+block.onExpand = [this](glaze::Widget* s, glaze::ChangeArgs& e) { blockFalldUt(s, e); };
+stapel.adopt(rita);
+stapel.adopt(block);
+```
+
+### Fallgropar
+- FÄLLD är höjden rubrikens — också med en satt `height`, som är den utfällda höjden. Bredden står kvar.
+- Innehållet DÖLJS INTE när avsnittet fälls (`isVisible()` på barnen ändras inte): det klipps bort och Tab går inte in i det. Har ett barn fokus när avsnittet fälls går fokus till rubriken.
+- Tangenterna: Space växlar, Vänster fäller ihop, Höger fäller ut. Enter går vidare till fönstrets standardknapp, som för en kryssruta.
+- `disable()` dämpar rubriken och stoppar användarens fällning, men barnen släcks inte (`enabled` kaskadar inte).
+- Utan mått blir avsnittet rubriken plus barnens utsträckning och luften, minst så brett som rubriken (som `GroupBox`). Sträcker layouten det (ankrat upptill och nedtill) står den fällda rubriken överst och resten är tomt.
+
+<!-- END:widget-expander -->
+
 <!-- BEGIN:widget-floating-panel | floatingpanel flyttbar panel minifönster inforuta anteckning note popup-panel verktygsfönster drag flytta storleksändra resize grepp grip rubrik stängknapp closable mdi -->
 ## FloatingPanel — den flyttbara panelen (`widget-floating-panel`)
 
@@ -2760,6 +2904,68 @@ flikar.addPage("Logg");
 
 <!-- END:widget-tab-control -->
 
+<!-- BEGIN:widget-tab-strip | tabstrip flikremsa flikrad tab-strip tabbar filflikar dokumentflikar document-tabs modell layout ny-flik add-tab plus stängbar closable ontabclose onadd alignment wxauinotebook qtabbar stående-flikar vertical-tabs lodräta-flikar -->
+## TabStrip — flikremsan (`widget-tab-strip`)
+
+**Alias:** tabstrip, flikremsa, flikrad, tab-strip, tabbar, filflikar, dokumentflikar, document-tabs, modell, layout, ny flik, add-tab, plus, stängbar, closable, ontabclose, onadd, alignment, wxauinotebook, qtabbar
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/tab_strip.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md), [tests/tabstrip_gate.cpp](tests/tabstrip_gate.cpp)
+
+En rad flikar UTAN sidor (Qt `QTabBar`): flikarna är data, och vad ett byte betyder är appens — filflikar ovanför en dokumentyta, eller lägen som Modell/Layout under en ritning. Flikarna ritas och krymper exakt som `TabControl`s (samma flikrad). Ett tabbstopp. Registreringsnamn `tabstrip`.
+
+### API
+- `struct TabStrip::Tab { TrText text; ImageSource img{}; };`
+- `void addTab(TrText text, ImageSource img = {})` · `void setTab(int index, TrText text, ImageSource img = {})` (tilldelning) · `void setTabs(std::vector<Tab>)` · `void removeTab(int index)` — index utanför ⇒ logg + no-op.
+- `int tabCount() const` · `tabText(i)` / `tabTextToken(i)` / `tabImg(i)`.
+- `void setSelectedIndex(int)` / `int selectedIndex() const` — lagras som det sätts, läses klampat (−1 utan flikar).
+- `void setClosable(bool)` — ett ✕ i den valda fliken och den pekaren står över.
+- `void setShowAddButton(bool)` — ett `+` direkt efter flikarna.
+- `enum class TabStrip::Alignment { Top, Bottom, Left, Right };` · `setAlignment` — `Top` (förval): remsan står OVANFÖR innehållet och fliken öppnar sig nedåt; `Bottom`: under det, uppåt. `Left`/`Right` är STÅENDE flikar (en ritpalett med flikar i kanten): remsan står till vänster respektive höger om innehållet, flikarna staplas uppifrån med rubriken vriden och läst uppifrån och ned, `+` står under den sista, och Upp/Ner byter flik som Vänster/Höger. Tjockleken är `tabHeaderH` (bredden stående), AUTO-längden flikarnas.
+- `Handler<ChangeArgs> onChange` — användaren bytte flik (läs `selectedIndex()` ur sender).
+- `Handler<TabCloseArgs> onTabClose` — ✕ trycktes (`e.index`); `Handler<ClickArgs> onAdd` — `+` trycktes.
+
+### Exempel
+```cpp
+class Ritning : public glaze::AppWindow {
+public:
+    Ritning() : glaze::AppWindow("Ritning", 800, 600)
+    {
+        lagen.setTabs({{"Modell"}, {"Layout1"}});
+        lagen.setShowAddButton(true);
+        lagen.setAlignment(glaze::TabStrip::Alignment::Bottom);
+        lagen.dock = glaze::Dock::Bottom;
+        lagen.onChange = [this] { visaLage(lagen.selectedIndex()); };
+        lagen.onAdd    = [this] {
+            lagen.addTab("Layout" + std::to_string(lagen.tabCount()));
+            lagen.setSelectedIndex(lagen.tabCount() - 1);
+        };
+        root().adopt(lagen);
+    }
+
+private:
+    void visaLage(int) { /* … */ }
+    glaze::TabStrip lagen;
+};
+```
+
+### .glazeui
+```cpp
+lagen.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+lagen.setShowAddButton(true);
+lagen.setAlignment(glaze::TabStrip::Alignment::Bottom);
+lagen.dock = glaze::Dock::Bottom;
+filer.addTab("Ritning1", glaze::stockIcon(glaze::StockIcon::FileDwg, 16, glaze::IconStyle::Auto));
+filer.onTabClose = [this](glaze::Widget* s, glaze::TabCloseArgs& e) { filStangd(s, e); };
+```
+
+### Fallgropar
+- Remsan ändrar aldrig sina flikar själv: `onTabClose` och `onAdd` är begäran, och appen gör `removeTab`/`addTab` i handlern.
+- `setSelectedIndex` och flikändringar fyrar aldrig `onChange` — bara användarens tryck och tangenter gör det.
+- En borttagen VALD flik lämnar valet åt grannen till höger (den sista: vänster); en borttagen flik före den valda flyttar valet med.
+- Ryms flikarna inte krymper de mot `tabMinW` (texten kortas) och raden förskjuts så att den valda syns. Ingen rullning med pilknappar.
+- Vill du ha SIDOR som byts av sig själva, använd `TabControl` (`widget-tab-control`).
+
+<!-- END:widget-tab-strip -->
+
 <!-- BEGIN:widget-splitter | splitter delare splitcontainer splitterwindow wxsplitterwindow qsplitter panes rutor skikt sash panesize fixedpane delning -->
 ## Splitter — delaren (`widget-splitter`)
 
@@ -2839,6 +3045,7 @@ delare.adopt(innehall);
 ### API
 - `DockHost`: `std::string layout() const` · `bool setLayout(const std::string& s)` (false + logg om strängen avvisades, inget ändrat) · `void dockPanel(DockPanel& p, Dock edge)` (ytterst vid kanten) · `void dockPanel(DockPanel& p, DockPanel& target, Dock where)` (`Dock::Fill` = flik, en kant = bredvid; en FLYTANDE panel dockas tillbaka) · `static bool isFloatDragSupported()` (false på Wayland och headless — inget levande drag där, bara platshållaren) · `Handler<ChangeArgs> onChange`.
 - `DockPanel`: `explicit DockPanel(TrText t = {})` (sätter `dock = Dock::Left`) · `void setText(TrText t)` · `void setImg(ImageSource)` (handtagets och flikens ikon) · `void setCollapsed(bool on)` / `bool isCollapsed() const` · `void setPinned(bool on)` / `bool isPinned() const` (knappnålen; `setPinned(false)` fäller också in panelen) · `void setMinimumSize(float w, float h)` / `setMaximumSize` (logiska px, 0 = ingen gräns) · `void setClosable(bool)` · `void setFloating(bool on)` / `bool isFloating() const` (eget fönster) · `void setFloatable(bool on)` / `bool isFloatable() const` (användarens vägar till flytande; appen kan alltid) · `void setFloatingBounds(float x, float y, float w, float h)` / `gfx::Rectf floatingBounds() const` (fönstrets plats och innehållsyta i LOGISKA px, `AppWindow::setLocation`s rymd; storleken 0 = panelens egen) · `void activate()` (öppna, välj fliken, fäll ut — en onålad som overlay, med fokus i den; en flytande i sitt fönster, som lyfts) · `Handler<ChangeArgs> onChange`.
+- HANDTAGET bär ikonen och titeln — vid Left/Right STÅENDE, med titeln vriden och läst uppifrån och ned — och titeln är också dess tooltip. I Cad (`Style::dockHoverOpenMs`, 300 ms; 0 i Slate och Glaze) fäller ett ONÅLAT handtag ut sin overlay också när pekaren VILAR på det, utan att flytta fokus; en pekare som bara passerar fäller ingenting.
 - Knappnålen och infällningen är två flaggor: nålad + utfälld = dockad · nålad + infälld = handtag, ett klick fäller ut dockad · onålad + infälld = handtag, ett klick öppnar OVERLAYN · onålad + utfälld = overlayn är öppen (ett drifttillstånd — `layout()` skriver panelen infälld, och att öppna eller fälla in overlayn fyrar inget `onChange`). Högst en overlay är öppen åt gången; Escape inifrån fäller in den direkt, och ett klick på dess handtag fäller in den. Rubrikmenyn ▾ har "Flytande" (eller "Docka"), "Dölj automatiskt"/"Fäst" och "Stäng".
 - FLYTANDE: panelen lämnar layouten och bor i ett eget fönster som värdens fönster ÄGER — det ligger ovanpå, stängs, döljs och minimeras med ägaren och har ingen knapp i aktivitetsfältet. Rubriken är fönstrets titelrad (titel, ▾ och stäng — ingen knappnål: en flytande panel är alltid nålad och utfälld). `isFloating()` och `layout()` gäller DIREKT; flytten mellan fönstren görs i pumpens svans (en öppen popup i panelen skjuter upp den tills popupen stängts). En tangent ingen i det flytande fönstret tog går till huvudfönstrets genvägar. Det flytande fönstrets rubrik dras som en dockad panels: fönstret följer pekaren, och släppt där platshållaren står dockas panelen — annars flyter den kvar (ingen reserv "hem"). Ett nytt panelfönster stjäl inte fokus när det visas första gången. Fönstrets egen stängning (Alt+F4) stänger panelen; stängs huvudfönstret rörs panelens läge inte. `onChange` fyras EN gång per drag, vid släppet; ett drag som avbryts (fokusförlust) lämnar panelen flytande där den står och fyrar `onChange` strax efter. Escape avbryter inte ett drag.
 - Stäng = `hide()`, fram igen med `show()` (blir då den aktiva fliken). Tjockleken AUTO = stilens `dockDefaultSize`; en remsas tjocklek är det största måttet bland dess öppna paneler, klampat mot deras min/max.
@@ -3068,6 +3275,78 @@ Menyns STRUKTUR står i filen (previewn ritar pilen och bygger menyn — den öp
 - Ett fält flödar bara över när det är kortare än sitt innehåll: dockat i ett vanligt fönster (bredden är fönstrets), i ett band, eller med en satt längd. Ett flytande fält och ett i sin egen längd (`Dock::None`) flödar aldrig över. Överflödsknappen är fältets egen — den går inte att lossa och står inte bland appens barn i `.glazeui`.
 
 <!-- END:widget-tool-bar -->
+
+<!-- BEGIN:widget-ribbon | ribbon menyfliksfält menyfliksområde band ribbonbar ribbontab ribbongroup flikar grupper panel autocad office stora-ikoner large medium small setitemsize ribbonsize kollaps collapse minimera minimize kontextuell contextual dialogstartare dialog-launcher onlaunch -->
+## Ribbon — menyfliksfältet (`widget-ribbon`)
+
+**Alias:** ribbon, menyfliksfält, menyfliksområde, band, ribbonbar, ribbontab, ribbongroup, flikar, grupper, autocad, office, stora ikoner, large, medium, small, setitemsize, ribbonsize, kollaps, collapse, minimera, minimize, kontextuell, contextual, dialogstartare, dialog launcher, onlaunch
+**Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [ribbon.h](Glaze/widgets/include/glaze/widgets/ribbon.h), [ribbon_tab.h](Glaze/widgets/include/glaze/widgets/ribbon_tab.h), [ribbon_group.h](Glaze/widgets/include/glaze/widgets/ribbon_group.h), [tests/ribbon_gate.cpp](tests/ribbon_gate.cpp)
+
+AutoCADs och Offices menyfliksfält i tre widgets med RIKTIGA BARN: `Ribbon` (flikraden överst och den valda flikens grupper under den, dockad överst ur konstruktorn), `RibbonTab` (en flik — grupperna som barn) och `RibbonGroup` (en grupp — verktygen som barn, rubriken nederst). Verktygen är vanliga widgets: oftast `ToolButton`, men en `Dropdown` eller `Checkbox` står i en grupp som en rad. Fältet är ETT tabbstopp. Registreringsnamn `ribbon`, `ribbontab`, `ribbongroup`.
+
+### API
+- `Ribbon`: `tabCount()`/`tab(i)`; `setSelectedIndex(int)`/`selectedIndex()` (den valda om den syns, annars den första synliga); `setMinimized(bool)`/`isMinimized()`; `Handler<ChangeArgs> onChange` (användaren bytte flik).
+- `RibbonTab`: `explicit RibbonTab(TrText t = {})`; `setText`; `setContextual(bool)` — rubriken i `accent`. Synligheten är flikens: `show()`/`hide()`.
+- `RibbonGroup`: `explicit RibbonGroup(TrText t = {})`; `setText`; `setItemSize(Widget& barn, glaze::RibbonSize)`/`itemSize(barn)` — `Large` (stor ikon, texten under, egen kolumn), `Medium` (liten ikon och text, förval), `Small` (bara ikonen); `setDialogLauncher(bool)` + `Handler<ClickArgs> onLaunch` (pilen ↘ i rubrikraden).
+- Medium och Small står i kolumner om tre rader; ett Large-verktyg avslutar kolumnen före sig. Bara en `ToolButton` byter form.
+
+### Exempel
+```cpp
+class Cad : public glaze::AppWindow {
+public:
+    Cad() : glaze::AppWindow("Cad", 1200, 800)
+    {
+        start.setText("Start");
+        rita.setText("Rita");
+        linje.setText("Linje");
+        linje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+        flytta.setText("Flytta");
+        flytta.setImg(glaze::stockIcon(glaze::StockIcon::Move, 16, glaze::IconStyle::Auto));
+        rita.setDialogLauncher(true);
+        rita.onLaunch = [this] { /* öppna ritinställningarna */ };
+
+        root().adopt(band);          // dockat överst
+        band.adopt(start);
+        start.adopt(rita);
+        rita.adopt(linje);
+        rita.adopt(flytta);
+        rita.setItemSize(linje, glaze::RibbonSize::Large);
+    }
+
+private:
+    glaze::Ribbon      band;
+    glaze::RibbonTab   start;
+    glaze::RibbonGroup rita;
+    glaze::ToolButton  linje, flytta;
+};
+```
+
+### .glazeui
+```cpp
+start.setText("Start");
+rita.setText("Rita");
+rita.setDialogLauncher(true);
+textFlik.setText("Textredigerare");
+textFlik.setContextual(true);
+root().adopt(band);
+band.adopt(start);
+start.adopt(rita);
+rita.adopt(linje);
+band.adopt(textFlik);
+
+rita.setItemSize(linje, glaze::RibbonSize::Large);
+```
+
+### Fallgropar
+- `setItemSize` tar barnet som argument — i en handskriven `.glazeui` står raden EFTER trädbygget (som `dockPanel`), och barnet måste ha `name`.
+- KOLLAPSEN sker av sig själv när fältet är för smalt: grupperna tas ned från höger, först Large till Medium, sedan allt till Small. En grupp med SATT `width` kollapsar aldrig.
+- Ett verktyg ritas i gruppens form, inte i sina egna `imagePos`/`iconSize` — en `ToolButton` utan text visar bara ikonen också som Medium.
+- Minimerat är fältet bara flikraden: knappen längst till höger och ett dubbelklick på en flik växlar, och ett tryck på en flik fäller ut fältet. Höjden ändras, så innehållet under flyttar.
+- Fältet dockar sig överst ur konstruktorn — i en panel med `x`/`y`, sätt `dock = glaze::Dock::None`.
+- Med den stora programikonen (`appIcon.setLarge(true)`) står ikonen bredvid flikraden när fältet är dockat överst.
+- SKRIVNA GRÄNSER: ingen utfällning ovanpå innehållet (minimerat fält, en grupp hopfälld till en knapp, gruppens `▾`), inga tangenttips, ingen användaranpassning.
+
+<!-- END:widget-ribbon -->
 
 <!-- BEGIN:widget-bars | bar topbar statusbar spacer captionbutton statusrad namnlist titlebar titelrad remsa flex fönsterknappar caption chrome statusstrip statuspanel statusbarpanel fält panels plain ren-rad knapprad setplain -->
 ## Bar, TopBar, StatusBar, Spacer, CaptionButton — fönstrets remsor (`widget-bars`)
@@ -4423,16 +4702,20 @@ Fallgropar:
 
 <!-- END:print -->
 
-<!-- BEGIN:tooltip | tooltip tooltips verktygstips hjälptext hover-text settooltip tooltipwidget hint tips förklaring -->
+<!-- BEGIN:tooltip | tooltip tooltips verktygstips hjälptext hover-text settooltip tooltipwidget hint tips förklaring rik-tooltip rich-tooltip beskrivning description settooltipdescription settooltipimage supertip -->
 ## Tooltips — `setToolTip` på varje widget (`tooltip`)
 
-**Alias:** tooltip, tooltips, verktygstips, hjälptext, hover-text, settooltip, tooltipwidget, hint, tips, förklaring
+**Alias:** tooltip, tooltips, verktygstips, hjälptext, hover-text, settooltip, tooltipwidget, hint, tips, förklaring, rik tooltip, rich tooltip, beskrivning, description, setToolTipDescription, setToolTipImage, supertip
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [widget.h](Glaze/widgets/include/glaze/widget.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [tooltip.cpp](Glaze/widgets/src/tooltip.cpp)
 
 Tooltipen är en egenskap på BASEN, ingen egen komponent: varje widget kan ha en. När pekaren VILAR över widgeten i `Style::toolTipDelayMs` visas en platta under pekaren — ett popup-fönster, så det fungerar även på Wayland — och den göms vid rörelse ut, klick, tangent, hjul och fokusförlust. Texten är en `TrText`, så `glaze::tr(id)` följer språket.
 
+DEN RIKA TOOLTIPEN (ett ritprograms verktygstips): med en BESKRIVNING blir texten en RUBRIK i fetstil och beskrivningen står under den; en BILD står sist. Utan beskrivning och bild är det den vanliga plattan.
+
 ### API
 - `void setToolTip(TrText t);` · `const std::string& toolTip() const` · `const TrText& toolTipToken() const` — tom text = ingen tooltip.
+- `void setToolTipDescription(TrText t);` · `const std::string& toolTipDescription() const` · `const TrText& toolTipDescriptionToken() const` — beskrivningen under rubriken, bruten vid `Style::toolTipMaxW`.
+- `void setToolTipImage(ImageSource img);` · `const ImageSource& toolTipImage() const` — bilden sist i plattan, i sin naturliga storlek (krympt till brytbredden om den är bredare); `{}` = ingen.
 - `Widget* toolTipWidget() const` (AppWindow) — vems tooltip som visas just nu, annars `nullptr`.
 - `virtual TrText toolTipAt(const Ctx& c, float x, float y) const` — tooltip PER DEL för en egen widget vars delar är data (handtag, rader): basen svarar med `toolTipToken()`, en override med delens text under pekaren (fysiska px, widgetens behavior-Ctx). Källan är widget OCH text — två delar är två källor. `PropertyGrid` är ett exempel: varje rad har sin `toolTip`, och ett ogiltigt värde visar felets text före radens.
 - `Style::toolTipDelayMs` · `Style::toolTipReshowMs` — fördröjningen och den kortare väntan när pekaren går direkt till nästa; stilens tal, inte per widget.
@@ -4443,6 +4726,8 @@ void toolTips(glaze::Button& save, glaze::Panel& tools)
 {
     save.setToolTip("Spara filen — Ctrl+S");   // tom text = ingen tooltip
     tools.setToolTip(glaze::tr(1205));         // barn utan egen tooltip visar panelens
+    save.setToolTipDescription("Sparar ritningen. Första gången frågar den efter ett namn.");
+    save.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Save, 32, glaze::IconStyle::Color));
     if (glaze::AppWindow* w = save.appWindow())
         if (w->toolTipWidget() == &save)       // vems tooltip visas just nu?
             gfx::log("visar: %s", save.toolTip().c_str());
@@ -4454,6 +4739,8 @@ Ett setter-fält på varje typ, literal eller översatt:
 ```cpp
     save.setToolTip("Spara filen — Ctrl+S");
     side.setToolTip(glaze::tr(1205));
+    save.setToolTipDescription("Sparar ritningen.");
+    save.setToolTipImage(glaze::stockIcon(glaze::StockIcon::Save, 32, glaze::IconStyle::Color));
 ```
 
 ### Fallgropar
@@ -4461,7 +4748,10 @@ Ett setter-fält på varje typ, literal eller översatt:
 - En INAKTIVERAD widget visar sin tooltip — det är där förklaringen behövs ("kräver en öppen fil").
 - Efter klick eller tangent visas den inte igen förrän pekaren lämnat widgeten.
 - Byts texten medan tooltipen visas stängs den; nästa vila visar den nya. (En dels text ur `toolTipAt` som byts syns först vid nästa vila.)
-- Ren text, ingen formatering; lång text bryts på ordgräns vid `Style::toolTipMaxW`.
+- Ingen formatering utöver den rika plattans fetstilta rubrik; lång text bryts på ordgräns vid `Style::toolTipMaxW`.
+- Beskrivningen och bilden hör till widgetens EGEN tooltip. En del-tooltip ur `toolTipAt` (ett handtag, en rad) är alltid ren text, och en widget UTAN egen `toolTip` visar inga av dem — rubriken är det som gör en tooltip.
+- Ändras beskrivningen eller bilden medan tooltipen visas stängs den, som för texten.
+- Bilden visas direkt med resten, inte i ett andra steg efter en längre vila: en popup kan inte växa efter att den visats (Wayland).
 - En egen widget som överrider `setTextToken` måste avsluta med `return Widget::setTextToken(key, value);`, annars blir `setToolTip(glaze::tr(…))` opak i previewn.
 <!-- END:tooltip -->
 
@@ -5860,22 +6150,22 @@ scen.onTick = [this](glaze::Widget* s, glaze::TickArgs& e) { scenTick(s, e); };
 
 <!-- END:canvas-first-person -->
 
-<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode dark-mode mörkt-läge palett colors färger slate minimalistic hue designrad -->
+<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode dark-mode mörkt-läge palett colors färger slate cad graphite hue designrad -->
 ## Utseendet — UI, Theme, Style och läget (`appearance`)
 
-**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, dark-mode, mörkt-läge, palett, colors, färger, slate, minimalistic, hue, designrad
+**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, dark-mode, mörkt-läge, palett, colors, färger, slate, cad, graphite, hue, designrad
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [style.h](Glaze/widgets/include/glaze/style.h), [theme.h](Glaze/widgets/include/glaze/theme.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [CLAUDE.md](CLAUDE.md) (hård regel 3)
 
 Utseendet är tre oberoende axlar plus läget, och det är APP-GLOBALT: en setter på vilket fönster som helst ritar om alla öppna fönster. **UI** väljer ritningen (formen), **Theme** paletten (alla färger, en ljus och en mörk variant), **Style** måtten i logiska px (även UI-fontens storlek), **ThemeMode** System/Light/Dark. Varje UI äger sina egna teman och styles — uppslaget går alltid via UI:t.
 
 ### API
-- `enum class UI { Glaze, Slate, Minimalistic };` · `void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `UI ui() const;`
+- `enum class UI { Glaze, Slate, Cad };` · `void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `UI ui() const;`
 - `void setTheme(const Theme& t);` · `const Theme& theme() const;` · `void setColorsLight(const Theme::Colors& c);` · `void setColorsDark(const Theme::Colors& c);`
 - `void setStyle(const Style& s);` · `const Style& style() const;` · `void setThemeMode(ThemeMode m);` · `enum class ThemeMode { System, Light, Dark };`
-- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` — Slate: "Windows" + nio hues, Minimalistic: nio hues, Glaze: "Lavender". Index 0 = förval.
+- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` — Slate: "Windows" + nio hues, Glaze: "Lavender", Cad: "Graphite". Index 0 = förval.
 - FÖNSTRETS GRADIENT, av som förval: `struct WindowGradient { Corner topLeft, topRight, bottomRight, bottomLeft, topLeftDark, topRightDark, bottomRightDark, bottomLeftDark; bool active() const; };` · `WindowGradient::Corner tint(gfx::Color c, float strength = 1.0f);` · `WindowGradient::Corner tintAccent(float strength);` — färgen och styrkan (0–1) mot temats `windowBg`, och ett hörn som inte är satt är bakgrunden. Ljust och mörkt läge har var sin uppsättning. `App::setWindowGradient(const WindowGradient& g)` gäller alla fönster, `AppWindow::setWindowGradient(std::optional<WindowGradient> g)` ett fönster: en egen går före appens, också en tom som stänger av, och `std::nullopt` följer appens igen. Den platta formen: `setGradientCorner(WindowCorner w, gfx::Color c, float strength = 1.0f)` · `setGradientAccent(WindowCorner w, float strength)`, med `enum class WindowCorner { TopLeft, TopRight, BottomRight, BottomLeft, TopLeftDark, TopRightDark, BottomRightDark, BottomLeftDark }`.
 - `int styleCount(UI u);` · `const Style& styleAt(UI u, int index);` · `const Style& defaultStyle(UI u);` — i dag en per UI, alla heter "Regular".
-- `static const Theme& slate(Hue h);` · `static const Theme& minimalistic(Hue h);` · `enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };`
+- `static const Theme& slate(Hue h);` · `static const Theme& graphite();` · `enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };` — kulörerna är Slates.
 
 ### Exempel
 ```cpp
@@ -5912,14 +6202,14 @@ setGradientAccent(glaze::WindowCorner::BottomRight, 0.08f);
 ```
 Appens globala gradient har ingen form i filen. För övrigt ingen sats — `setUI` i genererad kod vore per-fönster-tema bakvägen och är förkastat. Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser (ritbordets utseende, inte appens):
 ```cpp
-// glazeui-design: ui=Minimalistic theme=minimalistic(Violet) style=0 lang=sv
+// glazeui-design: ui=Cad theme=cad(Graphite) style=0 lang=sv
 ```
-Nycklar: `ui=Glaze|Slate|Minimalistic`, `theme=<familj>(<Namn>)`, `style=<index>`, `lang=sv|en|nb|fi`. Inga blanksteg i värdena, högst en designrad per fil.
+Nycklar: `ui=Glaze|Slate|Cad`, `theme=<familj>(<Namn>)`, `style=<index>`, `lang=sv|en|nb|fi`. Inga blanksteg i värdena, högst en designrad per fil.
 
 ### Fallgropar
 - Ordningen: `setUI` först, sedan `setTheme`/`setStyle` — `setUI` skriver över de två andra.
 - Förvalet är `UI::Glaze` med "Lavender" och läget `System`, som följer OS:ets ljus/mörkt även i drift.
-- Namn får sammanfalla mellan UI:n och betyda olika saker ("Regular" finns tre gånger, "Neutral" två) — identifiera ett tema med UI + namn, och jämför `Style::name` med `std::string_view` (det är en `const char*`).
+- Namn får sammanfalla mellan UI:n och betyda olika saker ("Regular" finns tre gånger) — identifiera ett tema med UI + namn, och jämför `Style::name` med `std::string_view` (det är en `const char*`).
 - Egna färger i en app: ändra rollerna i `Theme::Colors` (`setColorsLight`/`setColorsDark`), aldrig hårdkodade färger i en widget. De inbyggda paletterna är kontrastgrindade; dina egna är det inte.
 - Några roller HÄRLEDS ur en färdig palett i stället för att skrivas ut — bland dem `panelHeader`, rubrikraden i dockningspanelerna, ett flytande verktygsfälts rubrik och en `PropertyGrid`s rubrikrader (en ton av `text` mot `panel`, så raden syns mot panelen i varje tema). Utgå från ett temas färger (`win.theme().light.colors`) och ändra det du vill; en `Colors` byggd från noll har dessa roller genomskinliga.
 - Designraden styr bara previewn. Ska appen se likadan ut i drift anropar den `setUI`/`setTheme` själv, t.ex. i `onLoad`.
@@ -5936,7 +6226,7 @@ En egen widget är en header + en cpp och ser ut exakt som de inbyggda (mallen �
 ### API
 - Överrid `virtual void draw(const Ctx& c) = 0;` (rita mot `c.bounds()`, aldrig `resolve()` eller `* c.scale`), `virtual gfx::Sizef contentSize(const Ctx& c) const;` (LOGISKA px, läs aldrig `c.box`), `virtual bool setProp(const std::string& key, const std::string& value);` (basen SIST) och vid översatta textfält `virtual bool setTextToken(const std::string& key, const TrText& value)`.
 - Beror höjden på bredden (text som bryts, en bild med bevarat bildförhållande): överrid `virtual std::optional<float> heightForWidth(const Ctx& c, float width) const` — LOGISKA px in och ut, `std::nullopt` = "beror inte på bredden" (basens svar), och svara `nullopt` när en `height` är satt (axelregeln). Layouten frågar den BARA med en bredd den gett: när widgeten är sträckt mellan två kanter, och för en `Top`/`Bottom`-dockad med remsans bredd. `Widget::measureHeightForWidth(w, c, width)` är `measure`s parhäst för en komposit som vill fråga ett barn. Mät i kroken med krokens `c` — aldrig en fråga som själv resolvar dig (den hade gått runt i layouten); en rityta mäter sin text med `measureText(c, …)` (`canvas-painter`).
-- `GLAZE_REGISTER_WIDGET(typeName, Class)` i widgetens cpp ⇒ `std::unique_ptr<Widget> makeWidget(const std::string& type);` känner typen. Basens hjälp: `void invalidate();`, `gfx::Color textColor(const Ctx& c) const`, `gfx::Color hotBorder(const Ctx& c) const`, `hovered()`, `pressed()`, `focused()`; primitiverna `Draw::rect`/`frame`/`text`/`content`/`measure`/`lineHeight`/`clip`/`icon`, och `static Ctx Draw::withFont(const Ctx& c, gfx::FontFamily family, gfx::FontStyle style = gfx::FontStyle::Regular, Length size = {})` — Ctx:t med Mono, fet/kursiv eller en egen storlek (px/mm) ur fönstrets textfonter; mät och rita med det svarade Ctx:t (utan textfonter, eller i världsenheter, svaras `c`). Färghjälparna för en widget som HÄRLEDER färger ur temat: `glaze/color.h` — `glaze::color::hsl`/`mix`/`luminance`/`contrast`/`hueDegrees(Hue)`.
+- `GLAZE_REGISTER_WIDGET(typeName, Class)` i widgetens cpp ⇒ `std::unique_ptr<Widget> makeWidget(const std::string& type);` känner typen. Basens hjälp: `void invalidate();`, `gfx::Color textColor(const Ctx& c) const`, `gfx::Color hotBorder(const Ctx& c) const`, `static void drawFocusRing(const Ctx& c, const gfx::Rectf& shape, float shapeRadius)` (fokusringen som ramverkets kontroller ritar den — stilen avgör om den står utanför, på eller innanför kanten), `hovered()`, `pressed()`, `focused()`; höjden på en egen kontroll som är en textrad med luft: `float controlHeight(const Style& s, float contentH, float padY)` (stilens golv `controlH`); primitiverna `Draw::rect`/`frame`/`text`/`content`/`measure`/`lineHeight`/`clip`/`icon` och `static void Draw::textTurned(const Ctx& c, const gfx::Rectf& r, const std::string& s, gfx::Color col, gfx::TextTurn turn, Align align = Align::Center)` (texten VRIDEN ett kvarts varv i en stående ruta — `gfx::TextTurn::Up` nedifrån och upp, `Down` uppifrån och ned; samma glyfer som `text`, pixel för pixel, kortad med "…" mot rutans höjd, `align` i läsriktningen), och `static Ctx Draw::withFont(const Ctx& c, gfx::FontFamily family, gfx::FontStyle style = gfx::FontStyle::Regular, Length size = {})` — Ctx:t med Mono, fet/kursiv eller en egen storlek (px/mm) ur fönstrets textfonter; mät och rita med det svarade Ctx:t (utan textfonter, eller i världsenheter, svaras `c`). Färghjälparna för en widget som HÄRLEDER färger ur temat: `glaze/color.h` — `glaze::color::hsl`/`mix`/`luminance`/`contrast`/`hueDegrees(Hue)`.
 - Beteende: `virtual bool focusable() const`, `virtual bool keyDown(gfx::Key, std::uint32_t)`, `virtual void mouseDown(const Ctx&, float, float)`, `virtual bool mouseUp(const Ctx&, float, float)`, `mouseDrag`, `mouseDoubleClick`, `virtual bool mouseWheel(const Ctx&, float, float, float, float)`, `virtual gfx::PointerShape cursorAt(const Ctx&, float, float) const` — krokarnas koordinater är FYSISKA fönster-px.
 - MITTEN- OCH HÖGERKNAPPEN (protected, samma form): `virtual bool middleDown(const Ctx&, float, float)` / `rightDown` — svara true för att TA trycket (det bubblar annars till förfäderna; ett otaget högertryck blir snabbmenyn) — och sedan `middleDrag`/`rightDrag` för varje rörelse och `middleUp`/`rightUp` en gång vid släppet (true = en handler kördes, hela fönstret ritas om). Ingen fokusflytt och ingen `pressed()`: läs `middlePressed()`/`rightPressed()` — som redan är sanna INNE i din `middleDown`/`rightDown`: öppnar kroken en modal dialog och fönstret tappar fokus kommer `mouseCancel` medan kroken kör, och ett tryck som tog slut så återställs aldrig vad kroken än svarar (fråga `middlePressed()` innan du börjar något efter en handler). `virtual void middleDoubleClick(const Ctx&, float, float)` / `rightDoubleClick` kommer efter det andra trycket du tog.
 - AVBROTTET (protected): `virtual bool mouseCancel(gfx::MouseButton b)` — ett tryck du skulle ha fått släppet för kom aldrig att släppas: fönstret tappade fokus, OS:et tog musen, ett annat fönster tog över trycket eller ett nytt tryck med samma knapp kom först. Bokföringen är redan nollad (`pressed()`, `middlePressed()`, `rightPressed()` falska), inget `mouseUp`/`…Up` kommer, så AVBRYT draget (committa inte) och posta ett eventuellt event med `postEvent`; svara true om en användar-handler kördes. `b` är knappen — `None` för en capture utan knapp nere. Kroken anropas inte när widgeten tas bort ur trädet eller när drag-and-drop tog trycket.
@@ -6003,7 +6293,7 @@ void Meter::draw(const glaze::Ctx& c)   // MÅTTEN ur c.style, FÄRGERNA ur c.th
     const gfx::Rectf fill{b.x, b.y, b.w * value_, b.h};
     const glaze::Pen pen{hotBorder(c), c.style->borderWidth};
     switch (c.ui) {
-    case glaze::UI::Minimalistic:                            // kanten är formen
+    case glaze::UI::Cad:                            // kanten är formen
         glaze::Draw::rect(c, fill, c.style->cornerRadius, c.theme->colors.accent);
         glaze::Draw::frame(c, b, c.style->cornerRadius, pen);
         break;
@@ -6033,7 +6323,8 @@ Medlemsraden `Meter level;` i regionen och satserna `level.name = "level";`, `le
 - `childrenExtent(c, bredd)` är autostorleken ur barnen med bredden GIVEN — Top/Bottom-remsorna och barnen med två kända sidokanter tar `heightForWidth` med sin bredd. `wantsTextInput()` är publik ("tar widgeten text?").
 - `childrenExtent(c)` (protected, för en komposit vars AUTO-mått kommer ur barnen — `GroupBox`s mönster) räknar med `layout`s regel "När föräldern räknas ur innehållet": barn nere till höger, spända barn med sitt mätta mått som minsta och `right`/`bottom` som luft på ett barn bundet bara uppifrån/från vänster. En komposit som byggts mot den äldre regeln (där sådana barn inte bidrog) kan alltså bli större än förut.
 - MÅTTEN CACHAS (`layout`): `contentSize`/`heightForWidth` anropas bara när något ändrats. Varje sättare som ändrar något måtten läser ska anropa `invalidate()`. Beror måttet på något UTANFÖR widgeten (ett syskon, namnlisten), overrida `MeasureScope measureScope() const` och svara `Parent` eller `Root` — då nycklas cachen på förälderns eller rotens delträd. Mät andra widgets med `measure(w, c)`/`measureHeightForWidth(w, c, bredd)`, aldrig med deras `contentSize` direkt.
-- KOMPOSIT MED AUTOSTORLEK UR BARNEN: overrida `std::optional<Insets> childInsets(const Ctx& c) const` och svara med kompositens luft runt barnen (logiska px). Basens `contentSize` och `heightForWidth` räknar då autostorleken ur `childrenExtent` plus luften, också höjden för en bredd layouten ger (en radbruten etikett räknas med sina rader). `GroupBox` gör så.
+- KOMPOSIT MED AUTOSTORLEK UR BARNEN: overrida `std::optional<Insets> childInsets(const Ctx& c) const` och svara med kompositens luft runt barnen (logiska px). Basens `contentSize` och `heightForWidth` räknar då autostorleken ur `childrenExtent` plus luften, också höjden för en bredd layouten ger (en radbruten etikett räknas med sina rader). `GroupBox` och `Expander` gör så.
+- EN CONTAINER SOM PLACERAR SINA BARN SJÄLV (`Bar`, `StackPanel`): overrida `bool placesChildren() const` (true) och `gfx::Rectf placeChild(const Widget& barn, const Ctx& c) const`. `c` är BARNETS Ctx — `c.area` är din innehållsyta i FYSISKA px — så anropa aldrig din egen `resolve(c)` där; svara med barnets rect i fysiska px (logiska × `c.scale`). Barnens `dock`/`anchors` ignoreras då. Placeringen är tillståndslös och frågas per barn; mät barnen med `measure`/`measureHeightForWidth` (en lodrät stapel frågar `heightForWidth` med barnets bredd själv — `resolve()` gör det inte åt dig), ge ett dolt barn en tom rect, och läs aldrig `c.area` i `contentSize`. Ett barn som byter storlek kallar `relayoutSiblings()`, så du ritas om. Luften tar du ur stilens skala med `gapSize(*c.style, steg)`.
 
 <!-- END:custom-widget -->
 

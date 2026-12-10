@@ -84,7 +84,7 @@ public:
 
 protected:
     // Popupen ligger på ett EGET OS-fönster och har ingenting bakom sig att
-    // lysa igenom — därför fyller även Minimalistic sin yta här.
+    // lysa igenom — därför fyller även Cad sin yta här.
     bool ownsSurface() const override { return true; }
 
     // INGET HÖGERTRYCKSVAL: listans högertryck
@@ -351,9 +351,10 @@ gfx::Sizef Dropdown::contentSize(const Ctx& c) const
         // Radhöjden är TEXTSTORLEKENS, luften fältets.
         const auto& m = *c.style;
         return gfx::Sizef{width > 0.0f ? width : m.fieldDefaultW,
-                          height > 0.0f ? height
-                                        : Draw::lineHeight(textCtx(c)) +
-                                              2.0f * m.fieldPadY};
+                          height > 0.0f
+                              ? height
+                              : controlHeight(m, Draw::lineHeight(textCtx(c)),
+                                              m.fieldPadY)};
     }
     }
 }
@@ -401,26 +402,19 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
 
-    // MINIMALISTIC — "Outline": BARA en kant, ingen `panel`-fyllning
-    // — samma beslut som TextInput, och de
-    // två måste tas tillsammans: två fält bredvid varandra där bara det ena
-    // har yta läser som att det andra är avstängt.
+    // CAD — TextInputs fält: ytan `panel` och hårlinjen `buttonBorder`, så två
+    // fält bredvid varandra ser lika ut.
     //
     // De fyra tillstånden (princip 7):
-    //   vila       ingen fyllning, kant `buttonBorder`, chevron hårlinje
+    //   vila       yta `panel`, kant `buttonBorder`, chevron hårlinje
     //   hover      kanten går till `accent`
-    //   tryck      kanten står kvar i `accent` medan listan är ÖPPEN
-    //   fokus      fristående ring (halv tjocklek)
-    //   inaktiv    kant `border`, text och chevron dimmade
-    case UI::Minimalistic:
-        // FÄLTYTAN FYLLS I VILA — se button.cpp. Annars vore en stängd
-        // lista osynlig utom sin kant och sin chevron. `panel` är samma yta som TextInput
-        // använder: de två ÄR samma sorts fält och ska se lika ut.
+    //   öppen      kanten står kvar i `accent` medan listan är öppen
+    //   fokus      ringen PÅ kanten
+    //   inaktiv    yta `buttonDisabled`, kant `border`, text och chevron dimmade
+    case UI::Cad:
         Draw::rect(c, b, m.cornerRadius,
                    isEnabled() ? col.panel : col.buttonDisabled);
 
@@ -441,9 +435,7 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
 
     // SLATE — ett FÄLT: skrivytan är `panel` och
@@ -481,9 +473,7 @@ void Dropdown::draw(const Ctx& c)
                       Pen{isEnabled() ? col.textDim : col.border, 0.0f});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset),
-                        m.cornerRadius + m.focusOffset,
-                        Pen{col.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius);
         break;
     }
 }

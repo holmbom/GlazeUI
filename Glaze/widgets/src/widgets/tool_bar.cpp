@@ -462,7 +462,7 @@ void ToolBar::draw(const Ctx& c)
         return;
     switch (c.ui) {
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
     case UI::Slate:
     default:
         Draw::grip(c, gripRect(c, c.bounds()), !isVertical(),

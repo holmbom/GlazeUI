@@ -82,7 +82,7 @@ void Link::draw(const Ctx& c)
     const gfx::Color col = linkColor(c);
 
     switch (c.ui) {
-    // MINIMALISTIC — texten bär färgen i VILA, strecket kommer först vid
+    // CAD — texten bär färgen i VILA, strecket kommer först vid
     // hover. Det är samma rörelse som resten
     // av familjen gör: dekorationen tas bort och tillståndet får bära
     // skillnaden. En permanent understrykning är en LINJE, och en linje per
@@ -102,15 +102,14 @@ void Link::draw(const Ctx& c)
     //   tryck      — (klicket öppnar; inget mellanläge att visa)
     //   fokus      fristående ring runt hela ytan
     //   inaktiv    `textDim`, ingen understrykning
-    case UI::Minimalistic:
+    case UI::Cad:
         Draw::text(c, {b.x, t.y, b.w, t.h}, text(), col);
         if (hovered() && isEnabled())
             Draw::line(c, t.x, t.y + t.h + m.linkGap, t.x + t.w,
                        t.y + t.h + m.linkGap, Pen{col, m.linkUnderline});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), m.cornerRadius,
-                        Pen{c.theme->colors.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius - m.focusOffset);
         break;
 
     // GLAZE — faller igenom till Slate, och det är ett BESLUT.
@@ -139,8 +138,7 @@ void Link::draw(const Ctx& c)
                    t.y + t.h + m.linkGap, Pen{col, m.linkUnderline});
 
         if (focused() && isEnabled())
-            Draw::frame(c, Draw::inset(b, -m.focusOffset), m.cornerRadius,
-                        Pen{c.theme->colors.accent, m.focusWidth});
+            drawFocusRing(c, b, m.cornerRadius - m.focusOffset);
         break;
     }
 }

@@ -236,12 +236,12 @@ void fallStilbyte()
     };
 
     const Mätning slate = mät(glaze::defaultStyle(glaze::UI::Slate));
-    const Mätning mini  = mät(glaze::defaultStyle(glaze::UI::Minimalistic));
+    const Mätning mini  = mät(glaze::defaultStyle(glaze::UI::Cad));
 
     okNära(slate.gap1, 8.0f, "Slate: gap knapp1→knapp2 = 8");
     okNära(slate.gap2, 8.0f, "Slate: gap knapp2→knapp3 = 8");
-    okNära(mini.gap1, 8.0f, "Minimalistic: gap knapp1→knapp2 = 8");
-    okNära(mini.gap2, 8.0f, "Minimalistic: gap knapp2→knapp3 = 8");
+    okNära(mini.gap1, 8.0f, "Cad: gap knapp1→knapp2 = 8");
+    okNära(mini.gap2, 8.0f, "Cad: gap knapp2→knapp3 = 8");
 
     // ... OCH att måtten faktiskt skiljer sig. Utan den här raden hade
     // testet varit grönt även om båda stilarna gav samma knappstorlek,
@@ -250,7 +250,7 @@ void fallStilbyte()
        "knappbredden SKILJER sig mellan stilarna (annars mäter riggen inget)");
     ok(slate.höjd != mini.höjd, "knapphöjden SKILJER sig mellan stilarna");
     if (g_verbose)
-        std::printf("       Slate %.2f×%.2f · Minimalistic %.2f×%.2f\n",
+        std::printf("       Slate %.2f×%.2f · Cad %.2f×%.2f\n",
                     static_cast<double>(slate.bredd),
                     static_cast<double>(slate.höjd),
                     static_cast<double>(mini.bredd),

@@ -1420,7 +1420,7 @@ void fallDesignSprak()
 //     `glaze::tr(id).str()` är dessutom ett kompileringsfel på en
 //     temporär. Demons översättbara listor fylls därför i KOD
 //     (`StartWindow::syncSprak`), medan EGENNAMN (Glaze · Slate ·
-//     Minimalistic), API-namn (Custom · OKCancel …) och TAL (0.8 · 1.0)
+//     Cad), API-namn (Custom · OKCancel …) och TAL (0.8 · 1.0)
 //     står kvar som literaler: de heter samma sak på varje språk.
 //   * `name`-rader, `setUrl`, `setGroup`, `glaze::img` och genvägar — de
 //     är IDENTITETER och inte UI-text.
@@ -2343,6 +2343,21 @@ const Vantad kVantadMatris[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    // FLIKREMSAN: valet, stängknappen, `+` och sidan — exakt. Flikarna är
+    // Call-satser (fallFlikremsa).
+    {"glaze::TabStrip",      "selectedIndex", false},
+    {"glaze::TabStrip",      "closable",      false},
+    {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "alignment",     false},
+    // MENYFLIKSFÄLTET: fältets val och minimering, flikens rubrik och
+    // kontextuella färg, gruppens rubrik och dialogstartare — exakt.
+    // Storlekarna är gruppens Call (fallMenyfliksfalt).
+    {"glaze::Ribbon",        "selectedIndex", false},
+    {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::RibbonTab",     "text",          false},
+    {"glaze::RibbonTab",     "contextual",    false},
+    {"glaze::RibbonGroup",   "text",          false},
+    {"glaze::RibbonGroup",   "dialogLauncher", false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -2369,6 +2384,17 @@ const Vantad kVantadMatris[] = {
     // Den ärver Panels clip/border (oraklet nedan).
     {"glaze::FloatingPanel", "text",          false},
     {"glaze::FloatingPanel", "closable",      false},
+    // DEN STAPLADE PANELEN: riktningen och luftens två steg — exakt. Den
+    // ärver Panels clip/border (oraklet nedan).
+    {"glaze::StackPanel",    "orientation",   false},
+    {"glaze::StackPanel",    "spacing",       false},
+    {"glaze::StackPanel",    "padding",       false},
+    // DET HOPFÄLLBARA AVSNITTET: rubriken, bilden, läget och luften —
+    // exakt. Gruppramens form: INTE Panel, alltså inga clip/border.
+    {"glaze::Expander",      "text",          false},
+    {"glaze::Expander",      "img",           false},
+    {"glaze::Expander",      "expanded",      false},
+    {"glaze::Expander",      "padding",       false},
     // TERMINALEN: åtta exakta — programmet, utseendet och
     // historiken. Miljön och de egna färgerna är Call-satser (fallTerminal),
     // och terminalen ärver Panels clip/border (oraklet nedan).
@@ -2424,6 +2450,8 @@ const Vantad kVantadMatris[] = {
     {"glaze::Widget",        "allowDrop",     true},
     // TOOLTIPEN: basens textfält — VARJE inbyggd typ.
     {"glaze::Widget",        "toolTip",       true},
+    {"glaze::Widget",        "toolTipDescription", true},
+    {"glaze::Widget",        "toolTipImage",  true},
     // DE ICKE-VISUELLA MEDLEMMARNA —
     // exakta: timerns två värden och ikonens fem.
     {"glaze::Timer",         "interval",      false},
@@ -2501,6 +2529,8 @@ bool ärverPanelOberoende(const std::string& t)
            t == "glaze::MarkdownView" ||
            // DEN FLYTTBARA PANELEN ärver Panel (floating_panel.h).
            t == "glaze::FloatingPanel" ||
+           // DEN STAPLADE PANELEN ärver Panel (stack_panel.h).
+           t == "glaze::StackPanel" ||
            // TERMINALEN ärver Panel (glaze_terminal/terminal.h).
            t == "glaze::Terminal";
 }
@@ -2811,6 +2841,157 @@ void fallGruppram()
     check(!bld::isSetterField("glaze::GroupBox", "clip") &&
               !bld::isSetterField("glaze::GroupBox", "border"),
           "gruppram: ärver INTE Panels clip/border-setters", "");
+}
+
+// ====================================== STAPELN OCH DET HOPFÄLLBARA AVSNITTET
+//
+// Stapelns riktning och luft är ENUM med typens prefix — `.glazeui` bär
+// `glaze::StackPanel::Orientation::Horizontal` och `glaze::Gap::L`, och båda
+// ska nå widgeten (enum-svansen gement till `setProp`). Avsnittets rubrik tar
+// literal och tr-id, läget och luften likadant, och arvet mäts: stapeln ÄR en
+// Panel (clip/border), avsnittet inte.
+void fallStapelOchAvsnitt()
+{
+    auto w = build("glaze::StackPanel",
+                   {{"orientation", "glaze::StackPanel::Orientation::Horizontal"},
+                    {"spacing", "glaze::Gap::L"},
+                    {"padding", "glaze::Gap::XS"},
+                    {"border", "true"}});
+    auto* s = w ? dynamic_cast<glaze::StackPanel*>(w.get()) : nullptr;
+    check(s != nullptr, "stapel: registret ger en riktig glaze::StackPanel", "");
+    if (s) {
+        check(s->orientation() == glaze::StackPanel::Orientation::Horizontal,
+              "stapel: riktningen når widgeten", "");
+        check(s->spacing() == glaze::Gap::L && s->padding() == glaze::Gap::XS,
+              "stapel: luftens två steg når widgeten", "");
+        check(s->isBorder(), "stapel: Panels border når den (clip/border ärvs)",
+              "");
+        bld::applyProp(*s, {"spacing", "glaze::Gap::Huge"}, "preview_gate");
+        check(s->spacing() == glaze::Gap::L,
+              "stapel: ett okänt steg lämnar luften orörd", "");
+    }
+    check(bld::isOrDerivesFrom("glaze::StackPanel", "glaze::Panel") &&
+              bld::isSetterField("glaze::StackPanel", "clip"),
+          "stapel: härleds ur Panel och ärver clip/border", "");
+
+    auto e = build("glaze::Expander", {{"text", "\"Ritverktyg\""},
+                                       {"expanded", "false"},
+                                       {"padding", "glaze::Gap::None"}});
+    auto* x = e ? dynamic_cast<glaze::Expander*>(e.get()) : nullptr;
+    check(x != nullptr, "avsnitt: registret ger en riktig glaze::Expander", "");
+    if (x) {
+        check(x->text() == "Ritverktyg", "avsnitt: rubriken når widgeten",
+              x->text());
+        check(!x->isExpanded() && x->padding() == glaze::Gap::None,
+              "avsnitt: läget och luften når widgeten", "");
+        glaze::setLanguage("sv");
+        bld::applyProp(*x, {"text", "glaze::tr(2)"}, "preview_gate");
+        check(x->textToken().id() == 2 && x->text() == "Avbryt",
+              "avsnitt: glaze::tr(N) sätter TOKENET", x->text());
+        check(!x->setProp("title", "x"), "avsnitt: inget title-alias", "");
+    }
+    check(!bld::isOrDerivesFrom("glaze::Expander", "glaze::Panel") &&
+              !bld::isSetterField("glaze::Expander", "clip"),
+          "avsnitt: härleds INTE ur Panel (gruppramens form)", "");
+}
+
+// ==================================================== FLIKREMSAN
+//
+// Remsans flikar är DATA i kollektionsvokabulären, och varje form `.glazeui`
+// bär ska UTFÖRAS: `addTab` med och utan bild, `setTab`, massformen `setTabs`
+// (aggregatet positionellt, designerat och med typnamnet) och `removeTab`;
+// texten som literal och tr-id. Fel argument ⇒ OPAK rad och flikarna ORÖRDA.
+// Setter-fälten (enum med typens prefix) når widgeten.
+void fallFlikremsa()
+{
+    auto w = build("glaze::TabStrip",
+                   {{"selectedIndex", "1"},
+                    {"closable", "true"},
+                    {"showAddButton", "true"},
+                    {"alignment", "glaze::TabStrip::Alignment::Bottom"}});
+    auto* t = w ? dynamic_cast<glaze::TabStrip*>(w.get()) : nullptr;
+    check(t != nullptr, "flikremsa: registret ger en riktig glaze::TabStrip", "");
+    if (!t)
+        return;
+    check(t->isClosable() && t->showsAddButton() &&
+              t->alignment() == glaze::TabStrip::Alignment::Bottom,
+          "flikremsa: setter-fälten når widgeten", "");
+    const char* o    = "preview_gate";
+    auto        call = [&](const char* m, const char* a) {
+        return bld::applyCall(*t, bld::Call{m, a}, o);
+    };
+    glaze::setLanguage("sv");
+    check(call("addTab", "\"Modell\"") &&
+              call("addTab", "glaze::tr(2), glaze::stockIcon(glaze::StockIcon::Save, "
+                             "16, glaze::IconStyle::Auto)"),
+          "flikremsa: addTab med literal, och med tr-id och bild, utförs", "");
+    check(t->tabCount() == 2 && t->tabText(0) == "Modell" &&
+              t->tabTextToken(1).id() == 2 && t->tabImg(1).valid(),
+          "flikremsa: flikarna bär texten, tokenet och bilden", "");
+    check(t->selectedIndex() == 1,
+          "flikremsa: selectedIndex FÖRE flikarna gäller när de kommer",
+          std::to_string(t->selectedIndex()));
+    check(call("setTab", "0, \"Layout1\"") && t->tabText(0) == "Layout1",
+          "flikremsa: setTab ersätter fliken", t->tabText(0));
+    check(call("setTabs", "{{\"A\"}, glaze::TabStrip::Tab{\"B\"}, "
+                          "{.text = \"C\", .img = {}}}") &&
+              t->tabCount() == 3 && t->tabText(2) == "C",
+          "flikremsa: setTabs tar aggregaten positionellt, typade och "
+          "designerade", std::to_string(t->tabCount()));
+    check(call("removeTab", "0") && t->tabCount() == 2 && t->tabText(0) == "B",
+          "flikremsa: removeTab tar bort fliken", t->tabText(0));
+    check(!call("setTab", "0") && !call("addTab", "Modell") &&
+              !call("setTabs", "{{.img = {}, .text = \"X\"}}") &&
+              t->tabCount() == 2 && t->tabText(0) == "B",
+          "flikremsa: fel argument är OPAKA och flikarna orörda", "");
+    check(!bld::isOrDerivesFrom("glaze::TabStrip", "glaze::Panel"),
+          "flikremsa: ärver Widget (ingen Panel-yta)", "");
+}
+
+// ================================================= MENYFLIKSFÄLTET
+//
+// Fältet, fliken och gruppen ur registret med sina setter-fält, och gruppens
+// `setItemSize(barn, glaze::RibbonSize::X)` — barnet slaget på `name` bland
+// gruppens barn, storleken med typens prefix. Ett okänt barn, ett okänt
+// värde eller fel antal argument är en OPAK rad och gruppen orörd.
+void fallMenyfliksfalt()
+{
+    auto b = build("glaze::Ribbon", {{"selectedIndex", "1"}, {"minimized", "true"}});
+    auto t = build("glaze::RibbonTab", {{"text", "\"Start\""}, {"contextual", "true"}});
+    auto g = build("glaze::RibbonGroup",
+                   {{"text", "\"Rita\""}, {"dialogLauncher", "true"}});
+    auto* band  = b ? dynamic_cast<glaze::Ribbon*>(b.get()) : nullptr;
+    auto* flik  = t ? dynamic_cast<glaze::RibbonTab*>(t.get()) : nullptr;
+    auto* grupp = g ? dynamic_cast<glaze::RibbonGroup*>(g.get()) : nullptr;
+    check(band && flik && grupp,
+          "menyfliksfält: registret ger riktiga Ribbon/RibbonTab/RibbonGroup", "");
+    if (!band || !flik || !grupp)
+        return;
+    check(band->isMinimized() && flik->text() == "Start" && flik->isContextual() &&
+              grupp->text() == "Rita" && grupp->hasDialogLauncher(),
+          "menyfliksfält: setter-fälten når widgetarna", "");
+    glaze::setLanguage("sv");
+    bld::applyProp(*flik, {"text", "glaze::tr(2)"}, "preview_gate");
+    check(flik->textToken().id() == 2,
+          "menyfliksfält: flikens rubrik tar glaze::tr(N)", flik->text());
+
+    auto* linje = grupp->add<glaze::ToolButton>();
+    linje->name = "linje";
+    const char* o = "preview_gate";
+    check(bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                           "linje, glaze::RibbonSize::Large"}, o) &&
+              grupp->itemSize(*linje) == glaze::RibbonSize::Large,
+          "menyfliksfält: setItemSize med barnet och storleken utförs", "");
+    check(!bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                            "saknas, glaze::RibbonSize::Small"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setItemSize",
+                                                "linje, glaze::RibbonSize::Huge"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setItemSize", "linje, Small"}, o) &&
+              grupp->itemSize(*linje) == glaze::RibbonSize::Large,
+          "menyfliksfält: okänt barn, okänd storlek och prefixlös är OPAKA", "");
+    check(!bld::isOrDerivesFrom("glaze::Ribbon", "glaze::Panel") &&
+              !bld::isOrDerivesFrom("glaze::RibbonGroup", "glaze::Panel"),
+          "menyfliksfält: ärver Widget (ingen Panel-yta)", "");
 }
 
 // =================================================== TALFÄLTET
@@ -6057,6 +6238,24 @@ void fallTooltip()
               "tooltip: knappens text står kvar när tooltipen får ett id",
               b.text());
     }
+    // DEN RIKA TOOLTIPEN — beskrivningen som literal och tr-id, bilden i
+    // bildvärdets former.
+    {
+        auto w = build("glaze::ToolButton",
+                       {{"toolTipDescription", "\"Skapar raka linjer.\""},
+                        {"toolTipImage", "glaze::stockIcon(glaze::StockIcon::Line, "
+                                         "32, glaze::IconStyle::Auto)"}});
+        check(w && w->toolTipDescription() == "Skapar raka linjer." &&
+                  w->toolTipImage().valid(),
+              "tooltip: den rika delen (beskrivning och bild) når widgeten", "");
+        if (w) {
+            bld::applyProp(*w, {"toolTipDescription", "glaze::tr(2)"}, "preview_gate");
+            check(w->toolTipDescriptionToken().id() == 2,
+                  "tooltip: beskrivningen tar glaze::tr(N)", "");
+            bld::applyProp(*w, {"toolTipImage", "{}"}, "preview_gate");
+            check(!w->toolTipImage().valid(), "tooltip: bilden {} tar bort den", "");
+        }
+    }
     check(bld::isSetterField("glaze::Spacer", "toolTip") &&
               bld::isSetterField("glaze::TreeView", "toolTip") &&
               !bld::isSetterField("MinEgenTyp", "toolTip"),
@@ -8172,6 +8371,50 @@ void fallCallsDockning()
           "fönstret");
 }
 
+// ================================================ BILDFÄLTET
+//
+// Regel 8 åt PREVIEW-hållet för `setImg` på de fyra typer som har det
+// (Button, ToolButton, Picture, DockPanel): bildvärdets former UTANFÖR
+// `glaze::img(…)` — standardikonen, appens ritade ikon och `{}` — ska nå
+// widgeten och inte bli en opak rad. demoCad hittade luckan: ett
+// verktygsfält av standardikoner ritades tomt i glaze-render.
+// SABOTAGET som fäller den: `sättBild`-grenen i `applyProp` borttagen.
+// Laddar inga assets (programikonens fall gör det, och kör SIST).
+void fallBildfaltet()
+{
+    const char* o = "preview_gate";
+    const glaze::ImageSource spara =
+        glaze::stockIcon(glaze::StockIcon::Save, 16, glaze::IconStyle::Auto);
+    for (const char* typ : {"glaze::Button", "glaze::ToolButton", "glaze::Picture",
+                            "glaze::DockPanel", "glaze::Expander"}) {
+        auto w = build(typ, {});
+        if (!w)
+            continue;
+        auto bildPå = [&]() -> glaze::ImageSource {
+            if (auto* b = dynamic_cast<glaze::Button*>(w.get())) return b->img();
+            if (auto* t = dynamic_cast<glaze::ToolButton*>(w.get())) return t->img();
+            if (auto* pic = dynamic_cast<glaze::Picture*>(w.get())) return pic->img();
+            if (auto* d = dynamic_cast<glaze::DockPanel*>(w.get())) return d->img();
+            if (auto* e = dynamic_cast<glaze::Expander*>(w.get())) return e->img();
+            return {};
+        };
+        bld::applyProp(*w, {"img", "glaze::stockIcon(glaze::StockIcon::Save, 16, "
+                                   "glaze::IconStyle::Auto)"},
+                       o);
+        check(bildPå() == spara,
+              std::string("bildfältet: setImg(glaze::stockIcon(…)) når ") + typ);
+        bld::applyProp(*w, {"img", "glaze::drawnIcon(\"Spara\", 24)"}, o);
+        check(bildPå() == glaze::drawnIcon("Spara", 24),
+              std::string("bildfältet: setImg(glaze::drawnIcon(…)) når ") + typ);
+        bld::applyProp(*w, {"img", "minBild"}, o);
+        check(bildPå() == glaze::drawnIcon("Spara", 24),
+              std::string("bildfältet: en oparsbar bild lämnar ") + typ + " ORÖRD");
+        bld::applyProp(*w, {"img", "{}"}, o);
+        check(!bildPå().valid(),
+              std::string("bildfältet: setImg({}) tar bort bilden på ") + typ);
+    }
+}
+
 // ================================================ PROGRAMIKONEN
 //
 // Regel 8 åt PREVIEW-hållet för den TREDJE inbyggda fönstermedlemmen:
@@ -9412,6 +9655,9 @@ int main(int argc, char** argv)
     fallSetterMatris();
     fallVerktygsfalt();
     fallGruppram();
+    fallStapelOchAvsnitt();
+    fallFlikremsa();
+    fallMenyfliksfalt();
     fallTalfalt();
     fallDelare();
     fallDockning();
@@ -9448,6 +9694,7 @@ int main(int argc, char** argv)
     fallRestoreGlyph();
     fallLabelSetColor();
     fallPreviewVandring();
+    fallBildfaltet();
     fallProgramikon();   // SIST — laddar demons assets.bin (se fallet)
     fallSystemfaltetsPoster();   // efter: bilden slås upp i samma assets
     fallKnappmeny();             // likaså

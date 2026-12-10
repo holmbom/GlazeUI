@@ -131,7 +131,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     OS:ets upprepning, `cancelled` fokusförlustens släpp, `text` det trycket
     SKRIVER i UTF-8 (`gfx::Event::text`; tom för styrtecken, en död tangent och
     Ctrl/Alt/Cmd — inte AltGr/Option; `handled` sväljer inte tecknet))/
-    **`ResizeArgs { previous, first }`** (`onResize`, nedan)/**`FocusArgs`**
+    **`ResizeArgs { previous, first }`** (`onResize`, nedan)/**`TabCloseArgs { index }`** (flikarnas ✕)/**`FocusArgs`**
     (fokushändelsernas, TOM med flit: vem är `sender`).
   - **TOOLTIPEN** — en egenskap på BASEN, som wx `SetToolTip` på `wxWindow`:
     **`setToolTip(TrText)`** / `toolTip()` (upplöst text) / `toolTipToken()`
@@ -146,6 +146,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     (popup-fönstret, fördröjningen, tystnaden) bor i `src/tooltip.cpp`.
     **`toolTipAt(c, x, y)`** (DOCKNING E1) är tooltipen PER DEL — källan är
     widget OCH text, så två delar är två källor (kontraktet i widget.h).
+    **DEN RIKA TOOLTIPEN** (CAD_UI steg 7): `setToolTipDescription(TrText)` och `setToolTipImage(ImageSource)` gör
+    `toolTip` till en fet RUBRIK med beskrivningen och bilden under; bara för widgetens EGEN tooltip, aldrig en del.
   - **PEKAREN** (FONSTER_OCH_TIMER) — **`setCursor(gfx::PointerShape)`**/
     **`resetCursor()`**/`cursor()` (`std::optional` — ingen = typens
     `cursorAt`). Slår widgetens egen form, för widgeten SJÄLV (aldrig ärvd av
@@ -443,7 +445,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     RITADE vägen stegar den inte. För en widget som cachar sin ritning
     (ritytans 3D-mål), jämförbar inom samma fönster. Grind: `plumbing_gate`.
     Färgroller: `textColor(c)`/`hotBorder(c)` — de två tillstånds-valen varje
-    kontroll gör likadant.
+    kontroll gör likadant. **`drawFocusRing(c, form, radie)`** (PUBLIK statisk) — fokusringen, EN regel:
+    `focusOffset` > 0 utanför, 0 på kanten, < 0 innanför, radien koncentrisk; de inre ringarna är egna.
     Ägar-pekaren sätts av `adopt` (fristående = no-op-säkert).
   - `makeWidget(typnamn)` — en widget ur REGISTRET (utan egenskaper/events);
     `GLAZE_REGISTER_WIDGET("typnamn", Klass)` i widgetens EGEN cpp (libglaze
@@ -633,12 +636,12 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `class Theme`. Två HANDSKRIVNA paletter: **`slateDefault()`** =
   "Windows" (Win11-gråskalan, REFERENSEN — grindas inte) och
   **`glazeDefault()`** = "Lavender" (husets violetta palett, KNAPP.md; Glaze
-  har med flit BARA det temat). Två GENERERADE familjer: **`Theme::slate(Hue)`** och
-  **`Theme::minimalistic(Hue)`** — nio paletter var, byggda ur en
+  har med flit BARA det temat) och **`graphite()`** = "Graphite" (Cads
+  palett, blågrå ytor och en mörkare arbetsyta; Cad har med flit BARA det
+  temat, och den GRINDAS av `tests/contrast_gate.cpp` med familjens krav).
+  En GENERERAD familj: **`Theme::slate(Hue)`** — nio paletter byggda ur en
   ljushetstrappa i theme.cpp och grindade av `tests/contrast_gate.cpp`.
-  Namnrymden är PER UI: "Neutral" för Slate och för Minimalistic är två
-  olika paletter, eftersom Slate ritar fyllda ytor där Minimalistic ritar
-  kanter. Fria funktioner **`themeCount(UI)`/`themeAt(UI, i)`/
+  Namnrymden är PER UI: ett tema slås upp via sin ritning. Fria funktioner **`themeCount(UI)`/`themeAt(UI, i)`/
   `defaultTheme(UI)`** är EN sanning om vilka teman en ritning har (index
   0 = default). `Variant light/dark` bär `Colors`; `resolve(mode)` frågar
   `gfx::systemTheme()` per repaint i System. Rollerna (namnen i theme.h) täcker
@@ -654,10 +657,10 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   inte disabled-tillståndet, för fältytan ÄR redan `panel`; härledd som
   kapselrollerna, halvvägs mellan `windowBg` och `appWorkspace`, och grindad
   `text ≥ 4.5:1` + `buttonBorder ≥ 3:1` — texten ska LÄSAS, och i
-  Minimalistic ÄR kanten hela fältet). Sedan **STATUSROLLERNA**
+  Cad ÄR kanten hela fältet). Sedan **STATUSROLLERNA**
   (warningSurface/onWarning/errorSurface/onError — meddelanderutans badge; de
   ENDA roller som inte följer familjens kulör eller läget; härledda i
-  `deriveStatus()`, `on*` MÄTT som `onAccent`, ≥ 4.5:1 i alla tjugo teman i
+  `deriveStatus()`, `on*` MÄTT som `onAccent`, ≥ 4.5:1 i alla tolv teman i
   contrast_gate). Slutligen **länken** (link/linkHover — en länk är
   inte alltid `accent`; paletten ska kunna välja fritt), **`dropHint`**
   (dockningens släppindikator: `accentSurface` med alfa 0.25, HÄRLEDD i
@@ -673,7 +676,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (`ColorPalette` — färgerna + rutnätets `columns`), INNEHÅLL som är detsamma
   i varje tema och läge; färger, och därför här och inte i widgeten.
 - **`style.h`** — RITNINGSVALET och ALLA mått. **`enum class UI { Glaze,
-  Slate, Minimalistic }`** (Slate = basen och `default:`-grenen, en designad
+  Slate, Cad }`** (Slate = basen och `default:`-grenen, en designad
   bas i fyra klasser Yta/Platta/Fält/Spår; **VARJE `draw()` har alla tre
   grenarna, och samma ritning i två familjer är ett SKRIVET beslut i cpp:n**)
   (VALET — app-globalt, bärs i `Ctx::ui`; varje widget switchar på den själv,
@@ -698,8 +701,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `sliderDefaultLen`/`scrollDefaultLen`/`progressDefaultLen` (avsiktligt SAMMA tal — se noten i
   style.cpp); Buttons `buttonRadius` (negativt = piller), `buttonPadX/Y`,
   `buttonShadowDy/ Blur` och `buttonPressShift`; Sliders `sliderShadowDy/Blur`
-  — EGNA fält och inte knappens under ett annat namn; `rowMarkerW` = en RADS
-  vänstermarkör, delad av PropertyGrid och Dropdown-listan; **`windowRadius`**
+  — EGNA fält och inte knappens under ett annat namn; `tabMarkerW` = den VALDA
+  FLIKENS accentstreck (Cads flikkontroll och dockningens flikar); **`windowRadius`**
   = HELA fönstrets hörnradie, 0 = fyrkantigt — ett rundat fönster kräver en
   GENOMSKINLIG yta, så måttet är samtidigt en begäran om per-pixel-alfa, och
   kapselns **`capsuleH`/`capsuleSeg`/`capsuleInset`/`capsuleStroke`** hänger
@@ -729,8 +732,12 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   av `Splitter` och `DockHost` (`src/sash.cpp`); en popups storlek räknas
   ur `color*`/`date*`/`cal*` FÖRE visningen; Glaze ärver Slates filväljarmått
   med flit. **`passwordMask`** (`const char*` — "•" U+2022, ETT glyfsteg per
-  kodpunkt, får aldrig vara tom). Nya fält läggs SIST i structen och i
-  `kSlateRegular` (en positionell literal; Glaze och Minimalistic kopierar
+  kodpunkt, får aldrig vara tom). **DEN TÄTA RITNINGENS GOLV** (CAD_UI): **`controlH`** (0 = inget) med
+  **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
+  fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
+  fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*`; `dockHoverOpenMs` (vilan på ett onålat handtag, Cad). Nya fält läggs SIST i structen och i
+  `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
 - **`draw.h`** — RITANDET: `struct Draw` (statiska primitiver), `Pen` (kontur;
@@ -774,7 +781,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (`measure` ×2 / **`measureWrapped`** / `imageSize` (bildens naturliga mått,
   pixlar / skala — en Bitmap/RenderTexture ur handtaget UTAN uppladdning,
   ogiltig ⇒ {0,0}) / `lineHeight` / **`ascent`** (baslinjen — blandade fonter på EN rad) / **`withFont(c, familj, stil, storlek)`** (REQ9_TERMINAL B14: Ctx:t med Mono/fet/kursiv eller en fri storlek ur fönstrets textfonter — utan dem, eller i världsenheter, svarar den `c`) /
-  `prefixWidth` / `byteIndexAtX`),
+  `prefixWidth` / `byteIndexAtX`; **`textTurned`** — texten vriden ett kvarts varv i en stående ruta, CAD_UI steg 8),
   klipp (`clip` / `endClip`), rymd (`inset` / `project` / `bounds` / `localX`
   / `localY`) och rullningslisterna (`ScrollMetrics` + `scrollThumb` /
   `scrollThumbDraw` — Scrollbar och Panels overlay-remsor ritar SAMMA pixlar ⇒
@@ -926,21 +933,13 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `onContextMenu` (`TrayMenuArgs`, FÖRE menyn) och `onHover`. Varken
   kopierbar eller flyttbar; det interna bakom `unique_ptr<detail::TrayState>`
   (den enda vännen) — maskineriet i `../../src/tray_icon.cpp`.
-- **`profiler.h`** — **`glaze::profiler()`** (PRESTANDA A1): var tiden i en
-  bild går. ALLTID inkompilerad och AV som förval (`setEnabled` från vilken
-  tråd som helst, eller `GLAZE_PROFILE` — läst vid första `profiler()` och
-  när App skapas), läst genom HÄMTNING (`frames`/`pump`/`summary`/`scopes`/
-  `report`) — ingen callback, den väcker aldrig pumpen. TVÅ SLAGS DATA:
-  bilderna (`FrameProfile` — `ProfilePhase`, `ProfileCount`, `continued`,
-  `outsidePump`) och pumpvarven (`PumpProfile` med `depth`) är UI-trådens, i
-  en ring per fönster (nycklad på `const AppWindow*`, släppt när fönstret
-  stängs) och en för pumpen; ETIKETTERNA (`ProfileLabel`/`ProfileScope`/
-  `profileCount`, förregistrerade `glaze.hitTest`/`castRay`/`heightAt`) från
-  vilken tråd som helst, ett logaritmiskt histogram per etikett (8 fack per
-  fördubbling — percentilen ≤ ~9 % hög). Dessutom `capacity()`,
-  `ProfilePhase::Compile`, `PumpProfile::depth`, `profilePhaseName`/
-  `profileCountName`. INGA statiska variabler och inga inline-variabler i
-  headern (DELAT LÄGE (1)); registret bor i cpp:n. Utanför regel 8 med flit.
+- **`profiler.h`** — **`glaze::profiler()`** (PRESTANDA A1): var tiden i en bild går. ALLTID inkompilerad
+  och AV som förval (`setEnabled` från vilken tråd som helst, eller `GLAZE_PROFILE`), läst genom HÄMTNING
+  (`frames`/`pump`/`summary`/`scopes`/`report`) — den väcker aldrig pumpen. Bilderna (`FrameProfile`) och
+  pumpvarven (`PumpProfile`) är UI-trådens, i en ring per fönster och en för pumpen; ETIKETTERNA
+  (`ProfileLabel`/`ProfileScope`/`profileCount`) från vilken tråd som helst, ett logaritmiskt histogram
+  per etikett (percentilen ≤ ~9 % hög). Inga statiska variabler eller inline-variabler i headern (DELAT
+  LÄGE (1)); registret bor i cpp:n. Utanför regel 8 med flit.
 - **`print.h`** — **`glaze::PrintJob`** (REQ8 10): systemets utskrift, `FileDialog`s klassform; sidan med ritytans `Painter` i mm, rastrerad (besluten i headern), `lastError()` (ett `TrText`, tom = inget fel) och `outcome()`. Till fil: `setOutputFile`, och vår `FileDialog` med `setSuggestedFileName` när skrivaren frågar (`promptsForFile`, av med `setFilePrompt(false)`); `setPrinter` väljer skrivare utan dialog. Bredvid den **`renderPageImage`**: samma sida som `Bitmap`, med egen täthet och utan skrivare.
 - **`component.h`** — **`glaze::Component`** (FONSTER_OCH_TIMER, WinForms
   `Component`): basen för det som står som MEDLEM utan att vara en widget.

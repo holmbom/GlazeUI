@@ -926,6 +926,10 @@ constexpr TypeParent kTypeParents[] = {
     // INTE Panel — gruppramen ärver Widget med flit (group_box.h), och då
     // ärver den heller inte Panels clip/border-poster.
     {"glaze::GroupBox",      "glaze::Widget"},
+    // DEN STAPLADE PANELEN ÄR en Panel (den rullar) och ärver clip/border;
+    // DET HOPFÄLLBARA AVSNITTET är gruppramens form och ärver Widget.
+    {"glaze::StackPanel",    "glaze::Panel"},
+    {"glaze::Expander",      "glaze::Widget"},
     {"glaze::SpinBox",       "glaze::Widget"},
     // INTE Panel — delaren ärver Widget (splitter.h): den scrollar inte och
     // har varken clip- eller border-sättare.
@@ -939,6 +943,12 @@ constexpr TypeParent kTypeParents[] = {
     // clip/border.
     {"glaze::TabControl",    "glaze::Widget"},
     {"glaze::TabPage",       "glaze::Panel"},
+    // FLIKREMSAN ärver Widget — den bär inga barn och har ingen Panel-yta.
+    {"glaze::TabStrip",      "glaze::Widget"},
+    // MENYFLIKSFÄLTET — alla tre ärver Widget (ingen Panel-yta, ingen rullning).
+    {"glaze::Ribbon",        "glaze::Widget"},
+    {"glaze::RibbonTab",     "glaze::Widget"},
+    {"glaze::RibbonGroup",   "glaze::Widget"},
     // FILVÄLJARFÄLTET — en komposit som ärver Widget (talfältets
     // form): inga clip/border-sättare.
     {"glaze::FilePicker",    "glaze::Widget"},
@@ -1233,6 +1243,21 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    // FLIKREMSAN — flikkontrollens två och knappen och sidan; flikarna är
+    // Call-satser (`addTab`/`setTab`/`setTabs`/`removeTab`).
+    {"glaze::TabStrip",      "selectedIndex", false},
+    {"glaze::TabStrip",      "closable",      false},
+    {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "alignment",     false},
+    // MENYFLIKSFÄLTET — valet och minimeringen, flikens rubrik och den
+    // kontextuella färgen, gruppens rubrik och dialogstartaren. Verktygens
+    // storlek är gruppens Call (`setItemSize(barn, glaze::RibbonSize::…)`).
+    {"glaze::Ribbon",        "selectedIndex", false},
+    {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::RibbonTab",     "text",          false},
+    {"glaze::RibbonTab",     "contextual",    false},
+    {"glaze::RibbonGroup",   "text",          false},
+    {"glaze::RibbonGroup",   "dialogLauncher", false},
     // FILVÄLJARFÄLTET. Sökvägen är VÄRDET (`path`, inte `text` —
     // talfältets `value`-prejudikat) och läget ett enum. Filtren är en
     // LISTA och därmed Call-satser (`addFilter`/`setFilter`/`setFilters`),
@@ -1282,6 +1307,18 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // Förankringen på en rityta är ritytans Call (`setChildAnchor`).
     {"glaze::FloatingPanel", "text",          false},
     {"glaze::FloatingPanel", "closable",      false},
+    // DEN STAPLADE PANELEN — riktningen och luften, enum i `setProp`-form
+    // (`glaze::StackPanel::Orientation::…`, `glaze::Gap::…`); barnen är
+    // trädbyggets adopt, ingen kollektion.
+    {"glaze::StackPanel",    "orientation",   false},
+    {"glaze::StackPanel",    "spacing",       false},
+    {"glaze::StackPanel",    "padding",       false},
+    // DET HOPFÄLLBARA AVSNITTET — rubriken (`text`, regel 6) och dess bild,
+    // läget och luften. Innehållet är trädbyggets adopt.
+    {"glaze::Expander",      "text",          false},
+    {"glaze::Expander",      "img",           false},
+    {"glaze::Expander",      "expanded",      false},
+    {"glaze::Expander",      "padding",       false},
     // TERMINALEN — programmet, utseendet och historiken,
     // ett värde var i `setProp`-form. Miljön (`setEnvironmentVariable`) och de
     // egna färgerna (`setSchemeColor`) har flera argument och är Call-satser;
@@ -1356,6 +1393,10 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // `Widget::setProp` känner nyckeln och `Widget::setTextToken` tar ett
     // översättnings-id, på varje glaze-typ.
     {"glaze::Widget",        "toolTip",       true},
+    // DEN RIKA TOOLTIPEN — beskrivningen (text, tr-id) och bilden, basens som
+    // rubriken.
+    {"glaze::Widget",        "toolTipDescription", true},
+    {"glaze::Widget",        "toolTipImage",  true},
     // DE ICKE-VISUELLA MEDLEMMARNA. Timerns två värden
     // och systemfältsikonens fem — bilderna är handtag som AppIcons
     // (`ikon.setIcon(glaze::img("lista", "nyckel"));`), resten ett värde var.

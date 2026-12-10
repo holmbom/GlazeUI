@@ -14,9 +14,12 @@ tar båda: **ett 4-px-rutnät, få tal, raka kolumner och hellre för mycket luf
 
 ## Kortformen
 
-1. **Använd bara talen på skalan:** 4 · 8 · 12 · 16 · 24 (logiska px).
+1. **Använd bara talen på skalan:** 4 · 8 · 12 · 16 · 24 (logiska px) — eller
+   hellre STEGEN (`glaze::Gap::XS` … `XL`) i en `StackPanel` eller `Expander`,
+   som tar talet ur stilen.
 2. **Aldrig under 8 px** mellan två klickbara kontroller, eller mellan en
-   kontroll och en kant som klipper (fönster, panel, flik, ruta).
+   kontroll och en kant som klipper (fönster, panel, flik, ruta). I Cad räcker
+   4: ringen står på kanten och ingenting skuggar (`Gap::S` ger båda talen).
 3. **16 px marginal** i fönster, dialoger och flikar.
 4. **8 px** mellan saker som hör ihop, **24 px** mellan grupper som inte gör det.
 5. **Sätt aldrig `height`** på knappar, fält, kryssrutor och listrader — höjden kommer ur stilen.
@@ -29,9 +32,9 @@ En kontroll ritar mer än sin rektangel. Fokusringen, skuggan och glorian ligger
 UTANFÖR den yta layouten ger widgeten, och ramverket reserverar upp till
 `Style::overdraw` = **6 px** runt varje widget för dem:
 
-| Effekt | Slate | Glaze | Minimalistic |
+| Effekt | Slate | Glaze | Cad |
 |---|---|---|---|
-| Fokusring (`focusOffset` + `focusWidth`) | 1 + 1 = **2 px** runt om | 3 + 1 = **4 px** | 2 + 1 = **3 px** |
+| Fokusring (`focusOffset` + `focusWidth`) | 1 + 1 = **2 px** runt om | 3 + 1 = **4 px** | **0** — ringen står PÅ kanten och ersätter hårlinjen |
 | Knappens och tummens skugga (`buttonShadowDy`/`Blur`) | — | **~4 px** nedåt | — |
 | Etikettens gloria (`setHalo`) | 1,5 px runt texten | 1,5 px | 1,5 px |
 
@@ -46,21 +49,23 @@ Två saker går fel när luften är mindre än så:
   sidan.
 
 Därav golvet: **8 px** till grannen och till en klippande kant. Det rymmer den
-största ringen (5 px) med 3 px kvar, så ringen alltid syns hel och aldrig
+största ringen (4 px) med 4 px kvar, så ringen alltid syns hel och aldrig
 rör något annat. `GroupBox` lägger sin egen luft innanför ramen (`groupPad`) —
 där börjar barnen på `(0, 0)`.
 
 ## Skalan
 
 Allt i logiska px; ramverket lägger på DPI och användarskalan. Rutnätet är 4.
+Skalan står i STILEN (`Style::gapXS` … `gapXL`, stegen `glaze::Gap`), och
+kolumnen Cad är den täta ritningens tal.
 
-| Steg | Px | Används till |
-|---|---|---|
-| **XS** | 4 | text till text: en beskrivning under sin rubrik, en etikett OVANFÖR sitt fält |
-| **S** | 8 | saker som hör ihop: raderna i ett formulär, knappar i en rad, en lista med kryssrutor, etikett → fält i sidled, en kontroll mot en ramad panels kant |
-| **M** | 12 | luften i en tät yta: innanför en dockningspanel, en splitterruta eller en ramad `Panel`; mellan två gruppramar |
-| **L** | 16 | fönstrets, dialogens och flikens marginal; rubrikblocket → formuläret; formuläret → knappraden |
-| **XL** | 24 | mellan grupper som INTE hör ihop och bara skiljs av luft (två rubricerade avsnitt i samma yta); indraget för en beroende kontroll |
+| Steg | Px | Cad | Används till |
+|---|---|---|---|
+| **XS** | 4 | 2 | text till text: en beskrivning under sin rubrik, en etikett OVANFÖR sitt fält |
+| **S** | 8 | 4 | saker som hör ihop: raderna i ett formulär, knappar i en rad, en lista med kryssrutor, etikett → fält i sidled, en kontroll mot en ramad panels kant |
+| **M** | 12 | 6 | luften i en tät yta: innanför en dockningspanel, en splitterruta eller en ramad `Panel`; mellan två gruppramar |
+| **L** | 16 | 8 | fönstrets, dialogens och flikens marginal; rubrikblocket → formuläret; formuläret → knappraden |
+| **XL** | 24 | 12 | mellan grupper som INTE hör ihop och bara skiljs av luft (två rubricerade avsnitt i samma yta); indraget för en beroende kontroll |
 
 Tre regler håller skalan ren:
 
@@ -76,8 +81,13 @@ Tre regler håller skalan ren:
   avstånd överallt gör en skärm platt och svårläst — det är det vanligaste
   felet efter trängseln.
 
-Samma tal gäller alla tre ritningarna. I Minimalistic (18 px höga kontroller)
-blir det luftigare, och det är meningen — byt aldrig tal efter `ui()`.
+En behållare som tar luften ur stilen (`StackPanel`s `spacing`/`padding`,
+`Expander`s `padding`) får rätt tal i varje ritning: Slate och Glaze skalan
+ovan, Cad hälften — dess fokusring står på kanten och ingenting skuggar
+utanför kontrollen, så den täta ytan kan vara tät. Handskrivna `x`/`y` och
+syskonankarnas avstånd är däremot TAL och gäller alla tre; i Cad (22 px höga
+kontroller och 12 px text) blir de luftigare. Byt aldrig tal efter `ui()` —
+vill du ha den täta luften, låt en stapel lägga ut kontrollerna.
 
 ## Situationerna
 
@@ -130,8 +140,8 @@ statusradens fält. Grupper i ett verktygsfält skiljs med en `Separator`.
 ## Storlekar
 
 - **Höjden kommer ur stilen.** Sätt aldrig `height` på `Button`, `TextInput`,
-  `Dropdown`, `SpinBox`, `Checkbox`, `Radio` eller en `Label` — den är 27 px i
-  Slate och Glaze men 18 i Minimalistic, och ett spikat tal är fel i två av tre.
+  `Dropdown`, `SpinBox`, `Checkbox`, `Radio` eller en `Label` — en knapp är
+  21 px i Slate, 27 i Glaze och 22 i Cad, och ett spikat tal är fel i två av tre.
 - **Bredden:** knappar i en rad lika breda (minst 88 i en dialog); fält i en
   kolumn lika breda eller sträckta till samma kant; ett fält aldrig smalare än
   det som ska skrivas i det (ett postnummer är smalt, en sökväg sträcks).
@@ -171,7 +181,7 @@ statusradens fält. Grupper i ett verktygsfält skiljs med en `Separator`.
   läge.
 - **Pröva i alla tre ritningarna och båda lägena** innan du är klar —
   glaze-render på `.glazeui`-filen med designraden ändrad (`ui=Slate`,
-  `ui=Glaze`, `ui=Minimalistic`) visar på en sekund om något krockar.
+  `ui=Glaze`, `ui=Cad`) visar på en sekund om något krockar.
 
 ## Glyfer och ikoner
 

@@ -12,6 +12,7 @@
 
 #include "glaze/assets.h"   // AssetHandle/img — parseImg nedan
 #include "glaze/draw.h"     // Align/VAlign — parseAlign/parseVAlign nedan
+#include "glaze/style.h"    // Gap — parseGap nedan
 #include "glaze/widget.h"
 
 // Delade parse-hjälpare för setProp-egenskapsvärden (nyckel/värde-text) —
@@ -53,6 +54,19 @@ inline bool parseVAlign(const std::string& v, VAlign& out)
     if (v == "top")    { out = VAlign::Top;    return true; }
     if (v == "center") { out = VAlign::Center; return true; }
     if (v == "bottom") { out = VAlign::Bottom; return true; }
+    return false;
+}
+
+// "none"/"xs"/"s"/"m"/"l"/"xl" → Gap (avståndsskalans steg — StackPanels
+// `spacing`/`padding` och Expanderns `padding`). Gemener, enum-svansens form.
+inline bool parseGap(const std::string& v, Gap& out)
+{
+    if (v == "none") { out = Gap::None; return true; }
+    if (v == "xs")   { out = Gap::XS;   return true; }
+    if (v == "s")    { out = Gap::S;    return true; }
+    if (v == "m")    { out = Gap::M;    return true; }
+    if (v == "l")    { out = Gap::L;    return true; }
+    if (v == "xl")   { out = Gap::XL;   return true; }
     return false;
 }
 

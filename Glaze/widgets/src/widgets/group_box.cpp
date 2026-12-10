@@ -127,18 +127,18 @@ void GroupBox::draw(const Ctx& c)
     const auto&      col = c.theme->colors;
 
     switch (c.ui) {
-    // GLAZE och MINIMALISTIC ritar som SLATE, och det är ett BESLUT
+    // GLAZE och CAD ritar som SLATE, och det är ett BESLUT
     // gruppramen är en YTA, och ytrecepten i alla tre
     // familjerna är redan samma sak för en ramad Panel: fyllningen `panel`
     // och hårlinjen `border` (Glazes "bestämd kant" gäller kontroller —
-    // Panel faller igenom till Slate av samma skäl; Minimalistic fyller
+    // Panel faller igenom till Slate av samma skäl; Cad fyller
     // sina paneler, och dess kant ÄR redan
     // en linje). En gruppram som ritades annorlunda än en ramad panel i
     // samma familj hade sett ut som en tredje sorts yta. Det som skiljer
     // familjerna är MÅTTEN (radie, luft, indrag — `group*` i stilen) och
     // FÄRGERNA, och båda axlarna är redan bytta.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
 
     // SLATE — en YTA med rubriken I KANTEN.
     //

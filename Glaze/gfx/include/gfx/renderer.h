@@ -178,6 +178,17 @@ public:
     virtual float drawText(Font& f, float x, float y,
                            const std::string& utf8, Color c) = 0;
 
+    // TEXTEN VRIDEN ett kvarts varv (`TextTurn`): SAMMA glyfer som `drawText`
+    // ritar, pixel för pixel, med raden vriden — en glyf är en kvadrant av
+    // atlasen med hörnens uv omkastade, aldrig en omsampling. (x, y) är det
+    // VRIDNA blockets övre vänstra hörn, avrundat till hela px: blocket är
+    // `Font::height()` brett och textens bredd högt, båda avrundade till hela
+    // px. Returnerar textens bredd i pixlar. Regeln för hörnen är EN, delad av
+    // de tre backendarna (src/text_turn.h).
+    virtual float drawTextTurned(Font& f, float x, float y,
+                                 const std::string& utf8, Color c,
+                                 TextTurn turn) = 0;
+
     // Bild-fabriker — returnerar alltid ett objekt (valid() avgör), som
     // font-fabrikerna. Filvarianten laddar en PNG-fil; minnesvarianten tar
     // en inbäddad resurs (rå fildata). Båda går genom `decodeImage` och dess

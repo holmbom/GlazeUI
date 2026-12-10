@@ -211,6 +211,15 @@ utanför sin mapp (metal_backend.h bär ObjC-typer — BARA .mm-filer).
   UI-atlasen (`getGlyph`) och `rasterGlyph` går alla genom cachen; `'?'`-steget
   som UI-vägen hade förut finns inte mer. Reservkedjorna per OS står i
   backendarnas CLAUDE.md.
+- **`text_turn.h`** (CAD_UI steg 8) — backend-neutral, intern och HEADER-ONLY (ingen CMake-rad): den VRIDNA
+  TEXTENS hörnregel (`Renderer::drawTextTurned`), EN för de tre backendarna. `turnGlyph(x, y, blockB, blockH, glyf,
+  uv, turn)` → `TurnedGlyph {dst, u[4], v[4]}`: glyfens rekt i det RAKA blockets lokala px blir rekten på målet,
+  och atlasens uv hamnar i hörnen (övre vänstra, övre högra, nedre vänstra, nedre högra) så att samma kvadrant
+  ritas vriden — Up (lx, ly) → (x + ly, y + B − lx), Down (lx, ly) → (x + H − ly, y + lx). Varje backend har
+  `XFont::drawTurned` (`draw`s glyfloop och fästning i blockets lokala px, blocket avrundat till hela px) och
+  `XRenderer::texturedQuadTurned` (texturedQuads tillstånd, NEAREST, quadens två trianglar med uv per hörn).
+  Pixel för pixel mot den raka raden: `turn_gate` (Metal grindad; D3D11 och GL: rad i doc/os/*/TESTS.md). Blocket
+  avrundas så att hörnen ligger på pixelrutnätet; en förskjutning under en halv pixel hade ändå gett samma pixlar.
 - **`mat4.cpp` / `camera.cpp` / `geom2d.cpp`** — backend-neutralt, ritytans
   scen (CANVAS_2D etapp 1). `mat4.cpp`: `Mat4d` (inversen är Gauss–Jordan
   med partiell pivotering — kamerans element spänner över flera

@@ -1131,7 +1131,7 @@ const char* uiNamn(glaze::UI ui)
 {
     return ui == glaze::UI::Slate   ? "Slate"
            : ui == glaze::UI::Glaze ? "Glaze"
-                                    : "Minimalistic";
+                                    : "Cad";
 }
 
 glaze::Ctx ritCtx(glaze::UI ui, gfx::Font& f, gfx::Renderer& r, float skala)
@@ -1149,13 +1149,11 @@ glaze::Ctx ritCtx(glaze::UI ui, gfx::Font& f, gfx::Renderer& r, float skala)
 }
 
 // MARKERINGENS textfärg per familj — ListBoxens recept, skrivet här ur
-// kontraktet och inte läst ur trädet: Slate `windowBg` på `accent`, Glaze
-// `onAccent` på `accentSurface`, Minimalistic `accent` bredvid strecket.
+// kontraktet och inte läst ur trädet: Slate och Cad `onRowSelected` på
+// `rowSelected`, Glaze `onAccent` på `accentSurface`.
 gfx::Color valdFärg(glaze::UI ui, const glaze::Theme::Colors& col)
 {
-    return ui == glaze::UI::Slate   ? col.onRowSelected
-           : ui == glaze::UI::Glaze ? col.onAccent
-                                    : col.accent;
+    return ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
 }
 
 void fallFargen()
@@ -1166,7 +1164,7 @@ void fallFargen()
     //          igenom, och `setNode` utan färg nollar den — i alla tre UI.
     const gfx::Color appens{201, 13, 77, 255};   // ingen temafärg
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string namn = std::string("28 ") + uiNamn(ui) + ": ";
         StegFont          f(7.0f);
         Inspelning        rec;

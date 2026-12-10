@@ -21,7 +21,11 @@
 //
 // FEMTE KOLUMNEN (x = 1276): drag-and-drop. Fixturen är testdata
 // och inte en skärm, så den får vara bredare än demons galleri — och en
-// egen kolumn per spår håller samtidiga spår isär.
+// egen kolumn per spår håller samtidiga spår isär. Under den står
+// STAPELN OCH AVSNITTEN (grupp 29): en ramad `StackPanel` med ett utfällt,
+// ett fällt och ett inaktiverat `Expander` och en vågrät rad knappar. De
+// utfällda avsnitten och raden har SATTA höjder, gruppramens skäl: pixel_gate
+// döljer barnen nivå för nivå, och en autostorlek ur barnen hade krympt.
 //
 // EGENSKAPSGRIDARNA (grupp 8): `grid1` bär de typade raderna — rubrik,
 // kryssruta, färg med alfa och tal med gränser, prefix och suffix, DESIGNERADE
@@ -405,6 +409,47 @@ private:
     glaze::MarkdownView mdD;
     glaze::MarkdownView mdA;
     glaze::Label mdTxt;
+    glaze::Panel grpStapel;
+    glaze::Label stapRub;
+    glaze::StackPanel stapN;
+    glaze::Expander expN;
+    glaze::Label expNTxt;
+    glaze::Expander expF;
+    glaze::Expander expD;
+    glaze::Label expDTxt;
+    glaze::StackPanel stapRad;
+    glaze::Button stapA;
+    glaze::Button stapB;
+    glaze::Button stapC;
+    glaze::Label stapTxt;
+    glaze::Panel grpRemsa;
+    glaze::Label remsaRub;
+    glaze::TabStrip remsaN;
+    glaze::TabStrip remsaD;
+    glaze::Label remsaTxt;
+    glaze::Panel grpBand;
+    glaze::Label bandRub;
+    glaze::Ribbon bandN;
+    glaze::RibbonTab bandStart;
+    glaze::RibbonGroup bandRita;
+    glaze::ToolButton bandLinje;
+    glaze::ToolButton bandCirkel;
+    glaze::ToolButton bandRekt;
+    glaze::RibbonGroup bandAndra;
+    glaze::ToolButton bandFlytta;
+    glaze::ToolButton bandKopiera;
+    glaze::ToolButton bandRadera;
+    glaze::RibbonTab bandVy;
+    glaze::RibbonTab bandKont;
+    glaze::Ribbon bandD;
+    glaze::RibbonTab bandDStart;
+    glaze::RibbonTab bandDVy;
+    glaze::Label bandTxt;
+    glaze::Panel grpStaende;
+    glaze::Label staRub;
+    glaze::TabStrip staV;
+    glaze::TabStrip staH;
+    glaze::Label staTxt;
     void initializeComponent();
 #pragma endregion
 

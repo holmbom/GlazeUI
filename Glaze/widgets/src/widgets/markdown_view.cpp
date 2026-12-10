@@ -93,10 +93,10 @@ void drawDeco(const Ctx& c, md::Deco::Kind kind, const gfx::Rectf& r,
     }
 
     switch (c.ui) {
-    // MINIMALISTIC — "kanten är formen": kodblocket är bara hårlinjen,
+    // CAD — platt med hårlinjer: kodblocket är bara hårlinjen,
     // inline-koden har ingen yta (monofonten bär skillnaden), och tabellen
     // har bara vågräta linjer — under varje rad och över huvudet.
-    case UI::Minimalistic:
+    case UI::Cad:
         if (kind == K::CodeBlock)
             Draw::frame(c, r, m.cornerRadius, kant);
         else if (kind == K::Cell || kind == K::HeaderCell)
@@ -366,7 +366,7 @@ void MarkdownView::draw(const Ctx& c)
     //   vila      text `text`, alt-texten `textDim`, länkar `link`, kodytorna
     //             `fieldReadOnly`, streck och nät `border`
     //   hover     länken under pekaren — ALLA dess delar — i `linkHover`
-    //             (Minimalistic stryker under den först nu)
+    //             (Cad stryker under den först nu)
     //   tryck     — (klicket följer länken; inget mellanläge att visa)
     //   fokus     — (vyn är inte fokuserbar)
     //   inaktiv   all text `textDim`, bilderna tonade till 1 − iconFade
@@ -417,9 +417,9 @@ void MarkdownView::draw(const Ctx& c)
                 Draw::text(fc, r, d.text, tc);
                 // Understrykningen står `linkGap` under BASLINJEN — en rad i
                 // ett stycke har ingen luft under sig att lägga den i, som
-                // `Link` har. Slate och Glaze alltid, Minimalistic vid hover
+                // `Link` har. Slate och Glaze alltid, Cad vid hover
                 // (`Link`s regel).
-                const bool streck = c.ui == UI::Minimalistic ? hot && på : true;
+                const bool streck = c.ui == UI::Cad ? hot && på : true;
                 if (d.link >= 0 && streck)
                     Draw::line(c, r.x, o.y + rad->baseline + m.linkGap,
                                r.x + r.w, o.y + rad->baseline + m.linkGap,

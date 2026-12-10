@@ -37,7 +37,7 @@ namespace {
 
 // KAPSELKLUSTRETS färger härleds — de skrivs inte ut.
 //
-// Skälet är att de ska gå att vrida på för ALLA tjugo paletterna samtidigt:
+// Skälet är att de ska gå att vrida på för ALLA paletterna samtidigt:
 // "gör hovern mindre stark" ska vara EN siffra att ändra, inte fyrtio hex
 // att skriva om. Andelarna nedan ÄR designen; resten är mekanik.
 //
@@ -49,9 +49,8 @@ namespace {
 //
 // Andelarna (0..1 av accentytan, resten `titlebar`):
 // Kroppens ton, som andel av vägen från underlaget (`windowBg`) till
-// `chromeHover`. 0.60 valt så att de GENERERADE paletterna landar på exakt
-// den separation Minimalistic redan hade (0.033
-// ljushet under baren) — de handskrivna får samma andel och därmed en ton
+// `chromeHover`. Valt så att de GENERERADE paletterna landar på 0.033
+// ljushet under baren — de handskrivna får samma andel och därmed en ton
 // som syns i stället för att försvinna.
 constexpr float kCapsuleBody  = 1.15f;
 // TÄNT FACK. Andelen är avståndet från `titlebar` — 1.0 = hela vägen till
@@ -106,10 +105,8 @@ void deriveCapsule(Theme::Colors& c)
     // — och inte ur `titlebar`. Skälet: i de två
     // HANDSKRIVNA paletterna är `titlebar` identisk med `windowBg`
     // (Windows 243/243), så en andel av vägen från `titlebar` landar
-    // 2 steg från underlaget och tonen FÖRSVINNER. Att den syns i
-    // Minimalistic är en tillfällighet: den familjen har bara GENERERADE
-    // paletter, där trappan skiljer de två (0.930 mot 0.960).
-    // Ur underlaget blir separationen densamma i alla tjugo.
+    // 2 steg från underlaget och tonen FÖRSVINNER. Ur underlaget blir
+    // separationen densamma i varje palett.
     c.capsuleBody   = mix(c.windowBg, c.chromeHover, kCapsuleBody);
     c.capsuleHover  = mix(c.titlebar, c.chromeHover, kCapsuleHover);
     c.capsulePress  = c.chromePress;
@@ -117,26 +114,26 @@ void deriveCapsule(Theme::Colors& c)
 }
 
 // SKRIVSKYDDAD FÄLTYTA — härledd av samma skäl som kapseln:
-// en tyst yta i tjugo paletter ska vara EN siffra att vrida på, inte
-// tjugo hex att skriva om.
+// en tyst yta i varje palett ska vara EN siffra att vrida på, inte en
+// hex per palett att skriva om.
 //
 // Tonen ligger mellan fönstrets bakgrund och den FÖRSÄNKTA arbetsytan:
 // "läs gärna, men skriv inte här". Den kan inte vara `panel` (det ÄR den
 // redigerbara fältytan i både Slate och Glaze — då syns ingen skillnad)
-// och inte heller exakt `windowBg` (då försvinner ytan helt, och för
-// MINIMALISTIC — vars fält saknar fyllning i vila — hade signalen blivit
-// osynlig). Halva vägen mellan de två är därför tonen.
+// och inte heller exakt `windowBg` (då försvinner ytan helt, och i en
+// ritning vars fält saknar fyllning i vila hade signalen blivit osynlig).
+// Halva vägen mellan de två är därför tonen.
 //
-// Grindens mått (tests/contrast_gate.cpp, `btnBorder/roField`, min
-// över nio hues × två lägen): Minimalistic **3.03:1** (Green/ljust) ·
-// Slate **3.10:1** (Teal/ljust). Marginalen är tunn — men den är
+// Grindens mått (tests/contrast_gate.cpp, `btnBorder/roField`): Slate
+// **3.10:1** (Teal/ljust, min över nio hues × två lägen) · Graphite
+// **3.15:1** ljust · 4.10:1 mörkt. Slates marginal är tunn — men den är
 // LJUSHETSTRAPPANS och inte den här andelens: samma familjs redan
 // befintliga `btnBorder/bg` mäter 3.15:1 i exakt samma hue, och en
 // svepning över andelen 0.30–0.50 flyttar minimum med 0.05. Det finns
 // alltså ingenting att vinna på att dra tonen närmare `windowBg`, bara
 // synlighet att förlora. Faller raden är det trappan som ska ses över.
 //
-// Handskrivna paletterna (grindas INTE — uttryckligt undantag i
+// Windows och Lavender (grindas INTE — uttryckligt undantag i
 // contrast_gate.cpp):
 //   Lavender  `buttonBorder`/`fieldReadOnly` 6.19:1 ljust · 6.38:1 mörkt
 //             `text`/`fieldReadOnly`         14.28:1 · 16.82:1
@@ -148,8 +145,8 @@ void deriveCapsule(Theme::Colors& c)
 // (samma undantag som contrast_gate.cpp:s filhuvud beskriver). Den
 // skrivskyddade ytan ÄRVER alltså referenspalettens svaga kant; den
 // tillför ingen ny svaghet. Slate ritar dessutom en FYLLD yta, så formen
-// bärs inte av kanten där — det är i Minimalistic kravet biter, och den
-// familjen är genererad och grindad.
+// bärs inte av kanten där — kravet biter där kanten bär formen, och de
+// paletterna (Slates genererade och Graphite) är grindade.
 constexpr float kFieldReadOnly = 0.5f;
 
 void deriveFieldReadOnly(Theme::Colors& c)
@@ -214,7 +211,7 @@ void deriveDropHint(Theme::Colors& c)
 // pixelrader, så tonen måste tåla att halveras och ändå skilja sig från
 // ytan; och den inaktiverade ritytan tonar den med 1 − iconFade, som också
 // ska synas. Texten mäter ≥ 4,5:1 mot `panel` i varje palett (contrast_gate),
-// så en femtedel av den skillnaden är synlig i alla tjugo.
+// så en femtedel av den skillnaden är synlig i alla.
 constexpr float kCanvasGrid = 0.2f;
 
 void deriveCanvasGrid(Theme::Colors& c)
@@ -537,12 +534,121 @@ const Theme& Theme::glazeDefault()
     return t;
 }
 
+// Graphite — CADS palett.
+// Blågrå ytor i några få tonsteg, en mörkare arbetsyta och en lugn blå accent:
+// ett tätt gränssnitt för ritprogram, där innehållet (ritytan) ska vara det
+// mörkaste och det som syns mest. Den påminner om de stora ritprogrammens
+// mörka gränssnitt men är VÅR: designad mot grinden, inte mätt ur något annat
+// program.
+//
+// Varje färg är GRINDAD (tests/contrast_gate.cpp mäter Graphite med samma krav
+// som Slates genererade familj): text 4.5:1 mot sin bakgrund, kontrollkanter
+// och tillståndsmarkeringar 3:1, i BÅDA lägena. Mätvärdena står vid färgerna.
+//
+// Mörkt läge är förvalet för ett ritprogram men appens val (`setThemeMode`).
+// Som i Lavender är accenten TVÅ färger i mörkt läge: `accent` ljus nog att
+// läsas som text mot den mörka ytan, `accentSurface` mörk nog att bära vit text.
+// Namnlisten (`titlebar`) är ett steg MÖRKARE än fönstret i mörkt läge och ett
+// steg mörkare i ljust — chromet ramar in i stället för att flyta ihop med ytan.
+const Theme& Theme::graphite()
+{
+    static const Theme t = [] {
+        Theme th{
+        "Graphite",  // Cads palett. lang_gate:rad API-namn
+        // ---------------------------------------------------------- light
+        Variant{Colors{
+            {233, 236, 240, 255},   // windowBg     — kall ljusgrå
+            {248, 249, 251, 255},   // panel        — fälten, nästan vita
+            {209, 215, 223, 255},   // appWorkspace — försänkt
+            {27, 32, 41, 255},      // text         — 13.79:1 mot windowBg
+            {79, 88, 100, 255},     // textDim      — 6.08:1
+            {244, 246, 249, 255},   // button
+            {226, 231, 238, 255},   // buttonHover  — ett tonsteg
+            {211, 218, 227, 255},   // buttonPress  — ett till
+            {233, 236, 240, 255},   // buttonDisabled — = windowBg
+            {117, 126, 139, 255},   // buttonBorder — 3.47:1, 3.15:1 mot skrivskyddat
+            {255, 255, 255, 0},     // sheen        — Cad lamineras inte
+            {255, 255, 255, 0},     // sheenHigh
+            {194, 201, 210, 255},   // border       — hårlinjen, en antydan
+            {29, 107, 192, 255},    // accent       — 4.52:1, 3.70:1 mot arbetsytan
+            {29, 107, 192, 255},    // accentSurface      — samma i ljust läge
+            {25, 94, 169, 255},     // accentSurfaceHover — vit text 6.53:1
+            {21, 82, 148, 255},     // accentSurfacePress — vit text 7.88:1
+            {255, 255, 255, 255},   // onAccent     — 5.36:1 på accentytan
+            {0, 0, 0, 40},          // shadow
+            {25, 97, 176, 255},     // link         — 5.25:1
+            {19, 76, 140, 255},     // linkHover    — 7.26:1, mörknar
+            {217, 223, 230, 255},   // titlebar     — ett steg under windowBg
+            {27, 32, 41, 255},      // titlebarText
+            {205, 212, 221, 255},   // chromeHover
+            {191, 200, 211, 255},   // chromePress
+            {196, 43, 28, 255},     // chromeClose  — rött av hävd
+            {27, 32, 41, 255},      // chromeGlyph  — 10.49:1 mot kapselns hover
+            {255, 255, 255, 255},   // chromeCloseGlyph
+            {180, 188, 199, 255},   // frame
+            {255, 95, 87, 255},     // trafficClose      — macOS-cirklarna,
+            {204, 76, 69, 255},     // trafficClosePress   samma i båda lägena
+            {254, 188, 46, 255},    // trafficMin
+            {203, 150, 36, 255},    // trafficMinPress
+            {40, 200, 64, 255},     // trafficMax
+            {32, 160, 51, 255},     // trafficMaxPress
+            {0, 0, 0, 190},         // trafficGlyph
+        }},
+        // ----------------------------------------------------------- dark
+        Variant{Colors{
+            {58, 67, 81, 255},      // windowBg     — blågrå
+            {47, 54, 65, 255},      // panel        — fälten, ett steg mörkare
+            {37, 43, 52, 255},      // appWorkspace — försänkt, mörkast
+            {231, 234, 239, 255},   // text         — 8.29:1 mot windowBg
+            {167, 176, 188, 255},   // textDim      — 4.56:1
+            {70, 80, 96, 255},      // button       — text 6.76:1
+            {80, 91, 108, 255},     // buttonHover  — text 5.70:1
+            {91, 103, 121, 255},    // buttonPress  — text 4.76:1
+            {58, 67, 81, 255},      // buttonDisabled — = windowBg
+            {142, 152, 166, 255},   // buttonBorder — 3.42:1, 4.10:1 mot skrivskyddat
+            {255, 255, 255, 0},     // sheen
+            {255, 255, 255, 0},     // sheenHigh
+            {88, 99, 116, 255},     // border       — hårlinjen
+            {93, 168, 238, 255},    // accent       — LJUS: 3.95:1, 5.63:1 mot arbetsytan
+            {45, 109, 177, 255},    // accentSurface      — MÖRK: vit text 5.11:1
+            {40, 98, 160, 255},     // accentSurfaceHover — 6.01:1
+            {34, 86, 141, 255},     // accentSurfacePress — 7.22:1
+            {249, 250, 252, 255},   // onAccent
+            {0, 0, 0, 110},         // shadow       — mörk botten kräver mer alfa
+            {125, 185, 242, 255},   // link         — 4.80:1
+            {167, 207, 246, 255},   // linkHover    — 6.14:1, ljusnar
+            {46, 53, 64, 255},      // titlebar     — ett steg under windowBg
+            {231, 234, 239, 255},   // titlebarText
+            {74, 84, 100, 255},     // chromeHover
+            {86, 97, 114, 255},     // chromePress
+            {196, 43, 28, 255},     // chromeClose
+            {231, 234, 239, 255},   // chromeGlyph  — 5.27:1 mot kapselns hover
+            {255, 255, 255, 255},   // chromeCloseGlyph
+            {31, 36, 44, 255},      // frame
+            {255, 95, 87, 255},     // trafficClose
+            {204, 76, 69, 255},     // trafficClosePress
+            {254, 188, 46, 255},    // trafficMin
+            {203, 150, 36, 255},    // trafficMinPress
+            {40, 200, 64, 255},     // trafficMax
+            {32, 160, 51, 255},     // trafficMaxPress
+            {0, 0, 0, 190},         // trafficGlyph
+        }},
+        };
+        // De härledda rollerna räknas ur den färdiga paletten — se
+        // deriveRoles (kapseln, den skrivskyddade fältytan, panelrubriken …).
+        deriveRoles(th.light.colors);
+        deriveRoles(th.dark.colors);
+        return th;
+    }();
+    return t;
+}
+
 // ===========================================================================
 // PALETTGENERATORN — hue in, hel Theme ut.
 //
 // Varför generera i stället för att skriva ut: 36 roller × 2 lägen × 9 hues
-// × 2 familjer = 1 296 värden. Handskrivet är det varken granskningsbart
-// eller underhållbart, och en ny färgroll hade krävt 36 nya rader. Det som
+// = 648 värden. Handskrivet är det varken granskningsbart eller
+// underhållbart, och en ny färgroll hade krävt 18 nya rader. Det som
 // skrivs ut och kommenteras här är LJUSHETSTRAPPAN — den bär designen;
 // hexvärdena är dess utfall. Grinden (tests/contrast_gate.cpp) mäter
 // utfallet, inte trappan, så en trappa som glider fälls.
@@ -553,7 +659,7 @@ const Theme& Theme::glazeDefault()
 namespace {
 
 // Temanamnen är API-NAMN (`themeAt(ui, i).name`) och översätts inte, som
-// UI-namnen Glaze/Slate/Minimalistic — se demons manifest.
+// UI-namnen Glaze/Slate/Cad — se demons manifest.
 // lang_gate:av temanas API-namn
 const char* hueName(Hue h)
 {
@@ -589,39 +695,11 @@ struct Ladder {
     float sBorder;
 };
 
-// ---- Minimalistic ("Outline"): kanten ÄR formen, så kantens ljushet är
-// den känsligaste raden i hela tabellen.
-// Mättnad: "nedtonat rejält, men tydliga toner".
-constexpr Ladder kMiniLight{
-    /* windowBg      */ 0.960f, /* panel */ 0.995f, /* appWorkspace */ 0.920f,
-    /* buttonHover   */ 0.905f, /* buttonPress */ 0.855f,
-    /* text          */ 0.120f, /* textDim */ 0.380f,   // dim 4.96–7.50:1
-    /* border        */ 0.560f, /* buttonBorder */ 0.500f,  // kant 3.15–4.49:1
-    /* accent        */ 0.400f, /* accentSurface */ 0.380f,
-    /* link          */ 0.340f, /* linkHover */ 0.280f,  // länken är TEXT: 4.5:1
-    /* titlebar      */ 0.930f,
-    /* sSurface      */ 0.16f,  /* sText */ 0.18f, /* sAccent */ 0.30f,
-    /* sBorder       */ 0.16f,
-};
-constexpr Ladder kMiniDark{
-    /* windowBg      */ 0.105f, /* panel */ 0.150f, /* appWorkspace */ 0.075f,
-    /* buttonHover   */ 0.215f, /* buttonPress */ 0.275f,
-    /* text          */ 0.930f, /* textDim */ 0.660f,
-    /* border        */ 0.400f, /* buttonBorder */ 0.460f,
-    /* accent        */ 0.680f, /* accentSurface */ 0.420f,
-    /* link          */ 0.680f, /* linkHover */ 0.760f,
-    /* titlebar      */ 0.135f,
-    /* sSurface      */ 0.13f,  /* sText */ 0.09f, /* sAccent */ 0.32f,
-    /* sBorder       */ 0.13f,
-};
-
-// ---- Slate: EGEN trappa, inte Minimalistics. Slate ritar FYLLDA ytor där
-// Minimalistic ritar kanter, så samma mättnadsprofil ger ett annat intryck:
-// en tonad yta täcker hundra gånger så många pixlar som en tonad linje.
-// Därför HALVERAD ytmättnad — och en mattad accent, som ska synas utan att
-// dominera ytan den står på. Ljushetsstegen
+// ---- Slate. Slate ritar FYLLDA ytor, och en tonad yta täcker hundra gånger
+// så många pixlar som en tonad linje — därför LÅG ytmättnad, och en mattad
+// accent, som ska synas utan att dominera ytan den står på. Ljushetsstegen
 // är Win11-palettens EGNA, tagna ur slateDefault() ovan, så de nio
-// genererade familjerna känns som syskon till "Windows".
+// genererade paletterna känns som syskon till "Windows".
 //
 // TVÅ steg avviker från Windows med flit, och båda av MÄTT skäl:
 //   buttonBorder 0.500 (Windows 0.816 = 1.39:1 mot bakgrunden) — under
@@ -720,8 +798,8 @@ Theme buildTheme(Hue h, const Ladder& lightL, const Ladder& darkL,
         c.chromePress  = c.buttonPress;
         c.chromeGlyph  = c.text;
         c.frame        = c.border;
-        // sheen: ingen av de genererade familjerna lamineras (det är
-        // Glaze-ritningens grepp) — helt genomskinliga fält, som Slate.
+        // sheen: den genererade familjen lamineras inte (det är
+        // Glaze-ritningens grepp) — helt genomskinliga fält.
         c.sheen        = gfx::Color{255, 255, 255, 0};
         c.sheenHigh    = gfx::Color{255, 255, 255, 0};
         c.shadow       = dark ? gfx::Color{0, 0, 0, 110} : gfx::Color{0, 0, 0, 40};
@@ -752,13 +830,6 @@ const Theme& cachedFamily(Hue h, Fn&& make)
 
 } // namespace
 
-const Theme& Theme::minimalistic(Hue h)
-{
-    return cachedFamily(h, [](Hue x) {
-        return buildTheme(x, kMiniLight, kMiniDark, hueName(x));
-    });
-}
-
 const Theme& Theme::slate(Hue h)
 {
     return cachedFamily(h, [](Hue x) {
@@ -769,21 +840,13 @@ const Theme& Theme::slate(Hue h)
     });
 }
 
-// Minimalistic default = den neutrala av de nio. Ingen egen palett: en
-// "Minimalistic-grå" som INTE är familjens Neutral hade varit ett tionde
-// tema som ingen valt.
-const Theme& Theme::minimalisticDefault()
-{
-    return minimalistic(Hue::Neutral);
-}
-
 // --------------------------------------------------------- UI -> dess teman
 
 int themeCount(UI u)
 {
     switch (u) {
     case UI::Glaze:        return 1;                // bara "Lavender"
-    case UI::Minimalistic: return kHueCount;        // de nio
+    case UI::Cad:          return 1;                // bara "Graphite"
     case UI::Slate:
     default:               return kHueCount + 1;    // "Windows" + de nio
     }
@@ -797,8 +860,8 @@ const Theme& themeAt(UI u, int index)
     switch (u) {
     case UI::Glaze:
         return Theme::glazeDefault();
-    case UI::Minimalistic:
-        return Theme::minimalistic(kAllHues[index]);
+    case UI::Cad:
+        return Theme::graphite();
     case UI::Slate:
     default:
         // Index 0 är "Windows" — referenspaletten, som inte är en hue.

@@ -212,6 +212,33 @@ target_include_directories(stockicon_gate
 add_executable(groupbox_gate groupbox_gate.cpp)
 target_link_libraries(groupbox_gate PRIVATE glaze)
 
+# stack_gate  STAPELNS och DET HOPFÄLLBARA AVSNITTETS grind (CAD_UI steg 4).
+#             Headless mot handräknade värden ur stilens skala: barnen i
+#             barnordning med luckan mellan och luften runt, spända tvärs utom
+#             med satt tvärmått, dolda utan plats, höjden för bredden, Spacern
+#             som växer, vågrät, autostorleken, utsträckningen som rullar och
+#             Cads halva skala; avsnittets innehållsyta (TOM fälld), dess
+#             autostorlek, användarens fällning med sina events och två
+#             avsnitt i en stapel som flyttar varandra.
+add_executable(stack_gate stack_gate.cpp)
+target_link_libraries(stack_gate PRIVATE glaze)
+
+# tabstrip_gate  FLIKREMSANS grind (CAD_UI steg 5). Headless mot handräknade
+#                värden: kollektionsvokabulären och valet som följer fliken,
+#                flikradens geometri (delad med TabControl), musen (valet vid
+#                trycket, stäng och `+` vid ett släpp över samma knapp),
+#                tangenterna och — inspelat — baslinjen och Cads streck mot
+#                innehållet på båda sidorna.
+add_executable(tabstrip_gate tabstrip_gate.cpp)
+target_link_libraries(tabstrip_gate PRIVATE glaze)
+
+# ribbon_gate  MENYFLIKSFÄLTETS grind (CAD_UI steg 6). Headless: gruppens
+#              kolumner och storlekar, nivån läst ur bredden, en satt bredd,
+#              dialogstartaren; flikens kollaps från höger; fältets effektiva
+#              val, innehållsyta, minimering, tryck, pilar och dubbelklick.
+add_executable(ribbon_gate ribbon_gate.cpp)
+target_link_libraries(ribbon_gate PRIVATE glaze)
+
 # spinbox_gate  TALFÄLTETS grind — och KOMPOSITSTÖDETS första
 #               riktiga prov. Headless: värdet (klampning och avrundning vid
 #               LÄSNING, ordningsoberoende settrar), tolkningen av användarens
@@ -265,7 +292,7 @@ target_link_libraries(menu_gate PRIVATE glaze)
 #              anchors-semantiken är oförändrad — allt HEADLESS, för
 #              `Widget::resolve()` är const, stateless och kräver varken
 #              fönster eller renderer. FÖRSTA fallet är stilbytet: samma
-#              träd i Slate och Minimalistic ger 8 px gap i BÅDA medan
+#              träd i Slate och Cad ger 8 px gap i BÅDA medan
 #              knapparna byter storlek, alltså strömmens motivering i
 #              mätbar form. TIMEOUT:en är en del av grinden — en cykel i
 #              uppslaget hade visat sig som ett häng och inte som ett fel.
@@ -319,12 +346,22 @@ target_link_libraries(unadopt_gate PRIVATE glaze)
 add_executable(clip_gate clip_gate.cpp)
 target_link_libraries(clip_gate PRIVATE glaze)
 
+# turn_gate  DEN VRIDNA TEXTENS grind (CAD_UI steg 8): `drawTextTurned` är
+#            `drawText`s glyfer vridna pixel för pixel — samma text rak och
+#            vriden i ett dolt fönster, rotationen räknad i grinden — och
+#            `Draw::textTurned`s placering och kortning. clip_gate-vägen och
+#            clip_gate-beslutet (ingen SKIP_RETURN_CODE).
+add_executable(turn_gate turn_gate.cpp)
+target_link_libraries(turn_gate PRIVATE glaze)
+
 add_test(NAME contrast_gate COMMAND contrast_gate)
 add_test(NAME gradient_gate COMMAND gradient_gate)
 set_tests_properties(gradient_gate PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME version_gate COMMAND version_gate)
 add_test(NAME clip_gate COMMAND clip_gate)
 set_tests_properties(clip_gate PROPERTIES TIMEOUT 30)
+add_test(NAME turn_gate COMMAND turn_gate)
+set_tests_properties(turn_gate PROPERTIES TIMEOUT 30)
 add_test(NAME layout_gate COMMAND layout_gate)
 set_tests_properties(layout_gate PROPERTIES TIMEOUT 20)
 add_test(NAME measure_gate COMMAND measure_gate)
@@ -345,6 +382,9 @@ set_tests_properties(icon_gate PROPERTIES TIMEOUT 30)
 add_test(NAME stockicon_gate COMMAND stockicon_gate)
 set_tests_properties(stockicon_gate PROPERTIES TIMEOUT 600)
 add_test(NAME groupbox_gate COMMAND groupbox_gate)
+add_test(NAME stack_gate COMMAND stack_gate)
+add_test(NAME tabstrip_gate COMMAND tabstrip_gate)
+add_test(NAME ribbon_gate COMMAND ribbon_gate)
 add_test(NAME spinbox_gate COMMAND spinbox_gate)
 set_tests_properties(spinbox_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 add_test(NAME menu_gate COMMAND menu_gate)
@@ -1627,7 +1667,7 @@ endif()
 #                   den delade hämtningen, kill() och miljön. Länkar BARA
 #                   glaze_terminal. 77 = ingen process gick att starta.
 # terminal_ui_gate  WIDGETEN: registret, tangentkodningen, inklistringen,
-#                   färgernas kontrast i alla tjugo paletter och i ett DOLT
+#                   färgernas kontrast i alla tolv paletter och i ett DOLT
 #                   fönster routingen mot proben, markeringen, följningen och
 #                   2026. 77 = ingen display eller ingen process.
 # terminal_probe    hjälpprogrammet de två kör i pty:n (ingen grind själv).

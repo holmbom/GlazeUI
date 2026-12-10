@@ -74,7 +74,7 @@ void StartWindow::initializeComponent()
     uiLbl.y = 40;
     uiLbl.name = "uiLbl";
 
-    uiDd.setItems({"Glaze", "Slate", "Minimalistic"});
+    uiDd.setItems({"Glaze", "Slate", "Cad"});
     uiDd.width = 190;
     uiDd.x = 10;
     uiDd.anchorTop = {"uiLbl", 2};

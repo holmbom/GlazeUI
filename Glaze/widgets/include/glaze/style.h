@@ -37,20 +37,23 @@ namespace glaze {
 //                 ljusfält + bestämd kontur. Lamineringen KRÄVER en kontur —
 //                 den drar ytan mot den ljusa änden, så kanten måste bära formen.
 //                 Teman: "Lavender" (ETT). Styles: "Regular".
-//   Minimalistic  "Outline": ytan är fönstrets, kanten ÄR formen. Fyllning
-//                 betyder TILLSTÅND, spår är streck och inte rännor. Teman:
-//                 de nio hues. Styles: "Regular".
+//   Cad           ritningen för RITPROGRAM (hette Minimalistic): PLATT och
+//                 TÄT — ytor utan lyft och laminering, kanter i hårlinjer
+//                 fästa på hela px (`pixelSnap`), radien 2, 12 px text och
+//                 ETT radmått (kontroll 22, listrad 20). Tillståndet sitter
+//                 i fyllnaden, och en lista markerar hela raden som Slate
+//                 (doc/research/CAD_UI.md).
+//                 Teman: "Graphite" (ETT). Styles: "Regular".
 //
 // **VARJE UI ÄGER SINA EGNA teman och styles — namnrymden är per UI, inte
 // global**. Namn får därför SAMMANFALLA och betyda olika
-// saker: "Regular" finns tre gånger (höjd 27 i Slate, 27.3 i Glaze, 18 i
-// Minimalistic) och "Neutral" två (Slate ritar fyllda ytor där Minimalistic
-// ritar kanter, så samma mättnad ger ett annat intryck). De jämförs aldrig
+// saker: "Regular" finns tre gånger (höjd 20.7 i Slate, 27.3 i Glaze, 22 i
+// Cad). De jämförs aldrig
 // med varandra — ett namn är bara meningsfullt TILLSAMMANS med sitt UI, och
 // därför går varje uppslag via UI:t.
 //
 // **ALLA TRE RITNINGARNA ÄR GENOMGÅNGNA.** Varje widget med
-// en `draw()` har en `case UI::Glaze:` OCH en `case UI::Minimalistic:` i sin
+// en `draw()` har en `case UI::Glaze:` OCH en `case UI::Cad:` i sin
 // egen cpp, tillsammans med Slates `default:`, och Dropdown
 // har dem i BÅDA sina draw-funktioner (fältet och popup-listans rader).
 // `default:` är alltså bara Slates gren plus vaktposten för ett okänt värde.
@@ -59,7 +62,13 @@ namespace glaze {
 // Separator, Picture i alla tre; Link och Panel i Glaze). De står ändå som
 // egna `case`-rader med SKRIVET skäl — att text är text i alla formspråk är
 // ett beslut, inte en lucka, och beslut ska stå i filen.
-enum class UI { Glaze, Slate, Minimalistic };
+enum class UI { Glaze, Slate, Cad };
+
+// AVSTÅNDSSKALANS STEG — luften en BEHÅLLARE lägger mellan och runt sina barn
+// (`StackPanel::setSpacing`/`setPadding`, `Expander::setPadding`). Ett steg och
+// inte ett tal: talet är stilens (`gapXS` … `gapXL`), så samma `.glazeui`
+// ger 8 px i Slate och 4 i den täta Cad. `None` = ingen luft.
+enum class Gap { None, XS, S, M, L, XL };
 
 // Alla mått i LOGISKA px (× Ctx::scale sker inne i Draw — aldrig i
 // widget-kod). Nya fält läggs till i takt med att widgets konverteras;
@@ -78,7 +87,7 @@ struct Style {
                           // kompakt Style måste kunna sänka den. Fasadens
                           // konstant förblir enda SIFFERkällan — Glazes
                           // och Slates Regular sätter fältet till den, och
-                          // bara Minimalistics avviker. Fonten laddas om
+                          // bara Cads avviker. Fonten laddas om
                           // när fältet ändras (AppWindow::reloadFont).
 
     float headingFontSize;// RUBRIKENS storlek (`Label::Role::Heading`).
@@ -102,7 +111,9 @@ struct Style {
     float borderWidth;    // ramtjocklek; 0 = HÅRLINJE (1 fysisk px oavsett
                           // skala — fasadens default). Sätt 1.0 i en stil
                           // som vill att ramen växer med skalan.
-    float focusOffset;    // fokusringens avstånd utanför kanten
+    float focusOffset;    // fokusringens avstånd UTANFÖR kanten — 0 på
+                          // kanten (ersätter hårlinjen), < 0 innanför
+                          // (`Widget::drawFocusRing`); ryms i `overdraw`
     float focusWidth;     // fokusringens tjocklek
 
     // ---- lamineringen (DELAD — inte Buttons)
@@ -183,17 +194,14 @@ struct Style {
     float gridRowH;       // griddens radhöjd
     float gridNameW;      // namnkolumnens bredd när ingen satts (0)
     float gridPadX;       // textens indrag i en cell
-    float rowMarkerW;     // en RADS vänstermarkör — PropertyGrids
-                          // aktiva rad och Dropdown-listans valda rad, som är
-                          // samma sak sedd två gånger. Minimalistic får inte
-                          // markera en rad med en fyllning (fyllning betyder
-                          // tillstånd på en KONTROLL, och en rad är ingen
-                          // kontroll), så markeringen blev ett accent-streck i
-                          // vänsterkanten. En hårlinje hade varit för svag för
-                          // en markering som ska läsas på avstånd. Slate och
-                          // Glaze ritar ingen markör — de fyller cellen/raden
-                          // — men måttet står i alla tre tabellerna, som varje
-                          // annat fält.
+    float tabMarkerW;     // den VALDA FLIKENS accentstreck — Cads
+                          // flikkontroll (i underkanten) och dockningens
+                          // flikar (mot innehållet). En hårlinje hade varit
+                          // för svag för ett val som ska läsas på avstånd.
+                          // Slate och Glaze ritar flikformen i stället, men
+                          // måttet står i alla tre tabellerna, som varje
+                          // annat fält. En RAD markeras aldrig med ett
+                          // streck — listorna fyller hela raden i alla tre.
 
     // ---- fönstret självt
     // Hörnradien på HELA fönstret. 0 = fyrkantigt.
@@ -261,7 +269,7 @@ struct Style {
     // gäller knappen OCH sliderns tumme, men det betyder inte att de måste
     // dela tal: en 16 px tumme och en 27 px knapp tål olika mycket, och ett
     // delat fält hade gjort den ena omöjlig att justera utan att röra den
-    // andra. 0 = ingen skugga (Slate och Minimalistic).
+    // andra. 0 = ingen skugga (Slate och Cad).
     float sliderShadowDy;
     float sliderShadowBlur;
 
@@ -290,9 +298,9 @@ struct Style {
     // förskjuter varje efterföljande mått.
     //
     // Alla tre familjerna har SAMMA tal, och det är
-    // skrivet med flit: `kGlazeRegular`/`kMinimalisticRegular` är DELTAN av
+    // skrivet med flit: `kGlazeRegular`/`kCadRegular` är DELTAN av
     // Slate och ärver därför värdena. Avvikande mått per familj läggs till
-    // när formen kräver det — precis som Minimalistics övriga mått.
+    // när formen kräver det — precis som Cads övriga mått.
     float msgIconSize;    // badgens diameter (kvadratisk ruta)
     float msgPad;         // marginalen runt hela innehållet
     float msgGap;         // luft ikon <-> text och text <-> knapprad
@@ -449,7 +457,7 @@ struct Style {
     float splitterThick;    // skiktets tjocklek = dess GREPPYTA (det är
                             // mellanrummet mellan rutorna, inte en linje)
     float splitterGripLen;  // greppets längd mitt på skiktet; 0 = inget
-                            // grepp, bara linjen (Slate, Minimalistic)
+                            // grepp, bara linjen (Slate, Cad)
 
     // ---- DEN DOCKNINGSBARA PANELEN (DockPanel/DockHost)
     float dockHeaderH;      // rubrikradens höjd — och den hopfällda
@@ -506,7 +514,7 @@ struct Style {
     // Flikraden ovanför sidan. En flik är så bred som sin rubrik plus
     // luften (WinForms `SizeMode.Normal`) och KRYMPER mot `tabMinW` när
     // raden inte rymmer alla — rubriken kortas då med ellips. Den valda
-    // flikens markör är radens (`rowMarkerW`) och sidans yta panelens
+    // flikens markör är `tabMarkerW` (ovan) och sidans yta panelens
     // (`panel`/`border`), så här står bara det som är flikens EGET.
     //
     // ADDERADE SIST i structen OCH sist i `kSlateRegular` i samma ändring
@@ -827,7 +835,75 @@ struct Style {
     // `kSlateRegular`, av samma skäl som fälten ovan.
     float colorCellSwatchW;      // rutans bredd när cellen bara visar rutan;
                                  // höjden är `checkSize`
+
+    // ---- DEN TÄTA RITNINGENS GOLV (doc/research/CAD_UI.md). Sist i structen
+    // och i `kSlateRegular`, av samma skäl som fälten ovan.
+    float controlH;              // KONTROLLHÖJDENS GOLV: knappar och fält är
+                                 // minst så höga (`controlHeight` nedan), så
+                                 // en stil kan ge ETT radmått som ett heltal —
+                                 // radhöjden ur fonten är det aldrig. 0 = inget
+                                 // golv, höjden är radhöjden + 2 × luften
+    bool  pixelSnap;             // `Draw::rect`/`frame`/`line` fäster kanterna
+                                 // och pennan på HELA fysiska px — hårlinjerna
+                                 // i en tät ritning står skarpt. Av = fasadens
+                                 // flyttal rakt av (Slate och Glaze)
+
+    // ---- AVSTÅNDSSKALAN (UI_GUIDELINES.md) — stegen i `Gap`, i logiska px.
+    // Sist i structen och i `kSlateRegular`, av samma skäl som fälten ovan.
+    // Slate och Glaze 4 · 8 · 12 · 16 · 24; Cad hälften, för dess fokusring
+    // står på kanten och inget skuggar utanför kontrollen.
+    float gapXS;                 // inom en grupp: en etikett och dess fält
+    float gapS;                  // mellan kontroller i en rad eller kolumn
+    float gapM;
+    float gapL;                  // runt en grupp
+    float gapXL;                 // mellan grupper
+
+    // ---- DET HOPFÄLLBARA AVSNITTET (`Expander`). Sist i structen och i
+    // `kSlateRegular`, av samma skäl som fälten ovan. Rubriken är
+    // kategoriradens (`valuecell::drawCategoryRow`) i dockningsrubrikens höjd.
+    float expanderHeaderH;       // rubrikradens höjd
+    float expanderPadX;          // pilens indrag från vänsterkanten
+
+    // ---- MENYFLIKSFÄLTET (`Ribbon`, `RibbonTab`, `RibbonGroup`). Sist i
+    // structen och i `kSlateRegular`, av samma skäl som fälten ovan. Flikraden
+    // är flikarnas (`tab*`); gruppens innehåll är TRE rader, och ett stort
+    // verktyg är lika högt som raderna tillsammans.
+    float ribbonRowH;            // en rad i en grupp (Medium- och Small-verktyg)
+    float ribbonLargeIcon;       // ett Large-verktygs ikon
+    float ribbonLargeMinW;       // ett Large-verktygs minsta bredd
+    float ribbonTitleH;          // grupprubrikens rad nederst
+    float ribbonGroupPadX;       // gruppens luft i sidled (och mellan grupperna)
+    float ribbonGroupPadY;       // gruppens luft ovanför raderna och under dem
+
+    // ---- Dockningens handtag (CAD_UI steg 8). BETEENDE, inget ritmått.
+    int dockHoverOpenMs;   // ett ONÅLAT handtag som pekaren vilar på fäller
+                           // ut sin panel efter så lång tid; 0 = bara klicket
 };
+
+// KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft
+// (knappar, fält, rullgardiner, dialogernas knapprad): innehållets höjd +
+// 2 × luften, golvad av stilens `controlH`. Ett innehåll som är högre än
+// golvet (en knapp med stor ikon) växer förbi det. LOGISKA px in och ut.
+inline float controlHeight(const Style& s, float contentH, float padY)
+{
+    const float h = contentH + 2.0f * padY;
+    return s.controlH > h ? s.controlH : h;
+}
+
+// AVSTÅNDET för ett steg ur skalan — EN regel för varje behållare som tar sin
+// luft ur stilen. `None` (och ett okänt värde) är 0.
+inline float gapSize(const Style& s, Gap g)
+{
+    switch (g) {
+    case Gap::XS: return s.gapXS;
+    case Gap::S:  return s.gapS;
+    case Gap::M:  return s.gapM;
+    case Gap::L:  return s.gapL;
+    case Gap::XL: return s.gapXL;
+    case Gap::None:
+    default:      return 0.0f;
+    }
+}
 
 // ------------------------------------------------------- UI -> dess styles
 //
@@ -840,7 +916,7 @@ struct Style {
 //
 //   Glaze::Regular         knapphöjd 27.3, radie 6, font 13
 //   Slate::Regular         knapphöjd 20.7, radie 4, font 13   (BASEN)
-//   Minimalistic::Regular  knapphöjd 18,   radie 3, font 10
+//   Cad::Regular           knapphöjd 22,   radie 2, font 12   (golvet `controlH`)
 //
 // Att en axel finns men bara har ett val är information, inte brus — och
 // när en familj får sin andra storlek är det bara en rad till i tabellen.

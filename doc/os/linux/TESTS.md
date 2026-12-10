@@ -1046,7 +1046,7 @@ under BÅDA drivrutinerna.
 - **Maximera** — *Gör:* olåst: maximera och återställ. *Rätt utfall:*
   maximeringen går, och tillbaka står dialogen i sin storlek med golvet kvar.
 - **Etikettkolumnen** — *Gör:* startfönstrets språk fi, sedan stil
-  Minimalistic, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
+  Cad, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
   i båda ramarna och fälten står i linje i Kontakt och Adress.
 
 ## Markdown-vyn — formaterad text i en rullande yta (TODO 103, REQ7_MARKDOWN, 2026-10-14)
@@ -1057,7 +1057,7 @@ FreeType/fontconfig-fonterna (fet, kursiv, DejaVu Sans Mono) under BÅDA drivrut
 Koden: `Glaze/widgets/src/widgets/markdown_view.cpp`, `Glaze/widgets/src/markdown/`.
 
 - **Grupp 37** — *Gör:* `demo --gallery` → fliken Text, rulla till grupp 37,
-  i Slate, Glaze och Minimalistic. *Rätt utfall:* rubrikerna i tre storlekar
+  i Slate, Glaze och Cad. *Rätt utfall:* rubrikerna i tre storlekar
   och fetstil; kursiv; koden i DejaVu Sans Mono på SAMMA baslinje som texten
   runt den; citatstrecket, linjen, tabellen och bilderna (info-ikonen och
   kugghjulet) syns.
@@ -1454,7 +1454,7 @@ vWorld.xy)`; `kPointsGlsl*`: `vClipPx` (noperspective) och `vAnchor`),
 
 - **Panelrubriken och PropertyGrids typade rader** (delad kod): rollen
   `panelHeader` och griden med kryssruta, färg, tal och rubrikrader.
-  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Minimalistic,
+  *Gör:* `demo --dock` och `demo --slate` i Glaze, Slate och Cad,
   ljust och mörkt; öppna färgväljaren i en rullad grid (Wayland:
   popupkontraktet).
   *Rätt utfall:* rubrikraden syns mot panelen, färgpopupen öppnas under cellen
@@ -1561,3 +1561,39 @@ Provas i `demo --gallery`, fliken Interaktion, zonen "Släpp här" i grupp 12.
 - [ ] **X11: XdndFinished** skickas också vid nej (källan hänger annars), och
   en källa med fler än tre typer (`XdndTypeList`) fungerar.
 - [ ] **dnd_gate U1–U5 och E1–E14** i sviten. *Rätt utfall:* gröna.
+
+## CAD-gränssnittet — ritningen Cad, Graphite och demoCad (TODO CAD-gränssnittet, grenen `graphite`, 2026-12-10)
+
+Skrivet och provat på macOS; plattformsoberoende kod, men demoCad och
+pixelfästningen är inte byggda eller sedda här.
+
+- [ ] **demoCad bygger och lever.** `apps/demoCad` (eget program, WIN32 och
+  `glaze_app_icon` som demon). *Test:* bygg, kör `demoCad` (röktest med
+  timeout 3) och `glaze-render apps/demoCad/src/cad_window.h -o democad.png
+  --scale 1.0`. *Rätt utfall:* fönstret startar mörkt i Cad/Graphite med
+  namnlist, verktygsfält, paletterna, ritytans planlösning, kommandoraden och
+  statusraden; renderingen visar standardikonerna på verktygsknapparna.
+- [ ] **Hårlinjerna står skarpt i Cad** (`Style::pixelSnap`, `fäst` i
+  `Glaze/widgets/src/draw.cpp`). *Test:* demoCad eller galleriet i Cad, skala
+  1, 1,25 och 1,5. *Rätt utfall:* kanter och linjer en hel pixel, utan suddiga
+  halvpixelrader; Slate och Glaze ritar som förut.
+- [ ] **Fokusringen på kanten i Cad** (`Widget::drawFocusRing`,
+  `focusOffset` 0). *Test:* Tab genom ett formulär i Cad. *Rätt utfall:*
+  kantens hårlinje blir accentfärgad, ingen ring utanför kontrollen.
+- [ ] **Den vridna texten** (CAD_UI steg 8 — `Renderer::drawTextTurned`, BLINT
+  skriven i `linux_text.cpp` (`FtFont::drawTurned`) och `linux_renderer.cpp`
+  (`GlRenderer::drawTextTurned`, `texturedQuadTurned`); regeln i `Glaze/gfx/src/text_turn.h`).
+  *Test:* `turn_gate` i sviten. *Rätt utfall:* grön — samma text rak och
+  vriden (Up och Down, Slates och Cads font) är pixel för pixel lika, och
+  `Draw::textTurned` lägger bläcket inom rutan i läsriktningen.
+- [ ] **Stående flikar och handtag** (TabStrip `Alignment::Left/Right`,
+  dockningens stående handtag med titeln vriden). *Test:* galleriets grupp 32
+  och demoCad (Verktygspaletternas flikar, "Externa referenser" vid
+  vänsterkanten) i alla tre ritningar, skala 1 och 2. *Rätt utfall:* titlarna
+  läses uppifrån och ned, skarpa (FreeTypes glyfer, ingen suddig omsampling),
+  centrerade i flikens bredd.
+- [ ] **Vilan på handtaget i Cad** (`Style::dockHoverOpenMs` 300,
+  `DockHost::armHoverOpen`/`hoverOpen`). *Test:* demoCad, låt pekaren vila på
+  "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
+  utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
+  passerar fäller ingenting. dock_gate V1–V3 i sviten.

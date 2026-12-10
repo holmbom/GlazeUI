@@ -81,6 +81,11 @@ private:
     // förmågor byggda med ritytans verktyg — ett adaptivt rutnät, en
     // navigeringskub i en del-vy, kantläget och en miniatyr.
     void tredeVerktygFlik(glaze::TabPage* sida);
+    // Fliken "Band och paletter" (CAD_UI) byggs i gallery_palettes.cpp:
+    // menyfliksfältet, flikremsan, stående flikar, stapeln med avsnitt och
+    // paletterna med ett stående handtag — så ritprogrammets komponenter syns
+    // i Glaze och Slate lika väl som i demoCads Cad.
+    void palettFlik(glaze::TabPage* sida);
 
     // Handlers behöver nå två widgets — bara de sparas. I den genererade
     // vägen är VARJE widget en medlem, eftersom `.glazeui` måste kunna

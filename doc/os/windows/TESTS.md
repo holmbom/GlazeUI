@@ -347,7 +347,7 @@ kulle, fem lådor, två textfält på ritytan och verktygsknappen
   ångrar sedan som vanligt.
 - [ ] **Grupp 29 i galleriet — höjden är RÄKNAD, inte renderad** (210 px,
   räknad i Slates radhöjd i `widget_gallery.cpp`). *Vad man gör:* `demo
-  --gallery` → "Text och listor", byt UI (Glaze/Slate/Minimalistic) och
+  --gallery` → "Text och listor", byt UI (Glaze/Slate/Cad) och
   språk (sv/en/nb/fi) i startfönstret. *Rätt utfall:* inget klipps i
   gruppen och sidan rullar inte (gruppen slutar i höjd med grupp 3);
   lösenordsfältet visar prickar, "Visa lösenordet" visar texten; dra skiktet
@@ -703,7 +703,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
 - [ ] **Om-dialogen, i alla tre UI.** *Vad man gör:* `demo` → Arkiv → Nytt
   fönster → "Om…"; tryck Return, öppna igen och tryck numpadens Enter, öppna
   igen och tryck Escape; öppna en fjärde gång och Tab till Avbryt. Byt UI i
-  startfönstret (Glaze, Slate, Minimalistic) och gör om. *Rätt utfall:*
+  startfönstret (Glaze, Slate, Cad) och gör om. *Rätt utfall:*
   Return och numpad-Enter svarar OK, Escape Avbryt (tipsraden i andra
   fönstret säger vilket); OK står på accentytan när dialogen öppnas, och
   accentfyllningen flyttar till Avbryt när den får fokus — och tillbaka till
@@ -758,7 +758,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
 - [ ] **Galleriets nya och växta grupper — RÄKNADE, inte renderade.** *Vad
   man gör:* `demo --gallery`; fliken Grundläggande (grupp 31 under g2),
   Tabeller och träd (32 under g13, 33 under g18) och Väljare (g22 och g23
-  med en rad till, 34 i tredje kolumnen); byt UI (Glaze/Slate/Minimalistic)
+  med en rad till, 34 i tredje kolumnen); byt UI (Glaze/Slate/Cad)
   och språk (finskan är längst) i startfönstret. *Rätt utfall:* ingen grupp
   klipper sitt innehåll eller sin fot, ingen fot går ut genom gruppens
   högerkant, och sidorna rullar inte (g32 och g33 slutar vid g3:s underkant).
@@ -767,7 +767,7 @@ numpadens Enter som verklig tangent provas bara här. Ingen backendkod.
   sedan i "Alla lager". *Rätt utfall:* av → på → streck → av; "Alla lager"
   visar strecket när ett av två lager är kryssat och bocken när båda är det,
   och ett klick i den kryssar alla eller inga; den inaktiverade visar ett
-  tonat streck i alla tre UI (Minimalistic fyller rutan).
+  tonat streck i alla tre UI (Cad fyller rutan).
 - [ ] **Flervalet i listan och datagriden, med MUSEN.** *Vad man gör:* grupp
   32 och 33: klick, Ctrl+klick, Shift+klick, Ctrl+Shift+klick, Shift+pil,
   Ctrl+pil följt av Ctrl+Space, Ctrl+A; tryck på en VALD rad och släpp.
@@ -938,7 +938,7 @@ Ingen Windows-kod rörs: beteendet går genom `AppWindow::refit`/`effMin*`
 - **Maximera** — *Gör:* olåst: maximera och återställ. *Rätt utfall:*
   maximeringen går, och tillbaka står dialogen i sin storlek med golvet kvar.
 - **Etikettkolumnen** — *Gör:* startfönstrets språk fi, sedan stil
-  Minimalistic, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
+  Cad, med formuläret öppet. *Rätt utfall:* etikettkolumnen breddas
   i BÅDA ramarna ("Postinumero ja -toimipaikka") och fälten står i linje
   under varandra i Kontakt och Adress.
 
@@ -950,7 +950,7 @@ D3D11:s DirectWrite-fonter (fet, kursiv, Consolas) genom fönstrets `FontSet`
 Koden: `Glaze/widgets/src/widgets/markdown_view.cpp`, `Glaze/widgets/src/markdown/`.
 
 - **Grupp 37** — *Gör:* `demo --gallery` → fliken Text, rulla till grupp 37,
-  i Slate, Glaze och Minimalistic. *Rätt utfall:* rubrikerna i tre storlekar
+  i Slate, Glaze och Cad. *Rätt utfall:* rubrikerna i tre storlekar
   och fetstil; kursiv; koden i Consolas på SAMMA baslinje som texten
   runt den; citatstrecket, linjen, tabellen och bilderna (info-ikonen och
   kugghjulet) syns.
@@ -1064,3 +1064,39 @@ skrivbord med en skärm:
   `files()` — galleriet visar bara namnen).
 - [ ] **Genomskinligt fönster.** Ett drag över `demo`s fria fönster.
   *Rätt utfall:* ingen krasch; fönstret svarar nej.
+
+## CAD-gränssnittet — ritningen Cad, Graphite och demoCad (TODO CAD-gränssnittet, grenen `graphite`, 2026-12-10)
+
+Skrivet och provat på macOS; plattformsoberoende kod, men demoCad och
+pixelfästningen är inte byggda eller sedda här.
+
+- [ ] **demoCad bygger och lever.** `apps/demoCad` (eget program, WIN32 och
+  `glaze_app_icon` som demon). *Test:* bygg, kör `demoCad` (röktest med
+  timeout 3) och `glaze-render apps/demoCad/src/cad_window.h -o democad.png
+  --scale 1.0`. *Rätt utfall:* fönstret startar mörkt i Cad/Graphite med
+  namnlist, verktygsfält, paletterna, ritytans planlösning, kommandoraden och
+  statusraden; renderingen visar standardikonerna på verktygsknapparna.
+- [ ] **Hårlinjerna står skarpt i Cad** (`Style::pixelSnap`, `fäst` i
+  `Glaze/widgets/src/draw.cpp`). *Test:* demoCad eller galleriet i Cad, skala
+  1, 1,25 och 1,5. *Rätt utfall:* kanter och linjer en hel pixel, utan suddiga
+  halvpixelrader; Slate och Glaze ritar som förut.
+- [ ] **Fokusringen på kanten i Cad** (`Widget::drawFocusRing`,
+  `focusOffset` 0). *Test:* Tab genom ett formulär i Cad. *Rätt utfall:*
+  kantens hårlinje blir accentfärgad, ingen ring utanför kontrollen.
+- [ ] **Den vridna texten** (CAD_UI steg 8 — `Renderer::drawTextTurned`, BLINT
+  skriven i `d3d11_text.cpp` (`D3dFont::drawTurned`) och `d3d11_renderer.cpp`
+  (`D3dRenderer::drawTextTurned`, `texturedQuadTurned`); regeln i `Glaze/gfx/src/text_turn.h`).
+  *Test:* `turn_gate` i sviten. *Rätt utfall:* grön — samma text rak och
+  vriden (Up och Down, Slates och Cads font) är pixel för pixel lika, och
+  `Draw::textTurned` lägger bläcket inom rutan i läsriktningen.
+- [ ] **Stående flikar och handtag** (TabStrip `Alignment::Left/Right`,
+  dockningens stående handtag med titeln vriden). *Test:* galleriets grupp 32
+  och demoCad (Verktygspaletternas flikar, "Externa referenser" vid
+  vänsterkanten) i alla tre ritningar, skala 1 och 2. *Rätt utfall:* titlarna
+  läses uppifrån och ned, skarpa (DirectWrites glyfer, ingen suddig omsampling),
+  centrerade i flikens bredd.
+- [ ] **Vilan på handtaget i Cad** (`Style::dockHoverOpenMs` 300,
+  `DockHost::armHoverOpen`/`hoverOpen`). *Test:* demoCad, låt pekaren vila på
+  "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
+  utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
+  passerar fäller ingenting. dock_gate V1–V3 i sviten.

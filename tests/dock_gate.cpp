@@ -102,6 +102,10 @@
 //                visad igen fälls overlayn in · D6 glidningen ritad i två
 //                PARTIELLA skadeområden per bild ger en slutbild exakt lika
 //                en full omritning · D7 fönstret döljs — inga tick.
+//                V1–V3 VILAN PÅ HANDTAGET (CAD_UI steg 8, riktig tid): utan
+//                `dockHoverOpenMs` fäller vilan ingenting, i Cad fäller den
+//                ut overlayn utan att flytta fokus, och en pekare som går
+//                vidare innan tiden gått fäller ingenting.
 //   BANDEN MED   (ett eget dolt fönster med den riktiga fonten — referensen
 //   FÖNSTER      är strukturen) flyttpekaren över greppet; greppdraget till
 //                ett NYTT band (indikatorns pixel är fältets kommande yta),
@@ -270,6 +274,8 @@
 //   * fokusvillkoret bort ur `hideCheck` (D1), tryckvillkoret bort (D4), och
 //     pekarvillkoret via `hovered()` i stället för geometrin (D3)
 //   * `stepAnims` invaliderar också när allt är framme (D6: stämpeln)
+//   * vilans nollning i `frameStep` bort — en pekare som lämnat värden genom
+//     ett barn och kommer tillbaka startar ingen vila (V2)
 //   * snappen utan infällning (O7, O8: förhandsvisningen) eller utan
 //     magneterna (O7, O8: exakt-kontrollerna)
 //   * Escape-grenen bort ur `descendantKeyDown` (O4)
@@ -390,7 +396,7 @@
 //   * hur panelerna, flikarna och handtagen SER UT utöver "rätt yta ändras"
 //     — utseendet ögnas med --png, och pixel_gate mäter att varje panel ritar
 //     i varje palett. F16 mäter ringens FÄRGPUNKT i den UI som gäller, inte
-//     dess form i Glaze och Minimalistic, och inte handtagsgrenen (ett
+//     dess form i Glaze och Cad, och inte handtagsgrenen (ett
 //     handtagsklick flyttar fokus in i panelen, så ringen syns inte där).
 //   * backendernas egna mus-events — grinden matar ingången direkt.
 //   * loggtexten (`gfx::log` har ingen fångst) — texten är
@@ -775,8 +781,9 @@ void fallLayout()
     }
 
     // L7 — INFÄLLD: ett HANDTAG i en remsa vid kanten, YTTERST — utanför
-    // alla panelremsor, också de som skärs före i ordningen. Ett liggande
-    // handtag är titeln med luft; ett stående en kvadrat.
+    // alla panelremsor, också de som skärs före i ordningen. Ett handtag är
+    // titeln med luft — också ett stående, där titeln är vriden (CAD_UI
+    // steg 8; förut en kvadrat).
     {
         Rigg r;
         r.c.setCollapsed(true);
@@ -792,9 +799,11 @@ void fallLayout()
         check(lika(r.rekt(r.b, c), {HH, HH, 150, 400 - HH}),
               "L7: a infälld — ett stående handtag till vänster, under det "
               "liggande", rekt(r.rekt(r.b, c)));
-        check(r.tipsVid(c, HH / 2, HH + HH / 2) == "Alfa" &&
-                  r.tipsVid(c, HH / 2, HH + HH + st.dockHandleGap + 1).empty(),
-              "L7: det stående handtaget är en kvadrat med titeln som tooltip");
+        const float längd = 2 * PX + 8 * 4;   // "Alfa" i den falska fonten
+        check(r.tipsVid(c, HH / 2, HH + längd - 1) == "Alfa" &&
+                  r.tipsVid(c, HH / 2, HH + längd + st.dockHandleGap + 1).empty(),
+              "L7: det stående handtaget är titelns längd plus luften, med "
+              "titeln som tooltip");
     }
 
     // L8 — SKALA 2: logiskt samma, dubbla fysiska px.
@@ -2121,8 +2130,8 @@ void fallMedFonster()
         // handtag överst och indikatorn mitt i ett drag.
         if (!g_pngDir.empty()) {
             const glaze::UI uier[] = {glaze::UI::Slate, glaze::UI::Glaze,
-                                      glaze::UI::Minimalistic};
-            const char*     namn[] = {"Slate", "Glaze", "Minimalistic"};
+                                      glaze::UI::Cad};
+            const char*     namn[] = {"Slate", "Glaze", "Cad"};
             auto spara = [&](const std::string& fil) {
                 w.window().renderFrame();
                 std::vector<std::uint8_t> rgba;
@@ -2247,6 +2256,8 @@ struct OverlayVard : glaze::AppWindow {
     LagerYta                 lagret;      // i huvudytan, delvis under overlayn
     glaze::Label             märkA, märkB;   // två skadeområden isär (D6)
     glaze::DockPanel         extra{"Extra"};   // adopteras i O9
+    glaze::UI                vilaUI = glaze::UI::Glaze;   // V: ritningen före Cad
+    glaze::Style             vilaStil{};                  // V: och stilen
 
     OverlayVard()
         : glaze::AppWindow("dock_gate overlay", 640, 420, gfx::Chrome::None)
@@ -2762,6 +2773,59 @@ void fallOverlay()
                       "D4: …och trycket släppt — overlayn fälls in");
                 nästa();
             });
+        });
+    });
+
+    // ---- V. VILAN PÅ HANDTAGET (`Style::dockHoverOpenMs`, CAD_UI steg 8)
+    // med RIKTIG tid. V1: i en ritning utan vila (0) fäller pekaren som står
+    // på handtaget ingenting — bara klicket. V2: i Cad (300 ms) fälls overlayn
+    // ut, utan att fokus flyttas in. V3: en pekare som går vidare innan tiden
+    // gått fäller ingenting.
+    steg.push_back([&] {
+        check(w.style().dockHoverOpenMs == 0,
+              "V1 förutsättning: grindens ritning fäller inte ut vid vila");
+        w.mittFält.focus();
+        w.flytta(w.handtag());
+        vänta([] { return false; }, 500, [&](bool) {
+            check(w.verktyg.isCollapsed() && w.host.frontChild() == nullptr,
+                  "V1: utan vila i stilen fäller pekaren på handtaget ingenting");
+            w.flytta(w.ute());
+            nästa();
+        });
+    });
+    steg.push_back([&] {
+        w.vilaUI   = w.ui();
+        w.vilaStil = w.style();
+        glaze::Style cad = glaze::defaultStyle(glaze::UI::Cad);
+        cad.dockAnimMs   = 0;   // grindens: overlayn står öppen direkt
+        w.setUI(glaze::UI::Cad);   // app-globalt: Cads mått och vila
+        w.setStyle(cad);
+        w.mittFält.focus();
+        w.flytta(w.handtag());
+        vänta([&] { return !w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+            check(!w.verktyg.isCollapsed() &&
+                      w.host.frontChild() == &w.verktyg &&
+                      w.mittFält.focused() && !w.fält.focused(),
+                  "V2: i Cad fäller vilan ut overlayn — fokus står kvar ute");
+            w.flytta(w.ute());
+            vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+                check(w.verktyg.isCollapsed(),
+                      "V2: …och pekaren ut — overlayn fälls in som efter ett "
+                      "klick");
+                nästa();
+            });
+        });
+    });
+    steg.push_back([&] {
+        w.flytta(w.handtag());
+        w.flytta(w.ute());   // vidare innan vilan hunnit gå
+        vänta([] { return false; }, 700, [&](bool) {
+            check(w.verktyg.isCollapsed() && w.host.frontChild() == nullptr,
+                  "V3: en pekare som går vidare innan tiden gått fäller "
+                  "ingenting");
+            w.setUI(w.vilaUI);
+            w.setStyle(w.vilaStil);   // setUI återställer familjens förval
+            nästa();
         });
     });
 

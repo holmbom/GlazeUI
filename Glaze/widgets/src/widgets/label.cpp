@@ -340,22 +340,22 @@ TrText Label::toolTipAt(const Ctx& c, float x, float y) const
 void Label::draw(const Ctx& c)
 {
     switch (c.ui) {
-    // GLAZE och MINIMALISTIC faller igenom till Slate, och det är ett
+    // GLAZE och CAD faller igenom till Slate, och det är ett
     // BESLUT — inte en lucka i designen.
     //
     // TEXT ÄR TEXT. Glazes formspråk är ytor (laminering, kontur, skugga)
-    // och Minimalistics är kanten som form; ingendera har någon mening på en
+    // och Cads är kanten som form; ingendera har någon mening på en
     // etikett. En laminerad etikett vore en knapp, en konturerad etikett en
     // ruta med text i, och båda hade gjort skärmen stökigare utan att göra
     // något tydligare (princip 1 och 2: hierarkin byggs av typografi och
     // luft). Det som ÄR olika mellan familjerna hanteras av de andra
     // axlarna: FÄRGEN kommer ur temat och STORLEKEN ur stilens `uiFontSize`
-    // — en Minimalistic-etikett är redan 10 px där Slates är 13.
+    // — en Cad-etikett är redan 10 px där Slates är 13.
     //
     // Att grenarna står HÄR i stället för att bara underförstås i `default:`
     // är hela poängen: identisk ritning i tre familjer ska vara skrivet.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
 
     // SLATE — INNEHÅLL, varken yta eller kontroll.
     // En etikett med ram eller fyllning vore en försämring — hierarkin byggs
@@ -414,10 +414,17 @@ void Label::draw(const Ctx& c)
                 Draw::text(tc, r, text(), col, align_);
         };
         // Klippet följer glorian ut: en gloria klippt vid etikettens kant
-        // vore avskuren precis där texten börjar.
+        // vore avskuren precis där texten börjar. UPPÅT går det också
+        // `overdraw` ut (skadeytan räknar redan med den): ett Ö eller Å på
+        // första raden har sina prickar och ringar ovanför radens överkant,
+        // och klippta stod "Överst" som "Overst". Nedåt står kanten kvar —
+        // där är klippet det som håller en rad för mycket borta.
         const float hw = haloWidthAt(c);
-        if (wrap_)
-            Draw::clip(c, Draw::inset(b, -hw));
+        if (wrap_) {
+            const float upp = std::max(hw, c.style->overdraw);
+            Draw::clip(c, gfx::Rectf{b.x - hw, b.y - upp, b.w + 2.0f * hw,
+                                     b.h + upp + hw});
+        }
         if (halo_)
             Draw::halo(rc, hw, [&](const Ctx& hc) { rita(hc, *halo_); });
         rita(rc, roleColor(c));

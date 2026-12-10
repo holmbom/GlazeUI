@@ -1174,9 +1174,7 @@ std::string färgText(std::optional<gfx::Color> c)
 // kontraktet och inte läst ur listvyn.
 gfx::Color valdFärg(glaze::UI ui, const glaze::Theme::Colors& col)
 {
-    return ui == glaze::UI::Slate   ? col.onRowSelected
-           : ui == glaze::UI::Glaze ? col.onAccent
-                                    : col.accent;
+    return ui == glaze::UI::Glaze ? col.onAccent : col.onRowSelected;
 }
 
 // C1–C5. RADENS FÄRG ritas på en OMARKERAD rad i alla tre UI; en
@@ -1188,10 +1186,10 @@ void fallRadfargen()
     const gfx::Color röd{201, 13, 77, 255};   // ingen temafärg
     const gfx::Color grön{0, 140, 0, 255};
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = ui == glaze::UI::Slate   ? " (Slate)"
                               : ui == glaze::UI::Glaze ? " (Glaze)"
-                                                       : " (Minimalistic)";
+                                                       : " (Cad)";
         StegFont   f(8.0f);
         Inspelning rec;
         glaze::Ctx c = ctxFör(f, &rec, 1.0f, {0, 0, 400, 300});
@@ -1365,10 +1363,10 @@ void fallKryssen()
     // ---- K3 och K4 — ritningen i alla tre UI.
     const gfx::Color appens{201, 13, 77, 255};   // ingen temafärg
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = ui == glaze::UI::Slate   ? " (Slate)"
                               : ui == glaze::UI::Glaze ? " (Glaze)"
-                                                       : " (Minimalistic)";
+                                                       : " (Cad)";
         StegFont   f(8.0f);
         Inspelning rec;
         glaze::Ctx c = ctxFör(f, &rec, 1.0f, {0, 0, 400, 300});
@@ -1571,7 +1569,7 @@ const char* uiNamn(glaze::UI ui)
 {
     return ui == glaze::UI::Slate   ? " (Slate)"
            : ui == glaze::UI::Glaze ? " (Glaze)"
-                                    : " (Minimalistic)";
+                                    : " (Cad)";
 }
 
 // P1–P7. CELLENS FÄRGER: cellens text slår radens som slår temats,
@@ -1585,7 +1583,7 @@ void fallCellfarger()
     const gfx::Color blå{12, 34, 200, 255};
     const gfx::Color gul{240, 220, 10, 255};
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = uiNamn(ui);
         StegFont          f(8.0f);
         Inspelning        rec;
@@ -1696,7 +1694,7 @@ void fallCellfarger()
 void fallRadrubriker()
 {
     for (const glaze::UI ui :
-         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Minimalistic}) {
+         {glaze::UI::Slate, glaze::UI::Glaze, glaze::UI::Cad}) {
         const std::string n = uiNamn(ui);
         StegFont          f(8.0f);
         Inspelning        rec;
@@ -1763,9 +1761,8 @@ void fallRadrubriker()
         for (const Inspelning::Yta& y : rec.ytor)
             remsaYta = remsaYta || (y.färg == col.windowBg &&
                                     nara(y.r.x, x0) && nara(y.r.w, 60.0f));
-        check(remsaYta == (ui != glaze::UI::Minimalistic),
-              "R7: remsan har huvudets yta — windowBg i Slate och Glaze, ingen i "
-              "Minimalistic" + n);
+        check(remsaYta,
+              "R7: remsan har huvudets yta — windowBg i alla tre" + n);
         const gfx::Color linje =
             ui == glaze::UI::Glaze ? col.buttonBorder : col.border;
         // Remsan står per DATARAD: högerkantens linje är radens höjd, och
@@ -1788,22 +1785,19 @@ void fallRadrubriker()
         rec.rensa();
         l.setSelectedIndex(0);
         l.draw(c);
-        bool bandIRemsan = false, streck = false;
-        // Slates valband är radmarkeringens yta, de andras accenten.
-        const gfx::Color band = ui == glaze::UI::Slate ? col.rowSelected : col.accent;
+        bool bandIRemsan = false, band = false;
+        // Slates och Cads valband är radmarkeringens yta, Glazes accentytan.
+        const gfx::Color valband =
+            ui == glaze::UI::Glaze ? col.accentSurface : col.rowSelected;
         for (const Inspelning::Yta& y : rec.ytor) {
-            if (y.färg == band && y.harKlipp &&
-                y.klipp.x < x0 + 60.0f - 0.01f && !nara(y.r.w, m.rowMarkerW))
+            if (y.färg != valband)
+                continue;
+            band = true;              // valet ritades
+            if (y.harKlipp && y.klipp.x < x0 + 60.0f - 0.01f)
                 bandIRemsan = true;   // ett valband som syns i remsan
-            if (y.färg == col.accent && nara(y.r.x, x0) &&
-                nara(y.r.w, m.rowMarkerW) && y.harKlipp &&
-                y.klipp.x < x0 + 0.01f)
-                streck = true;        // Minimalistics streck, synligt i remsan
         }
-        check(rec.färgPå("rad1") == col.text && !bandIRemsan &&
-                  streck == (ui == glaze::UI::Minimalistic),
-              "R9: valet tonar aldrig remsan — Minimalistics streck står kvar "
-              "vid vänsterkanten" + n);
+        check(rec.färgPå("rad1") == col.text && band && !bandIRemsan,
+              "R9: valet fyller raden men tonar aldrig remsan" + n);
     }
 }
 

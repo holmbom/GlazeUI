@@ -75,10 +75,10 @@ void Separator::draw(const Ctx& c)
     const Pen        pen{c.theme->colors.border, c.style->separatorThickness};
 
     switch (c.ui) {
-    // GLAZE och MINIMALISTIC faller igenom till Slate, och det är ett
+    // GLAZE och CAD faller igenom till Slate, och det är ett
     // BESLUT.
     //
-    // Separatorn ÄR redan bådas formspråk. Minimalistics regel är "ytor
+    // Separatorn ÄR redan bådas formspråk. Cads regel är "ytor
     // separeras med en LINJE, inte med en fyllning" — widgeten är den
     // linjen, och det finns inget att ta bort. Glazes regel är "bestämd
     // kontur" — en kontur ÄR en linje, och att laminera eller skugga ett
@@ -87,7 +87,7 @@ void Separator::draw(const Ctx& c)
     // och TJOCKLEKEN (`separatorThickness` ur respektive stil), och båda
     // axlarna är redan bytta.
     case UI::Glaze:
-    case UI::Minimalistic:
+    case UI::Cad:
 
     // SLATE — INNEHÅLL: `border` som LINJE är rollens
     // rätta användning — som YTA är den fel (sliderns ränna).

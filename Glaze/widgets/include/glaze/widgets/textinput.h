@@ -360,7 +360,7 @@ private:
     // ritningarna — det som skiljer familjerna är ytan runt omkring, inte
     // innehållet, och en kopia per gren hade kunnat glida isär i UTF-8-
     // hanteringen. Selektionens färgPAR skickas in eftersom det ÄR det enda
-    // familjerna är oense om (Slate/Glaze: accent + windowBg · Minimalistic:
+    // familjerna är oense om (Slate/Glaze: accent + windowBg · Cad:
     // accentSurface + onAccent). Ytan, paret och raden ritas av fältets
     // DELADE kod (src/text_field.h), som det flerradiga fältet också läser.
     void drawContent(const Ctx& c, gfx::Color selFill,
