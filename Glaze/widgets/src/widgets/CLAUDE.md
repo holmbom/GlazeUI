@@ -683,6 +683,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   värdekolumnen på `fieldReadOnly`. Glaze markerar aktiv rad med
   `accentSurface` + `onAccent`, Cad namncellen i `rowSelected` +
   `onRowSelected` (raden man redigerar läses som ett val).
+  **KATEGORIBLOCKEN** (Cad): `rebuildVisible` räknar luckorna (`gaps_`), och
+  `rowTop`/`rowsHeight` är EN sanning för raderna, scrollen, höjden, editorns plats
+  och `contentExtent`; en rad är blockets bredd och `nameX` namnets början efter
+  remsan. Cads yta är `windowBg` (paletten), utan ram när blocken står fritt.
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.

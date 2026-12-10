@@ -501,6 +501,11 @@ constexpr Style kSlateRegular{
     // två saker som glider fram i samma fönster gör det likadant.
     /* ribbonAnimMs      */ 160,
     /* ribbonHideDelayMs */ 400,
+
+    // ---- PropertyGrids kategoriblock: Slate är en enda lista.
+    /* gridCategoryGap */ 0.0f,
+    /* gridBlockInset  */ 0.0f,
+    /* gridRowIndent   */ 0.0f,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -796,6 +801,14 @@ constexpr Style kCadRegular = [] {
     // på sitt handtag, som ett ritprograms paletter — kortare än tooltipens
     // vila, längre än en pekare som passerar kanten på väg till ritytan.
     m.dockHoverOpenMs = 300;
+
+    // ---- Egenskapslistans KATEGORIBLOCK, som ett ritprograms palett: varje
+    // kategori ett eget block med luft emellan, blocken in från kanten med
+    // Cads golv, och en remsa före namnen som visar vilket block raden hör till.
+    m.gridCategoryGap = 4.0f;    // = gapS i Cad
+    m.gridBlockInset  = 4.0f;    // = Cads golv (UI_GUIDELINES)
+    m.gridRowIndent   = 14.0f;   // = tableCategoryIndent: en kategoris rader står
+                                 // lika långt in i listan som i tabellen
 
     return m;
 }();

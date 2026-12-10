@@ -883,6 +883,11 @@ struct Style {
     // overlay har sina egna (`dockAnimMs`/`dockHideDelayMs`) med samma värden.
     int ribbonAnimMs;        // utfällningens glidning, 0 = ingen
     int ribbonHideDelayMs;   // lämna-prövningens period, 0 = direkt
+
+    // ---- PropertyGrids KATEGORIBLOCK — 0 = inga block (Slate, Glaze).
+    float gridCategoryGap;   // luckan före varje kategori som inte står först
+    float gridBlockInset;    // raderna in från griddens innerkant, runt om
+    float gridRowIndent;     // en remsa i `panelHeader` före namnkolumnen
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

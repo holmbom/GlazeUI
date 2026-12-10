@@ -743,7 +743,10 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   FEL (`pending_`, verktygstipset `str::InvalidValue`, id 430). En kategori fäller raderna till
   nästa kategori, och ANVÄNDARENS fällning fyrar `onExpand`/`onCollapse` (`RowArgs`; `setExpanded`
   aldrig); en INAKTIV grid visas infälld och dämpad (`enabledChanged`,
-  `expanded` orört). HÖJDEN ur de synliga raderna (staplade gridar). Skriven
+  `expanded` orört). I Cad står varje kategori som ett BLOCK (stilens `gridCategoryGap`,
+  `gridBlockInset`, `gridRowIndent` — 0 i Slate och Glaze): luft före kategorin, blocken in
+  från kanten och en remsa före namnen; kategoriraden fet med pilen till höger.
+  HÖJDEN ur de synliga raderna och luckorna (staplade gridar). Skriven
   gräns: gridden är inget tabbstopp. **KOLUMNERNA** (0 namnet, 1 värdet) har tabellernas lägen:
   `setColumnWidth`/`setColumnSizing` (förval namnet Manual med `gridNameW`, värdet Autosize; AutoMin
   cachat mot `damageStamp()`), räknade med `../../src/column_sizing.h`. Privat cellgeometri i LOGISKA px; cellträffen PROJICERAR

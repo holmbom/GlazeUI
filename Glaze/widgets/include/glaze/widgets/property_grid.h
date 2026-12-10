@@ -334,6 +334,14 @@ private:
     // värde som Panels klampning av barnens yta, så raderna och editorerna
     // aldrig glider isär efter en fällning.
     float      scrollOffset(const Ctx& c, const gfx::Rectf& in) const;
+    // KATEGORIBLOCKEN (Cad — stilens `gridCategoryGap`/`gridBlockInset`/
+    // `gridRowIndent`, 0 i Slate och Glaze): radens överkant OSCROLLAD från
+    // innerytans topp — platsen bland de synliga, luckorna före och blockens
+    // marginal — och de synliga radernas hela höjd med marginalen.
+    float      rowTop(const Ctx& c, int row) const;
+    float      rowsHeight(const Ctx& c) const;
+    // Namncellens vänsterkant i raden: efter indragets remsa (en datarad).
+    static float nameX(const Ctx& c, const gfx::Rectf& row);
     gfx::Rectf rowBounds(const Ctx& c, int row) const;
     gfx::Rectf valueBounds(const Ctx& c, int row) const;
     // Värdecellens INNEHÅLL — cellen minus `gridPadX` på båda sidor, den yta
@@ -388,6 +396,10 @@ private:
     std::vector<Row> rows_;
     std::vector<int> pos_;               // parallell med rows_
     int              visibleCount_ = 0;
+    // Luckorna före raden (kategoriblocken) — parallell med rows_ — och alla
+    // luckor bland de synliga.
+    std::vector<int> gaps_;
+    int              gapCount_ = 0;
     TextEditor*   editor_   = nullptr;   // ägda barn (add<> i ctorn), dolda
     ChoiceEditor* picker_   = nullptr;
     CheckEditor*  checkEd_  = nullptr;

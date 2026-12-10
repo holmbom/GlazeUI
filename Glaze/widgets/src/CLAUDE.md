@@ -211,7 +211,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`value_cell.h/.cpp`** (INTERN) — DE TYPADE CELLERNA, `glaze::valuecell`, delade av PropertyGrid och DataGrid (och
   listvyns och kolumnhuvudets kryssruta): textformerna, talets tolkning och sparning (`commitNumber` → Ok/Empty/
   Invalid), geometrin (`numberFieldRect` — ritningen och talets editor i samma yta), måtten, ritningen (kryss, färg,
-  tal, fel, knapp, kategoriraden — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
+  tal, fel, knapp, kategoriraden — i Cad fet med pilen till höger — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
   tolkar eller ser olika ut; inga tal, inga färger, inget statiskt tillstånd.
 - **`column_sizing.h`** (INTERN, header-only) — KOLUMNLÄGENAS räkning, `glaze::columnsizing`, delad av ColumnPanel och
   PropertyGrid (`baseWidth`, `autosizeShare`, `effectiveWidth`), ren aritmetik i logiska px.

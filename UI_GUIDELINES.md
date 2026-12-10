@@ -131,7 +131,10 @@ ram runt en enda kontroll, aldrig ramar i ramar, aldrig knappraden i en ram.
 **Listor, träd, tabeller och textytor.** Containrarna har ingen autostorlek:
 docka (`Dock::Fill`) eller sträck dem mellan kanterna, med samma marginal som
 resten (16 i ett fönster, 12 i en ruta). Rader, kolumner och celler sköter sin
-egen luft.
+egen luft. En `PropertyGrid` i Cad ställer sina kategorier som fristående
+BLOCK med luft emellan och in från kanten (stilens `gridCategoryGap`,
+`gridBlockInset`, `gridRowIndent`) — docka den kant i kant med panelen och lägg
+ingen egen marginal runt den.
 
 **Verktygsfält, statusrad, menyrad, flikar och dockning.** Ramverkets egna mått
 gäller — lägg aldrig till egen luft mellan verktygsknappar eller runt
