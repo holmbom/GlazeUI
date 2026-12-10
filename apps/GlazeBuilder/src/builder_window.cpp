@@ -316,6 +316,7 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::RibbonTab",  "contextual",    FieldKind::Bool, "true;false", ""},
     {"glaze::RibbonGroup", "text",         FieldKind::Text, "", ""},
     {"glaze::RibbonGroup", "dialogLauncher", FieldKind::Bool, "true;false", ""},
+    {"glaze::RibbonGroup", "expanderPinned", FieldKind::Bool, "true;false", ""},
     // FILVÄLJARFÄLTET. Sökvägen är en sträng (Text), läget ett enum
     // med dialogens prefix. Filtren är ANROP (kollektionen) och har ingen
     // panelrad.

@@ -3346,7 +3346,8 @@ rita.setItemSize(linje, glaze::RibbonSize::Large);
 - Fältet dockar sig överst ur konstruktorn — i en panel med `x`/`y`, sätt `dock = glaze::Dock::None`.
 - Med den stora programikonen (`appIcon.setLarge(true)`) står ikonen bredvid flikraden när fältet är dockat överst.
 - KOLLAPSENS SISTA STEG: ryms inte ens allt Small blir gruppen EN KNAPP (`RibbonGroup::kCollapsed`) med gruppens bild (`setImg(ImageSource)`, setter-fältet `img`; förval det första verktygets) över rubriken och en ▾. Ett tryck fäller ut gruppen under knappen, ovanpå innehållet, med verktygen i full form; ett tryck till, Escape, en annan grupp och lämna-prövningen fäller in den (`openFlyout`/`closeFlyout`/`isFlyoutOpen`, `isCollapsed(c)`). En satt `width` kollapsar aldrig.
-- SKRIVNA GRÄNSER: ingen `▾` i grupprubriken, inga tangenttips, ingen användaranpassning.
+- FLER VERKTYG (`▾`): `grupp.setExpanderStart(barn)` (en Call-sats med barnet, som `setItemSize`) ställer verktygen från det barnet och framåt i en utfällning under gruppen, som Medium-rader lika breda som gruppen; rubrikraden får en ▾ och är knappen (tooltip "Fler verktyg"). Knappnålen nederst till vänster fäster den (`setExpanderPinned(bool)`, setter-fältet `expanderPinned`) — fäst står den kvar så länge gruppen syns; annars fäller lämna-prövningen och Escape in den. `openExpander()`/`closeExpander()`/`isExpanderOpen()`/`hasExpander()`.
+- SKRIVNA GRÄNSER: inga tangenttips, ingen användaranpassning.
 
 <!-- END:widget-ribbon -->
 

@@ -902,7 +902,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `renLayout`) UTOM utfälld, då fältets yta; `liftedRect` är den del som glidit fram; `levels` tar sist steget
   `kCollapsed`. Den HOPFÄLLDA gruppen: `isCollapsed(c)` läses ur gruppens egen innerbredd (aldrig ur `childArea`),
   `childArea` är tom inne och utfällningens innerrekt ute (`flyoutLocal`, klämd mot flikens högerkant), så verktygen
-  läser nivå 0 där; `setOpen` lyfter gruppen och fäller in syskonen, `leaveCheck`/`frameStep` fäller in. Gruppen: `layout(c, nivå)` är EN sanning för
+  läser nivå 0 där; `setOpen` lyfter gruppen och fäller in syskonen, `leaveCheck`/`frameStep` fäller in. FLER VERKTYG:
+  `inSlide` (startbarnet och framåt) hoppas över i `layout`, placeras som rader under ramen (`boxLocal` — gruppen eller
+  den hopfällda utfällningen) och läser alltid Medium; `slideLocal`, `moreRect`, `pinRect` är EN geometri för ritning,
+  träff och klipp (`clipRect` når raderna); `syncLift` lyfter för båda utfällningarna. Gruppen: `layout(c, nivå)` är EN sanning för
   placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
   Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
 - **`floating_panel.cpp`** — DEN FLYTTBARA PANELEN (REQ8 14): rubriken ritas av `drawPanelHeader` (../dock/), greppet med

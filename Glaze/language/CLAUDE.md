@@ -65,7 +65,8 @@ inte konstantnamnet: `builder_core` kan omöjligt slå upp `glaze::str::Ok`.
   `str::InvalidValue`, felets tooltip på en cell vars tal eller färg inte gick
   att tolka ("Ogiltigt värde").
   Blocket 440–449 är MENYFLIKSFÄLTETS: minimeringsknappens tooltip i sina två lägen
-  (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" — Windows ord).
+  (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" — Windows ord) och
+  442 gruppens ▾ ("Fler verktyg").
   Granskningen av nb/fi/en
   och källorna står i filens huvud. **`lang_gate` del 4** fäller en NY
   hårdkodad användartext i `Glaze/widgets/` — se grindens huvud för

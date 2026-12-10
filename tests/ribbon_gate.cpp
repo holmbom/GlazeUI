@@ -27,6 +27,9 @@
 //          och ett fält som fälls ut sänker fliken — utan spöken.
 //   U5     DEN HOPFÄLLDA GRUPPEN i ett smalt fält: knappen fäller ut verktygen
 //          under sig (lyft), verktyget träffas, ett tryck till fäller in.
+//   G5/U6  FLER VERKTYG (▾): verktygen från startbarnet räknas inte i gruppen,
+//          står utfällda som Medium-rader under den (klippet når dem), ▾ i
+//          rubrikraden fäller ut och in, knappnålen fäster.
 //
 // SABOTAGE: en kollaps från vänster (T2), en grupp som läser nivån ur ett
 // sparat tillstånd i stället för bredden (G2), ett minimerat fält som behåller
@@ -220,6 +223,40 @@ void fallGruppen()
     check(nära(g.widthAt(c, 0), 500) && nära(g.widthAt(c, 2), 500),
           "G3 en satt bredd vinner och kollapsar inte");
     g.width = 0;
+
+    // G5 — FLER VERKTYG: verktygen från startbarnet står inte i gruppen;
+    // utfällda står de som Medium-rader under gruppen, lika breda som raderna.
+    {
+        ProvGrupp gm("Ändra");
+        auto*     m1 = verktyg(gm, "Flytta");
+        auto*     m2 = verktyg(gm, "Kopiera");
+        auto*     m3 = verktyg(gm, "Sträck");
+        gm.setItemSize(*m3, glaze::RibbonSize::Large);
+        const float före = gm.widthAt(c, 0);
+        gm.setExpanderStart(*m2);
+        check(gm.hasExpander() && gm.widthAt(c, 0) < före,
+              "G5 verktygen i utfällningen räknas inte i gruppens bredd",
+              tal(före) + " → " + tal(gm.widthAt(c, 0)));
+        glaze::Widget& wm = gm;
+        check(plats(gm, *m2, c).w == 0.0f && plats(gm, *m3, c).w == 0.0f &&
+                  plats(gm, *m1, c).w > 0.0f,
+              "G5 infällt: verktygen från startbarnet har ingen yta");
+        gm.openExpander();
+        const gfx::Rectf rg = wm.resolve(c);
+        const gfx::Rectf r2 = plats(gm, *m2, c), r3 = plats(gm, *m3, c);
+        check(r2.y >= rg.y + rg.h && nära(r2.h, st.ribbonRowH) &&
+                  nära(r3.y, r2.y + st.ribbonRowH),
+              "G5 utfällt: en rad per verktyg under gruppen", rekt(r2) + rekt(r3));
+        check(gm.itemSizeFor(*m3, c) == glaze::RibbonSize::Medium,
+              "G5 i utfällningen är ett Large-verktyg en Medium-rad");
+        check(wm.clipRect(c).y + wm.clipRect(c).h >= r3.y + r3.h - 0.5f,
+              "G5 klippet når utfällningens rader", rekt(wm.clipRect(c)));
+        gm.setExpanderPinned(true);
+        check(gm.isExpanderOpen() && gm.isExpanderPinned(), "G5 knappnålen fäster");
+        gm.closeExpander();
+        check(!gm.isExpanderOpen() && plats(gm, *m2, c).w == 0.0f,
+              "G5 infälld: knappnålen släpper och raderna försvinner");
+    }
 
     // G4 — dialogstartaren: ett släpp över den fyrar onLaunch, utanför inte.
     g.setDialogLauncher(true);
@@ -590,6 +627,41 @@ void fallUtfallningen()
     w.window().renderFrame();
     check(!w.rita.isFlyoutOpen() && !w.rita.isLifted(), "U5 ett tryck till fäller in");
     somFull(w, ta(w), "U5");
+
+    // U6 — FLER VERKTYG: fältet brett igen; rubrikradens ▾ fäller ut verktygen
+    // från startbarnet under gruppen, ovanpå ytan; knappnålen fäster, och ▾
+    // fäller in också en fäst utfällning.
+    w.band.dock = glaze::Dock::Top;
+    w.band.width = 0;
+    w.rita.setExpanderStart(*w.rita.children()[3]);
+    w.invalidate();
+    w.window().renderFrame();
+    const glaze::Ctx  gc6 = w.rita.behaviorCtx();
+    const gfx::Rectf  rg6 = w.rita.resolve(gc6);
+    check(!w.rita.isCollapsed(gc6), "U6 i ett brett fält är gruppen hel");
+    const gfx::Pointf rubrik{rg6.x + rg6.w / 2.0f,
+                             rg6.y + rg6.h - st.ribbonTitleH * s / 2.0f};
+    w.klicka(rubrik);
+    w.window().renderFrame();
+    check(w.rita.isExpanderOpen() && w.rita.isLifted(), "U6 ▾ fäller ut fler verktyg");
+    glaze::Widget&   mer = *w.rita.children()[3];
+    const gfx::Rectf rm  = mer.resolve(mer.behaviorCtx());
+    check(rm.w > 0.0f && rm.y >= rg6.y + rg6.h - 0.5f,
+          "U6 verktygen står i rader under gruppen", rekt(rm));
+    const int före6 = w.yta.tryck;
+    w.klicka({rm.x + rm.w / 2.0f, rm.y + rm.h / 2.0f});
+    check(w.yta.tryck == före6, "U6 en rad i utfällningen tar trycket från ytan");
+    // Knappnålen: nederst till vänster i utfällningen.
+    const gfx::Rectf  rsl = w.rita.liftedRect(gc6);
+    const gfx::Pointf nål{rsl.x + st.ribbonTitleH * s / 2.0f,
+                          rsl.y + rsl.h - st.ribbonTitleH * s / 2.0f};
+    w.klicka(nål);
+    check(w.rita.isExpanderPinned(), "U6 knappnålen fäster utfällningen");
+    w.klicka(rubrik);
+    w.window().renderFrame();
+    check(!w.rita.isExpanderOpen() && !w.rita.isLifted(),
+          "U6 ▾ fäller in också en fäst utfällning");
+    somFull(w, ta(w), "U6");
 }
 
 } // namespace

@@ -72,7 +72,8 @@
 #
 # Id 440–449 är MENYFLIKSFÄLTETS: minimeringsknappens tooltip i sina två
 # lägen (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" —
-# Windows och Offices ord; "Minimize the Ribbon"/"Expand the Ribbon").
+# Windows ord; "Minimize the Ribbon"/"Expand the Ribbon"), och 442 gruppens ▾
+# som fäller ut fler verktyg ("Fler verktyg"/"More tools").
 #
 # Id 81–83: meddelanderutans "Abort" (81 — att låna `Cancel` är fel på
 # engelska och finska), filstorlekens byte-enhet (82 — "B", men finskans tavu
@@ -221,6 +222,7 @@ id 421 "Kontroll"
 id 430 "Ogiltigt värde"
 id 440 "Minimera menyfliksområdet"
 id 441 "Expandera menyfliksområdet"
+id 442 "Fler verktyg"
 
 # ---------------------------------------------------------------- engelska
 lang en English
@@ -328,6 +330,7 @@ id 421 "Control"
 id 430 "Invalid value"
 id 440 "Minimize the Ribbon"
 id 441 "Expand the Ribbon"
+id 442 "More tools"
 
 # ------------------------------------------------- norska (bokmål: nb)
 lang nb Norsk bokmål
@@ -435,6 +438,7 @@ id 421 "Kontroll"
 id 430 "Ugyldig verdi"
 id 440 "Minimer båndet"
 id 441 "Utvid båndet"
+id 442 "Flere verktøy"
 
 # ----------------------------------------------------------------- finska
 lang fi Suomi
@@ -542,3 +546,4 @@ id 421 "Ohjausobjekti"
 id 430 "Virheellinen arvo"
 id 440 "Pienennä valintanauha"
 id 441 "Laajenna valintanauha"
+id 442 "Lisää työkaluja"

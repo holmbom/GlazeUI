@@ -2359,6 +2359,7 @@ const Vantad kVantadMatris[] = {
     {"glaze::RibbonGroup",   "text",          false},
     {"glaze::RibbonGroup",   "dialogLauncher", false},
     {"glaze::RibbonGroup",   "img",           false},
+    {"glaze::RibbonGroup",   "expanderPinned", false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -3002,6 +3003,19 @@ void fallMenyfliksfalt()
     check(grupp->img().valid(), "menyfliksfält: gruppens bild (`img`) utförs", "");
     bld::applyProp(*grupp, {"img", "{}"}, o);
     check(!grupp->img().valid(), "menyfliksfält: `{}` tar bort gruppens bild", "");
+
+    // Fler verktyg: startbarnet med barnet, knappnålen som setter-fält.
+    auto* mer = grupp->add<glaze::ToolButton>();
+    mer->name = "mer";
+    check(bld::applyCall(*grupp, bld::Call{"setExpanderStart", "mer"}, o) &&
+              grupp->hasExpander(),
+          "menyfliksfält: setExpanderStart med barnet utförs", "");
+    check(!bld::applyCall(*grupp, bld::Call{"setExpanderStart", "saknas"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setExpanderStart", "mer, linje"}, o),
+          "menyfliksfält: okänt barn och fel antal är OPAKA", "");
+    bld::applyProp(*grupp, {"expanderPinned", "true"}, o);
+    check(grupp->isExpanderPinned() && grupp->isExpanderOpen(),
+          "menyfliksfält: expanderPinned fäster utfällningen", "");
 }
 
 // =================================================== TALFÄLTET

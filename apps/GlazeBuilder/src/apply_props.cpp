@@ -4498,6 +4498,21 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         return true;
     }
 
+    // GRUPPENS FLER VERKTYG — `setExpanderStart(barn)`: barnet slaget som ovan.
+    // Fel argument ⇒ logg + OPAK rad, gruppen orörd.
+    if (auto* rg = dynamic_cast<glaze::RibbonGroup*>(&w);
+        rg && call.method == "setExpanderStart") {
+        std::vector<std::string> a = delaArgument(call.args);
+        glaze::Widget*           barn = nullptr;
+        if (a.size() != 1 || !argBarn(*rg, a, 0, barn)) {
+            gfx::log("%s(%s): opak setExpanderStart-rad (ett barn i gruppen, "
+                     "gruppen lämnas ORÖRD)", origin, w.name.c_str());
+            return false;
+        }
+        rg->setExpanderStart(*barn);
+        return true;
+    }
+
     // STATUSRADENS FÄLT — kollektionsvokabulären:
     // `addPanel([text[, bredd[, fyll]]])` · `setPanel(index, text[, bredd[,
     // fyll]])` · `setPanels({…})` och textens egen `setPanelText(index,

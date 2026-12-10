@@ -47,6 +47,16 @@
 // fäller in den. Utfällningen står under gruppen, klämd mot flikens högerkant.
 // En SATT `width` kollapsar aldrig, inte heller till en knapp. Hopfälld och
 // infälld visar gruppen inga barn (`showsChildren`), så Tab går inte in.
+//
+// FLER VERKTYG (`▾`): med `setExpanderStart(barn)` står verktygen från det
+// barnet och framåt i barnordning INTE i gruppen utan i en utfällning under
+// den, som rader i Medium-form lika breda som gruppen. Rubrikraden (utom
+// startaren) får en ▾ och är knappen: ett tryck fäller ut eller in. En
+// KNAPPNÅL nederst till vänster i utfällningen fäster den
+// (`setExpanderPinned`): fäst står den kvar så länge gruppen syns, annars
+// fälls den in av lämna-prövningen och Escape. Utfälld är gruppen lyft. I den
+// hopfällda gruppen hänger ▾ i utfällningens rubrikrad, och fler verktyg
+// fälls ut under den.
 
 namespace glaze {
 
@@ -103,12 +113,27 @@ public:
     void closeFlyout();
     bool isFlyoutOpen() const { return open_; }
 
-    // Utfälld är gruppen LYFT: den lyfta ytan är knappen och utfällningen.
+    // FLER VERKTYG (se ovan). Startbarnet får sättas före `adopt` (pekaren
+    // jämförs bara) och glöms när barnet tas bort. Knappnålen är ett
+    // setter-fält; att fälla ut och in är användarens och kodens.
+    void setExpanderStart(Widget& start);
+    bool hasExpander() const;
+    void setExpanderPinned(bool on);
+    bool isExpanderPinned() const { return expPinned_; }
+    void openExpander();
+    void closeExpander();
+    bool isExpanderOpen() const { return expOpen_ || expPinned_; }
+
+    // Tooltipen per del: ▾ och knappnålen.
+    TrText toolTipAt(const Ctx& c, float x, float y) const override;
+
+    // Utfälld är gruppen LYFT: den lyfta ytan är knappen och utfällningarna.
     gfx::Rectf liftedRect(const Ctx& c) const override;
     gfx::Rectf paintBounds(const Ctx& c) const override;
     bool       showsChildren() const override;
 
-    // setProp-egenskaper: text, dialogLauncher, img. Storlekarna är Call-satser.
+    // setProp-egenskaper: text, dialogLauncher, img, expanderPinned.
+    // Storlekarna och startbarnet är Call-satser.
     bool setProp(const std::string& key, const std::string& value) override;
     bool setTextToken(const std::string& key, const TrText& value) override
     {
@@ -147,11 +172,26 @@ private:
     // Knappens innehåll: bilden över rubriken.
     Content    buttonContent(const Ctx& c) const;
     void       drawLauncher(const Ctx& c, const gfx::Rectf& k) const;
+    void       drawTitleRow(const Ctx& c, const gfx::Rectf& box) const;
+    void       drawSlide(const Ctx& c, gfx::Color linje) const;
     ImageSource shownImage() const;
     void       setOpen(bool on);
     bool       watching() const;
     void       leaveCheck();
     bool       pointerOver() const;
+    // FLER VERKTYG: står barnet i utfällningen? Gruppens ram (bounds, eller
+    // den hopfällda gruppens utfällning; tom när den är inne), utfällningen
+    // under den, och de träffbara delarna i rubrikraden och utfällningen.
+    bool       inSlide(const Widget* child) const;
+    bool       slideShown(const Ctx& c) const;
+    gfx::Rectf boxLocal(const Ctx& c, const gfx::Rectf& r) const;
+    gfx::Rectf slideLocal(const Ctx& c, const gfx::Rectf& r) const;
+    gfx::Rectf moreRect(const Ctx& c, const gfx::Rectf& box) const;
+    gfx::Rectf pinRect(const Ctx& c, const gfx::Rectf& slide) const;
+    bool       moreAt(const Ctx& c, float mx, float my) const;
+    bool       pinAt(const Ctx& c, float mx, float my) const;
+    void       syncLift();
+    void       syncLeave();
     // En nivås utlägg i logiska px relativt innehållsytans hörn: varje synligt
     // verktygs rekt och form, och innehållets bredd.
     struct Plats {
@@ -186,6 +226,13 @@ private:
     bool        open_       = false;
     bool        hotButton_  = false;
     Timer       leaveTimer_;   // lämna-prövningen
+
+    // FLER VERKTYG: startbarnet (jämförs bara), utfällt och fäst, och hovern.
+    const Widget* expStart_  = nullptr;
+    bool          expOpen_   = false;
+    bool          expPinned_ = false;
+    bool          hotMore_   = false;
+    bool          hotPin_    = false;
 };
 
 } // namespace glaze
