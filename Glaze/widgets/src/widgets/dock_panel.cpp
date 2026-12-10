@@ -434,12 +434,26 @@ gfx::Rectf DockPanel::titleRect(const Ctx& c, const gfx::Rectf& b) const
                         m.dockHeaderPadX;
         return gfx::Rectf{r.x, r.y + k, r.w, std::max(0.0f, r.h - k)};
     }
-    return gfx::Rectf{b.x + m.dockHeaderPadX, b.y,
+    // Ett GREPP först i raden (stilens `dockHeaderGripW`, Cad) flyttar titeln.
+    const float grepp = m.dockHeaderGripW;
+    return gfx::Rectf{b.x + m.dockHeaderPadX + grepp, b.y,
                       std::max(0.0f, b.w -
                                          static_cast<float>(buttonCount()) *
                                              m.dockHeaderH -
-                                         m.dockHeaderPadX),
+                                         m.dockHeaderPadX - grepp),
                       std::min(m.dockHeaderH, b.h)};
+}
+
+// GREPPET (stilens `dockHeaderGripW`) först i en LIGGANDE rubrikrad, i
+// radens luft — tomt i en stående rubrik, där knapparna står först.
+gfx::Rectf DockPanel::gripRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    const auto& m = *c.style;
+    if (m.dockHeaderGripW <= 0.0f || standingStrip() ||
+        sideHeader() != HeaderSide::Top)
+        return gfx::Rectf{};
+    const gfx::Rectf h = headerRect(c, b);
+    return gfx::Rectf{h.x + m.dockHeaderPadX / 2.0f, h.y, m.dockHeaderGripW, h.h};
 }
 
 // Innehållet under rubriken — tomt när panelen är hopfälld UTAN värd. I en
@@ -586,7 +600,11 @@ void DockPanel::draw(const Ctx& c)
                              .line       = linje,
                              .buttons    = knappar,
                              .standing   = sida != HeaderSide::Top,
-                             .bodyBefore = sida == HeaderSide::Right},
+                             .bodyBefore = sida == HeaderSide::Right,
+                             .grip       = gripRect(c, b),
+                             .buttonsShown =
+                                 !m.dockButtonsOnHover || hovered() ||
+                                 menuOpen_ || pressPart_ != Part::None},
                             text());
 
     if (focused() && focusable() && isEnabled())

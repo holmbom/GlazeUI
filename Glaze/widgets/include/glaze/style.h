@@ -895,6 +895,12 @@ struct Style {
                              // flikarna är parallellogram kant i kant
     bool  tabSelectedBold;   // den valda flikens rubrik fet (alla mäts feta, så
                              // en flik inte ändrar bredd när den väljs)
+
+    // ---- DOCKNINGSPANELENS RUBRIK som en ritpalett — 0/false = som förut.
+    float dockHeaderGripW;   // ett grepp först i rubriken (prickar), 0 = inget
+    bool  dockButtonsOnHover;   // rubrikknapparna syns bara när pekaren står
+                                // över panelen, ett tryck pågår eller menyn är
+                                // öppen
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

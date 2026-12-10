@@ -283,6 +283,8 @@ private:
     gfx::Rectf pinRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf menuRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& b) const;
+    // Greppet först i en liggande rubrik (stilens `dockHeaderGripW`), tomt utan.
+    gfx::Rectf gripRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf bodyRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf partRect(const Ctx& c, const gfx::Rectf& b, Part p) const;
     // Delen under en FYSISK punkt (musvägen, `ctxFor`-Ctx).

@@ -986,6 +986,70 @@ void fallStaendeRubrik()
     }
 }
 
+// ========================================================= CADS RUBRIK
+//
+// RC — DOCKNINGSPANELENS RUBRIK SOM RITPALETT (stilens `dockHeaderGripW` och
+// `dockButtonsOnHover`, Cad): ett grepp först i rubriken, titeln efter det, och
+// knapparnas tecken bara när panelen är tänd. Mätt i ritningen med en
+// inspelande renderare: tecknens och greppets fyllningar i vilofärgen
+// (`textDim`) — till vänster om titeln greppet, i knapparnas ruta tecknen.
+// Slate ritar knapparna alltid och inget grepp.
+// SABOTAGE: greppet borta, knapparna ritade i vila, Slate som tystar dem.
+struct RubrikPanel : glaze::DockPanel {
+    using glaze::DockPanel::DockPanel;
+    using glaze::DockPanel::draw;
+};
+
+struct FyllInspelning final : gfx::NullRenderer {
+    std::vector<std::pair<gfx::Rectf, gfx::Color>> fyll;
+    void fillRect(const gfx::Rectf& r, gfx::Color c) override
+    {
+        fyll.push_back({r, c});
+    }
+    void fillRoundedRect(const gfx::Rectf& r, float, gfx::Color c) override
+    {
+        fyll.push_back({r, c});
+    }
+};
+
+void fallCadRubrik()
+{
+    std::printf("\n=== CADS RUBRIK (RC) ===\n");
+    for (const glaze::UI ui : {glaze::UI::Cad, glaze::UI::Slate}) {
+        const glaze::Style& st = glaze::defaultStyle(ui);
+        FyllInspelning      rec;
+        glaze::Ctx          c = ctxFör(st, 1.0f, {0, 0, 300, 200});
+        c.ui                  = ui;
+        c.theme               = &glaze::defaultTheme(ui).dark;
+        c.r                   = &rec;
+        Yta         rot;
+        RubrikPanel p{"Palett"};
+        p.dock = glaze::Dock::Fill;
+        rot.adopt(p);
+        const glaze::Ctx pc = barnCtx(rot, c);
+        glaze::Ctx       dc = pc;
+        dc.box              = p.resolve(pc);
+        p.draw(dc);
+        const gfx::Color vila = c.theme->colors.textDim;
+        const float      H    = st.dockHeaderH;
+        int vänster = 0, knappar = 0;
+        for (const auto& [r, col] : rec.fyll) {
+            if (col.r != vila.r || col.g != vila.g || col.b != vila.b ||
+                r.y >= H)
+                continue;
+            if (r.x < st.dockHeaderPadX + st.dockHeaderGripW)
+                ++vänster;
+            if (r.x >= 300.0f - 2.0f * H)
+                ++knappar;
+        }
+        const bool cad = ui == glaze::UI::Cad;
+        check(cad ? (vänster > 0 && knappar == 0) : (vänster == 0 && knappar > 0),
+              std::string(cad ? "RC Cad: greppet först i rubriken, knapparna tysta i vila"
+                              : "RC Slate: inget grepp, knapparna synliga"),
+              std::to_string(vänster) + " / " + std::to_string(knappar));
+    }
+}
+
 // =================================================================== BANDEN
 //
 // VERKTYGSFÄLTEN: tre liggande fält — två i band 0 och
@@ -6652,6 +6716,7 @@ int main(int argc, char** argv)
     std::printf("dock_gate\n");
     fallLayout();
     fallStaendeRubrik();   // RS
+    fallCadRubrik();       // RC
     fallBand();
     fallStrangen();
     fallMedFonster();

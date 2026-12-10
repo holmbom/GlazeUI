@@ -21,6 +21,7 @@ versionen sätts.
 
 ## Nästa
 
+- **New** — Cad: dockningspanelen som ritpalett — ett grepp först i rubriken, knapparna bara när pekaren står över panelen, och panelens yta i fönstrets färg (`Style::dockHeaderGripW`/`dockButtonsOnHover`).
 - **New** — Namnlisten: `TopBar::setCenterTitle` ställer titeln mitt i fönstret också när namnlisten bär menyer och glyfer, så länge den ryms där.
 - **New** — Cad: flikkontrollens och flikremsans liggande flikar är sneda dokumentflikar kant i kant på en mörk rad, den valda med fet rubrik (`Style::tabSlant`/`tabSelectedBold`, `Draw::slanted`).
 - **New** — Flikarna: `TabControl` får `+` (`setShowAddButton`, `onAdd`), och både `TabControl` och `TabStrip` en ☰-knapp med en meny över alla flikar (`setShowListButton`).

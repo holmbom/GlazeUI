@@ -510,6 +510,10 @@ constexpr Style kSlateRegular{
     // ---- Dokumentflikarna: Slate har flikformen.
     /* tabSlant        */ 0.0f,
     /* tabSelectedBold */ false,
+
+    // ---- Dockningspanelens rubrik: knapparna alltid synliga, inget grepp.
+    /* dockHeaderGripW    */ 0.0f,
+    /* dockButtonsOnHover */ false,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -819,6 +823,11 @@ constexpr Style kCadRegular = [] {
     // med fet rubrik. Lutningen en tredjedel av radens höjd (24).
     m.tabSlant        = 8.0f;
     m.tabSelectedBold = true;
+
+    // ---- Dockningspanelens rubrik som en ritpalett: ett grepp först i raden
+    // (verktygsfältets, `toolGripW`), och knapparna tysta tills pekaren kommer.
+    m.dockHeaderGripW    = 6.0f;
+    m.dockButtonsOnHover = true;
 
     return m;
 }();
