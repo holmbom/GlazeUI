@@ -31,6 +31,11 @@ constexpr float kHueSat    = 0.70f;
 constexpr float kHueLight  = 0.34f;   // ljust läge
 constexpr float kHueDark   = 0.62f;   // mörkt läge
 constexpr float kBrightUp  = 0.10f;   // de ljusa varianterna: ett steg ljusare
+// En palett vars yta ligger NÄRA kulörernas ljushet (Graphites ljusare fält i
+// mörkt läge) MÄTS: ljusheten flyttas bort från ytan i steg om `kLightStep`
+// tills kulören håller `kMinContrast` — de paletter som redan håller rörs inte.
+constexpr float kMinContrast = 3.0f;
+constexpr float kLightStep   = 0.02f;
 // Gult är amber-vinkeln, som temats varningsroll — rent gult (60°) blir
 // oläsligt mot en ljus yta vid varje ljushet som behåller kulören.
 
@@ -76,9 +81,13 @@ TerminalPalette themePalette(bool dark, const Theme::Variant& v)
         {C::Magenta, C::BrightMagenta, Hue::Violet}, {C::Cyan, C::BrightCyan, Hue::Teal},
     };
     for (const auto& k : kulörer) {
-        const float h = color::hueDegrees(k.hue);
-        p[k.bas]      = color::hsl(h, kHueSat, l);
-        p[k.ljus]     = color::hsl(h, kHueSat, std::min(1.0f, l + kBrightUp));
+        const float h  = color::hueDegrees(k.hue);
+        float       lk = l;
+        while (color::contrast(color::hsl(h, kHueSat, lk), bg) < kMinContrast &&
+               (dark ? lk < 1.0f : lk > 0.0f))
+            lk = std::clamp(lk + (dark ? kLightStep : -kLightStep), 0.0f, 1.0f);
+        p[k.bas]  = color::hsl(h, kHueSat, lk);
+        p[k.ljus] = color::hsl(h, kHueSat, std::min(1.0f, lk + kBrightUp));
     }
     p[C::Foreground]    = fg;
     p[C::Background]    = bg;
