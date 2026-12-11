@@ -1627,3 +1627,26 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   koordinater följer; över etiketterna, knapparna och fältet är pekaren
   tillbaka; utanför fönstret försvinner hårkorset. Kommandoraden är
   halvgenomskinlig mot rutnätet, och texten är mörk.
+
+## Utseendet per fönster, ärvt som förval (grenen `utseende-per-fonster`, 2026-12-11) — Wayland OCH X11
+
+Delad kod i widget-lagret (`AppWindow::setWindowUI` m.fl., `refreshAppearance`,
+`owner_` före mätningen i `showOwned`), körd bara på Windows; ingen backendkod är
+ändrad.
+
+- [ ] **Ett fönster i en annan ritning än appen.** *Gör:* demo — Arkiv ▸ Nytt
+  fönster, välj "Cad" i "Fönstrets utseende"; öppna där Om…, Visa
+  meddelanderutan, Fritt fönster och en vallista, och håll pekaren över en
+  knapp. *Rätt utfall:* det andra fönstret, dialogerna, meddelanderutan, det
+  fria fönstret, listans popup och tooltipen ritas i Cad med Graphite, i rätt
+  storlek från första bilden; huvudfönstret står kvar i appens utseende. "Ärvt"
+  tar tillbaka huvudfönstrets.
+- [ ] **Rundade hörn och namnlistens kantluft per fönster.** *Gör:* som ovan, med
+  appen i Glaze och det andra fönstret i Cad och tillbaka. *Rätt utfall:* varje
+  fönsters hörn rundas efter SIN stil (`windowRadius`, avgjort när fönstret
+  öppnas), och kapselklustrets luft mot kanten är lika stor som mot barens över-
+  och underkant i båda.
+- [ ] **Stilbyte med en öppen popup.** *Gör:* `appearance_gate` på Wayland och
+  X11 (U11 byter ägarens stil med en popup öppen — för hand går det inte, ett
+  klick i huvudfönstret stänger listan först). *Rätt utfall:* grön, och på
+  Wayland inget protokollfel när popupen rivs.
