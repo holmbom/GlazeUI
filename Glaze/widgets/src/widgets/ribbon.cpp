@@ -27,6 +27,9 @@ Ribbon::Ribbon()
 {
     dock               = Dock::Top;
     leaveTimer_.onTick = [this] { flyoutCheck(); };
+    // Formmenyns ▾ ritas nedtryckt medan menyn är öppen (`formMenu_.isOpen()`
+    // i ritningen) — en stängning med Escape eller ett klick utanför ritar om.
+    formMenu_.onChainClosed = [this] { invalidate(); };
 }
 
 // ---------------------------------------------------------------- flikarna
