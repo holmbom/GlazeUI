@@ -1,55 +1,38 @@
 #pragma once
 #include <algorithm>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "glaze_terminal/pty.h"
 
-// INTERN — det OS-lagren delar (Networkings `sys.h`-form): Pty::Impl
-// definieras per OS i pty_win.cpp respektive pty_posix.cpp, och MILJÖN räknas
-// här, en gång. Ren std och utan tillstånd (dll_gate).
+// INTERN — det pty-lagren delar (Networkings `sys.h`-form): Pty::Impl
+// definieras per OS i pty_win.cpp respektive pty_posix.cpp. Miljön slås ihop
+// av processlagret (`glaze::ipc::applyEnvironment`); här står bara terminalens
+// förval. Ren std och utan tillstånd (dll_gate).
 
 namespace glaze::term::detail {
 
-using EnvList = std::vector<std::pair<std::string, std::string>>;
-
-// Processens miljö med appens ändringar, och förvalen `TERM=xterm-256color`
-// och `COLORTERM=truecolor` där appen inte nämnt dem (appen vinner
-// alltid, också med en borttagning). `same` jämför två namn: skiftlägesokänsligt
-// på Windows, exakt på POSIX.
-template <class Same>
-EnvList mergeEnvironment(EnvList base, const std::vector<EnvChange>& changes, Same same)
+// Appens ändringar med förvalen `TERM=xterm-256color` och
+// `COLORTERM=truecolor` FÖRE, där appen inte nämnt dem — appen vinner alltid,
+// också med en borttagning.
+inline std::vector<EnvChange> withTerminalDefaults(const std::vector<EnvChange>& app)
 {
-    auto find = [&](const std::string& namn) {
-        return std::find_if(base.begin(), base.end(),
-                            [&](const auto& p) { return same(p.first, namn); });
+    struct Förval {
+        const char* namn;
+        const char* värde;
     };
-    auto nämnd = [&](const char* namn) {
-        return std::any_of(changes.begin(), changes.end(),
-                           [&](const EnvChange& c) { return same(c.name, namn); });
-    };
-    for (const auto& [namn, värde] : {std::pair{"TERM", "xterm-256color"},
-                                      std::pair{"COLORTERM", "truecolor"}})
-        if (!nämnd(namn)) {
-            const auto it = find(namn);
-            if (it != base.end())
-                it->second = värde;
-            else
-                base.emplace_back(namn, värde);
-        }
-    for (const EnvChange& c : changes) {
-        const auto it = find(c.name);
-        if (!c.value) {
-            if (it != base.end())
-                base.erase(it);
-        } else if (it != base.end()) {
-            it->second = *c.value;
-        } else {
-            base.emplace_back(c.name, *c.value);
-        }
+    static constexpr Förval kFörval[] = {{"TERM", "xterm-256color"},
+                                         {"COLORTERM", "truecolor"}};
+    std::vector<EnvChange> ut;
+    for (const Förval& f : kFörval) {
+        const bool nämnd = std::any_of(app.begin(), app.end(), [&](const EnvChange& c) {
+            return ipc::sameEnvironmentName(c.name, f.namn);
+        });
+        if (!nämnd)
+            ut.push_back({f.namn, std::string(f.värde)});
     }
-    return base;
+    ut.insert(ut.end(), app.begin(), app.end());
+    return ut;
 }
 
 } // namespace glaze::term::detail

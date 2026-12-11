@@ -30,53 +30,20 @@
 #include <termios.h>
 #include <unistd.h>
 
-#ifdef __APPLE__
-#include <crt_externs.h>   // _NSGetEnviron — `environ` når inte en dylib
-#endif
+#include <glaze_ipc/command_line.h>
+#include <glaze_ipc/detail/os.h>
+#include <glaze_ipc/environment.h>
 
-#include "glaze_terminal/command_line.h"
 #include "pty_impl.h"
-
-#ifndef __APPLE__
-extern char** environ;
-#endif
 
 namespace glaze::term {
 namespace {
 
-char** processEnvironment()
-{
-#ifdef __APPLE__
-    return *_NSGetEnviron();
-#else
-    return environ;
-#endif
-}
-
-std::string errnoText(const char* vad, int e)
-{
-    return std::string(vad) + ": " + std::generic_category().message(e) + " (" +
-           std::to_string(e) + ")";
-}
-
-void cloexec(int fd) { fcntl(fd, F_SETFD, fcntl(fd, F_GETFD) | FD_CLOEXEC); }
-void nonblock(int fd) { fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK); }
-
-// Ett rör vars ändar inte ärvs av en exec. Linux gör det atomiskt; på macOS
-// finns ingen pipe2, och en fork i en annan tråd mellan pipe och fcntl kan
-// ärva änden — skriven gräns, den stängs vid det barnets exec ändå inte.
-bool cloexecPipe(int fds[2])
-{
-#ifdef __linux__
-    return pipe2(fds, O_CLOEXEC) == 0;
-#else
-    if (pipe(fds) != 0)
-        return false;
-    cloexec(fds[0]);
-    cloexec(fds[1]);
-    return true;
-#endif
-}
+// errno-texterna, CLOEXEC och rören är processlagrets (glaze_ipc/detail/os.h).
+using ipc::detail::cloexecPipe;
+using ipc::detail::errnoText;
+void cloexec(int fd) { ipc::detail::setCloexec(fd); }
+void nonblock(int fd) { ipc::detail::setNonblock(fd); }
 
 // `ptsname` delar en statisk buffert — låset gör den trådsäker här
 // (ptsname_r finns inte på alla macOS-versioner).
@@ -86,30 +53,6 @@ std::string slaveName(int master)
     std::lock_guard<std::mutex> l(lås);
     const char* n = ptsname(master);
     return n ? std::string(n) : std::string();
-}
-
-// Programmet i PATH (före fork — barnet får aldrig söka). Ett namn med `/`
-// används som det står.
-std::string resolveProgram(const std::string& prog)
-{
-    if (prog.find('/') != std::string::npos)
-        return prog;
-    const char* path = std::getenv("PATH");
-    std::string p    = path && *path ? path : "/usr/bin:/bin";
-    std::size_t start = 0;
-    while (start <= p.size()) {
-        std::size_t slut = p.find(':', start);
-        if (slut == std::string::npos)
-            slut = p.size();
-        const std::string dir  = slut > start ? p.substr(start, slut - start) : ".";
-        const std::string full = dir + "/" + prog;
-        struct stat st{};
-        if (stat(full.c_str(), &st) == 0 && S_ISREG(st.st_mode) &&
-            access(full.c_str(), X_OK) == 0)
-            return full;
-        start = slut + 1;
-    }
-    return {};
 }
 
 winsize winSize(int columns, int rows)
@@ -179,31 +122,23 @@ bool Pty::start(const StartInfo& info, std::string& error)
         const char* sh = std::getenv("SHELL");
         program        = sh && *sh ? sh : "/bin/sh";
     }
-    const std::string path = resolveProgram(program);
-    if (path.empty()) {
-        error = "programmet '" + program + "' hittades inte i PATH";
+    // Programmet i PATH (före fork — barnet får aldrig söka).
+    const auto hittad = ipc::findProgram(program);
+    if (!hittad) {
+        error = hittad.error();
         return false;
     }
-    std::vector<std::string> args = splitCommandLine(info.arguments);
+    const std::string&       path = *hittad;
+    std::vector<std::string> args = ipc::splitCommandLine(info.arguments);
     args.insert(args.begin(), program);
     std::vector<char*> argv;
     for (std::string& a : args)
         argv.push_back(a.data());
     argv.push_back(nullptr);
 
-    detail::EnvList bas;
-    for (char** e = processEnvironment(); e && *e; ++e) {
-        const std::string s(*e);
-        const std::size_t eq = s.find('=');
-        if (eq != std::string::npos && eq > 0)
-            bas.emplace_back(s.substr(0, eq), s.substr(eq + 1));
-    }
-    const detail::EnvList env = detail::mergeEnvironment(
-        std::move(bas), info.environment,
-        [](const std::string& a, const std::string& b) { return a == b; });
-    std::vector<std::string> envStr;
-    for (const auto& [namn, värde] : env)
-        envStr.push_back(namn + "=" + värde);
+    // Processens miljö med terminalens förval och appens ändringar.
+    std::vector<std::string> envStr = ipc::detail::environmentStrings(ipc::applyEnvironment(
+        ipc::currentEnvironment(), detail::withTerminalDefaults(info.environment)));
     std::vector<char*> envp;
     for (std::string& e : envStr)
         envp.push_back(e.data());

@@ -7,8 +7,9 @@
 #   glaze_terminal     KÄRNAN — pty-lagret (ConPTY / posix_openpt), VT-tolken,
 #                      skärmmodellen, teckenbredden och sessionen med sina
 #                      trådar. Ren std + OS (kernel32 på Windows, libc på
-#                      POSIX). Bygger fristående: `cmake -S Terminal -B b`,
-#                      och tests/terminal_gate länkar bara den.
+#                      POSIX) + glaze_ipc (processlagret). Bygger fristående:
+#                      `cmake -S Terminal -B b`, och tests/terminal_gate
+#                      länkar bara den.
 #   glaze_terminal_ui  WIDGETEN `glaze::Terminal`, tangentkodningen och
 #                      färgschemana. Det enda som länkar `glaze`, och finns
 #                      därför bara när `glaze` gör det (byggt inifrån
@@ -31,8 +32,16 @@ endif()
 
 find_package(Threads REQUIRED)   # std::thread — sessionens tre trådar
 
+# PROCESSLAGRET — kommandoraden, miljön, PATH-sökningen och Windows-jobbstarten
+# bor i sidopaketet Ipc, en gång. Fristående dras det in här (det drar själv
+# in Threads), och det ska vara byggt i samma läge.
+if(NOT TARGET glaze_ipc)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../Ipc
+                     ${CMAKE_CURRENT_BINARY_DIR}/Ipc)
+endif()
+glaze_require_same_mode(glaze_ipc Terminal)
+
 add_library(glaze_terminal ${_glaze_lib_type}
-    src/command_line.cpp   # kommandoradens regler (CommandLineToArgvW)
     src/text_width.cpp     # teckenbredden ur den committade tabellen
     src/parser.cpp         # Williams DEC ANSI-maskin
     src/screen.cpp         # skärmmodellen, historiken och svaren
@@ -43,7 +52,7 @@ if(GLAZE_SHARED)
 endif()
 target_include_directories(glaze_terminal PUBLIC include)
 target_compile_features(glaze_terminal PUBLIC cxx_std_20)
-target_link_libraries(glaze_terminal PUBLIC Threads::Threads)
+target_link_libraries(glaze_terminal PUBLIC Threads::Threads glaze_ipc)
 # Källan är UTF-8 (svenska feltexter) — fristående finns inte rotens flagga.
 if(MSVC)
     target_compile_options(glaze_terminal PRIVATE /utf-8)
