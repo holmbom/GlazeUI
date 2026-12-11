@@ -283,6 +283,14 @@ public:
     // `focusedWidget() && focusedWidget()->wantsTextInput()`.
     Widget* focusedWidget() const { return focusedWidget_; }
 
+    // SYNS widgeten i trädet? Den själv och varje förfader synlig, och varje
+    // förälder visar sina barn — en widget i en INAKTIV FLIK är synlig men
+    // ligger under en förälder som svarar `showsChildren() == false`.
+    // Tooltipens fråga (källan ska synas), standardknappens (en knapp i en
+    // dold flik tar inte Enter) och utfällningarnas lämna-prövning: EN
+    // definition. Fönstrets eget liv (öppet, dolt) frågas inte här.
+    static bool shownInTree(const Widget& w);
+
     // FÖNSTRETS GENVÄGAR — menyraden, sedan programmenyn,
     // samma namn som `MenuBar`/`AppIcon`/`Menu::tryShortcut`. Svarar om en
     // genväg tog tangenten; efter ett true kan fönstret vara rivet (en
@@ -1548,13 +1556,6 @@ private:
     // från roten ner till widgetens förälder. Behavior-krokar (mouseDown/
     // mouseDrag/caretBlink/mouseWheel) MÅSTE få det här — aldrig rå makeCtx.
     Ctx ctxFor(const Widget& w);
-
-    // SYNS widgeten i trädet? Den själv och varje förfader synlig, och varje
-    // förälder visar sina barn — en widget i en INAKTIV FLIK är synlig men
-    // ligger under en förälder som svarar `showsChildren() == false`.
-    // Tooltipens fråga (källan ska synas) och standardknappens (en
-    // knapp i en dold flik tar inte Enter): EN definition.
-    static bool shownInTree(const Widget& w);
 
     // FOKUSOMBUDETS KEDJA: `w` följt genom `focusProxy()` så länge
     // ombudet är en STRIKT ättling — dit fokus landar när det sätts på `w`.

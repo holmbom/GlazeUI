@@ -292,12 +292,7 @@ void Ribbon::syncLift()
 bool Ribbon::flyoutWatching() const
 {
     const AppWindow* f = appWindow();
-    if (!flyOpen_ || !f || !f->isOpen() || f->isHidden())
-        return false;
-    for (const Widget* w = this; w; w = w->parent())
-        if (!w->isVisible())
-            return false;
-    return true;
+    return flyOpen_ && f && f->isOpen() && !f->isHidden() && AppWindow::shownInTree(*this);
 }
 
 // LÄMNAR = pekaren utanför raden och utfällningen, inget fokus och inget tryck

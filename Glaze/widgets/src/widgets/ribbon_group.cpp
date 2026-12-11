@@ -883,20 +883,12 @@ void RibbonGroup::setOpen(bool on)
 
 namespace {
 
-// Syns gruppen i ett öppet fönster: varje förfader synlig och visar sina barn
-// (en ovald flik gör det inte)?
+// Syns gruppen i ett öppet fönster (`AppWindow::shownInTree` — en ovald flik
+// visar inte sina barn)?
 bool synsIFönster(const Widget& g)
 {
     const AppWindow* f = g.appWindow();
-    if (!f || !f->isOpen() || f->isHidden())
-        return false;
-    for (const Widget* w = &g; w; w = w->parent()) {
-        if (!w->isVisible())
-            return false;
-        if (w->parent() && !w->parent()->showsChildren())
-            return false;
-    }
-    return true;
+    return f && f->isOpen() && !f->isHidden() && AppWindow::shownInTree(g);
 }
 
 } // namespace
