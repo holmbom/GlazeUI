@@ -1,5 +1,7 @@
 #include "second_window.h"
 
+#include <iterator>
+
 #include "about_dialog.h"
 
 void SecondWindow::omClicked(glaze::Widget*, glaze::ClickArgs&)
@@ -25,6 +27,42 @@ void SecondWindow::frittClicked(glaze::Widget*, glaze::ClickArgs&)
 void SecondWindow::stangClicked(glaze::Widget*, glaze::ClickArgs&)
 {
     close();   // begär stängning — App verkställer i pump-svansen
+}
+
+void SecondWindow::onLoad(glaze::Widget*, glaze::EventArgs&)
+{
+    fyllUtseende();
+    utsDd.setSelectedIndex(0);
+}
+
+void SecondWindow::onLanguageChanged()
+{
+    fyllUtseende();
+}
+
+// Raderna: först ÄRVT — fönstret ritas med huvudfönstrets utseende, som det
+// ärver som ägt fönster — sedan de tre ritningarna. Egennamnen översätts
+// inte. Valet står kvar över en omfyllning.
+void SecondWindow::fyllUtseende()
+{
+    const int valt = utsDd.selectedIndex();
+    utsDd.setItems({trs(demo::str::UtseendeArvt), "Glaze", "Slate", "Cad"});
+    utsDd.setSelectedIndex(valt);
+}
+
+// FÖNSTRETS EGET UTSEENDE: bara det här fönstret och det det äger (Om-
+// dialogen, meddelanderutan, listornas popuper, det fria fönstret) byter —
+// huvudfönstret står kvar. `setWindowUI` ger familjens tema och stil, och
+// `std::nullopt` ärver huvudfönstrets igen.
+void SecondWindow::utsDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
+{
+    static constexpr glaze::UI kRitningar[] = {glaze::UI::Glaze, glaze::UI::Slate,
+                                               glaze::UI::Cad};
+    const int i = static_cast<glaze::Dropdown*>(sender)->selectedIndex();
+    if (i <= 0)
+        setWindowUI(std::nullopt);
+    else if (i <= static_cast<int>(std::size(kRitningar)))
+        setWindowUI(kRitningar[i - 1]);
 }
 
 // Meddelanderutan — EN rad, som `wxMessageBox`, fast med husets egna

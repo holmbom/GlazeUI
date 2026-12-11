@@ -25,6 +25,8 @@ private:
     glaze::Button fritt;
     glaze::Button stang;
     glaze::Button medd;
+    glaze::Label utsLbl;
+    glaze::Dropdown utsDd;
     void initializeComponent();
 #pragma endregion
 
@@ -33,6 +35,13 @@ private:
     void frittClicked(glaze::Widget* sender, glaze::ClickArgs& e);
     void stangClicked(glaze::Widget* sender, glaze::ClickArgs& e);
     void meddClicked(glaze::Widget* sender, glaze::ClickArgs& e);
+    void utsDdChanged(glaze::Widget* sender, glaze::ChangeArgs& e);
+    void onLoad(glaze::Widget* sender, glaze::EventArgs& e);
+
+    // FÖNSTRETS UTSEENDE: "Ärvt" översätts, så listan fylls i koden — vid
+    // start och vid ett språkbyte (listans poster är strängar).
+    void fyllUtseende();
+    void onLanguageChanged() override;
 
     FreeWindow fritt_;   // användaren äger fönsterobjekten (medlem/stack)
 };

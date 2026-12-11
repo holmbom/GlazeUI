@@ -317,6 +317,8 @@ id 1113 MeddTitel "Meddelanderuta"
 id 1114 SvarPrefix "Svar: "
 id 1115 SvarAbort "Avbryt (abort)"
 id 1116 SvarKontraktsbrott "None — KONTRAKTSBROTT"
+id 1117 UtseendeLbl "Fönstrets utseende"
+id 1118 UtseendeArvt "Ärvt (appens)"
 
 # ---- about_dialog
 id 1120 OmTitel "Om demon"
@@ -914,6 +916,8 @@ id 1113 "Message box"
 id 1114 "Answer: "
 id 1115 "Cancel (abort)"
 id 1116 "None — CONTRACT VIOLATION"
+id 1117 "Window appearance"
+id 1118 "Inherited (the app's)"
 
 # ---- about_dialog
 id 1120 "About the demo"
@@ -1507,6 +1511,8 @@ id 1113 "Meldingsboks"
 id 1114 "Svar: "
 id 1115 "Avbryt (abort)"
 id 1116 "None — KONTRAKTSBRUDD"
+id 1117 "Vinduets utseende"
+id 1118 "Arvet (appens)"
 
 # ---- about_dialog
 id 1120 "Om demoen"
@@ -2100,6 +2106,8 @@ id 1113 "Viestiruutu"
 id 1114 "Vastaus: "
 id 1115 "Peruuta (abort)"
 id 1116 "None — SOPIMUSRIKKOMUS"
+id 1117 "Ikkunan ulkoasu"
+id 1118 "Peritty (sovelluksen)"
 
 # ---- about_dialog
 id 1120 "Tietoja demosta"

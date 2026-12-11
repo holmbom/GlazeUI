@@ -6,8 +6,8 @@ SecondWindow::SecondWindow() { initializeComponent(); }
 void SecondWindow::initializeComponent()
 {
     setTitle(glaze::tr(1100));
-    setContentSize(420, 316);
-    setMinimumSize(420, 316);
+    setContentSize(420, 380);
+    setMinimumSize(420, 380);
     setCancelButton(stang);
 
     appIcon.setNoIcon(true);
@@ -77,10 +77,23 @@ void SecondWindow::initializeComponent()
     medd.x = 12;
     medd.y = 176;
 
+    utsLbl.name = "utsLbl";
+    utsLbl.setText(glaze::tr(1117));
+    utsLbl.setRole(glaze::Label::Role::Dim);
+    utsLbl.x = 12;
+    utsLbl.anchorTop = {"medd", 24};
+
+    utsDd.name = "utsDd";
+    utsDd.width = 190;
+    utsDd.x = 12;
+    utsDd.anchorTop = {"utsLbl", 4};
+
     om.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { omClicked(s, e); };
     fritt.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { frittClicked(s, e); };
     stang.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { stangClicked(s, e); };
     medd.onClick = [this](glaze::Widget* s, glaze::ClickArgs& e) { meddClicked(s, e); };
+    utsDd.onChange = [this](glaze::Widget* s, glaze::ChangeArgs& e) { utsDdChanged(s, e); };
+    glaze::AppWindow::onLoad = [this](glaze::Widget* s, glaze::EventArgs& e) { onLoad(s, e); };
 
     root().adopt(info);
     root().adopt(tips);
@@ -93,4 +106,6 @@ void SecondWindow::initializeComponent()
     root().adopt(fritt);
     root().adopt(stang);
     root().adopt(medd);
+    root().adopt(utsLbl);
+    root().adopt(utsDd);
 }

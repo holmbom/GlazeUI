@@ -39,8 +39,8 @@ void StartWindow::onLoad(glaze::Widget*, glaze::EventArgs&)
                              : us < 1.18f ? 3
                                           : 4);
     // De tre utseende-axlarna mot faktiskt state (app-globalt, som läget).
-    uiDd.setSelectedIndex(ui() == glaze::UI::Slate          ? 1
-                          : ui() == glaze::UI::Cad ? 2
+    uiDd.setSelectedIndex(glaze::App::ui() == glaze::UI::Slate ? 1
+                          : glaze::App::ui() == glaze::UI::Cad ? 2
                                                             : 0);
     syncThemeAndStyleDropdowns();
     syncSprak();
@@ -81,8 +81,8 @@ void StartWindow::syncSprak()
 
     temaDd.setItems({trs(demo::str::LageSystem), trs(demo::str::LageLjust),
                      trs(demo::str::LageMorkt)});
-    temaDd.setSelectedIndex(themeMode() == glaze::ThemeMode::System  ? 0
-                            : themeMode() == glaze::ThemeMode::Light ? 1
+    temaDd.setSelectedIndex(glaze::App::themeMode() == glaze::ThemeMode::System  ? 0
+                            : glaze::App::themeMode() == glaze::ThemeMode::Light ? 1
                                                                      : 2);
 }
 
@@ -112,9 +112,9 @@ void StartWindow::onLanguageChanged()
                        ? trs(demo::str::IngaKlick)
                        : trs(demo::str::HejPrefix) + namn.text() +
                              trs(demo::str::HejSuffix));
-    temaBtn.setText(glaze::tr(themeMode() == glaze::ThemeMode::System
+    temaBtn.setText(glaze::tr(glaze::App::themeMode() == glaze::ThemeMode::System
                                   ? demo::str::TemaSystem
-                              : themeMode() == glaze::ThemeMode::Light
+                              : glaze::App::themeMode() == glaze::ThemeMode::Light
                                   ? demo::str::TemaLjust
                                   : demo::str::TemaMorkt));
 }
@@ -140,13 +140,13 @@ void StartWindow::byggMenyer()
                        [this] { close(); });
 
     menuBar.setHandler(lagePath(demo::str::LageSystem),
-                       [this] { setThemeMode(glaze::ThemeMode::System);
+                       [this] { glaze::App::setThemeMode(glaze::ThemeMode::System);
                                 syncMenyTillstand(); });
     menuBar.setHandler(lagePath(demo::str::LageLjust),
-                       [this] { setThemeMode(glaze::ThemeMode::Light);
+                       [this] { glaze::App::setThemeMode(glaze::ThemeMode::Light);
                                 syncMenyTillstand(); });
     menuBar.setHandler(lagePath(demo::str::LageMorkt),
-                       [this] { setThemeMode(glaze::ThemeMode::Dark);
+                       [this] { glaze::App::setThemeMode(glaze::ThemeMode::Dark);
                                 syncMenyTillstand(); });
     menuBar.setHandler(animeraPath(), [this] {
         // Menyn har REDAN togglat sin egen bock (aktiveringstabellen
@@ -197,7 +197,7 @@ void StartWindow::syncMenyTillstand()
     // Menyns tillstånd är DATA appen äger — ramverket synkar det aldrig
     // åt en. Stigarna är samma som i `.glazeui`, så de två filerna kan
     // läsas mot varandra.
-    const glaze::ThemeMode m = themeMode();
+    const glaze::ThemeMode m = glaze::App::themeMode();
     if (auto* it = menuBar.itemAtPath(lagePath(demo::str::LageSystem)))
         it->checked = (m == glaze::ThemeMode::System);
     if (auto* it = menuBar.itemAtPath(lagePath(demo::str::LageLjust)))
@@ -274,17 +274,17 @@ void StartWindow::temaBtnClicked(glaze::Widget*, glaze::ClickArgs&)
     // Cykla System -> Light -> Dark. System följer OS:ets ljus/mörkt vid
     // varje repaint; Light/Dark låser valet. Bytet är bara en invalidate.
     using glaze::ThemeMode;
-    switch (themeMode()) {
+    switch (glaze::App::themeMode()) {
     case ThemeMode::System:
-        setThemeMode(ThemeMode::Light);
+        glaze::App::setThemeMode(ThemeMode::Light);
         temaBtn.setText(glaze::tr(demo::str::TemaLjust));
         break;
     case ThemeMode::Light:
-        setThemeMode(ThemeMode::Dark);
+        glaze::App::setThemeMode(ThemeMode::Dark);
         temaBtn.setText(glaze::tr(demo::str::TemaMorkt));
         break;
     default:
-        setThemeMode(ThemeMode::System);
+        glaze::App::setThemeMode(ThemeMode::System);
         temaBtn.setText(glaze::tr(demo::str::TemaSystem));
         break;
     }
@@ -321,7 +321,7 @@ void StartWindow::galleriClicked(glaze::Widget*, glaze::ClickArgs&)
 void StartWindow::temaDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 {
     auto* d = static_cast<glaze::Dropdown*>(sender);
-    setThemeMode(d->selectedIndex() == 0   ? glaze::ThemeMode::System
+    glaze::App::setThemeMode(d->selectedIndex() == 0   ? glaze::ThemeMode::System
                  : d->selectedIndex() == 1 ? glaze::ThemeMode::Light
                                            : glaze::ThemeMode::Dark);
     syncMenyTillstand();
@@ -355,7 +355,7 @@ glaze::UI uiByIndex(int i)
 // finns men bara har ett val är information, inte brus.
 void StartWindow::syncThemeAndStyleDropdowns()
 {
-    const glaze::UI u = ui();
+    const glaze::UI u = glaze::App::ui();
 
     // Teman och styles hör till SITT UI — listorna hämtas därför ur det
     // valda UI:t, aldrig ur en global lista. Namn får sammanfalla mellan
@@ -366,7 +366,7 @@ void StartWindow::syncThemeAndStyleDropdowns()
     for (int i = 0; i < glaze::themeCount(u); ++i) {
         const glaze::Theme& t = glaze::themeAt(u, i);
         teman.push_back(t.name);
-        if (t.name == theme().name)
+        if (t.name == glaze::App::theme().name)
             themeSel = i;
     }
     themeDd.setItems(std::move(teman));
@@ -385,21 +385,21 @@ void StartWindow::syncThemeAndStyleDropdowns()
         // kostym, grön så länge kopian bär samma literal. string_view är
         // det som faktiskt jämför tecknen. Unikheten inom ett UI är grindad
         // i tests/contrast_gate.cpp.
-        if (std::string_view(s.name) == std::string_view(style().name))
+        if (std::string_view(s.name) ==
+            std::string_view(glaze::App::style().name))
             styleSel = i;
     }
     styleDd.setItems(std::move(matt));
     styleDd.setSelectedIndex(styleSel);
 }
 
-// UI-bytet: setUI sätter ritningen OCH återställer tema + mått till
-// familjens defaults. Bara BUTTON har än så länge en egen `case
-// UI::Cad:`/`case UI::Glaze:` — övriga widgets faller på
-// `default:` och ritar Slates FORM i den valda familjens färger och mått.
-// Det är väntat, inte en bugg.
+// UI-bytet: APPENS ritning — det varje fönster utan eget val ritas med (det
+// andra fönstret kan ha ett eget, "Fönstrets utseende"). setUI återställer
+// tema + mått till familjens defaults.
 void StartWindow::uiDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 {
-    setUI(uiByIndex(static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
+    glaze::App::setUI(
+        uiByIndex(static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
     syncThemeAndStyleDropdowns();
 }
 
@@ -407,17 +407,19 @@ void StartWindow::uiDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 // Listan kommer ur themeAt() — EN sanning, samma som defaultTheme läser.
 void StartWindow::themeDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 {
-    setTheme(glaze::themeAt(
-        ui(), static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
+    glaze::App::setTheme(glaze::themeAt(
+        glaze::App::ui(),
+        static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
 }
 
 // Måttaxeln: byter storlek UTAN att lämna familjen. Style äger UI-fontens
-// storlek, så ramverket laddar om fonten i alla öppna fönster — texten byter
+// storlek, så ramverket laddar om fonten i fönstren som ärver den — texten byter
 // storlek och autostorlekarna räknas om.
 void StartWindow::styleDdChanged(glaze::Widget* sender, glaze::ChangeArgs&)
 {
-    setStyle(glaze::styleAt(
-        ui(), static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
+    glaze::App::setStyle(glaze::styleAt(
+        glaze::App::ui(),
+        static_cast<glaze::Dropdown*>(sender)->selectedIndex()));
 }
 
 // Användarskalan: multiplikator ovanpå OS-skalan — ALLT växer,

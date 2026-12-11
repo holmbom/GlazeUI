@@ -638,10 +638,10 @@ tre-fils-modellen och de hårda reglerna.
   ordning EXAKT — listorna står i `.glazeui` och ordningen ÄR kontraktet
   mellan dem. `None`-grenen finns fast den inte kan nås: kan den nås har
   kontraktet brutits, och då ska demon säga det i stället för att tiga.
-  **Previewn visar tomma dropdowns** — `setItems`/`setSelectedIndex` körs i
-  `initializeComponent`, som varken glaze-render eller buildern kör (den
-  befintliga 💡-raden om tillstånd i `.glazeui`). I den körda appen är de
-  fyllda.
+  **`utsDd` — FÖNSTRETS UTSEENDE**: Ärvt (`setWindowUI(std::nullopt)`) eller Glaze/Slate/Cad (`setWindowUI`) —
+  bara det här fönstret och det det äger byter, huvudfönstret står kvar. "Ärvt" (1118) översätts, så listan fylls i
+  `onLoad` och `onLanguageChanged` (`fyllUtseende`) och står TOM i previewn; startfönstrets väljare är APPENS
+  (`glaze::App::setUI` …).
 - **`about_dialog.h/.cpp`** — Om-dialogen, HELT handskriven C++ (ingen
   builder-region): kvittot på fönstermodellen — en dialog är ett vanligt
   AppWindow med `setModal(true)` i ctorn, och knapparna BÄR SVARET
