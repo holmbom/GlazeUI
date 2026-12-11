@@ -429,10 +429,10 @@ void drawCategoryRow(const Ctx& c, const gfx::Rectf& r, const std::string& text,
 }
 
 float categoryRowWidth(const Ctx& c, const std::string& text,
-                       const ImageSource& img, float padX)
+                       const ImageSource& img, float padX, float rowH)
 {
     const auto& m     = *c.style;
-    const float bredd = imageBox(c, img).w;
+    const float bredd = rowicon::fitHeight(imageBox(c, img), rowH).w;
     const float bild  = bredd > 0.0f ? bredd + m.iconGap : 0.0f;
     switch (c.ui) {
     // CAD — namnet mäts fett, och pilen står efter det.
