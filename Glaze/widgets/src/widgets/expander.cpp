@@ -164,8 +164,9 @@ gfx::Sizef Expander::contentSize(const Ctx& c) const
         // med en satt höjd (den är den utfällda).
         gfx::Sizef s = Widget::contentSize(c);
         if (width <= 0.0f)
-            s.w = std::max(s.w, valuecell::categoryRowWidth(
-                                    c, text(), img_, c.style->expanderPadX));
+            s.w = std::max(s.w, valuecell::categoryRowWidth(c, text(), img_,
+                                                            c.style->expanderPadX,
+                                                            c.style->expanderHeaderH));
         if (!expanded_)
             s.h = c.style->expanderHeaderH;
         return s;

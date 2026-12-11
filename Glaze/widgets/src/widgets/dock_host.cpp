@@ -26,7 +26,7 @@
 
 #include "../dock/dock_float.h"
 #include "../dock/dock_model.h"
-#include "../ease.h"
+#include "../overlay_watch.h"
 #include "../menu_query.h"
 #include "../sash.h"
 #include "../text_field.h"
@@ -42,29 +42,10 @@ using detail::docksOpen;
 using detail::isDockEdge;
 using detail::isStandingEdge;
 
+using detail::holdsFocus;
+using detail::pressIn;
+
 namespace {
-
-// Håller widgeten, eller någon i dess delträd, tangentfokus?
-bool hållerFokus(const Widget& w)
-{
-    if (w.focused())
-        return true;
-    for (const Widget* b : w.children())
-        if (hållerFokus(*b))
-            return true;
-    return false;
-}
-
-// Pågår ett TRYCK i widgeten eller dess delträd?
-bool tryckI(const Widget& w)
-{
-    if (w.pressed())
-        return true;
-    for (const Widget* b : w.children())
-        if (tryckI(*b))
-            return true;
-    return false;
-}
 
 // Ligger `w` någonstans under `förfader`?
 bool liggerUnder(const Widget& w, const Widget& förfader)
@@ -625,19 +606,8 @@ void DockHost::shownChanged()
 void DockHost::syncHideTimer()
 {
     const AppWindow* f = appWindow();
-    if (!watching()) {
-        hideTimer_.stop();   // no-op när den inte går
-        return;
-    }
-    // 0 = timerns minsta intervall: ingen händelsekrok säger att pekaren
-    // eller fokus lämnat delträdet (och förkastade dem), så prövningen är
-    // alltid timerns.
-    const int ms = std::max(f->style().dockHideDelayMs, Timer::kMinIntervalMs);
-    if (hideTimer_.isRunning() && hideTimer_.interval() == ms)
-        return;
-    hideTimer_.setInterval(ms);   // en gående timer startas om med perioden
-    if (!hideTimer_.isRunning())
-        hideTimer_.start();
+    const bool       w = watching();   // kräver ett öppet fönster
+    detail::syncLeaveTimer(hideTimer_, w, w ? f->style().dockHideDelayMs : 0);
 }
 
 // LÄMNAR = alla fyra är utanför panelen samtidigt: pekaren (över
@@ -650,7 +620,7 @@ void DockHost::hideCheck()
         hideTimer_.stop();   // värden eller fönstret syns inte — inga fler tick
         return;
     }
-    if (pointerOverOverlay(*o) || hållerFokus(*o) || tryckI(*o) ||
+    if (pointerOverOverlay(*o) || holdsFocus(*o) || pressIn(*o) ||
         subtreeHasOpenPopup(*o) || menuPresentationHostedIn(*o))
         return;
     collapseOverlay();
@@ -729,8 +699,7 @@ void DockHost::startAnim(DockPanel& p, bool overlay, bool out)
         anims_.erase(gammal);
     if (!canAnimate())
         return;
-    a.ms = static_cast<float>(appWindow()->style().dockAnimMs) *
-           std::abs(a.to - a.from);
+    a.ms = detail::glideMs(appWindow()->style().dockAnimMs, a.from, a.to);
     if (a.ms <= 0.0f)
         return;
     anims_.push_back(a);
@@ -755,14 +724,11 @@ void DockHost::stepAnims()
         return;
     const std::uint64_t nu = gfx::ticksMs();
     for (auto it = anims_.begin(); it != anims_.end();) {
-        const double t = static_cast<double>(nu - it->start) /
-                         static_cast<double>(it->ms);
-        if (!owns(it->panel) || t >= 1.0) {
+        if (!owns(it->panel) ||
+            !detail::glideStep(it->from, it->to, it->start, it->ms, nu, it->now)) {
             it = anims_.erase(it);
             continue;
         }
-        it->now = it->from +
-                  (it->to - it->from) * static_cast<float>(detail::easeInOut(t));
         ++it;
     }
     invalidate();
@@ -1307,16 +1273,8 @@ void DockHost::frameStep()
     // delvis omritning, och efter skadeinsamlingen. Det postar i stället ETT
     // steg till pump-svansen (ritytans tick-mönster), och varje ritning i den
     // här bilden läser samma andelar.
-    if (!anims_.empty() && !stepPosted_) {
-        stepPosted_                   = true;
-        const std::weak_ptr<char> liv = lifeToken();
-        glaze::app().post([this, liv] {
-            if (liv.expired())
-                return;   // värden dog innan steget kom fram
-            stepPosted_ = false;
-            stepAnims();
-        });
-    }
+    if (!anims_.empty())
+        detail::postStepOnce(*this, stepPosted_, [this] { stepAnims(); });
 }
 
 // De fyra tillstånden (princip 7):
@@ -3253,7 +3211,7 @@ bool DockHost::descendantKeyDown(gfx::Key k, std::uint32_t mods)
     // handtag (fokusvakten i `panelStateChanged`).
     if (k == gfx::Key::Escape &&
         !(mods & (gfx::kModCtrl | gfx::kModAlt | gfx::kModShift)))
-        if (DockPanel* o = overlayPanel(); o && hållerFokus(*o)) {
+        if (DockPanel* o = overlayPanel(); o && holdsFocus(*o)) {
             collapseOverlay();
             return true;
         }
@@ -3265,7 +3223,7 @@ bool DockHost::descendantKeyDown(gfx::Key k, std::uint32_t mods)
     syncModel();
     for (Widget* ch : children()) {
         auto* p = dynamic_cast<DockPanel*>(ch);
-        if (!p || !hållerFokus(*p))
+        if (!p || !holdsFocus(*p))
             continue;
         const detail::DockCell* cell = model_->cellOf(*p);
         if (!cell)
@@ -3364,13 +3322,13 @@ void DockHost::guardFocus()
         // till sitt flytande fönster (det har ingen yta
         // här längre, som en flytande panel på väg ut). Ett synligt, dockat
         // fält får stå.
-        if (auto* t = dynamic_cast<ToolBar*>(ch); t && hållerFokus(*t)) {
+        if (auto* t = dynamic_cast<ToolBar*>(ch); t && holdsFocus(*t)) {
             if ((!t->isVisible() || t->isFloating()) && !focusCenter())
                 focusHostOrClear();
             return;
         }
         auto* p = dynamic_cast<DockPanel*>(ch);
-        if (!p || !hållerFokus(*p))
+        if (!p || !holdsFocus(*p))
             continue;
         if (p->isVisible() && showsPanel(*p))
             return;   // panelen syns — fokus får stå

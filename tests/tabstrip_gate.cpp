@@ -336,29 +336,37 @@ void fallRitningen()
     c.box            = w.resolve(c);
     const float h    = st.tabHeaderH;   // 24
 
-    auto streck = [&](float y) {
+    // LIGGANDE är Cads flikar dokumentflikar i den sneda formen: remsan fylld
+    // med `titlebar`, ingen baslinje och inget accentstreck — i båda lägena.
+    // SABOTAGE: baslinjen kvar, raden utan yta, den gamla flikformen.
+    auto streck = [&] {
         for (const auto& y2 : rec.ytor)
-            if (y2.c == col.accent && nära(y2.r.y, y) &&
-                nära(y2.r.h, st.tabMarkerW))
+            if (y2.c == col.accent && nära(y2.r.h, st.tabMarkerW))
                 return true;
         return false;
     };
-    auto baslinje = [&](float y) {
+    auto baslinje = [&] {
         for (const auto& y2 : rec.ytor)
-            if (y2.c == col.buttonBorder && nära(y2.r.y, y) &&
-                nära(y2.r.w, 400.0f))
+            if (y2.c == col.buttonBorder && nära(y2.r.w, 400.0f))
+                return true;
+        return false;
+    };
+    auto yta = [&] {
+        for (const auto& y2 : rec.ytor)
+            if (y2.c == col.titlebar && nära(y2.r.w, 400.0f) && nära(y2.r.h, h))
                 return true;
         return false;
     };
 
     w.draw(c);
-    check(streck(h - st.tabMarkerW) && baslinje(h - 1.0f),
-          "T6 Top: strecket och baslinjen mot innehållet NEDANFÖR");
+    check(yta() && !baslinje() && !streck(),
+          "T6 Top: dokumentflikarna — raden fylld med titlebar, ingen baslinje "
+          "och inget streck");
     rec.ytor.clear();
     t.setAlignment(glaze::TabStrip::Alignment::Bottom);
     w.draw(c);
-    check(streck(0.0f) && baslinje(0.0f),
-          "T6 Bottom: strecket och baslinjen mot innehållet OVANFÖR");
+    check(yta() && !baslinje() && !streck(),
+          "T6 Bottom: samma form under innehållet");
 }
 
 // ---------------------------------------------------------- T7 stående
@@ -454,6 +462,53 @@ void fallStaende()
           "T7 Right: strecket och baslinjen mot innehållet TILL VÄNSTER");
 }
 
+// ------------------------------------------------------- T8 alla flikar (☰)
+//
+// ☰ står FÖRST i raden, en kvadrat lika hög som raden: autobredden växer med
+// den, flikarna flyttar en kvadrat åt höger, och ett tryck på den väljer ingen
+// flik (utan fönster öppnas ingen meny). Tooltipen är ramverkets.
+// SABOTAGE: `rowRect` utan ☰, autobredden utan den, ☰ som väljer flik 0.
+void fallAllaFlikar()
+{
+    FalskFont        f;
+    const glaze::Ctx c = ctxFör(glaze::UI::Slate, f);
+
+    ProvRemsa t;
+    t.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    t.setShowListButton(true);
+    const gfx::Sizef m = Meter::measure(t, c);
+    check(nära(m.w, 220 + 28), "T8 ☰ lägger radens höjd till bredden", tal(m.w));
+
+    t.width     = 400;
+    int byten   = 0;
+    t.onChange  = [&] { ++byten; };
+    t.setSelectedIndex(1);
+    t.mouseDown(c, 14, 14);   // ☰
+    check(byten == 0 && t.selectedIndex() == 1, "T8 ett tryck på ☰ väljer ingen flik");
+    // Flik 0: 2 + 28 … 96 (66 bred).
+    t.mouseDown(c, 40, 14);
+    check(byten == 1 && t.selectedIndex() == 0,
+          "T8 flikarna står en kvadrat efter ☰");
+    const glaze::TrText tip  = t.toolTipAt(c, 14, 14);
+    const glaze::TrText alla = glaze::tr(glaze::str::AllTabs);
+    check(tip == alla, "T8 ☰ har tooltipen \"Alla flikar\"", tip.str());
+    check(t.setProp("showListButton", "false") && !t.showsListButton(),
+          "T8 setProp: showListButton");
+
+    // UTAN FLIKAR står `+` efter ☰ och tar trycket (en remsa där alla
+    // dokument stängts måste kunna skapa ett nytt).
+    // SABOTAGE: `addRect` utan ☰-flaggan — `+` hamnar på ☰ och nås aldrig.
+    ProvRemsa tom;
+    tom.width = 400;
+    tom.setShowListButton(true);
+    tom.setShowAddButton(true);
+    int nya   = 0;
+    tom.onAdd = [&] { ++nya; };
+    tom.mouseDown(c, 42, 14);   // ☰ 0..28, `+` 28..56
+    check(tom.mouseUp(c, 42, 14) && nya == 1,
+          "T8 utan flikar: `+` står efter ☰ och fyrar onAdd");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -471,6 +526,7 @@ int main(int argc, char** argv)
     fallTangenterna();
     fallRitningen();
     fallStaende();
+    fallAllaFlikar();
 
     std::printf("\n%s — %d fall, %d fel\n",
                 g_fails == 0 ? "TABSTRIP_GATE GRÖN" : "TABSTRIP_GATE FÄLLD",

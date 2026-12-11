@@ -90,7 +90,7 @@ Widgeten (`glaze::Terminal`, `include/glaze_terminal/terminal.h` +
   `encodePaste`, `clipboardKey`. Tabellen står i keys.h.
 - **`scheme.cpp`** — schemafilen: härledningen ur temat (`panel`, `text`,
   `accent`/`onAccent`, `accentSurface`; svart/vitt som blandningar, kulörerna
-  ur `color::hueDegrees`) och Solarized/One/Tango som data. Talen står HÄR
+  ur `color::hueDegrees` med ljusheten MÄTT mot ytan till 3:1) och Solarized/One/Tango som data. Talen står HÄR
   med skäl (inte i widgetfilen).
 - **`terminal_anchor.cpp`** — INGEN del av widgeten: delade lägets ankare.
 

@@ -54,9 +54,8 @@
 // FÄLLA IN (`setCollapsed`) — I EN VÄRD blir panelen ett HANDTAG i en egen
 // remsa vid sin kant, utanför alla panelremsor, och ett klick på handtaget
 // fäller ut den igen. Måtten står kvar, så den fälls ut i sin gamla storlek.
-// Handtaget vid Top/Bottom bär titeln (och ikonen, `setImg`); vid Left/Right
-// är det en kvadrat med ikonen eller titelns första tecken, och titeln som
-// tooltip — det finns ingen roterad text. UTAN VÄRD krymper panelen till sin
+// Handtaget bär ikonen (`setImg`) och titeln — vid Left/Right stående, vriden
+// ett kvarts varv, och titeln också som tooltip. UTAN VÄRD krymper panelen till sin
 // rubrik åt det håll den är dockad (knappnålen fäller och fäster den), och
 // den hopfällda panelen är ett tabbstopp som Space/Enter fäller ut (i en värd
 // är handtagen värdens tabbstopp i stället).
@@ -110,6 +109,16 @@
 // — där lämnar panelen bara layouten — och ett DOLT värdfönster skapar sina
 // flytande fönster dolda. `appWindow()` på en flytande panel är dess eget
 // fönster: appkod når panelen genom medlemmen, inte genom `find<>()`.
+//
+// RUBRIKENS SIDA (`setHeaderSide`) — en FLYTANDE panel (en palett) kan bära
+// rubriken som en STÅENDE remsa längs vänster- eller högerkanten i stället för
+// överst: remsan är lika bred som rubrikraden är hög, knapparna står staplade
+// överst (stäng, sedan ▾) och titeln läses uppifrån och ned under dem. Draget,
+// dubbelklicket och knapparna gör samma sak i remsan som i raden. Sidan gäller
+// bara medan panelen flyter — dockad eller i en remsa utan värd står rubriken
+// överst som förut, och sidan står kvar till nästa gång panelen flyter. Ingen
+// automatik efter var fönstret står: appen väljer sidan. På Wayland, där det
+// flytande fönstret behåller en namnlist att flytta det med, syns båda.
 
 namespace glaze {
 
@@ -172,6 +181,11 @@ public:
     void       setFloatingBounds(float x, float y, float w, float h);
     gfx::Rectf floatingBounds() const { return floatBounds_; }
 
+    // RUBRIKENS SIDA på en FLYTANDE panel (se headern). Förval `Top`.
+    enum class HeaderSide { Top, Left, Right };
+    void       setHeaderSide(HeaderSide s);
+    HeaderSide headerSide() const { return headerSide_; }
+
     // Öppna om stängd, välj fliken och fäll ut — programmatiskt, så inget
     // `onChange`. En onålad panel fälls ut som overlay. Utan värd: `show()`
     // och utfälld.
@@ -181,7 +195,8 @@ public:
     Handler<ChangeArgs> onChange;
 
     // setProp-egenskaper: text, collapsed, pinned, closable, floating,
-    // floatable (true/false), img ("lista/nyckel", Buttons form). Inget
+    // floatable (true/false), img ("lista/nyckel", Buttons form), headerSide
+    // (top/left/right). Inget
     // `title`-alias — en ny widget har inga äldre filer att vara snäll mot.
     bool setProp(const std::string& key, const std::string& value) override;
 
@@ -244,6 +259,10 @@ protected:
     // overlay medan den är öppen, och en inaktiverad panel stänger den.
     bool hasOpenPopup() const override { return menu_.isOpen(); }
     void enabledChanged() override;
+    // Pekaren NÅGONSTANS i panelen — också över innehållet, där `hovered()`
+    // är barnets — tänder Cads rubrikknappar (`dockButtonsOnHover`). Frågas
+    // varje bild; ett byte ritar om panelen.
+    void frameStep() override;
 
 private:
     // Rubrikradens DELAR. `Header` är dragytan (titeln och den tomma raden);
@@ -254,6 +273,9 @@ private:
     // `b` som argument (gruppramens form): ritningen skickar `c.bounds()`,
     // beteendet `Draw::bounds(c, resolve(c))`.
     bool       standingStrip() const;   // hopfälld vid Left/Right, utan värd
+    // Rubriken som STÅENDE remsa vid en kant — flytande med en sida ≠ Top.
+    // `Top` när rubriken ligger (alla andra fall, också `standingStrip`).
+    HeaderSide sideHeader() const;
     gfx::Rectf headerRect(const Ctx& c, const gfx::Rectf& b) const;
     // Knappen på plats `slot` räknat från ytterkanten (stäng ytterst).
     gfx::Rectf slotRect(const Ctx& c, const gfx::Rectf& b, int slot) const;
@@ -265,6 +287,8 @@ private:
     gfx::Rectf pinRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf menuRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf titleRect(const Ctx& c, const gfx::Rectf& b) const;
+    // Greppet först i en liggande rubrik (stilens `dockHeaderGripW`), tomt utan.
+    gfx::Rectf gripRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf bodyRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf partRect(const Ctx& c, const gfx::Rectf& b, Part p) const;
     // Delen under en FYSISK punkt (musvägen, `ctxFor`-Ctx).
@@ -325,7 +349,9 @@ private:
     gfx::Rectf floatBounds_{};          // plats + innehållsyta, logiska px
     bool       floatPosKnown_ = false;  // platsen är satt (inte "-")
     DockHost*  floatHost_     = nullptr;
+    HeaderSide headerSide_    = HeaderSide::Top;
 
+    bool  pointerIn_   = false;        // pekaren någonstans i panelen (`frameStep`)
     Part  hoverPart_   = Part::None;   // mouseMove — läses med `hovered()`
     Part  pressPart_   = Part::None;   // delen trycket tog (mouseDown)
     bool  pressInside_ = false;        // pekaren kvar över den tryckta knappen

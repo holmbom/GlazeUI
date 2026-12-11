@@ -97,7 +97,8 @@ Target3DState renderView(PaintContext& f, const std::shared_ptr<SceneData>& scen
     LayerFrame                lf = prepareLayers(f, scene, a.labelFade, true);
     f.clip                       = lf.clips.canvas;   // ritytans klipp (clip.h)
     if (main)
-        prepareGrid(f, a.gridSize, a.gridColor, a.gridMinPx, a.gridWidthPx);
+        prepareGrid(f, a.gridSize, a.gridColor, a.gridMinPx, a.gridWidthPx,
+                    a.gridMajor, a.gridMajorColor);
     // TERRÄNGEN: draperingarna ritas om här, i egna mål före
     // huvudmålet — och med terräng uteblir markdjupet (Ground-lagren ligger i
     // draperingen, och ett hål visar det som ligger bakom). Utan terräng
@@ -127,7 +128,8 @@ Target3DState renderView(PaintContext& f, const std::shared_ptr<SceneData>& scen
     if (början) {
         drawPasses(f, *scene, lf);   // steg 1: helskärmspassen, utan djup
         if (main)
-            drawGrid(f, a.gridSize, a.gridColor, a.gridMinPx, a.gridWidthPx);
+            drawGrid(f, a.gridSize, a.gridColor, a.gridMinPx, a.gridWidthPx,
+                     a.gridMajor, a.gridMajorColor);
         drawTerrain(f, *scene, lf);   // steg 2: terrängen, draperad
         drawGround(f, *scene, lf, GroundPart::Geometry, målare);
         if (plane)

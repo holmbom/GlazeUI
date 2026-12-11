@@ -94,7 +94,7 @@ const Measure kMeasures[] = {
     // filhuvudet; den rollen grindas därför INTE).
     // Min över nio hues × två lägen:
     //   Slate         3.02:1 (Green/ljus) · 3.11:1 (Teal/ljus) — NOLL marginal
-    //   Graphite      3.70:1 (ljus)
+    //   Graphite      4.20:1 (ljus)
     // De två Slate-raderna är varningen till nästa trappjustering: sänks
     // accentens ljushet ett snäpp i ljust läge faller den här grinden först.
     {"accent/work",  3.0f, [](const glaze::Theme::Colors& c) { return contrast(c.accent, c.appWorkspace); }},

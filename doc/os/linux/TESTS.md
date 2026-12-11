@@ -1597,3 +1597,33 @@ pixelfästningen är inte byggda eller sedda här.
   "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
   utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
   passerar fäller ingenting. dock_gate V1–V3 i sviten.
+
+## CAD mot förlagan — utfällningarna, paletterna och demoCad (grenen `cad-forlagan`, 2026-12-10) — Wayland OCH X11
+
+Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
+
+- [ ] **Det lyfta lagret och menyfliksfältets utfällningar** (`Widget::setLifted`,
+  `AppWindow::drawLifted`/`collectLiftedDamage`, `ribbon*.cpp`). *Gör:* demoCad —
+  minimera fältet och tryck på en flik; smalna fönstret tills grupperna blir
+  knappar och tryck på en; öppna en vallista ur en utfällning (Wayland:
+  positioneraren); gruppens ▾ och knappnålen. Kör `lift_gate` och `ribbon_gate`.
+  *Rätt utfall:* utfällningen ligger OVANPÅ ritytan utan att ritytan flyttar,
+  inga spöken med renderingstråden, och vallistan hamnar under sitt fält.
+- [ ] **Lodrät rubrik på en flytande panel** (`DockPanel::setHeaderSide`,
+  `dock_header.cpp`). *Gör:* demoCad, gör "Verktygspaletter" flytande (▾ →
+  Flytande). *Rätt utfall:* X11 — rubriken står som en remsa längs
+  vänsterkanten, titeln uppifrån och ned; Wayland — fönstret behåller sin
+  namnlist som flytthandtag och remsan står bredvid (skriven gräns).
+- [ ] **Cads sneda dokumentflikar** (`Draw::slanted` — rad för rad i fysiska px,
+  `tab_row.cpp`). *Gör:* demoCad i skala 1 och 1,25; filflikarna och
+  Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda kanter jämna utan
+  trappsteg eller glipor (GL:s y-axel), och strecken mellan flikarna raka.
+- [ ] **demoCads hårkors och kommandorad** (ritytans `setCursor(Hidden)`,
+  `onPaintOverlay`; `Panel::setBackground` och `TextInput::setBackground` med
+  alfa över ritytan). *Gör:* demoCad på Wayland och X11 — för pekaren över
+  ritytan, över vyetiketten och kommandoraden och ut ur fönstret; skriv i
+  kommandoraden. *Rätt utfall:* över ritytan syns bara hårkorset (den dolda
+  pekaren — Waylands tomma yta, X11:s tomma markör) och statusradens
+  koordinater följer; över etiketterna, knapparna och fältet är pekaren
+  tillbaka; utanför fönstret försvinner hårkorset. Kommandoraden är
+  halvgenomskinlig mot rutnätet, och texten är mörk.

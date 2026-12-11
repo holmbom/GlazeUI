@@ -30,6 +30,7 @@
 #include "glaze/widgets/tool_button.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "glaze/app_window.h"
 #include "glaze/draw.h"
@@ -175,19 +176,64 @@ Content ToolButton::content(const Ctx& c, gfx::Color fg) const
     return content(c, fg, Form{imagePos_, ownIconSide(c), !glyphOnly_, false});
 }
 
+// TEXTEN I FORMEN: i menyfliksfältets STORA form bryter en `\n` raden (texten
+// på två rader under ikonen); i alla andra former är den ett blanksteg.
+std::string ToolButton::shownText(const Form& f) const
+{
+    if (!f.showText)
+        return std::string();
+    std::string t = text();
+    if (!f.large)
+        std::replace(t.begin(), t.end(), '\n', ' ');
+    return t;
+}
+
+bool ToolButton::multiLine(const Form& f) const
+{
+    return f.large && f.showText && text().find('\n') != std::string::npos;
+}
+
 Content ToolButton::content(const Ctx& c, gfx::Color fg, const Form& f) const
 {
-    Content ct{img_, f.showText ? text() : std::string(), fg, f.pos,
-               c.style->iconGap, f.iconSide};
+    Content ct{img_, shownText(f), fg, f.pos, c.style->iconGap, f.iconSide};
     ct.imgEnabled = isEnabled();
     return ct;
 }
 
+// INNEHÅLLET i `r`: bild och text som ETT block (`Draw::content`) — utom den
+// stora formens text på flera rader: bilden överst, raderna centrerade under.
+void ToolButton::drawContent(const Ctx& c, const gfx::Rectf& r, gfx::Color fg,
+                             const Form& f) const
+{
+    if (!multiLine(f)) {
+        Draw::content(c, r, content(c, fg, f));
+        return;
+    }
+    const auto&      m    = *c.style;
+    const gfx::Sizef tx   = Draw::measureWrapped(c, text(), r.w);
+    const bool       bild = img_.valid();
+    const float      h    = (bild ? f.iconSide + m.iconGap : 0.0f) + tx.h;
+    float            y    = r.y + (r.h - h) / 2.0f;
+    if (bild) {
+        Draw::stateGlyph(c, {r.x + (r.w - f.iconSide) / 2.0f, y, f.iconSide, f.iconSide},
+                         img_, isEnabled());
+        y += f.iconSide + m.iconGap;
+    }
+    Draw::textWrapped(c, {r.x, y, r.w, tx.h}, text(), fg, Align::Center);
+}
+
 gfx::Sizef ToolButton::ribbonExtent(const Ctx& c, RibbonSize size) const
 {
-    const auto&      m  = *c.style;
-    const Form       f  = formFor(c, size);
-    const gfx::Sizef ct = Draw::measure(c, content(c, {}, f));
+    const auto& m = *c.style;
+    const Form  f = formFor(c, size);
+    gfx::Sizef  ct;
+    if (multiLine(f)) {
+        // Bredden är den bredaste raden eller ikonen; en rad bryts bara vid `\n`.
+        const float rader = Draw::measureWrapped(c, text(), std::numeric_limits<float>::max()).w;
+        ct = gfx::Sizef{std::max(rader, f.iconSide), 0.0f};
+    } else {
+        ct = Draw::measure(c, content(c, {}, f));
+    }
     if (f.large)
         return gfx::Sizef{std::max(m.ribbonLargeMinW, ct.w + 2.0f * m.toolButtonPadX),
                           3.0f * m.ribbonRowH};
@@ -229,10 +275,12 @@ gfx::Sizef ToolButton::contentSize(const Ctx& c) const
         gfx::Sizef s{width, height};
         if (s.w > 0.0f && s.h > 0.0f)
             return s;
-        // GLYFLÄGET: stilens glyfbredd och kapselhöjd, text och pil räknas
-        // inte. Axelregeln gäller som för varje knapp.
+        // GLYFLÄGET: stilens glyfbredd och kapselhöjd, texten räknas inte —
+        // pilens ruta bara på en DELAD glyfknapp. Axelregeln gäller som för
+        // varje knapp.
         if (glyphOnly_) {
-            if (s.w <= 0.0f) s.w = c.style->titleGlyphW;
+            if (s.w <= 0.0f)
+                s.w = c.style->titleGlyphW + (showsArrow() ? c.style->toolArrowW : 0.0f);
             if (s.h <= 0.0f) s.h = c.style->capsuleH;
             return s;
         }
@@ -264,15 +312,29 @@ void ToolButton::drawGlyph(const Ctx& c)
         Draw::rect(c, b, m.cornerRadius,
                    hovered() && !down() ? col.capsuleHover : col.capsulePress);
 
+    // Den DELADE glyfknappen (`showsArrow`) har pilen i en ruta till höger,
+    // utan skiljelinje (plattan är hela knappen); glyfen står i resten.
+    const gfx::Rectf pil  = arrowRect(c, b);
+    const gfx::Rectf inne = !showsArrow()    ? b
+                            : form(c).large ? gfx::Rectf{b.x, b.y, b.w, pil.y - b.y}
+                                            : gfx::Rectf{b.x, b.y, pil.x - b.x, b.h};
+    const gfx::Color fg   = på ? col.text : col.textDim;
+    if (showsArrow())
+        Draw::chevron(c,
+                      {pil.x + (pil.w - m.toolArrowGlyph) / 2.0f,
+                       pil.y + (pil.h - m.toolArrowGlyphH) / 2.0f, m.toolArrowGlyph,
+                       m.toolArrowGlyphH},
+                      Dir::Down, Pen{fg, m.borderWidth});
+
     if (på && checked_) {
         Theme::Variant v = *c.theme;
         v.colors.text    = v.colors.accent;
         Ctx g            = c;
         g.theme          = &v;
-        Draw::content(g, b, content(g, v.colors.accent));
+        Draw::content(g, inne, content(g, v.colors.accent));
         return;
     }
-    Draw::content(c, b, content(c, på ? col.text : col.textDim));
+    Draw::content(c, inne, content(c, fg));
 }
 
 void ToolButton::draw(const Ctx& c)
@@ -335,7 +397,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
 
     // CAD — platt: ingen platta i vila (ikonen står på remsans yta), en platta
@@ -357,7 +419,7 @@ void ToolButton::draw(const Ctx& c)
                            m.borderWidth});
         else if (checked_)
             Draw::frame(c, b, m.cornerRadius, Pen{col.border, m.borderWidth});
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
 
     // SLATE — en PLATTA som bara finns när den behövs: menyradens
@@ -384,7 +446,7 @@ void ToolButton::draw(const Ctx& c)
             Draw::rect(c, b, m.cornerRadius, col.buttonDisabled,
                        Pen{col.border, m.borderWidth});
         }
-        Draw::content(c, inne, content(c, fg, f));
+        drawContent(c, inne, fg, f);
         break;
     }
 

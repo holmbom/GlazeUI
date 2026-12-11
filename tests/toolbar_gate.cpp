@@ -156,7 +156,8 @@
 //        · spärren bort i `drawTree` ....................... 13 (full)
 //        · spärren bort i `drawTreePartial` ................ 13 (partiell)
 //  14. GLYFLÄGET (`setGlyphOnly`, headless, alla tre UI): knappen mäter
-//      `titleGlyphW` × `capsuleH` med eller utan text och meny (en satt bredd
+//      `titleGlyphW` × `capsuleH` med eller utan text och meny — en DELAD
+//      glyfknapp `toolArrowW` bredare, med pilen (en satt bredd
 //      vinner, av ger den vanliga knappens mått); vila är bara glyfen utan
 //      platta, hover en platta i `capsuleHover` UNDER glyfen, tryck i
 //      `capsulePress`; påslaget läge har ingen platta och standardikonens
@@ -171,6 +172,7 @@
 //        · `drawGlyph` utan temakopian (ikonen i `text`) ........ 14 (accent)
 //        · `showsArrow` utan `!glyphOnly_` ..................... 14 (bredden
 //                                                                 med meny)
+//        · `showsArrow` utan `|| split_` ....................... 14 (DELAD)
 //        · `drawGlyph` utan `på`-vakten ......................... 14 (inaktiv)
 //
 // VAD DEN INTE MÄTER, skrivet så anspråket inte överdrivs:
@@ -2090,6 +2092,7 @@ void fallPrickar()
 struct ProvGlyf : glaze::ToolButton {
     void hovra(bool på) { hovered_ = på; }
     void tryck(bool på) { pressed_ = på; }
+    using glaze::ToolButton::showsArrow;
 };
 
 // Inspelningen med de PIXLAR varje uppladdad bild fick.
@@ -2169,6 +2172,13 @@ void fallGlyf()
         check(nära(s.w, st.titleGlyphW),
               namn + ": en meny ger ingen pilruta i bredden",
               std::to_string(s.w));
+        // DELAD: pilen i en egen ruta till höger (namnlistens ångra ▾).
+        b.setSplit(true);
+        s = Meter::measure(b, c);
+        check(nära(s.w, st.titleGlyphW + st.toolArrowW) && b.showsArrow(),
+              namn + ": en DELAD glyfknapp får pilrutan i bredden",
+              std::to_string(s.w));
+        b.setSplit(false);
         b.width = 40.0f;
         s       = Meter::measure(b, c);
         check(nära(s.w, 40.0f) && nära(s.h, st.capsuleH),

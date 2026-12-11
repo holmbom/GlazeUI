@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "glaze/canvas/geometry.h"   // Length — textstorleken
@@ -266,12 +267,28 @@ public:
     void   setTextSize(Length size);
     Length textSize() const { return textSize_; }
 
+    // APPENS FÄRGER — fältet på en yta som inte är temats (ett ritprograms
+    // ljusa kommandorad över en mörk rityta). `setBackground`: fältets yta i
+    // appens färg, MED alfa och utan kant (`Panel::setBackground`s form); den
+    // markerade texten behåller familjens färgpar. `setColor`: texten och
+    // careten (`Button::setColor`s form — inaktivt fält `textDim`).
+    // `setPlaceholderColor`: platshållaren. `std::nullopt` = temats, och
+    // en sättare fyrar ingenting. I `.glazeui` anropssatser:
+    //     falt.setBackground(gfx::Color{188, 190, 192, 200});
+    void setBackground(std::optional<gfx::Color> col);
+    void setColor(std::optional<gfx::Color> col);
+    void setPlaceholderColor(std::optional<gfx::Color> col);
+    std::optional<gfx::Color> background() const { return background_; }
+    std::optional<gfx::Color> color() const { return color_; }
+    std::optional<gfx::Color> placeholderColor() const { return placeholderColor_; }
+
     bool focusable() const override { return true; }
 
     // setProp-egenskaper: text (alias title — regel 4-arv) + readOnly +
     // align + password + placeholder + maxLength (ett heltal ≥ 0; annat ⇒
-    // false, alltså en opak rad). `textSize` har ingen textform — previewn
-    // sätter måttet TYPAT (`bld::applyProp`).
+    // false, alltså en opak rad) + background, color och placeholderColor
+    // ("#RRGGBB", bakgrunden också "#RRGGBBAA"; tom = temats). `textSize` har
+    // ingen textform — previewn sätter måttet TYPAT (`bld::applyProp`).
     bool setProp(const std::string& key, const std::string& value) override;
 
     // ÖVERSATT platshållare — regel 8:s tr-väg: `x.setPlaceholder(
@@ -410,6 +427,9 @@ private:
     std::string commitBase_;               // texten när redigeringen började
     mutable std::string masked_;           // den visade masken (`shown`)
     TrText      placeholder_;              // hinten i ett tomt fält
+    std::optional<gfx::Color> background_;        // appens yta, nullopt = familjens
+    std::optional<gfx::Color> color_;             // appens text, nullopt = temats
+    std::optional<gfx::Color> placeholderColor_;  // appens hint, nullopt = `textDim`
     int         maxLength_ = 0;            // kodpunkter, 0 = obegränsat
     Length      textSize_;                 // 0 = stilens
     Align       align_    = Align::Left;

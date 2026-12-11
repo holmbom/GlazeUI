@@ -110,6 +110,8 @@ struct Target3DArgs {
     double          gridSize = 0.0;
     gfx::Color      gridColor{};
     float           gridMinPx = 0.0f, gridWidthPx = 0.0f;
+    int             gridMajor = 0;   // huvudlinjerna (scene.h drawGrid)
+    gfx::Color      gridMajorColor{};
     // `onPaint`s INSPELNING, spelad upp i målets ritläge (målaren i världen,
     // i målet) — paint_list.h `CanvasPaints`.
     std::function<void(PaintContext&)> paint;

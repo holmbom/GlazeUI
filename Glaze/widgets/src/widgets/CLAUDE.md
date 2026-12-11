@@ -209,6 +209,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
 - **`dock_panel.cpp`** / **`dock_host.cpp`** — DOCKNINGEN. Panelens
   geometri (`headerRect`, `slotRect` för ▾/knappnål/stäng — stäng ytterst, tom
   utan `closable` —, `titleRect`, `bodyRect`) tar ytan som argument;
+  `sideHeader()` (flytande med en sida ≠ Top) gör rubriken till en stående remsa,
+  och samma fyra rektar staplar knapparna uppifrån och ger titeln och kroppen resten;
   knapparna är verktygsknappens recept, flaggorna meddelar värden med läget
   FÖRE (`panelStateChanged`), och `pinAndExpand` (fäst och utfälld) är
   vägen UTAN värd, i visningen och `userExpand`. Värdens MODELL och GEOMETRI bor i
@@ -260,6 +262,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
   (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
   tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
+- **`+` och ☰ i båda** (flikkontrollen och remsan): geometrin och ritningen är flikradens (`tabrow::tabArea`/
+  `addRect`/`listRect`/`drawAddButton`/`drawListButton`); ☰-menyn (`listMenu_`) byggs vid varje öppning med
+  radioposter ur flikarna, öppnas vid trycket med menyradens toggle (`listOpen_`, `onChainClosed` släpper) —
+  båda genom flikradens `openListMenu`/`closeListMenu`/`bevakaListMenu` —, och `hasOpenPopup` täcker den.
 - **`tab_strip.cpp`** — FLIKREMSAN: datan, valet (läst klampat; följer en borttagen flik), baslinjen mot
   innehållet på `Alignment`-sidan, `+` efter den sista fliken (`addRect`) och musen (valet vid trycket, ✕ och
   `+` vid ett släpp över samma knapp, `pressStill_`). STÅENDE (`vertical()`, Left/Right): samma geometri längs
@@ -681,6 +687,10 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   värdekolumnen på `fieldReadOnly`. Glaze markerar aktiv rad med
   `accentSurface` + `onAccent`, Cad namncellen i `rowSelected` +
   `onRowSelected` (raden man redigerar läses som ett val).
+  **KATEGORIBLOCKEN** (Cad): `rebuildVisible` räknar luckorna (`gaps_`), och
+  `rowTop`/`rowsHeight` är EN sanning för raderna, scrollen, höjden, editorns plats
+  och `contentExtent`; en rad är blockets bredd och `nameX` namnets början efter
+  remsan. Cads yta är `windowBg` (paletten), utan ram när blocken står fritt.
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.
@@ -892,10 +902,23 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   meny (`mirrorItems`), en kontrolls post fokuserar det första tabbstoppet i `focusOrder()` inom den
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
 - **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
-  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta `panel`, linjen under raden ÖPPEN
-  under den valda fliken i Slate/Glaze, minimeringsknappen och den stora programikonens plats (`appIcon.rowBeside() ==
-  this`); `fälldUt_` håller dubbelklicket i följden som fällde ut. Fliken: `levels(c, bredd)` och placeringen i rad;
-  ritar ingenting (skrivet beslut, pixel_gate `renLayout`). Gruppen: `layout(c, nivå)` är EN sanning för
+  `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta (`drawSurface` — `panel`, i Cad
+  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze, minimeringsknappen och den stora
+  programikonens plats (`appIcon.rowBeside() == this`). UTFÄLLNINGEN i det minimerade fältet: `setFlyout(öppen, glid)`
+  är EN väg (trycket, Escape, `openFlyout`/`closeFlyout`, minimeringen), `syncLift` lyfter den valda fliken medan den är
+  ute eller på väg (`RibbonTab::liftFor`, friend), `flyoutCheck` är lämna-prövningen (`overlay_watch.h`: pekaren
+  geometriskt över raden eller fliken, fokus i fliken, ett tryck i fältet, popuper i fliken) och glidningen stegas i
+  `frameStep` → `stepFlyout`. FORMEN: `shownContentH` är innehållets höjd som det visas (helt, en rubrik- eller
+  knapprad, inget), `isCompact()` läses av fliken (`levels` → alla `kCollapsed`) och gruppen (`isCollapsed`, den
+  kompakta ritningen och bredden i `widthAt`), `stepMinimize` är knappens steg och `openFormMenu` formmenyn
+  (`formMenu_`, radioposter och växlingens kryss). Fliken: `levels(c, bredd)` och placeringen i rad; ritar ingenting (skrivet beslut, pixel_gate
+  `renLayout`) UTOM utfälld, då fältets yta; `liftedRect` är den del som glidit fram; `levels` tar sist steget
+  `kCollapsed`. Den HOPFÄLLDA gruppen: `isCollapsed(c)` läses ur gruppens egen innerbredd (aldrig ur `childArea`),
+  `childArea` är tom inne och utfällningens innerrekt ute (`flyoutLocal`, klämd mot flikens högerkant), så verktygen
+  läser nivå 0 där; `setOpen` lyfter gruppen och fäller in syskonen, `leaveCheck`/`frameStep` fäller in. FLER VERKTYG:
+  `inSlide` (startbarnet och framåt) hoppas över i `layout`, placeras som rader under ramen (`boxLocal` — gruppen eller
+  den hopfällda utfällningen) och läser alltid Medium; `slideLocal`, `moreRect`, `pinRect` är EN geometri för ritning,
+  träff och klipp (`clipRect` når raderna); `syncLift` lyfter för båda utfällningarna. Gruppen: `layout(c, nivå)` är EN sanning för
   placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
   Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
 - **`floating_panel.cpp`** — DEN FLYTTBARA PANELEN (REQ8 14): rubriken ritas av `drawPanelHeader` (../dock/), greppet med

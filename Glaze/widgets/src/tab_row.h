@@ -1,8 +1,10 @@
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/menu.h"
 
 // FLIKRADEN (INTERN) — delad av `TabControl` och `TabStrip`, `sash.h`s
 // prejudikat: geometrin och ritningen av en rad flikar EN gång, så att
@@ -39,8 +41,20 @@ struct Tab {
 // Den minsta bredden en flik krymper till, och den bredd den vill ha — luften
 // (`tabPadX`) på båda sidor, bilden och rubriken, och stängknappens kvadrat i
 // stället för högerluften. `rowH` är radens höjd (kvadratens sida).
-float minWidth(const Ctx& c, float rowH, bool closable);
-float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable);
+// `document`: en LIGGANDE rad dokumentflikar (TabControl, TabStrip Top/Bottom —
+// inte menyfliksfältets flikar och inte stående): med stilens `tabSlant` > 0
+// får varje flik lutningen till sin bredd, och med `tabSelectedBold` mäts
+// rubriken fet (den valda ritas fet, och bredden hoppar inte när den väljs).
+float minWidth(const Ctx& c, float rowH, bool closable, bool document = false);
+float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable,
+                   bool document = false);
+
+// Står raden i den SNEDA formen (Cad: `tabSlant` > 0, en rad dokumentflikar)?
+// Då fyller widgeten sin rad med `drawRowSurface` och ritar ingen baslinje.
+bool slantedRow(const Ctx& c, bool document);
+// Radens yta i den sneda formen — `titlebar`, som filflikraden i ett ritprogram;
+// ingenting annars.
+void drawRowSurface(const Ctx& c, const gfx::Rectf& b, bool document);
 
 // FLIKARNAS REKTANGLAR i raden `s`: naturalbredderna, och ryms de inte krymper
 // de LIKA LÅNGT (de längsta först, vattenfyllning) ned mot `minW` — räcker inte
@@ -71,6 +85,7 @@ struct State {
     bool pressed    = false;
     bool closable   = false;
     Side side       = Side::Below;
+    bool document   = false;   // en rad dokumentflikar (se `naturalWidth`)
 };
 
 // FLIKARNA, klippta mot raden: formen per familj (Slate och Glaze en flik,
@@ -88,5 +103,43 @@ void drawButtonPlate(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
 // Tecknets färg på en knapp i raden: dämpat i vila, `text` tänd, `border`
 // inaktiv.
 gfx::Color glyphColor(const Ctx& c, bool het, bool på);
+
+// ---- RADENS KNAPPAR: ☰ (alla flikar, en meny) FÖRST och `+` (ny flik) efter
+// den sista fliken — kvadrater lika tjocka som raden. Ytan `b` är hela raden
+// med knapparna; `vertical` är en stående rad (knapparna uppifrån och nedifrån).
+//
+// Flikarnas yta: `b` minus ☰-kvadraten först och `+`-kvadraten sist.
+gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical);
+// ☰ först i raden — tom utan `list`.
+gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical);
+// ☰-MENYN, delad av TabControl och TabStrip: en radiopost per flik (den valda
+// ikryssad, flikens bild som postens ikon), öppnad under ☰ (`ankare`, FYSISKA
+// px i fönstret) i menyradens toggle-ordning. `öppen` är ägarens flagga — satt
+// FÖRE öppningen, för en gammal kedja stängs synkront. `lever` är ägarens
+// vakt (`HandlerGuard`), frågad efter öppningen, som kan ha stängt andra
+// popuper och därmed kört en handler. `bevaka` kopplar kedjans stängning
+// till flaggan (konstruktorn).
+struct ListEntry {
+    TrText      text;
+    ImageSource img;
+};
+void openListMenu(Widget& ägare, Menu& meny, bool& öppen,
+                  const std::vector<ListEntry>& flikar, int vald,
+                  const std::function<void(int)>& välj, const gfx::Rectf& ankare,
+                  const std::function<bool()>& lever);
+void closeListMenu(Widget& ägare, Menu& meny, bool& öppen);
+void bevakaListMenu(Widget& ägare, Menu& meny, bool& öppen);
+// `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför `b` —
+// när flikarna fyller raden står den i radens slut, och utan flikar efter ☰
+// (`list`). Tom utan `add`.
+gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
+                   const std::vector<gfx::Rectf>& tabs, bool list, bool add,
+                   bool vertical);
+// Knapparna: plattan (`drawButtonPlate`, i kvadraten minus `tabCloseInset`) och
+// tecknet — `+` i stängknappens storlek, ☰ ramverkets menyikon.
+void drawAddButton(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
+                   bool på);
+void drawListButton(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,
+                    bool på);
 
 } // namespace glaze::tabrow

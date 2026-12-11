@@ -26,7 +26,30 @@ bool Panel::setProp(const std::string& key, const std::string& value)
         setClip(propparse::parseBool(value));
         return true;
     }
+    if (key == "background") {
+        if (value.empty()) {
+            setBackground(std::nullopt);
+            return true;
+        }
+        gfx::Color f;
+        if (!propparse::parseHexColor(value, f, true)) {
+            gfx::log("Panel(%s): background — \"#RRGGBB\" eller \"#RRGGBBAA\", "
+                     "fick \"%s\" (ignoreras)",
+                     name.c_str(), value.c_str());
+            return true;   // nyckeln är känd — värdet var fel
+        }
+        setBackground(f);
+        return true;
+    }
     return Widget::setProp(key, value);
+}
+
+void Panel::setBackground(std::optional<gfx::Color> col)
+{
+    if (background_ == col)
+        return;
+    background_ = col;
+    invalidate();
 }
 
 // Registrerat typnamn — GlazeBuilders palett/preview skapar paneler via
@@ -70,6 +93,15 @@ gfx::Rectf Panel::innerRect(const Ctx& c) const
 
 void Panel::draw(const Ctx& c)
 {
+    // APPENS YTA (`setBackground`) — samma i alla tre familjer: ytan i appens
+    // färg (alfan blandas med det under) och ramen när den är satt.
+    if (background_) {
+        Draw::rect(c, c.bounds(), c.style->panelRadius, *background_);
+        if (border_)
+            Draw::frame(c, c.bounds(), c.style->panelRadius,
+                        Pen{c.theme->colors.border, c.style->borderWidth});
+        return;
+    }
     switch (c.ui) {
     // CAD — en YTA i `panel` med hårlinjen `border` när den är satt. Stegen
     // mellan ytorna är små (Graphite: `panel` ett tonsteg från `windowBg`), så

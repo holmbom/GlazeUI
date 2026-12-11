@@ -878,6 +878,29 @@ struct Style {
     // ---- Dockningens handtag (CAD_UI steg 8). BETEENDE, inget ritmått.
     int dockHoverOpenMs;   // ett ONÅLAT handtag som pekaren vilar på fäller
                            // ut sin panel efter så lång tid; 0 = bara klicket
+
+    // ---- MENYFLIKSFÄLTETS UTFÄLLNINGAR. BETEENDE, inget ritmått — dockningens
+    // overlay har sina egna (`dockAnimMs`/`dockHideDelayMs`) med samma värden.
+    int ribbonAnimMs;        // utfällningens glidning, 0 = ingen
+    int ribbonHideDelayMs;   // lämna-prövningens period, 0 = direkt
+
+    // ---- PropertyGrids KATEGORIBLOCK — 0 = inga block (Slate, Glaze).
+    float gridCategoryGap;   // luckan före varje kategori som inte står först
+    float gridBlockInset;    // raderna in från griddens innerkant, runt om
+    float gridRowIndent;     // en remsa i `panelHeader` före namnkolumnen
+
+    // ---- DOKUMENTFLIKARNA (liggande TabControl och TabStrip) — 0/false = den
+    // vanliga flikformen (Slate, Glaze).
+    float tabSlant;          // de sneda kanternas lutning över radens höjd; > 0 =
+                             // flikarna är parallellogram kant i kant
+    bool  tabSelectedBold;   // den valda flikens rubrik fet (alla mäts feta, så
+                             // en flik inte ändrar bredd när den väljs)
+
+    // ---- DOCKNINGSPANELENS RUBRIK som en ritpalett — 0/false = som förut.
+    float dockHeaderGripW;   // ett grepp först i rubriken (prickar), 0 = inget
+    bool  dockButtonsOnHover;   // rubrikknapparna syns bara när pekaren står
+                                // över panelen, ett tryck pågår eller menyn är
+                                // öppen
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

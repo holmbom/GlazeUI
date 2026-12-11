@@ -244,6 +244,13 @@ public:
         // SIST, utanför de positionella literalerna.
         gfx::Color rowSelected;
         gfx::Color onRowSelected;
+
+        // RITYTANS HUVUDLINJER — var N:e linje i rutnätet (`Canvas::setGridMajor`),
+        // dubbelt så långt från fältets yta mot texten som `canvasGrid`, så att
+        // de syns som ett glesare rutnät ovanpå det täta. HÄRLEDD i
+        // `deriveCanvasGrid()` och därför SIST, utanför de positionella
+        // literalerna.
+        gfx::Color canvasGridMajor;
     };
 
     // Allt en widget behöver vid ritning för ETT läge. Egen nivå (inte
@@ -279,8 +286,9 @@ public:
     //   glazeDefault        "Lavender": husets designade palett, violett
     //                       på lavendeltonade neutraler. Glaze har med flit
     //                       BARA ett tema.
-    //   graphite            "Graphite": Cads palett — blågrå ytor och en
-    //                       mörkare rityta i ett tätt gränssnitt för
+    //   graphite            "Graphite": Cads palett — en yta, ljusare fält,
+    //                       mörkare remsor och rubrikrader och en mörk
+    //                       arbetsyta i ett tätt gränssnitt för
     //                       ritprogram. Handskriven och grindad av
     //                       tests/contrast_gate.cpp. Cad har med flit BARA
     //                       det temat.

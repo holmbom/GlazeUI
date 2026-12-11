@@ -547,6 +547,21 @@ std::optional<Restore> History::redo()
 // normalt `panel` (den ljusa skrivytan i Slate och Glaze), skrivskyddad den
 // tysta `fieldReadOnly` — en EGEN roll, eftersom det inte fanns någon
 // lugnare BEFINTLIG yta att byta till.
+// Markeringens färgpar per familj — skälen står vid varje gren i
+// `drawSurface`, som svarar med samma par.
+Selection selectionColors(const Ctx& c)
+{
+    const auto& col = c.theme->colors;
+    switch (c.ui) {
+    case UI::Cad:
+        return Selection{col.accentSurface, col.onAccent};
+    case UI::Glaze:
+    case UI::Slate:
+    default:
+        return Selection{col.accent, col.windowBg};
+    }
+}
+
 Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
                       bool hovered, bool readOnly)
 {
@@ -578,7 +593,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
     case UI::Glaze:
         Draw::rect(c, b, m.cornerRadius, fieldFill,
                    Pen{glazeEdge, m.borderWidth});
-        return Selection{col.accent, col.windowBg};
+        return selectionColors(c);
 
     // CAD — fältet är en YTA i `panel` (skrivskyddat `fieldReadOnly`, samma
     // `fieldFill`) med hårlinjen `buttonBorder`, som knappen.
@@ -602,7 +617,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
     case UI::Cad:
         Draw::rect(c, b, m.cornerRadius, fieldFill,
                    Pen{glazeEdge, m.borderWidth});
-        return Selection{col.accentSurface, col.onAccent};
+        return selectionColors(c);
 
     // SLATE — ett FÄLT:
     // skrivytan är `panel` och
@@ -631,7 +646,7 @@ Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
         Draw::rect(c, b, m.cornerRadius, enabled ? fieldFill : col.fieldReadOnly,
                    Pen{hovered && enabled ? col.accent : col.border,
                        m.borderWidth});
-        return Selection{col.accent, col.windowBg};
+        return selectionColors(c);
     }
 }
 

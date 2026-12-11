@@ -276,6 +276,13 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     (publik) stänger Tab-vägen in i barnen OVILLKORLIGT, till skillnad från `focusesChildren`: en inaktiv flik är inte dold. **`frontChild()`** (publik) — barnet
     som RITAS SIST och TRÄFFAS FÖRST utan att barnordningen rörs (dockningens overlay); ett
     svar som inte är ett barn ignoreras (`subtreeHasOpenPopup` är protected).
+    **`isLifted()`/`liftedRect(c)`** (publika) och **`setLifted(bool)`** (protected) —
+    DET LYFTA LAGRET: en widget som hänger UT över syskonen under föräldern (en
+    utfällning) ritas efter hela fönstrets innehåll, klipps bara till
+    `liftedRect ∩ innehållsytan` (förfädernas klipp gäller inte), träffas först
+    och blockerar i hela den lyfta ytan; `paintBounds`/`clipRect`/`childArea`
+    får nå ut i den. Bokföringen (`lifted_`, `liftedLast_`) och vandringarna i
+    ../../src/CLAUDE.md; previewn följer (`bld::drawPreviewLifted`).
     **`transferChild(w, to)`** FLYTTAR ett direkt barn, också till ett
     annat fönster: ÄGANDET följer med, och `unadopt`s fyra kontroller plus
     målets (inte föräldern, barnet eller dess delträd) prövas FÖRE varje
@@ -637,7 +644,9 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   "Windows" (Win11-gråskalan, REFERENSEN — grindas inte) och
   **`glazeDefault()`** = "Lavender" (husets violetta palett, KNAPP.md; Glaze
   har med flit BARA det temat) och **`graphite()`** = "Graphite" (Cads
-  palett, blågrå ytor och en mörkare arbetsyta; Cad har med flit BARA det
+  palett: en yta, LJUSARE fält, mörkare remsor och rubrikrader — `panelHeader`
+  satt efter härledningen, ett skrivet undantag — och en mörk arbetsyta; i ljust
+  läge en ljusblå accentyta med mörk `onAccent`; Cad har med flit BARA det
   temat, och den GRINDAS av `tests/contrast_gate.cpp` med familjens krav).
   En GENERERAD familj: **`Theme::slate(Hue)`** — nio paletter byggda ur en
   ljushetstrappa i theme.cpp och grindade av `tests/contrast_gate.cpp`.
@@ -666,7 +675,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (dockningens släppindikator: `accentSurface` med alfa 0.25, HÄRLEDD i
   `deriveRoles()` så innehållet under syns; ramen runt den är `accent`) och
   **`canvasGrid`** (ritytans rutnät: en femtedel från `panel` mot `text`,
-  HÄRLEDD; tål att halveras av en hårlinje och tonas av en inaktiverad yta) och
+  HÄRLEDD; tål att halveras av en hårlinje och tonas av en inaktiverad yta, och huvudlinjernas
+  **`canvasGridMajor`**, två femtedelar, sist i structen) och
   **`rowSelected`/`onRowSelected`** (Slates markerade rad: `panel` en fjärdedel mot `accent`, texten `text`; HÄRLEDDA, grindade i contrast_gate) och
   **`panelHeader`** (dockningspanelens och det flytande fältets rubrikrad och
   kategoriraden i PropertyGrid och tabellerna: `panel` mot `text`, HÄRLEDD, ≥ 1,3:1 mot panelen och med text,
@@ -736,7 +746,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   **`controlHeight(stil, innehåll, luft)`** — EN regel för kontrollernas höjd — och **`pixelSnap`** (Draw
   fäster kanterna på hela fysiska px, på i Cad). **AVSTÅNDSSKALAN**: **`enum class Gap`** (None, XS … XL),
   fälten `gapXS` … `gapXL` (4 · 8 · 12 · 16 · 24, Cad hälften) och **`gapSize(stil, steg)`** — luften en
-  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*`; `dockHoverOpenMs` (vilan på ett onålat handtag, Cad). Nya fält läggs SIST i structen och i
+  BEHÅLLARE tar ur stilen (`StackPanel`, `Expander`); menyfliksfältets `ribbon*` (också utfällningens BETEENDE `ribbonAnimMs`/`ribbonHideDelayMs`, egna fält bredvid dockningens med samma värden); `dockHoverOpenMs` (vilan på ett onålat handtag, Cad); PropertyGrids kategoriblock `gridCategoryGap`/`gridBlockInset`/`gridRowIndent` (0 utom i Cad); dokumentflikarnas `tabSlant`/`tabSelectedBold` (0/false utom i Cad — sneda flikar med fet vald rubrik); dockningspanelens rubrik `dockHeaderGripW`/`dockButtonsOnHover` (0/false utom i Cad — grepp och tysta knappar). Nya fält läggs SIST i structen och i
   `kSlateRegular` (en positionell literal; Glaze och Cad kopierar
   den). Ett nytt tal i en widget = ett nytt fält här, aldrig en `constexpr`
   i widget-filen.
@@ -758,7 +768,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   origo (`c.box`) och skalan; därför står det varken `resolve()` eller `*
   c.scale` i ritkod. Primitiver: ytor (`rect` ×2 / `frame` / **`frameGap`**
   (kontur med en LUCKA i överkanten — gruppramens rubrik i linjen; en lucka som når ett HÖRN kapas
-  innanför sidlinjen och förbi hörnbågen, sidorna hela) / `shadow` / `circle` ×2 — fylld och
+  innanför sidlinjen och förbi hörnbågen, sidorna hela) / **`slanted`** (ett parallellogram som lutar som
+  "/", fyllt rad för rad med kantutjämnade sneda kanter — Cads dokumentflikar) / `shadow` / `circle` ×2 — fylld och
   fylld+konturad / **`checker`** — rutmönstret bakom en genomskinlig färg), `line`,
   **`penWidth(c, pen)`** (pennans bredd i LOGISKA px
   — hårlinjen är 1/skala; flikkontrollens lucka är flikens insida MELLAN dess

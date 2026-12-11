@@ -854,11 +854,18 @@ int main()
 
             // Markeringens två anrop är vanliga Call-satser i källordning.
             const auto falt = anropen(m, "falt");
-            ok(falt.size() == 2 && falt[0]->name == "selectAll" &&
+            ok(falt.size() == 5 && falt[0]->name == "selectAll" &&
                    falt[0]->value.empty() && falt[1]->name == "setSelection" &&
-                   falt[1]->value == "0, 2",
-               "markeringen: falt.selectAll() och falt.setSelection(0, 2) är "
-               "Call-satser, argumenten ordagrant");
+                   falt[1]->value == "0, 2" && falt[2]->name == "setBackground" &&
+                   falt[2]->value == "gfx::Color{188, 190, 192, 200}" &&
+                   falt[3]->name == "setColor" &&
+                   falt[3]->value == "gfx::Color{20, 22, 26}" &&
+                   falt[4]->name == "setPlaceholderColor" &&
+                   falt[4]->value == "std::nullopt",
+               "markeringen och fältets färger: falt.selectAll(), "
+               "setSelection(0, 2), setBackground, setColor och "
+               "setPlaceholderColor är Call-satser i källordning, argumenten "
+               "ordagrant");
         }
     }
 
@@ -871,9 +878,11 @@ int main()
             bld::readWindow(root() + "tests/fixtures/calls.h");
         const auto panel = r.ok ? anropen(r.model, "panel")
                                 : std::vector<const bld::Stmt*>{};
-        ok(panel.size() == 1 && panel[0]->name == "setScrollbarVisibility" &&
-               panel[0]->value == "glaze::ScrollbarVisibility::Visible",
-           "calls: widget-specifikt anrop med argument");
+        ok(panel.size() == 2 && panel[0]->name == "setBackground" &&
+               panel[0]->value == "gfx::Color{188, 190, 192, 200}" &&
+               panel[1]->name == "setScrollbarVisibility" &&
+               panel[1]->value == "glaze::ScrollbarVisibility::Visible",
+           "calls: widget-specifika anrop med argument, i källordning");
     }
 
     // ---- VERKTYGSKNAPPENS RULLGARDIN. Byte-identiteten ovan

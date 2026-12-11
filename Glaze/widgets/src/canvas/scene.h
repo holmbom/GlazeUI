@@ -859,13 +859,16 @@ bool boxVisible(const PaintContext& f, double minX, double minY, double minZ,
 
 // Rutnätet: linjer var `size` världsenhet (glesare när de skulle hamna
 // närmare än `minPx` logiska px), i färgen och bredden (logiska px, 0 =
-// hårlinje). En statisk mesh per fönster — en kameraändring laddar inte upp.
+// hårlinje). En statisk mesh per färg och fönster — en kameraändring laddar
+// inte upp. HUVUDLINJERNA (`major` > 1): var `major`:e linje i det rutnät som
+// ritas, i `majorColor`, ovanpå.
 void drawGrid(const PaintContext& f, double size, gfx::Color color, float minPx,
-              float widthPx);
-// Rutnätets mesh skapad nu, med samma villkor som `drawGrid` — 3D-målets
+              float widthPx, int major = 0, gfx::Color majorColor = {});
+// Rutnätets meshar skapade nu, med samma villkor som `drawGrid` — 3D-målets
 // förberedelse (inget får laddas upp inne i målet).
 void prepareGrid(const PaintContext& f, double size, gfx::Color color,
-                 float minPx, float widthPx);
+                 float minPx, float widthPx, int major = 0,
+                 gfx::Color majorColor = {});
 
 // ---- LAGREN — delade i förberedelse och ritning
 

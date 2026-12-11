@@ -12,6 +12,7 @@
 #include "color_panel.h"
 #include "number_text.h"
 #include "prop_parse.h"
+#include "row_icon.h"
 
 namespace glaze::valuecell {
 
@@ -38,13 +39,16 @@ float textW(const Ctx& c, const std::string& s)
     return s.empty() ? 0.0f : Draw::measure(c, s).w;
 }
 
-// Bildens sida: assetens storleksklass, annars stilens reservsida — 0 utan bild.
+// Bildens sida (rowicon) — 0 utan bild.
 float imageSide(const Ctx& c, const ImageSource& img)
 {
-    if (!img.valid())
-        return 0.0f;
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
+    return img.valid() ? rowicon::side(c, img) : 0.0f;
+}
+
+// Bildens ruta i sitt förhållande (rowicon) — tom utan bild.
+gfx::Sizef imageBox(const Ctx& c, const ImageSource& img)
+{
+    return img.valid() ? rowicon::box(c, img) : gfx::Sizef{0.0f, 0.0f};
 }
 
 // Knappcellens innehåll: bilden före texten, i knappens text- och bildläge.
@@ -378,32 +382,73 @@ void drawCategoryRow(const Ctx& c, const gfx::Rectf& r, const std::string& text,
     const auto& m   = *c.style;
     const auto& col = c.theme->colors;
     Draw::rect(c, r, 0.0f, col.panelHeader);
-    const float      halvW = expanded ? m.chevronW : m.chevronH;
-    const float      halvH = expanded ? m.chevronH : m.chevronW;
-    const gfx::Rectf e{r.x + padX, r.y, m.treeExpanderW, r.h};
-    Draw::chevron(c,
-                  {e.x + e.w / 2.0f - halvW, e.y + e.h / 2.0f - halvH,
-                   2.0f * halvW, 2.0f * halvH},
-                  expanded ? Dir::Down : Dir::Right, Pen{col.textDim, 0.0f});
-    float       x    = e.x + e.w + m.gridPadX;
-    const float sida = imageSide(c, img);
-    if (sida > 0.0f) {
-        Draw::stateGlyph(c, {x, r.y + (r.h - sida) / 2.0f, sida, sida}, img,
-                         enabled);
-        x += sida + m.iconGap;
+    const float halvW = expanded ? m.chevronW : m.chevronH;
+    const float halvH = expanded ? m.chevronH : m.chevronW;
+    // Pilen i expanderkolumnen `e`: ned utfälld, höger infälld.
+    auto pil = [&](const gfx::Rectf& e) {
+        Draw::chevron(c,
+                      {e.x + e.w / 2.0f - halvW, e.y + e.h / 2.0f - halvH,
+                       2.0f * halvW, 2.0f * halvH},
+                      expanded ? Dir::Down : Dir::Right, Pen{col.textDim, 0.0f});
+    };
+    // Bilden före texten, i sitt förhållande; svarar var texten börjar.
+    auto bild = [&](float x) {
+        const gfx::Sizef ruta = rowicon::fitHeight(imageBox(c, img), r.h);
+        if (ruta.w <= 0.0f)
+            return x;
+        Draw::stateGlyph(c, {x, r.y + (r.h - ruta.h) / 2.0f, ruta.w, ruta.h},
+                         img, enabled);
+        return x + ruta.w + m.iconGap;
+    };
+    const gfx::Color fg = enabled ? col.text : col.textDim;
+
+    switch (c.ui) {
+    // CAD — ett ritprograms kategoriblock: namnet FETT först i raden, och
+    // pilen längst till höger (expanderkolumnen vid högerkanten).
+    case UI::Cad: {
+        const gfx::Rectf e{r.x + r.w - padX - m.treeExpanderW, r.y,
+                           m.treeExpanderW, r.h};
+        pil(e);
+        const float x = bild(r.x + padX + m.gridPadX);
+        Draw::text(Draw::withFont(c, gfx::FontFamily::UI, gfx::FontStyle::Bold),
+                   {x, r.y, std::max(0.0f, e.x - x), r.h}, text, fg);
+        break;
     }
-    Draw::text(c, {x, r.y, std::max(0.0f, r.x + r.w - x), r.h}, text,
-               enabled ? col.text : col.textDim);
+    // GLAZE och SLATE — samma rad (skrivet beslut: en rubrikrad i en lista):
+    // pilen först i expanderkolumnen, sedan bilden och namnet.
+    case UI::Glaze:
+    case UI::Slate:
+    default: {
+        const gfx::Rectf e{r.x + padX, r.y, m.treeExpanderW, r.h};
+        pil(e);
+        const float x = bild(e.x + e.w + m.gridPadX);
+        Draw::text(c, {x, r.y, std::max(0.0f, r.x + r.w - x), r.h}, text, fg);
+        break;
+    }
+    }
 }
 
 float categoryRowWidth(const Ctx& c, const std::string& text,
-                       const ImageSource& img, float padX)
+                       const ImageSource& img, float padX, float rowH)
 {
-    const auto& m    = *c.style;
-    const float sida = imageSide(c, img);
-    return padX + m.treeExpanderW + m.gridPadX +
-           (sida > 0.0f ? sida + m.iconGap : 0.0f) + Draw::measure(c, text).w +
-           padX;
+    const auto& m     = *c.style;
+    const float bredd = rowicon::fitHeight(imageBox(c, img), rowH).w;
+    const float bild  = bredd > 0.0f ? bredd + m.iconGap : 0.0f;
+    switch (c.ui) {
+    // CAD — namnet mäts fett, och pilen står efter det.
+    case UI::Cad:
+        return padX + m.gridPadX + bild +
+               Draw::measure(Draw::withFont(c, gfx::FontFamily::UI,
+                                            gfx::FontStyle::Bold),
+                             text)
+                   .w +
+               m.treeExpanderW + padX;
+    case UI::Glaze:
+    case UI::Slate:
+    default:
+        return padX + m.treeExpanderW + m.gridPadX + bild +
+               Draw::measure(c, text).w + padX;
+    }
 }
 
 // ------------------------------------------------------------- TOOLTIPEN

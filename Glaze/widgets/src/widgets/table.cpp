@@ -24,6 +24,7 @@
 #include "glaze/draw.h"
 
 #include "../prop_parse.h"
+#include "../row_icon.h"
 #include "../value_cell.h"
 
 namespace glaze {
@@ -802,12 +803,12 @@ float Table::cellContentWidth(const Ctx& c, int row, int column) const
     const bool egenBild = cellDrawsOwnImage(row, column);
     if (column == 0) {
         w += contentIndent(c, row, 0) + leadW(c);
-        const float sida = egenBild ? 0.0f : iconSide(c, row);
-        if (sida > 0.0f)
-            w += sida + c.style->iconGap;
+        const float bredd = egenBild ? 0.0f : iconBox(c, row).w;
+        if (bredd > 0.0f)
+            w += bredd + c.style->iconGap;
     } else if (const ImageSource& bild = cellImage(row, column);
                bild.valid() && !egenBild) {
-        w += imageSide(c, bild) + c.style->iconGap;
+        w += rowicon::box(c, bild, iconSize_).w + c.style->iconGap;
     }
     return w;
 }
@@ -1010,20 +1011,22 @@ Table::CellParts Table::cellContent(const Ctx& c, const gfx::Rectf& cell,
     float       tx       = cell.x + pad + in;
     float       w        = cell.w - 2.0f * pad - in;
     const bool  egenBild = cellDrawsOwnImage(row, column);
-    float       sida     = 0.0f;
+    gfx::Sizef  ruta{0.0f, 0.0f};
     if (column == 0) {
         tx += leadW(c);
         w -= leadW(c);
-        sida = egenBild ? 0.0f : iconSide(c, row);
+        if (!egenBild)
+            ruta = iconBox(c, row);
     } else if (const ImageSource& bild = cellImage(row, column);
                bild.valid() && !egenBild) {
-        sida = imageSide(c, bild);
+        ruta = rowicon::box(c, bild, iconSize_);
     }
     CellParts delar;
-    if (sida > 0.0f) {
-        delar.image = gfx::Rectf{tx, cell.y + (cell.h - sida) / 2.0f, sida, sida};
-        tx += sida + c.style->iconGap;
-        w -= sida + c.style->iconGap;
+    if (ruta.w > 0.0f && ruta.h > 0.0f) {
+        delar.image = gfx::Rectf{tx, cell.y + (cell.h - ruta.h) / 2.0f, ruta.w,
+                                 ruta.h};
+        tx += ruta.w + c.style->iconGap;
+        w -= ruta.w + c.style->iconGap;
     }
     delar.content = gfx::Rectf{tx, cell.y, w, cell.h};
     return delar;
@@ -1133,10 +1136,7 @@ void Table::drawRowHeaders(const Ctx& c) const
 // reservsida.
 float Table::imageSide(const Ctx& c, const ImageSource& img) const
 {
-    if (iconSize_ > 0.0f)
-        return iconSize_;
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
+    return rowicon::side(c, img, iconSize_);
 }
 
 // Standardikonen är radens BILD, och en inaktiv tabell tonar den som
@@ -1150,6 +1150,16 @@ float Table::iconSide(const Ctx& c, int row) const
         return iconSize_;
     const Row& rad = rows_[std::size_t(row)];
     return rad.img.valid() ? imageSide(c, rad.img) : 0.0f;
+}
+
+// Höjden är `iconSide` (också en subklass egen), bredden radens bilds
+// förhållande — en kvadrat utan bild.
+gfx::Sizef Table::iconBox(const Ctx& c, int row) const
+{
+    const float s = iconSide(c, row);
+    if (s <= 0.0f)
+        return gfx::Sizef{0.0f, 0.0f};
+    return rowicon::box(c, rows_[std::size_t(row)].img, s);
 }
 
 void Table::drawIcon(const Ctx& c, const gfx::Rectf& box, int row,

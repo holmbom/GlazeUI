@@ -21,6 +21,29 @@ versionen sätts.
 
 ## Nästa
 
+## 0.14.0
+
+- **New** — `apps/demoCad` nästan som ett ritprograms standardgränssnitt: egenskapspaletten med urvalsraden, kategorierna, färg- och linjelistorna med sina bilder och färgdialogen; namnlistens snabbåtkomstfält och titeln i mitten; menyfliksfältets Start-flik med tio grupper; ritytan med axlarna, hårkorset, UCS-ikonen och vykuben; kommandoraden över ritytan och Modell/Layout-flikarna i statusraden.
+- **New** — Verktygsknappen: en DELAD glyfknapp (`setGlyphOnly` + `setSplit`) visar pilen i en ruta till höger — glyfen klickar, pilen öppnar menyn (namnlistens ångra ▾).
+- **New** — Textfältet: appens färger — `TextInput::setBackground`/`setColor`/`setPlaceholderColor`, ett fält på en yta som inte är temats.
+- **Fix** — Cad: menyfliksfältets stora ikon är 24 (`Style::ribbonLargeIcon`), så en text på två rader ryms under den i fältets 66 px.
+- **New** — Panelen: `setBackground` — appens yta med alfa, också utan ram (en halvgenomskinlig panel över ritytan).
+- **New** — Ritytan: rutnätets huvudlinjer var N:e linje (`Canvas::setGridMajor`, temats `canvasGridMajor`) och appens rutnätsfärger (`setGridColor`/`setGridMajorColor`).
+- **New** — Cad: dockningspanelen som ritpalett — ett grepp först i rubriken, knapparna bara när pekaren står över panelen, och panelens yta i fönstrets färg (`Style::dockHeaderGripW`/`dockButtonsOnHover`).
+- **New** — Namnlisten: `TopBar::setCenterTitle` ställer titeln mitt i fönstret också när namnlisten bär menyer och glyfer, så länge den ryms där.
+- **New** — Cad: flikkontrollens och flikremsans liggande flikar är sneda dokumentflikar kant i kant på en mörk rad, den valda med fet rubrik (`Style::tabSlant`/`tabSelectedBold`, `Draw::slanted`).
+- **New** — Flikarna: `TabControl` får `+` (`setShowAddButton`, `onAdd`), och både `TabControl` och `TabStrip` en ☰-knapp med en meny över alla flikar (`setShowListButton`).
+- **New** — Cad: kategoriraderna med fet rubrik och pilen till höger, och egenskapslistans kategorier som fristående block (`Style::gridCategoryGap`/`gridBlockInset`/`gridRowIndent`).
+- **New** — Listorna, tabellerna och vallistorna ritar en bred bild (ett linjeprov) i sitt förhållande i stället för ihoptryckt till en kvadrat (`Table::iconBox`).
+- **New** — Dockningen: en flytande panels rubrik kan stå som en lodrät remsa längs vänster- eller högerkanten (`DockPanel::setHeaderSide`).
+- **New** — Verktygsknappen: en `\n` i texten bryter raden i menyfliksfältets stora form.
+- **New** — Menyfliksfältet: minimeringens fyra lägen — helt, flikar, grupprubriker och gruppknappar (`setMinimizeForm`, `setMinimizeCycle`), med en meny bakom knappens ▾.
+- **New** — Menyfliksfältet: gruppens ▾ fäller ut fler verktyg under gruppen (`setExpanderStart`), och knappnålen fäster dem (`setExpanderPinned`).
+- **New** — Menyfliksfältet: en grupp som inte ryms blir en knapp (`RibbonGroup::kCollapsed`, `setImg`) som fäller ut gruppens verktyg under sig.
+- **New** — Menyfliksfältet: i det minimerade fältet fäller ett tryck på en flik ut den ovanpå innehållet (`openFlyout`/`closeFlyout`, `Style::ribbonAnimMs`/`ribbonHideDelayMs`); i Cad står innehållet på fönstrets yta.
+- **New** — Det lyfta lagret: `Widget::setLifted`/`liftedRect` ritar en widget ovanpå hela fönstrets innehåll, klippt bara till sin lyfta yta och träffad först — för utfällningar som hänger ut över syskonen.
+- **New** — Graphite följer ett ritprograms standardgränssnitt i båda lägena: en yta, ljusare fält, mörkare remsor och rubrikrader, en mörk arbetsyta; ljust läge med ljusblå accentyta och mörk `onAccent`.
+
 ## 0.13.0
 
 - **New** — `UI::Minimalistic` heter `UI::Cad`: ritningen för ritprogram, som skrivs om mot ett tätt, platt formspråk (doc/research/CAD_UI.md). Designraden skriver `ui=Cad theme=cad(Graphite)`.

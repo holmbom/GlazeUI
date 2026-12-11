@@ -496,6 +496,24 @@ constexpr Style kSlateRegular{
     // ---- Dockningens handtag. Slate fäller ut vid KLICKET (Windows
     // verktygsfönster gör det med ett klick; vila är inget löfte där).
     /* dockHoverOpenMs */ 0,
+
+    // ---- Menyfliksfältets utfällningar: dockningens overlay i samma takt, så
+    // två saker som glider fram i samma fönster gör det likadant.
+    /* ribbonAnimMs      */ 160,
+    /* ribbonHideDelayMs */ 400,
+
+    // ---- PropertyGrids kategoriblock: Slate är en enda lista.
+    /* gridCategoryGap */ 0.0f,
+    /* gridBlockInset  */ 0.0f,
+    /* gridRowIndent   */ 0.0f,
+
+    // ---- Dokumentflikarna: Slate har flikformen.
+    /* tabSlant        */ 0.0f,
+    /* tabSelectedBold */ false,
+
+    // ---- Dockningspanelens rubrik: knapparna alltid synliga, inget grepp.
+    /* dockHeaderGripW    */ 0.0f,
+    /* dockButtonsOnHover */ false,
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa
@@ -782,6 +800,7 @@ constexpr Style kCadRegular = [] {
 
     // ---- Menyfliksfältet — raden är kontrollens (22), grupprubriken tät
     m.ribbonRowH      = 22.0f;  // = controlH: tre rader är 66
+    m.ribbonLargeIcon = 24.0f;  // 24 + iconGap + två textrader ryms i 66
     m.ribbonLargeMinW = 40.0f;
     m.ribbonTitleH    = 18.0f;
     m.ribbonGroupPadX = 3.0f;
@@ -791,6 +810,25 @@ constexpr Style kCadRegular = [] {
     // på sitt handtag, som ett ritprograms paletter — kortare än tooltipens
     // vila, längre än en pekare som passerar kanten på väg till ritytan.
     m.dockHoverOpenMs = 300;
+
+    // ---- Egenskapslistans KATEGORIBLOCK, som ett ritprograms palett: varje
+    // kategori ett eget block med luft emellan, blocken in från kanten med
+    // Cads golv, och en remsa före namnen som visar vilket block raden hör till.
+    m.gridCategoryGap = 4.0f;    // = gapS i Cad
+    m.gridBlockInset  = 4.0f;    // = Cads golv (UI_GUIDELINES)
+    m.gridRowIndent   = 14.0f;   // = tableCategoryIndent: en kategoris rader står
+                                 // lika långt in i listan som i tabellen
+
+    // ---- Dokumentflikarna som ett ritprograms filflikar: parallellogram kant i
+    // kant (`tabGap` 0), skilda med ett snett streck, den valda en fylld sned yta
+    // med fet rubrik. Lutningen en tredjedel av radens höjd (24).
+    m.tabSlant        = 8.0f;
+    m.tabSelectedBold = true;
+
+    // ---- Dockningspanelens rubrik som en ritpalett: ett grepp först i raden
+    // (verktygsfältets, `toolGripW`), och knapparna tysta tills pekaren kommer.
+    m.dockHeaderGripW    = 6.0f;
+    m.dockButtonsOnHover = true;
 
     return m;
 }();

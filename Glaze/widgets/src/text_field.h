@@ -257,7 +257,8 @@ struct Selection {
 // Fältets YTA och KANT i `b` (widget-lokala LOGISKA px), med `switch (c.ui)`
 // inuti — så den per-UI-form som annars hade stått i två widgets draw()
 // står på ett ställe. Tillståndstabellerna står vid implementationen.
-// Svaret är markeringens färgpar för samma familj.
+// Svaret är markeringens färgpar för samma familj (`selectionColors`).
+Selection selectionColors(const Ctx& c);
 Selection drawSurface(const Ctx& c, const gfx::Rectf& b, bool enabled,
                       bool hovered, bool readOnly);
 

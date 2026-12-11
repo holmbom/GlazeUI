@@ -103,7 +103,7 @@ void WidgetGallery::palettFlik(glaze::TabPage* sida)
         över->name      = "remsa39";
         // Filnamnen är data och översätts inte (grupp 20:s regel).
         över->setTabs({{"Start"},
-                       {"Ritning1*", ikon(glaze::StockIcon::FileDwg)},
+                       {"Ritning1*", ikon(glaze::StockIcon::FileCad)},
                        {"Ritning2"}});
         över->setSelectedIndex(1);
         över->setClosable(true);

@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 
+#include "glaze/menu.h"
 #include "glaze/widget.h"
 #include "glaze/widgets/tab_page.h"
 
@@ -85,6 +86,12 @@
 // Ett tryck på stängknappen väljer inte fliken, och dras pekaren bort innan
 // släppet händer ingenting (en knapps semantik).
 //
+// NY FLIK OCH ALLA FLIKAR — flikremsans ord (`TabStrip`): `setShowAddButton`
+// ställer ett `+` efter den sista fliken som fyrar `onAdd` när trycket släpps
+// över det (appen lägger till sidan), och `setShowListButton` ett ☰ först i
+// raden som vid TRYCKET öppnar en meny med flikarna — ett val där är ett
+// användarbyte.
+//
 // RADEN SOM INTE RYMS: flikarna krymper lika långt mot `Style::tabMinW` och
 // rubrikerna kortas med ellips; räcker inte ens det förskjuts raden så att
 // den VALDA fliken alltid syns hel. Ingen rullning med pilknappar, ingen
@@ -99,7 +106,7 @@ namespace glaze {
 
 class TabControl : public Widget {
 public:
-    TabControl() = default;
+    TabControl();
 
     // ---------------------------------------------------------- SIDORNA
     // Barnen som är `TabPage`, i adopt-ordning. `page` svarar nullptr
@@ -125,16 +132,27 @@ public:
     // STÄNGKNAPPARNA (se headern).
     void setClosable(bool on);
     bool isClosable() const { return closable_; }
+    // NY FLIK (`+`) och ALLA FLIKAR (☰) — se headern.
+    void setShowAddButton(bool on);
+    bool showsAddButton() const { return addButton_; }
+    void setShowListButton(bool on);
+    bool showsListButton() const { return listButton_; }
 
     // ANVÄNDAREN bytte flik — läs den nya ur sender (`selectedIndex()`).
     Handler<ChangeArgs>   onChange;
     // ANVÄNDAREN bad att få stänga fliken `e.index` — sidan tas bort av appen.
     Handler<TabCloseArgs> onTabClose;
+    // ANVÄNDAREN tryckte på `+` — appen lägger till sidan.
+    Handler<ClickArgs>    onAdd;
 
     bool focusable() const override { return true; }
 
-    // setProp-egenskaper: selectedIndex, closable; resten tar basen.
+    // setProp-egenskaper: selectedIndex, closable, showAddButton,
+    // showListButton; resten tar basen.
     bool setProp(const std::string& key, const std::string& value) override;
+
+    // ☰-knappens tooltip ("Alla flikar"); resten är basens.
+    TrText toolTipAt(const Ctx& c, float x, float y) const override;
 
     // Sidorna placeras och klipps av flikkontrollen (Widget-krokarna,
     // Bar-formen). `placeChild` ger den valda sidan ytan under flikraden och
@@ -158,6 +176,11 @@ protected:
     void childAdded(Widget& child) override;
     void childRemoved(Widget& child) override;
 
+    // Flikmenyn är en popup i mitt delträd (borttagningens deny), och en
+    // inaktiverad flikkontroll stänger den.
+    bool hasOpenPopup() const override { return listMenu_.isOpen(); }
+    void enabledChanged() override;
+
     // ANVÄNDARVÄGEN — den ENDA som fyrar `onChange` (ListBoxens
     // `selectFromUser`-prejudikat; protected så en subklass, och en grind,
     // når den). `intoPage` = fokus stod i den gamla sidan (Ctrl+Tab
@@ -175,6 +198,9 @@ private:
     //   flikarna     en rekt per sida i flikraden, förskjutna så att den
     //                valda syns (se headern)
     gfx::Rectf              stripRect(const Ctx& c, const gfx::Rectf& b) const;
+    // Flikarnas del av raden: flikraden minus ☰ först och `+` sist
+    // (`tabrow::tabArea`).
+    gfx::Rectf              rowRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf              frameRect(const Ctx& c, const gfx::Rectf& b) const;
     gfx::Rectf              pageRect(const Ctx& c, const gfx::Rectf& b) const;
     std::vector<gfx::Rectf> tabRects(const Ctx& c, const gfx::Rectf& b) const;
@@ -184,8 +210,14 @@ private:
     gfx::Rectf closeRect(const Ctx& c, const gfx::Rectf& t) const;
 
     // TRÄFFEN — en FYSISK muspunkt mot geometrin ovan. −1 = ingen.
-    int tabAt(const Ctx& c, float mx, float my) const;
-    int closeAt(const Ctx& c, float mx, float my) const;
+    int  tabAt(const Ctx& c, float mx, float my) const;
+    int  closeAt(const Ctx& c, float mx, float my) const;
+    bool addAt(const Ctx& c, float mx, float my) const;
+    bool listAt(const Ctx& c, float mx, float my) const;
+
+    // FLIKMENYN — byggs vid öppningen, öppnas under ☰ (menyradens toggle).
+    void openListMenu(const Ctx& c);
+    void closeListMenu();
 
     // SYNLIGHETEN och FOKUS — den valda sidan syns, de andra göms, och fokus
     // i en sida som göms flyttar (`intoPage`: till den nya sidans första
@@ -203,12 +235,20 @@ private:
     int           selectedIndex_ = 0;
     const Widget* shown_         = nullptr;
     bool          closable_      = false;
+    bool          addButton_     = false;
+    bool          listButton_    = false;
+
+    Menu listMenu_;            // ☰-knappens meny
+    bool listOpen_ = false;    // ☰ visas intryckt medan den är öppen
 
     // Musen — ritkosmetik, invaliderat bara vid ändring (regel 1).
     int hoverTab_   = -1;   // fliken pekaren står över
     int hoverClose_ = -1;   // fliken vars stängknapp pekaren står över
     int pressClose_ = -1;   // stängknappen trycket började på
     bool pressStill_ = false;   // pekaren står kvar över den
+    bool hoverAdd_   = false;   // pekaren står över `+`
+    bool hoverList_  = false;   // pekaren står över ☰
+    bool pressAdd_   = false;   // trycket började på `+`
 };
 
 } // namespace glaze

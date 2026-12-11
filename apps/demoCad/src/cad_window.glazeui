@@ -7,7 +7,7 @@ CadWindow::CadWindow() { initializeComponent(); }
 void CadWindow::initializeComponent()
 {
     setTitle("demoCad — Ritning1");
-    setContentSize(1280, 800);
+    setContentSize(1680, 900);
     setMinimumSize(960, 600);
     setStartPosition(glaze::StartPosition::CenterScreen);
 
@@ -25,6 +25,8 @@ void CadWindow::initializeComponent()
     appIcon.addItem({}, "Stäng");
 
     statusBar.show();
+
+    topBar.setCenterTitle(true);
 
     qatNy.name = "qatNy";
     qatNy.setImg(glaze::stockIcon(glaze::StockIcon::New, 16, glaze::IconStyle::Auto));
@@ -55,28 +57,65 @@ void CadWindow::initializeComponent()
     qatAngra.setImg(glaze::stockIcon(glaze::StockIcon::Undo, 16, glaze::IconStyle::Auto));
     qatAngra.setGlyphOnly(true);
     qatAngra.setToolTip("Ångra (Ctrl+Z)");
+    qatAngra.setSplit(true);
+    qatAngra.addItem({}, "Linje");
+    qatAngra.addItem({}, "Flytta");
+    qatAngra.addItem({}, "Rotera");
 
     qatGorOm.name = "qatGorOm";
     qatGorOm.setImg(glaze::stockIcon(glaze::StockIcon::Redo, 16, glaze::IconStyle::Auto));
     qatGorOm.setGlyphOnly(true);
     qatGorOm.setToolTip("Gör om (Ctrl+Y)");
+    qatGorOm.setSplit(true);
+    qatGorOm.addItem({}, "Skala");
+
+    qatAnpassa.name = "qatAnpassa";
+    qatAnpassa.setImg(glaze::stockIcon(glaze::StockIcon::ChevronDown, 16, glaze::IconStyle::Auto));
+    qatAnpassa.setGlyphOnly(true);
+    qatAnpassa.setToolTip("Anpassa snabbåtkomstfältet");
+    qatAnpassa.addCheck({}, "Ny", true);
+    qatAnpassa.addCheck({}, "Öppna", true);
+    qatAnpassa.addCheck({}, "Spara", true);
+    qatAnpassa.addCheck({}, "Skriv ut", true);
+    qatAnpassa.addCheck({}, "Ångra", true);
+    qatAnpassa.addCheck({}, "Gör om", true);
+    qatAnpassa.addSeparator({});
+    qatAnpassa.addCheck({}, "Visa menyraden");
+    qatAnpassa.addItem({}, "Visa under menyfliksfältet");
 
     sokFalt.name = "sokFalt";
     sokFalt.setPlaceholder("Sök i hjälpen");
     sokFalt.width = 200;
     sokFalt.dock = glaze::Dock::Right;
 
+    sokKnapp.name = "sokKnapp";
+    sokKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Search, 16, glaze::IconStyle::Auto));
+    sokKnapp.setGlyphOnly(true);
+    sokKnapp.setToolTip("Sök");
+    sokKnapp.dock = glaze::Dock::Right;
+
     hjalpKnapp.name = "hjalpKnapp";
     hjalpKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Help, 16, glaze::IconStyle::Auto));
     hjalpKnapp.setGlyphOnly(true);
     hjalpKnapp.setToolTip("Hjälp (F1)");
+    hjalpKnapp.setSplit(true);
+    hjalpKnapp.addItem({}, "Hjälp");
+    hjalpKnapp.addItem({}, "Kortkommandon");
+    hjalpKnapp.addSeparator({});
+    hjalpKnapp.addItem({}, "Om demoCad");
     hjalpKnapp.dock = glaze::Dock::Right;
+
+    layoutFlikar.name = "layoutFlikar";
+    layoutFlikar.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
+    layoutFlikar.setShowAddButton(true);
+    layoutFlikar.setShowListButton(true);
+    layoutFlikar.setAlignment(glaze::TabStrip::Alignment::Bottom);
+
+    statusFyll.name = "statusFyll";
 
     koordinater.name = "koordinater";
     koordinater.setText("1250.0000, 800.0000, 0.0000");
     koordinater.setRole(glaze::Label::Role::Dim);
-
-    statusFyll.name = "statusFyll";
 
     modellKnapp.name = "modellKnapp";
     modellKnapp.setText("MODELL");
@@ -84,40 +123,47 @@ void CadWindow::initializeComponent()
 
     rutnatKnapp.name = "rutnatKnapp";
     rutnatKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Grid, 16, glaze::IconStyle::Auto));
+    rutnatKnapp.setGlyphOnly(true);
     rutnatKnapp.setToolTip("Rutnät (F7)");
     rutnatKnapp.setCheckable(true);
     rutnatKnapp.setChecked(true);
 
     snapKnapp.name = "snapKnapp";
     snapKnapp.setImg(glaze::stockIcon(glaze::StockIcon::SnapGrid, 16, glaze::IconStyle::Auto));
+    snapKnapp.setGlyphOnly(true);
     snapKnapp.setToolTip("Snäpp (F9)");
     snapKnapp.setCheckable(true);
 
     ortoKnapp.name = "ortoKnapp";
     ortoKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Ortho, 16, glaze::IconStyle::Auto));
+    ortoKnapp.setGlyphOnly(true);
     ortoKnapp.setToolTip("Orto (F8)");
     ortoKnapp.setCheckable(true);
 
     polarKnapp.name = "polarKnapp";
     polarKnapp.setImg(glaze::stockIcon(glaze::StockIcon::AngleDimension, 16, glaze::IconStyle::Auto));
+    polarKnapp.setGlyphOnly(true);
     polarKnapp.setToolTip("Polär spårning (F10)");
     polarKnapp.setCheckable(true);
     polarKnapp.setChecked(true);
 
     osnapKnapp.name = "osnapKnapp";
     osnapKnapp.setImg(glaze::stockIcon(glaze::StockIcon::SnapEndpoint, 16, glaze::IconStyle::Auto));
+    osnapKnapp.setGlyphOnly(true);
     osnapKnapp.setToolTip("Objektsnäpp (F3)");
     osnapKnapp.setCheckable(true);
     osnapKnapp.setChecked(true);
 
     sparKnapp.name = "sparKnapp";
     sparKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Crosshair, 16, glaze::IconStyle::Auto));
+    sparKnapp.setGlyphOnly(true);
     sparKnapp.setToolTip("Objektsnäppsspårning (F11)");
     sparKnapp.setCheckable(true);
     sparKnapp.setChecked(true);
 
     tjocklekKnapp.name = "tjocklekKnapp";
-    tjocklekKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+    tjocklekKnapp.setImg(glaze::drawnIcon("Linjetjocklek", 16, glaze::IconStyle::Auto));
+    tjocklekKnapp.setGlyphOnly(true);
     tjocklekKnapp.setToolTip("Visa linjetjocklek");
     tjocklekKnapp.setCheckable(true);
 
@@ -129,6 +175,7 @@ void CadWindow::initializeComponent()
 
     anpassaKnapp.name = "anpassaKnapp";
     anpassaKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Menu, 16, glaze::IconStyle::Auto));
+    anpassaKnapp.setGlyphOnly(true);
     anpassaKnapp.setToolTip("Anpassa");
 
     menyband.name = "menyband";
@@ -178,12 +225,44 @@ void CadWindow::initializeComponent()
     rektangel.setImg(glaze::stockIcon(glaze::StockIcon::Rectangle, 16, glaze::IconStyle::Auto));
     rektangel.setToolTip("Rektangel");
     rektangel.setToolTipDescription("Skapar en rektangulär polylinje ur två motstående hörn.");
+    rektangel.setSplit(true);
+    rektangel.addItem({}, "Rektangel");
+    rektangel.addItem({}, "Polygon");
+
+    ellips.name = "ellips";
+    ellips.setText("Ellips");
+    ellips.setImg(glaze::stockIcon(glaze::StockIcon::Ellipse, 16, glaze::IconStyle::Auto));
+    ellips.setToolTip("Ellips");
+    ellips.setToolTipDescription("Skapar en ellips ur en mittpunkt och två axlar.");
+    ellips.setSplit(true);
+    ellips.addItem({}, "Centrum");
+    ellips.addItem({}, "Axel, ände");
+    ellips.addItem({}, "Elliptisk båge");
 
     skraffering.name = "skraffering";
     skraffering.setText("Skraffering");
     skraffering.setImg(glaze::stockIcon(glaze::StockIcon::Hatch, 16, glaze::IconStyle::Auto));
     skraffering.setToolTip("Skraffering");
     skraffering.setToolTipDescription("Fyller ett slutet område med ett skrafferingsmönster.");
+    skraffering.setSplit(true);
+    skraffering.addItem({}, "Skraffering");
+    skraffering.addItem({}, "Gradient");
+    skraffering.addItem({}, "Gräns");
+
+    spline.name = "spline";
+    spline.setText("Spline");
+    spline.setImg(glaze::stockIcon(glaze::StockIcon::Spline, 16, glaze::IconStyle::Auto));
+    spline.setToolTip("Spline");
+
+    punkt.name = "punkt";
+    punkt.setText("Punkt");
+    punkt.setImg(glaze::stockIcon(glaze::StockIcon::Point, 16, glaze::IconStyle::Auto));
+    punkt.setToolTip("Punkt");
+
+    revisionsmoln.name = "revisionsmoln";
+    revisionsmoln.setText("Revisionsmoln");
+    revisionsmoln.setImg(glaze::stockIcon(glaze::StockIcon::RevisionCloud, 16, glaze::IconStyle::Auto));
+    revisionsmoln.setToolTip("Revisionsmoln");
 
     andraGrupp.name = "andraGrupp";
     andraGrupp.setText("Ändra");
@@ -199,6 +278,12 @@ void CadWindow::initializeComponent()
     kopiera.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
     kopiera.setToolTip("Kopiera");
     kopiera.setToolTipDescription("Kopierar objekt ett avstånd i en riktning.");
+
+    tanj.name = "tanj";
+    tanj.setText("Tänj");
+    tanj.setImg(glaze::drawnIcon("Tänj", 16, glaze::IconStyle::Auto));
+    tanj.setToolTip("Tänj");
+    tanj.setToolTipDescription("Tänjer de objekt som korsar ett urvalsfönster.");
 
     rotera.name = "rotera";
     rotera.setText("Rotera");
@@ -217,12 +302,6 @@ void CadWindow::initializeComponent()
     skala.setImg(glaze::stockIcon(glaze::StockIcon::Scale, 16, glaze::IconStyle::Auto));
     skala.setToolTip("Skala");
     skala.setToolTipDescription("Förstorar eller förminskar objekt med bevarade proportioner.");
-
-    forskjut.name = "forskjut";
-    forskjut.setText("Förskjut");
-    forskjut.setImg(glaze::stockIcon(glaze::StockIcon::Offset, 16, glaze::IconStyle::Auto));
-    forskjut.setToolTip("Förskjut");
-    forskjut.setToolTipDescription("Skapar parallella linjer och koncentriska cirklar och bågar.");
 
     klipp.name = "klipp";
     klipp.setText("Klipp");
@@ -262,6 +341,24 @@ void CadWindow::initializeComponent()
     explodera.setToolTip("Explodera");
     explodera.setToolTipDescription("Delar upp ett sammansatt objekt i sina delar.");
 
+    forskjut.name = "forskjut";
+    forskjut.setImg(glaze::stockIcon(glaze::StockIcon::Offset, 16, glaze::IconStyle::Auto));
+    forskjut.setToolTip("Förskjut");
+    forskjut.setToolTipDescription("Skapar parallella linjer och koncentriska cirklar och bågar.");
+
+    ordning.name = "ordning";
+    ordning.setText("Ritordning");
+    ordning.setImg(glaze::stockIcon(glaze::StockIcon::BringToFront, 16, glaze::IconStyle::Auto));
+    ordning.setToolTip("Ritordning");
+    ordning.setSplit(true);
+    ordning.addItem({}, "Längst fram");
+    ordning.addItem({}, "Längst bak");
+
+    justera.name = "justera";
+    justera.setText("Justera");
+    justera.setImg(glaze::stockIcon(glaze::StockIcon::AlignObjectsLeft, 16, glaze::IconStyle::Auto));
+    justera.setToolTip("Justera");
+
     kommentarGrupp.name = "kommentarGrupp";
     kommentarGrupp.setText("Kommentarer");
 
@@ -286,21 +383,80 @@ void CadWindow::initializeComponent()
     mattKnapp.addItem({}, "Radie");
     mattKnapp.addItem({}, "Diameter");
 
+    linjart.name = "linjart";
+    linjart.setText("Linjärt");
+    linjart.setImg(glaze::stockIcon(glaze::StockIcon::Dimension, 16, glaze::IconStyle::Auto));
+    linjart.setToolTip("Linjärt mått");
+    linjart.setSplit(true);
+    linjart.addItem({}, "Linjärt");
+    linjart.addItem({}, "Justerat");
+    linjart.addItem({}, "Vinkel");
+    linjart.addItem({}, "Båglängd");
+
+    hanvisning.name = "hanvisning";
+    hanvisning.setText("Hänvisning");
+    hanvisning.setImg(glaze::drawnIcon("Hänvisning", 16, glaze::IconStyle::Auto));
+    hanvisning.setToolTip("Hänvisning");
+    hanvisning.setToolTipDescription("Skapar en hänvisningslinje med en pil och en text.");
+    hanvisning.setSplit(true);
+    hanvisning.addItem({}, "Hänvisning");
+    hanvisning.addItem({}, "Lägg till hänvisning");
+    hanvisning.addItem({}, "Ta bort hänvisning");
+
+    tabell.name = "tabell";
+    tabell.setText("Tabell");
+    tabell.setImg(glaze::stockIcon(glaze::StockIcon::Table, 16, glaze::IconStyle::Auto));
+    tabell.setToolTip("Tabell");
+
+    mittmarkering.name = "mittmarkering";
+    mittmarkering.setText("Mittmarkering");
+    mittmarkering.setImg(glaze::stockIcon(glaze::StockIcon::SnapCenter, 16, glaze::IconStyle::Auto));
+    mittmarkering.setToolTip("Mittmarkering");
+
+    textstil.name = "textstil";
+    textstil.setText("Textstil");
+    textstil.setImg(glaze::stockIcon(glaze::StockIcon::Font, 16, glaze::IconStyle::Auto));
+    textstil.setToolTip("Textstil");
+
     lagerGrupp.name = "lagerGrupp";
     lagerGrupp.setText("Lager");
-    lagerGrupp.setDialogLauncher(true);
 
     lagerKnapp.name = "lagerKnapp";
-    lagerKnapp.setText("Lageregenskaper");
+    lagerKnapp.setText("Lager-\negenskaper");
     lagerKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Layers, 16, glaze::IconStyle::Auto));
     lagerKnapp.setToolTip("Lageregenskaper");
     lagerKnapp.setToolTipDescription("Hanterar ritningens lager och deras egenskaper.");
 
     lagerVal.name = "lagerVal";
     lagerVal.setItems({"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"});
-    lagerVal.setSelectedIndex(1);
+    lagerVal.setSelectedIndex(0);
     lagerVal.setToolTip("Aktuellt lager");
-    lagerVal.width = 150;
+    lagerVal.width = 160;
+
+    gorAktuell.name = "gorAktuell";
+    gorAktuell.setText("Gör aktuellt");
+    gorAktuell.setImg(glaze::stockIcon(glaze::StockIcon::CheckCircle, 16, glaze::IconStyle::Auto));
+    gorAktuell.setToolTip("Gör objektets lager aktuellt");
+
+    matchaLager.name = "matchaLager";
+    matchaLager.setText("Matcha lager");
+    matchaLager.setImg(glaze::stockIcon(glaze::StockIcon::Eyedropper, 16, glaze::IconStyle::Auto));
+    matchaLager.setToolTip("Matcha lager");
+
+    lagerAv.name = "lagerAv";
+    lagerAv.setText("Lager av");
+    lagerAv.setImg(glaze::stockIcon(glaze::StockIcon::Hide, 16, glaze::IconStyle::Auto));
+    lagerAv.setToolTip("Stäng av objektets lager");
+
+    lagerIsolera.name = "lagerIsolera";
+    lagerIsolera.setText("Isolera");
+    lagerIsolera.setImg(glaze::stockIcon(glaze::StockIcon::Show, 16, glaze::IconStyle::Auto));
+    lagerIsolera.setToolTip("Isolera objektets lager");
+
+    lagerLas.name = "lagerLas";
+    lagerLas.setText("Lås");
+    lagerLas.setImg(glaze::stockIcon(glaze::StockIcon::Lock, 16, glaze::IconStyle::Auto));
+    lagerLas.setToolTip("Lås objektets lager");
 
     blockGrupp.name = "blockGrupp";
     blockGrupp.setText("Block");
@@ -310,6 +466,111 @@ void CadWindow::initializeComponent()
     blockKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
     blockKnapp.setToolTip("Infoga block");
     blockKnapp.setToolTipDescription("Infogar ett block eller en annan ritning i den aktuella ritningen.");
+    blockKnapp.setSplit(true);
+    blockKnapp.addItem({}, "Senaste block");
+    blockKnapp.addItem({}, "Från bibliotek");
+
+    identifiera.name = "identifiera";
+    identifiera.setText("Identifiera");
+    identifiera.setImg(glaze::stockIcon(glaze::StockIcon::Search, 16, glaze::IconStyle::Auto));
+    identifiera.setToolTip("Identifiera");
+    identifiera.setToolTipDescription("Söker efter objekt i ritningen som liknar ett block.");
+
+    skapaBlock.name = "skapaBlock";
+    skapaBlock.setText("Skapa");
+    skapaBlock.setImg(glaze::stockIcon(glaze::StockIcon::Add, 16, glaze::IconStyle::Auto));
+    skapaBlock.setToolTip("Skapa block");
+
+    redigeraBlock.name = "redigeraBlock";
+    redigeraBlock.setText("Redigera");
+    redigeraBlock.setImg(glaze::stockIcon(glaze::StockIcon::Edit, 16, glaze::IconStyle::Auto));
+    redigeraBlock.setToolTip("Redigera block");
+
+    redigeraAttribut.name = "redigeraAttribut";
+    redigeraAttribut.setText("Redigera attribut");
+    redigeraAttribut.setImg(glaze::stockIcon(glaze::StockIcon::Tag, 16, glaze::IconStyle::Auto));
+    redigeraAttribut.setToolTip("Redigera attribut");
+    redigeraAttribut.setSplit(true);
+    redigeraAttribut.addItem({}, "Ett");
+    redigeraAttribut.addItem({}, "Flera");
+
+    definieraAttribut.name = "definieraAttribut";
+    definieraAttribut.setText("Definiera attribut");
+    definieraAttribut.setImg(glaze::stockIcon(glaze::StockIcon::Tag, 16, glaze::IconStyle::Auto));
+    definieraAttribut.setToolTip("Definiera attribut");
+
+    egenskapGrupp.name = "egenskapGrupp";
+    egenskapGrupp.setText("Egenskaper");
+    egenskapGrupp.setDialogLauncher(true);
+
+    matchaEgenskaper.name = "matchaEgenskaper";
+    matchaEgenskaper.setText("Matcha\negenskaper");
+    matchaEgenskaper.setImg(glaze::drawnIcon("Matcha egenskaper", 16, glaze::IconStyle::Auto));
+    matchaEgenskaper.setToolTip("Matcha egenskaper");
+    matchaEgenskaper.setToolTipDescription("För över ett objekts egenskaper till andra objekt.");
+
+    fargIkon.name = "fargIkon";
+    fargIkon.setImg(glaze::drawnIcon("Färghjul", 16, glaze::IconStyle::Auto));
+    fargIkon.setToolTip("Objektets färg");
+
+    tjocklekIkon.name = "tjocklekIkon";
+    tjocklekIkon.setImg(glaze::drawnIcon("Linjetjocklek", 16, glaze::IconStyle::Auto));
+    tjocklekIkon.setToolTip("Linjetjocklek");
+
+    linjetypIkon.name = "linjetypIkon";
+    linjetypIkon.setImg(glaze::drawnIcon("Linjetyp", 16, glaze::IconStyle::Auto));
+    linjetypIkon.setToolTip("Linjetyp");
+
+    fargVal.name = "fargVal";
+    fargVal.setItems({"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Magenta", "Vit"});
+    fargVal.setSelectedIndex(0);
+    fargVal.setToolTip("Objektets färg");
+    fargVal.width = 150;
+
+    tjocklekVal.name = "tjocklekVal";
+    tjocklekVal.setItems({"Efter lager", "Efter block", "Standard", "0,00 mm", "0,25 mm", "0,50 mm", "0,70 mm"});
+    tjocklekVal.setSelectedIndex(0);
+    tjocklekVal.setToolTip("Linjetjocklek");
+    tjocklekVal.width = 150;
+
+    linjetypVal.name = "linjetypVal";
+    linjetypVal.setItems({"Efter lager", "Efter block", "Heldragen", "Streckad", "Mittlinje"});
+    linjetypVal.setSelectedIndex(0);
+    linjetypVal.setToolTip("Linjetyp");
+    linjetypVal.width = 150;
+
+    transparens.name = "transparens";
+    transparens.setText("Transparens");
+    transparens.setImg(glaze::stockIcon(glaze::StockIcon::Brightness, 16, glaze::IconStyle::Auto));
+    transparens.setToolTip("Transparens");
+
+    listaKnapp.name = "listaKnapp";
+    listaKnapp.setText("Lista");
+    listaKnapp.setImg(glaze::stockIcon(glaze::StockIcon::DetailsView, 16, glaze::IconStyle::Auto));
+    listaKnapp.setToolTip("Lista objektens egenskaper");
+
+    grupperGrupp.name = "grupperGrupp";
+    grupperGrupp.setText("Grupper");
+
+    gruppKnapp.name = "gruppKnapp";
+    gruppKnapp.setText("Grupp");
+    gruppKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Group, 16, glaze::IconStyle::Auto));
+    gruppKnapp.setToolTip("Grupp");
+    gruppKnapp.setToolTipDescription("Samlar valda objekt i en namngiven grupp.");
+
+    avgruppera.name = "avgruppera";
+    avgruppera.setImg(glaze::stockIcon(glaze::StockIcon::Ungroup, 16, glaze::IconStyle::Auto));
+    avgruppera.setToolTip("Dela upp grupp");
+
+    redigeraGrupp.name = "redigeraGrupp";
+    redigeraGrupp.setImg(glaze::stockIcon(glaze::StockIcon::Edit, 16, glaze::IconStyle::Auto));
+    redigeraGrupp.setToolTip("Redigera grupp");
+
+    valjGrupp.name = "valjGrupp";
+    valjGrupp.setImg(glaze::stockIcon(glaze::StockIcon::SelectAll, 16, glaze::IconStyle::Auto));
+    valjGrupp.setToolTip("Välj grupper");
+    valjGrupp.setCheckable(true);
+    valjGrupp.setChecked(true);
 
     verktygGrupp.name = "verktygGrupp";
     verktygGrupp.setText("Verktyg");
@@ -318,12 +579,66 @@ void CadWindow::initializeComponent()
     matKnapp.setText("Mät");
     matKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Measure, 16, glaze::IconStyle::Auto));
     matKnapp.setToolTip("Mät");
+    matKnapp.setToolTipDescription("Mäter avstånd, radier, vinklar och ytor i ritningen.");
+    matKnapp.setSplit(true);
+    matKnapp.addItem({}, "Snabbt");
+    matKnapp.addItem({}, "Avstånd");
+    matKnapp.addItem({}, "Radie");
+    matKnapp.addItem({}, "Vinkel");
+    matKnapp.addItem({}, "Area");
+
+    snabbval.name = "snabbval";
+    snabbval.setImg(glaze::stockIcon(glaze::StockIcon::Filter, 16, glaze::IconStyle::Auto));
+    snabbval.setToolTip("Snabbval");
+
+    idPunkt.name = "idPunkt";
+    idPunkt.setImg(glaze::stockIcon(glaze::StockIcon::MapPin, 16, glaze::IconStyle::Auto));
+    idPunkt.setToolTip("Punktens koordinater");
+
+    summa.name = "summa";
+    summa.setImg(glaze::stockIcon(glaze::StockIcon::Sum, 16, glaze::IconStyle::Auto));
+    summa.setToolTip("Räknare");
+
+    urklippGrupp.name = "urklippGrupp";
+    urklippGrupp.setText("Urklipp");
+
+    klistra.name = "klistra";
+    klistra.setText("Klistra in");
+    klistra.setImg(glaze::stockIcon(glaze::StockIcon::Paste, 16, glaze::IconStyle::Auto));
+    klistra.setToolTip("Klistra in (Ctrl+V)");
+    klistra.setSplit(true);
+    klistra.addItem({}, "Klistra in");
+    klistra.addItem({}, "Klistra in som block");
+    klistra.addItem({}, "Klistra in med koordinater");
+
+    klippUt.name = "klippUt";
+    klippUt.setImg(glaze::stockIcon(glaze::StockIcon::Cut, 16, glaze::IconStyle::Auto));
+    klippUt.setToolTip("Klipp ut (Ctrl+X)");
+
+    kopieraUrklipp.name = "kopieraUrklipp";
+    kopieraUrklipp.setImg(glaze::stockIcon(glaze::StockIcon::Copy, 16, glaze::IconStyle::Auto));
+    kopieraUrklipp.setToolTip("Kopiera (Ctrl+C)");
+
+    vyGrupp.name = "vyGrupp";
+    vyGrupp.setText("Vy");
+
+    basKnapp.name = "basKnapp";
+    basKnapp.setText("Bas");
+    basKnapp.setImg(glaze::stockIcon(glaze::StockIcon::ViewIsometric, 16, glaze::IconStyle::Auto));
+    basKnapp.setToolTip("Basvy");
+    basKnapp.setToolTipDescription("Skapar en basvy av modellen i en layout.");
+    basKnapp.setSplit(true);
+    basKnapp.addItem({}, "Från modellrymden");
+    basKnapp.addItem({}, "Från fil");
 
     infogaFlik.name = "infogaFlik";
     infogaFlik.setText("Infoga");
 
     kommenteraFlik.name = "kommenteraFlik";
     kommenteraFlik.setText("Kommentera");
+
+    parametriskFlik.name = "parametriskFlik";
+    parametriskFlik.setText("Parametrisk");
 
     vyFlik.name = "vyFlik";
     vyFlik.setText("Vy");
@@ -334,38 +649,88 @@ void CadWindow::initializeComponent()
     utdataFlik.name = "utdataFlik";
     utdataFlik.setText("Utdata");
 
+    samarbetaFlik.name = "samarbetaFlik";
+    samarbetaFlik.setText("Samarbeta");
+
     textFlik.name = "textFlik";
     textFlik.setText("Textredigerare");
     textFlik.setContextual(true);
+    textFlik.hide();
 
     vard.name = "vard";
     vard.dock = glaze::Dock::Fill;
 
     egenskaper.name = "egenskaper";
-    egenskaper.setText("Egenskaper");
+    egenskaper.setText("EGENSKAPER");
     egenskaper.setImg(glaze::stockIcon(glaze::StockIcon::Properties, 16, glaze::IconStyle::Auto));
-    egenskaper.width = 280;
+    egenskaper.width = 310;
+
+    urvalsRad.name = "urvalsRad";
+    urvalsRad.setBackground(gfx::Color{0, 0, 0, 0});
+    urvalsRad.dock = glaze::Dock::Top;
+    urvalsRad.height = 30;
+
+    urvalByt.name = "urvalByt";
+    urvalByt.setImg(glaze::stockIcon(glaze::StockIcon::Swap, 16, glaze::IconStyle::Auto));
+    urvalByt.setGlyphOnly(true);
+    urvalByt.setToolTip("Växla urvalsläge");
+    urvalByt.y = 4;
+    urvalByt.anchors = {false, true, true, false};
+    urvalByt.right = 4;
+
+    urvalPeka.name = "urvalPeka";
+    urvalPeka.setImg(glaze::stockIcon(glaze::StockIcon::Pointer, 16, glaze::IconStyle::Auto));
+    urvalPeka.setGlyphOnly(true);
+    urvalPeka.setToolTip("Välj objekt");
+    urvalPeka.y = 4;
+    urvalPeka.anchors = {false, true, false, false};
+    urvalPeka.anchorRight = {"urvalByt", 4};
+
+    urvalFilter.name = "urvalFilter";
+    urvalFilter.setImg(glaze::stockIcon(glaze::StockIcon::Filter, 16, glaze::IconStyle::Auto));
+    urvalFilter.setGlyphOnly(true);
+    urvalFilter.setToolTip("Snabbval");
+    urvalFilter.y = 4;
+    urvalFilter.anchors = {false, true, false, false};
+    urvalFilter.anchorRight = {"urvalPeka", 4};
+
+    urvalVal.name = "urvalVal";
+    urvalVal.setItems({"Inget urval", "Linje (3)", "Text (1)"});
+    urvalVal.setSelectedIndex(0);
+    urvalVal.x = 4;
+    urvalVal.y = 4;
+    urvalVal.anchorRight = {"urvalFilter", 4};
 
     egenskapsGrid.name = "egenskapsGrid";
     egenskapsGrid.addRow({.name = "Allmänt", .kind = glaze::PropertyGrid::Kind::Category});
-    egenskapsGrid.addRow({"Färg", "Efter lager", {"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Vit"}});
-    egenskapsGrid.addRow({"Lager", "Väggar", {"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"}});
-    egenskapsGrid.addRow({"Linjetyp", "Efter lager", {"Efter lager", "Heldragen", "Streckad", "Mittlinje"}});
+    egenskapsGrid.addRow({"Färg", "Efter lager", {"Efter lager", "Efter block", "Röd", "Gul", "Grön", "Cyan", "Blå", "Magenta", "Vit", "Välj färg…"}});
+    egenskapsGrid.addRow({"Lager", "0", {"0", "Väggar", "Dörrar", "Fönster", "Möbler", "Mått", "Text"}});
+    egenskapsGrid.addRow({"Linjetyp", "Efter lager", {"Efter lager", "Efter block", "Heldragen", "Streckad", "Mittlinje"}});
     egenskapsGrid.addRow({.name = "Linjetypskala", .value = "1", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .decimals = 4});
-    egenskapsGrid.addRow({"Linjetjocklek", "Efter lager", {"Efter lager", "0.25 mm", "0.35 mm", "0.50 mm", "0.70 mm"}});
-    egenskapsGrid.addRow({.name = "Transparens", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .min = 0, .max = 90, .decimals = 0, .suffix = " %"});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .value = "Efter färg", .readOnly = true});
+    egenskapsGrid.addRow({"Linjetjocklek", "Efter lager", {"Efter lager", "Efter block", "Standard", "0,00 mm", "0,05 mm", "0,09 mm", "0,13 mm", "0,15 mm", "0,18 mm", "0,20 mm", "0,25 mm", "0,30 mm", "0,35 mm", "0,50 mm", "0,70 mm"}});
+    egenskapsGrid.addRow({"Transparens", "Efter lager", {"Efter lager", "Efter block", "0", "25", "50", "75"}});
+    egenskapsGrid.addRow({.name = "Tjocklek", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
     egenskapsGrid.addRow({.name = "3D-visualisering", .kind = glaze::PropertyGrid::Kind::Category});
     egenskapsGrid.addRow({"Material", "Efter lager", {"Efter lager", "Global", "Betong", "Trä"}});
-    egenskapsGrid.addRow({"Skuggor", "Kastar och tar emot", {"Kastar och tar emot", "Kastar", "Tar emot", "Ignorerar"}});
-    egenskapsGrid.addRow({.name = "Geometri", .kind = glaze::PropertyGrid::Kind::Category});
-    egenskapsGrid.addRow({.name = "Start X", .value = "1250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Start Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Start Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut X", .value = "6250", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut Y", .value = "800", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Slut Z", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Längd", .value = "5000", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
-    egenskapsGrid.addRow({.name = "Vinkel", .value = "0", .kind = glaze::PropertyGrid::Kind::Number, .decimals = 0, .suffix = "°"});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({.name = "Utskriftsstil", .value = "Efter färg", .readOnly = true});
+    egenskapsGrid.addRow({"Utskriftsstilstabell", "Ingen", {"Ingen", "Svartvit", "Gråskala"}});
+    egenskapsGrid.addRow({.name = "Tabellen kopplad till", .value = "Modell", .readOnly = true});
+    egenskapsGrid.addRow({.name = "Tabelltyp", .value = "Inte tillgänglig", .readOnly = true});
+    egenskapsGrid.addRow({.name = "Vy", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({.name = "Centrum X", .value = "23.6696", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Centrum Y", .value = "11.2227", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Centrum Z", .value = "0", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Höjd", .value = "25.4016", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Bredd", .value = "49.5448", .readOnly = true, .kind = glaze::PropertyGrid::Kind::Number, .decimals = 4});
+    egenskapsGrid.addRow({.name = "Övrigt", .kind = glaze::PropertyGrid::Kind::Category});
+    egenskapsGrid.addRow({"Anteckningsskala", "1:1", {"1:1", "1:2", "1:10", "1:50", "1:100"}});
+    egenskapsGrid.addRow({"UCS-ikon på", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS-ikon i origo", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS per visningsfönster", "Ja", {"Ja", "Nej"}});
+    egenskapsGrid.addRow({"UCS-namn", ""});
+    egenskapsGrid.addRow({"Visuell stil", "2D-trådram", {"2D-trådram", "Konceptuell", "Realistisk", "Skuggad"}});
     egenskapsGrid.setColumnSizing(0, glaze::ColumnSizing::AutoMin);
     egenskapsGrid.dock = glaze::Dock::Fill;
 
@@ -421,6 +786,7 @@ void CadWindow::initializeComponent()
     paletter.name = "paletter";
     paletter.setText("Verktygspaletter");
     paletter.setImg(glaze::stockIcon(glaze::StockIcon::Block, 16, glaze::IconStyle::Auto));
+    paletter.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
     paletter.dock = glaze::Dock::Right;
     paletter.width = 360;
 
@@ -542,22 +908,6 @@ void CadWindow::initializeComponent()
     palInfoga.setImg(glaze::stockIcon(glaze::StockIcon::Add, 16, glaze::IconStyle::Auto));
     palInfoga.setToolTip("Infoga block");
 
-    kommandorad.name = "kommandorad";
-    kommandorad.setText("Kommandorad");
-    kommandorad.setImg(glaze::stockIcon(glaze::StockIcon::Terminal, 16, glaze::IconStyle::Auto));
-    kommandorad.dock = glaze::Dock::Bottom;
-    kommandorad.height = 120;
-
-    kommando.name = "kommando";
-    kommando.setPlaceholder("Skriv ett kommando");
-    kommando.dock = glaze::Dock::Bottom;
-
-    historik.name = "historik";
-    historik.setText("Kommando: LINJE\nAnge första punkt: 1250,800\nAnge nästa punkt eller [Ångra]: @5000<0\nAnge nästa punkt eller [Ångra]:\nKommando:");
-    historik.setReadOnly(true);
-    historik.setWrap(false);
-    historik.dock = glaze::Dock::Fill;
-
     dokument.name = "dokument";
 
     filflikar.name = "filflikar";
@@ -596,7 +946,7 @@ void CadWindow::initializeComponent()
     senasteRubrik.anchorTop = {"oppnaRitning", 24};
 
     senasteLista.name = "senasteLista";
-    senasteLista.setItems({"Planritning_A.dwg", "Fasad_söder.dwg", "Situationsplan.dwg", "Detalj_trappa.dwg"});
+    senasteLista.setItems({"Planritning A", "Fasad söder", "Situationsplan", "Detalj trappa"});
     senasteLista.width = 320;
     senasteLista.height = 120;
     senasteLista.x = 24;
@@ -604,12 +954,6 @@ void CadWindow::initializeComponent()
 
     ritningSida.name = "ritningSida";
     ritningSida.setText("Ritning1*");
-
-    layoutFlikar.name = "layoutFlikar";
-    layoutFlikar.setTabs({{"Modell"}, {"Layout1"}, {"Layout2"}});
-    layoutFlikar.setShowAddButton(true);
-    layoutFlikar.setAlignment(glaze::TabStrip::Alignment::Bottom);
-    layoutFlikar.dock = glaze::Dock::Bottom;
 
     rityta.name = "rityta";
     rityta.setBackground(gfx::Color{33, 40, 48, 255});
@@ -620,11 +964,17 @@ void CadWindow::initializeComponent()
     rityta.setPannable(true);
     rityta.setZoomable(true);
     rityta.setGridSize(1);
+    rityta.setGridMajor(5);
+    rityta.setCursor(gfx::PointerShape::Hidden);
+    rityta.setGridColor(gfx::Color{38, 45, 55, 255});
+    rityta.setGridMajorColor(gfx::Color{48, 54, 69, 255});
     rityta.addLayer("Väggar");
     rityta.addLayer("Dörrar");
     rityta.addLayer("Möbler");
     rityta.addLayer("Mått");
     rityta.addLayer("Text");
+    rityta.addShape(0, glaze::Shape::line({-1000, 0}, {1000, 0}, {.paint = gfx::Color{75, 38, 43, 255}, .width = 1}));
+    rityta.addShape(0, glaze::Shape::line({0, -1000}, {0, 1000}, {.paint = gfx::Color{38, 75, 48, 255}, .width = 1}));
     rityta.addShape(1, glaze::Shape::polyline({{0, 0}, {12, 0}, {12, 9}, {0, 9}, {0, 0}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
     rityta.addShape(1, glaze::Shape::polyline({{0.25, 0.25}, {11.75, 0.25}, {11.75, 8.75}, {0.25, 8.75}, {0.25, 0.25}}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
     rityta.addShape(1, glaze::Shape::line({6, 0.25}, {6, 4}, {.paint = gfx::Color{225, 229, 235, 255}, .width = 2}));
@@ -660,31 +1010,121 @@ void CadWindow::initializeComponent()
     rityta.addShape(5, glaze::Shape::text({9, 8.2}, "MATPLATS", {.size = glaze::mm(2.5), .color = gfx::Color{235, 238, 242, 255}}));
     rityta.dock = glaze::Dock::Fill;
 
-    vyEtikett.name = "vyEtikett";
-    vyEtikett.setText("[-][Ovan][2D-trådram]");
-    vyEtikett.setRole(glaze::Label::Role::Custom);
-    vyEtikett.setColor(gfx::Color{200, 208, 218, 255});
-    vyEtikett.x = 8;
-    vyEtikett.y = 6;
+    vyMinus.name = "vyMinus";
+    vyMinus.setText("[-]");
+    vyMinus.setRole(glaze::Label::Role::Custom);
+    vyMinus.setColor(gfx::Color{200, 208, 218, 255});
+    vyMinus.setToolTip("Visningsfönstrets kontroller");
+    vyMinus.x = 8;
+    vyMinus.y = 6;
 
-    navFalt.name = "navFalt";
-    navFalt.dock = glaze::Dock::Right;
+    vyRiktning.name = "vyRiktning";
+    vyRiktning.setText("[Ovan]");
+    vyRiktning.setRole(glaze::Label::Role::Custom);
+    vyRiktning.setColor(gfx::Color{200, 208, 218, 255});
+    vyRiktning.setToolTip("Vy");
+    vyRiktning.y = 6;
+    vyRiktning.anchorLeft = {"vyMinus", 0};
 
-    navPan.name = "navPan";
-    navPan.setImg(glaze::stockIcon(glaze::StockIcon::Pan, 16, glaze::IconStyle::Auto));
-    navPan.setToolTip("Panorera");
+    vyStil.name = "vyStil";
+    vyStil.setText("[2D-trådram]");
+    vyStil.setRole(glaze::Label::Role::Custom);
+    vyStil.setColor(gfx::Color{200, 208, 218, 255});
+    vyStil.setToolTip("Visuell stil");
+    vyStil.y = 6;
+    vyStil.anchorLeft = {"vyRiktning", 0};
 
-    navZoom.name = "navZoom";
-    navZoom.setImg(glaze::stockIcon(glaze::StockIcon::ZoomWindow, 16, glaze::IconStyle::Auto));
-    navZoom.setToolTip("Zooma fönster");
+    vyStang.name = "vyStang";
+    vyStang.setImg(glaze::stockIcon(glaze::StockIcon::CloseWindow, 16, glaze::IconStyle::Auto));
+    vyStang.setGlyphOnly(true);
+    vyStang.setToolTip("Stäng visningsfönstret");
+    vyStang.y = 2;
+    vyStang.anchors = {false, true, true, false};
+    vyStang.right = 4;
 
-    navAllt.name = "navAllt";
-    navAllt.setImg(glaze::stockIcon(glaze::StockIcon::ZoomToFit, 16, glaze::IconStyle::Auto));
-    navAllt.setToolTip("Zooma allt");
+    vyMax.name = "vyMax";
+    vyMax.setImg(glaze::stockIcon(glaze::StockIcon::Restore, 16, glaze::IconStyle::Auto));
+    vyMax.setGlyphOnly(true);
+    vyMax.setToolTip("Återställ visningsfönstret");
+    vyMax.y = 2;
+    vyMax.anchors = {false, true, false, false};
+    vyMax.anchorRight = {"vyStang", 0};
 
-    navOrbit.name = "navOrbit";
-    navOrbit.setImg(glaze::stockIcon(glaze::StockIcon::Orbit, 16, glaze::IconStyle::Auto));
-    navOrbit.setToolTip("Omloppsbana");
+    vyMin.name = "vyMin";
+    vyMin.setImg(glaze::stockIcon(glaze::StockIcon::Minimize, 16, glaze::IconStyle::Auto));
+    vyMin.setGlyphOnly(true);
+    vyMin.setToolTip("Minimera visningsfönstret");
+    vyMin.y = 2;
+    vyMin.anchors = {false, true, false, false};
+    vyMin.anchorRight = {"vyMax", 0};
+
+    wcsKnapp.name = "wcsKnapp";
+    wcsKnapp.setText("WCS");
+    wcsKnapp.setToolTip("Koordinatsystem");
+    wcsKnapp.addItem({}, "WCS");
+    wcsKnapp.addItem({}, "Ny UCS…");
+    wcsKnapp.addItem({}, "Namngivna UCS…");
+    wcsKnapp.y = 150;
+    wcsKnapp.anchors = {false, true, true, false};
+    wcsKnapp.right = 40;
+
+    kommandoPanel.name = "kommandoPanel";
+    kommandoPanel.setBackground(gfx::Color{42, 48, 59, 235});
+    kommandoPanel.x = 240;
+    kommandoPanel.anchors = {true, false, true, true};
+    kommandoPanel.right = 240;
+    kommandoPanel.bottom = 6;
+    kommandoPanel.height = 24;
+
+    kmdGrepp.name = "kmdGrepp";
+    kmdGrepp.setImg(glaze::stockIcon(glaze::StockIcon::MoreVertical, 16, glaze::IconStyle::Auto));
+    kmdGrepp.setGlyphOnly(true);
+    kmdGrepp.setToolTip("Kommandoraden");
+    kmdGrepp.dock = glaze::Dock::Left;
+
+    kmdStang.name = "kmdStang";
+    kmdStang.setImg(glaze::stockIcon(glaze::StockIcon::CloseWindow, 16, glaze::IconStyle::Auto));
+    kmdStang.setGlyphOnly(true);
+    kmdStang.setToolTip("Stäng kommandoraden");
+    kmdStang.dock = glaze::Dock::Left;
+
+    kmdAnpassa.name = "kmdAnpassa";
+    kmdAnpassa.setImg(glaze::stockIcon(glaze::StockIcon::Settings, 16, glaze::IconStyle::Auto));
+    kmdAnpassa.setGlyphOnly(true);
+    kmdAnpassa.setToolTip("Anpassa kommandoraden");
+    kmdAnpassa.addCheck({}, "Autoslutför", true);
+    kmdAnpassa.addCheck({}, "Sök efter synonymer", true);
+    kmdAnpassa.addSeparator({});
+    kmdAnpassa.addItem({}, "Genomskinlighet…");
+    kmdAnpassa.addItem({}, "Alternativ…");
+    kmdAnpassa.dock = glaze::Dock::Left;
+
+    kmdSenaste.name = "kmdSenaste";
+    kmdSenaste.setImg(glaze::stockIcon(glaze::StockIcon::Terminal, 16, glaze::IconStyle::Auto));
+    kmdSenaste.setToolTip("Senaste kommandon");
+    kmdSenaste.addItem({}, "LINJE");
+    kmdSenaste.addItem({}, "CIRKEL");
+    kmdSenaste.addItem({}, "FLYTTA");
+    kmdSenaste.addItem({}, "KOPIERA");
+    kmdSenaste.addItem({}, "ROTERA");
+    kmdSenaste.dock = glaze::Dock::Left;
+
+    kmdHistorik.name = "kmdHistorik";
+    kmdHistorik.setImg(glaze::stockIcon(glaze::StockIcon::ChevronUp, 16, glaze::IconStyle::Auto));
+    kmdHistorik.setGlyphOnly(true);
+    kmdHistorik.setToolTip("Kommandohistorik");
+    kmdHistorik.addItem({}, "Kommando: LINJE");
+    kmdHistorik.addItem({}, "Ange första punkt: 1250,800");
+    kmdHistorik.addItem({}, "Ange nästa punkt eller [Ångra]: @5000<0");
+    kmdHistorik.addItem({}, "Ange nästa punkt eller [Ångra]:");
+    kmdHistorik.dock = glaze::Dock::Right;
+
+    kommando.name = "kommando";
+    kommando.setPlaceholder("Skriv ett kommando");
+    kommando.setBackground(gfx::Color{188, 190, 192, 240});
+    kommando.setColor(gfx::Color{24, 26, 30});
+    kommando.setPlaceholderColor(gfx::Color{88, 92, 98});
+    kommando.dock = glaze::Dock::Fill;
 
     glaze::AppWindow::onLoad = [this](glaze::Widget* s, glaze::EventArgs& e) { onLoad(s, e); };
 
@@ -695,10 +1135,13 @@ void CadWindow::initializeComponent()
     topBar.adopt(qatSkrivUt);
     topBar.adopt(qatAngra);
     topBar.adopt(qatGorOm);
+    topBar.adopt(qatAnpassa);
     topBar.adopt(sokFalt);
+    topBar.adopt(sokKnapp);
     topBar.adopt(hjalpKnapp);
-    statusBar.adopt(koordinater);
+    statusBar.adopt(layoutFlikar);
     statusBar.adopt(statusFyll);
+    statusBar.adopt(koordinater);
     statusBar.adopt(modellKnapp);
     statusBar.adopt(rutnatKnapp);
     statusBar.adopt(snapKnapp);
@@ -717,37 +1160,90 @@ void CadWindow::initializeComponent()
     ritaGrupp.adopt(cirkel);
     ritaGrupp.adopt(bage);
     ritaGrupp.adopt(rektangel);
+    ritaGrupp.adopt(ellips);
     ritaGrupp.adopt(skraffering);
+    ritaGrupp.adopt(spline);
+    ritaGrupp.adopt(punkt);
+    ritaGrupp.adopt(revisionsmoln);
     startFlik.adopt(andraGrupp);
     andraGrupp.adopt(flytta);
     andraGrupp.adopt(kopiera);
+    andraGrupp.adopt(tanj);
     andraGrupp.adopt(rotera);
     andraGrupp.adopt(spegla);
     andraGrupp.adopt(skala);
-    andraGrupp.adopt(forskjut);
     andraGrupp.adopt(klipp);
     andraGrupp.adopt(avrunda);
     andraGrupp.adopt(faltning);
     andraGrupp.adopt(radera);
     andraGrupp.adopt(explodera);
+    andraGrupp.adopt(forskjut);
+    andraGrupp.adopt(ordning);
+    andraGrupp.adopt(justera);
     startFlik.adopt(kommentarGrupp);
     kommentarGrupp.adopt(textKnapp);
     kommentarGrupp.adopt(mattKnapp);
+    kommentarGrupp.adopt(linjart);
+    kommentarGrupp.adopt(hanvisning);
+    kommentarGrupp.adopt(tabell);
+    kommentarGrupp.adopt(mittmarkering);
+    kommentarGrupp.adopt(textstil);
     startFlik.adopt(lagerGrupp);
     lagerGrupp.adopt(lagerKnapp);
     lagerGrupp.adopt(lagerVal);
+    lagerGrupp.adopt(gorAktuell);
+    lagerGrupp.adopt(matchaLager);
+    lagerGrupp.adopt(lagerAv);
+    lagerGrupp.adopt(lagerIsolera);
+    lagerGrupp.adopt(lagerLas);
     startFlik.adopt(blockGrupp);
     blockGrupp.adopt(blockKnapp);
+    blockGrupp.adopt(identifiera);
+    blockGrupp.adopt(skapaBlock);
+    blockGrupp.adopt(redigeraBlock);
+    blockGrupp.adopt(redigeraAttribut);
+    blockGrupp.adopt(definieraAttribut);
+    startFlik.adopt(egenskapGrupp);
+    egenskapGrupp.adopt(matchaEgenskaper);
+    egenskapGrupp.adopt(fargIkon);
+    egenskapGrupp.adopt(tjocklekIkon);
+    egenskapGrupp.adopt(linjetypIkon);
+    egenskapGrupp.adopt(fargVal);
+    egenskapGrupp.adopt(tjocklekVal);
+    egenskapGrupp.adopt(linjetypVal);
+    egenskapGrupp.adopt(transparens);
+    egenskapGrupp.adopt(listaKnapp);
+    startFlik.adopt(grupperGrupp);
+    grupperGrupp.adopt(gruppKnapp);
+    grupperGrupp.adopt(avgruppera);
+    grupperGrupp.adopt(redigeraGrupp);
+    grupperGrupp.adopt(valjGrupp);
     startFlik.adopt(verktygGrupp);
     verktygGrupp.adopt(matKnapp);
+    verktygGrupp.adopt(snabbval);
+    verktygGrupp.adopt(idPunkt);
+    verktygGrupp.adopt(summa);
+    startFlik.adopt(urklippGrupp);
+    urklippGrupp.adopt(klistra);
+    urklippGrupp.adopt(klippUt);
+    urklippGrupp.adopt(kopieraUrklipp);
+    startFlik.adopt(vyGrupp);
+    vyGrupp.adopt(basKnapp);
     menyband.adopt(infogaFlik);
     menyband.adopt(kommenteraFlik);
+    menyband.adopt(parametriskFlik);
     menyband.adopt(vyFlik);
     menyband.adopt(hanteraFlik);
     menyband.adopt(utdataFlik);
+    menyband.adopt(samarbetaFlik);
     menyband.adopt(textFlik);
     root().adopt(vard);
     vard.adopt(egenskaper);
+    egenskaper.adopt(urvalsRad);
+    urvalsRad.adopt(urvalByt);
+    urvalsRad.adopt(urvalPeka);
+    urvalsRad.adopt(urvalFilter);
+    urvalsRad.adopt(urvalVal);
     egenskaper.adopt(egenskapsGrid);
     vard.adopt(referenser);
     referenser.adopt(referensText);
@@ -783,9 +1279,6 @@ void CadWindow::initializeComponent()
     avsnittBlock.adopt(blockRad);
     blockRad.adopt(palBlock);
     blockRad.adopt(palInfoga);
-    vard.adopt(kommandorad);
-    kommandorad.adopt(kommando);
-    kommandorad.adopt(historik);
     vard.adopt(dokument);
     dokument.adopt(filflikar);
     filflikar.adopt(startSida);
@@ -796,31 +1289,68 @@ void CadWindow::initializeComponent()
     startSida.adopt(senasteRubrik);
     startSida.adopt(senasteLista);
     filflikar.adopt(ritningSida);
-    ritningSida.adopt(layoutFlikar);
     ritningSida.adopt(rityta);
-    rityta.adopt(vyEtikett);
-    rityta.adopt(navFalt);
-    navFalt.adopt(navPan);
-    navFalt.adopt(navZoom);
-    navFalt.adopt(navAllt);
-    navFalt.adopt(navOrbit);
+    rityta.adopt(vyMinus);
+    rityta.adopt(vyRiktning);
+    rityta.adopt(vyStil);
+    rityta.adopt(vyStang);
+    rityta.adopt(vyMax);
+    rityta.adopt(vyMin);
+    rityta.adopt(wcsKnapp);
+    rityta.adopt(kommandoPanel);
+    kommandoPanel.adopt(kmdGrepp);
+    kommandoPanel.adopt(kmdStang);
+    kommandoPanel.adopt(kmdAnpassa);
+    kommandoPanel.adopt(kmdSenaste);
+    kommandoPanel.adopt(kmdHistorik);
+    kommandoPanel.adopt(kommando);
 
     ritaGrupp.setItemSize(linje, glaze::RibbonSize::Large);
     ritaGrupp.setItemSize(polylinje, glaze::RibbonSize::Large);
     ritaGrupp.setItemSize(cirkel, glaze::RibbonSize::Large);
     ritaGrupp.setItemSize(bage, glaze::RibbonSize::Large);
+    ritaGrupp.setItemSize(rektangel, glaze::RibbonSize::Small);
+    ritaGrupp.setItemSize(ellips, glaze::RibbonSize::Small);
+    ritaGrupp.setItemSize(skraffering, glaze::RibbonSize::Small);
+    ritaGrupp.setExpanderStart(spline);
 
     andraGrupp.setItemSize(radera, glaze::RibbonSize::Small);
     andraGrupp.setItemSize(explodera, glaze::RibbonSize::Small);
+    andraGrupp.setItemSize(forskjut, glaze::RibbonSize::Small);
+    andraGrupp.setExpanderStart(ordning);
 
     kommentarGrupp.setItemSize(textKnapp, glaze::RibbonSize::Large);
     kommentarGrupp.setItemSize(mattKnapp, glaze::RibbonSize::Large);
+    kommentarGrupp.setExpanderStart(mittmarkering);
 
     lagerGrupp.setItemSize(lagerKnapp, glaze::RibbonSize::Large);
+    lagerGrupp.setExpanderStart(lagerAv);
 
     blockGrupp.setItemSize(blockKnapp, glaze::RibbonSize::Large);
+    blockGrupp.setItemSize(identifiera, glaze::RibbonSize::Large);
+    blockGrupp.setExpanderStart(definieraAttribut);
+
+    egenskapGrupp.setItemSize(matchaEgenskaper, glaze::RibbonSize::Large);
+    egenskapGrupp.setItemSize(fargIkon, glaze::RibbonSize::Small);
+    egenskapGrupp.setItemSize(tjocklekIkon, glaze::RibbonSize::Small);
+    egenskapGrupp.setItemSize(linjetypIkon, glaze::RibbonSize::Small);
+    egenskapGrupp.setExpanderStart(transparens);
+
+    grupperGrupp.setItemSize(gruppKnapp, glaze::RibbonSize::Large);
+    grupperGrupp.setItemSize(avgruppera, glaze::RibbonSize::Small);
+    grupperGrupp.setItemSize(redigeraGrupp, glaze::RibbonSize::Small);
+    grupperGrupp.setItemSize(valjGrupp, glaze::RibbonSize::Small);
 
     verktygGrupp.setItemSize(matKnapp, glaze::RibbonSize::Large);
+    verktygGrupp.setItemSize(snabbval, glaze::RibbonSize::Small);
+    verktygGrupp.setItemSize(idPunkt, glaze::RibbonSize::Small);
+    verktygGrupp.setItemSize(summa, glaze::RibbonSize::Small);
+
+    urklippGrupp.setItemSize(klistra, glaze::RibbonSize::Large);
+    urklippGrupp.setItemSize(klippUt, glaze::RibbonSize::Small);
+    urklippGrupp.setItemSize(kopieraUrklipp, glaze::RibbonSize::Small);
+
+    vyGrupp.setItemSize(basKnapp, glaze::RibbonSize::Large);
 
     vard.dockPanel(paletter, lager, glaze::Dock::Bottom);
 

@@ -22,6 +22,8 @@
 
 #include "glaze/app_window.h"
 #include "glaze/draw.h"
+#include "glaze/language.h"
+#include "glaze/strings.h"
 
 #include "../menu_query.h"
 #include "../prop_parse.h"
@@ -55,6 +57,12 @@ bool liggerUnder(const Widget& w, const Widget& förfader)
 
 // Registrerar typnamnet i widget-registret — hela widgeten bor här.
 GLAZE_REGISTER_WIDGET("tabcontrol", TabControl)
+
+// Flikmenyns stängning släpper ☰ (flikradens `bevakaListMenu`).
+TabControl::TabControl()
+{
+    tabrow::bevakaListMenu(*this, listMenu_, listOpen_);
+}
 
 // ---------------------------------------------------------------- sidorna
 
@@ -183,6 +191,32 @@ void TabControl::setClosable(bool on)
     invalidate();   // flikarna blir bredare eller smalare
 }
 
+void TabControl::setShowAddButton(bool on)
+{
+    if (addButton_ == on)
+        return;
+    addButton_ = on;
+    glömMusen();
+    invalidate();   // flikraden får en knapp mindre eller mer
+}
+
+void TabControl::setShowListButton(bool on)
+{
+    if (listButton_ == on)
+        return;
+    listButton_ = on;
+    if (!on)
+        closeListMenu();
+    glömMusen();
+    invalidate();
+}
+
+void TabControl::enabledChanged()
+{
+    if (!isEnabled())
+        closeListMenu();
+}
+
 bool TabControl::setProp(const std::string& key, const std::string& value)
 {
     if (key == "selectedIndex") {
@@ -191,6 +225,14 @@ bool TabControl::setProp(const std::string& key, const std::string& value)
     }
     if (key == "closable") {
         setClosable(propparse::parseBool(value));
+        return true;
+    }
+    if (key == "showAddButton") {
+        setShowAddButton(propparse::parseBool(value));
+        return true;
+    }
+    if (key == "showListButton") {
+        setShowListButton(propparse::parseBool(value));
         return true;
     }
     return Widget::setProp(key, value);   // basen SIST — konventionen
@@ -261,6 +303,9 @@ void TabControl::glömMusen()
     hoverClose_ = -1;
     pressClose_ = -1;
     pressStill_ = false;
+    hoverAdd_   = false;
+    hoverList_  = false;
+    pressAdd_   = false;
 }
 
 // ---------------------------------------------------------------- geometrin
@@ -268,6 +313,11 @@ void TabControl::glömMusen()
 gfx::Rectf TabControl::stripRect(const Ctx& c, const gfx::Rectf& b) const
 {
     return gfx::Rectf{b.x, b.y, b.w, std::min(c.style->tabHeaderH, b.h)};
+}
+
+gfx::Rectf TabControl::rowRect(const Ctx& c, const gfx::Rectf& b) const
+{
+    return tabrow::tabArea(stripRect(c, b), listButton_, addButton_, false);
 }
 
 gfx::Rectf TabControl::frameRect(const Ctx& c, const gfx::Rectf& b) const
@@ -290,12 +340,12 @@ gfx::Rectf TabControl::pageRect(const Ctx& c, const gfx::Rectf& b) const
 std::vector<gfx::Rectf> TabControl::tabRects(const Ctx& c,
                                              const gfx::Rectf& b) const
 {
-    const gfx::Rectf   s = stripRect(c, b);
+    const gfx::Rectf   s = rowRect(c, b);
     std::vector<float> bredd;
     for (int i = 0; i < pageCount(); ++i)
         bredd.push_back(tabrow::naturalWidth(c, s.h, {&page(i)->text(), {}},
-                                             closable_));
-    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_),
+                                             closable_, true));
+    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, s.h, closable_, true),
                           selectedIndex());
 }
 
@@ -310,7 +360,7 @@ int TabControl::tabAt(const Ctx& c, float mx, float my) const
     const gfx::Rectf b  = Draw::bounds(c, r);
     const float      lx = Draw::localX(c, r, mx);
     const float      ly = Draw::localY(c, r, my);
-    if (!stripRect(c, b).contains(lx, ly))
+    if (!rowRect(c, b).contains(lx, ly))
         return -1;   // också en flik som förskjutits ut ur raden
     const std::vector<gfx::Rectf> tabs = tabRects(c, b);
     for (std::size_t i = 0; i < tabs.size(); ++i)
@@ -330,6 +380,32 @@ int TabControl::closeAt(const Ctx& c, float mx, float my) const
     const gfx::Rectf k =
         closeRect(c, tabRects(c, Draw::bounds(c, r))[std::size_t(t)]);
     return k.contains(Draw::localX(c, r, mx), Draw::localY(c, r, my)) ? t : -1;
+}
+
+bool TabControl::addAt(const Ctx& c, float mx, float my) const
+{
+    if (!addButton_)
+        return false;
+    const gfx::Rectf r = resolve(c);
+    const gfx::Rectf b = Draw::bounds(c, r);
+    return tabrow::addRect(c, stripRect(c, b), tabRects(c, b), listButton_, true, false)
+        .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+}
+
+bool TabControl::listAt(const Ctx& c, float mx, float my) const
+{
+    if (!listButton_)
+        return false;
+    const gfx::Rectf r = resolve(c);
+    return tabrow::listRect(stripRect(c, Draw::bounds(c, r)), true, false)
+        .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+}
+
+TrText TabControl::toolTipAt(const Ctx& c, float x, float y) const
+{
+    if (listAt(c, x, y))
+        return tr(str::AllTabs);
+    return Widget::toolTipAt(c, x, y);
 }
 
 // ---------------------------------------------------------------- placeringen
@@ -375,8 +451,9 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //
 //   SLATE   ramen `border`, ÖPPEN under den valda fliken (`Draw::frameGap`)
 //   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
-//   CAD     en hel hårlinje runt om, i `buttonBorder` — fliken är en rubrik
-//           med accentstreck och öppnar inte ramen
+//   CAD     en hel hårlinje runt om, i `buttonBorder` — flikarna är
+//           dokumentflikar i den sneda formen (stilens `tabSlant`) på radens
+//           yta (`tabrow::drawRowSurface`) och öppnar inte ramen
 //
 //   inaktiv  kanterna i `border`
 //   fokus    ingen ring — den valda fliken bär sidans yta, och det är
@@ -419,6 +496,7 @@ void TabControl::draw(const Ctx& c)
                        luckaW);
         break;
     }
+    tabrow::drawRowSurface(c, s, true);
 
     std::vector<tabrow::Tab> innehåll;
     for (int i = 0; i < int(tabs.size()); ++i)
@@ -433,7 +511,15 @@ void TabControl::draw(const Ctx& c)
     st.hovered    = hovered();
     st.pressed    = pressed();
     st.closable   = closable_;
-    tabrow::drawTabs(c, s, tabs, innehåll, st);
+    st.document   = true;
+    tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
+    if (addButton_)
+        tabrow::drawAddButton(c, tabrow::addRect(c, s, tabs, listButton_, true, false),
+                              hovered() && hoverAdd_,
+                              pressed() && pressAdd_ && pressStill_, på);
+    if (listButton_)
+        tabrow::drawListButton(c, tabrow::listRect(s, true, false),
+                               hovered() && hoverList_, listOpen_ && på, på);
 }
 
 // ---------------------------------------------------------------- beteendet
@@ -522,9 +608,17 @@ bool TabControl::descendantKeyDown(gfx::Key k, std::uint32_t mods)
 // trycket, inte vid släppet). AppWindow har redan gett flikkontrollen fokus.
 void TabControl::mouseDown(const Ctx& c, float mx, float my)
 {
-    pressClose_ = closeAt(c, mx, my);
-    pressStill_ = pressClose_ >= 0;
-    if (pressClose_ >= 0) {
+    if (listAt(c, mx, my)) {
+        if (listOpen_)
+            closeListMenu();
+        else if (isEnabled())
+            openListMenu(c);
+        return;
+    }
+    pressAdd_   = addAt(c, mx, my);
+    pressClose_ = pressAdd_ ? -1 : closeAt(c, mx, my);
+    pressStill_ = pressAdd_ || pressClose_ >= 0;
+    if (pressStill_) {
         invalidate();
         return;
     }
@@ -535,26 +629,38 @@ void TabControl::mouseDown(const Ctx& c, float mx, float my)
 
 void TabControl::mouseDrag(const Ctx& c, float mx, float my)
 {
-    if (pressClose_ < 0)
+    if (!pressAdd_ && pressClose_ < 0)
         return;
-    const bool kvar = closeAt(c, mx, my) == pressClose_;
+    const bool kvar = pressAdd_ ? addAt(c, mx, my)
+                                : closeAt(c, mx, my) == pressClose_;
     if (kvar == pressStill_)
         return;   // regel 1: ingen ändring, ingen omritning
     pressStill_ = kvar;
     invalidate();
 }
 
-// SLÄPPET — stängknappens klick, om trycket släpps över SAMMA knapp (dra bort
-// för att ångra). Fliken tas inte bort här: appen gör det i handlern.
+// SLÄPPET — stängknappens och `+`-knappens klick, om trycket släpps över SAMMA
+// knapp (dra bort för att ångra). Ingen sida tas bort eller läggs till här:
+// appen gör det i handlern.
 bool TabControl::mouseUp(const Ctx& c, float mx, float my)
 {
-    const int tryckt = pressClose_;
-    pressClose_      = -1;
-    pressStill_      = false;
-    if (tryckt < 0)
+    const int  tryckt = pressClose_;
+    const bool ny     = pressAdd_;
+    pressClose_       = -1;
+    pressAdd_         = false;
+    pressStill_       = false;
+    if (tryckt < 0 && !ny)
         return false;
     invalidate();
-    if (!isEnabled() || closeAt(c, mx, my) != tryckt || !onTabClose)
+    if (!isEnabled())
+        return false;
+    if (ny) {
+        if (!addAt(c, mx, my) || !onAdd)
+            return false;
+        fireEvent(onAdd);
+        return true;
+    }
+    if (closeAt(c, mx, my) != tryckt || !onTabClose)
         return false;
     TabCloseArgs e;
     e.index = tryckt;
@@ -562,16 +668,41 @@ bool TabControl::mouseUp(const Ctx& c, float mx, float my)
     return true;   // en handler körde — AppWindow ritar om allt
 }
 
-// Hovern tänder en flik och en stängknapp, och ritar om bara flikraden (regel
-// 1 — en rörelse som inte byter flik ritar ingenting).
+// FLIKMENYN — TabStrips form: radioposter ur sidornas rubriker, den valda
+// markerad, och ett val är ett användarbyte.
+void TabControl::openListMenu(const Ctx& c)
+{
+    std::vector<tabrow::ListEntry> poster;
+    for (int i = 0; i < pageCount(); ++i)
+        poster.push_back({page(i)->textToken(), {}});
+    const gfx::Rectf   r = resolve(c);
+    const HandlerGuard vakt(*this);
+    tabrow::openListMenu(
+        *this, listMenu_, listOpen_, poster, selectedIndex(),
+        [this](int i) { selectFromUser(i, false); },
+        Draw::project(c, r, tabrow::listRect(stripRect(c, Draw::bounds(c, r)), true, false)),
+        [&vakt] { return vakt.ok(); });
+}
+
+void TabControl::closeListMenu()
+{
+    tabrow::closeListMenu(*this, listMenu_, listOpen_);
+}
+
+// Hovern tänder en flik, en stängknapp och knapparna, och ritar om bara
+// flikraden (regel 1 — en rörelse som inte byter något ritar ingenting).
 void TabControl::mouseMove(const Ctx& c, float mx, float my)
 {
-    const int t = tabAt(c, mx, my);
-    const int k = closeAt(c, mx, my);
-    if (t == hoverTab_ && k == hoverClose_)
+    const int  t = tabAt(c, mx, my);
+    const int  k = closeAt(c, mx, my);
+    const bool a = addAt(c, mx, my);
+    const bool l = listAt(c, mx, my);
+    if (t == hoverTab_ && k == hoverClose_ && a == hoverAdd_ && l == hoverList_)
         return;
     hoverTab_   = t;
     hoverClose_ = k;
+    hoverAdd_   = a;
+    hoverList_  = l;
     const gfx::Rectf r = resolve(c);
     invalidateRect(Draw::project(c, r, stripRect(c, Draw::bounds(c, r))));
 }

@@ -9,6 +9,10 @@
 
 #include <gfx/platform.h>
 
+#include "glaze/app_window.h"
+#include "glaze/language.h"
+#include "glaze/strings.h"
+
 #include "../prop_parse.h"
 #include "../tab_row.h"
 
@@ -16,6 +20,12 @@ namespace glaze {
 
 // Registrerar typnamnet i widget-registret — hela widgeten bor här.
 GLAZE_REGISTER_WIDGET("tabstrip", TabStrip)
+
+// Flikmenyns stängning släpper ☰ (flikradens `bevakaListMenu`).
+TabStrip::TabStrip()
+{
+    tabrow::bevakaListMenu(*this, listMenu_, listOpen_);
+}
 
 namespace {
 
@@ -132,6 +142,23 @@ void TabStrip::setShowAddButton(bool on)
     relayoutSiblings();
 }
 
+void TabStrip::setShowListButton(bool on)
+{
+    if (listButton_ == on)
+        return;
+    listButton_ = on;
+    if (!on)
+        closeListMenu();
+    invalidate();
+    relayoutSiblings();
+}
+
+void TabStrip::enabledChanged()
+{
+    if (!isEnabled())
+        closeListMenu();
+}
+
 // Liggande ↔ stående byter remsans AUTO-mått, så syskonen läggs om.
 void TabStrip::setAlignment(Alignment a)
 {
@@ -159,6 +186,10 @@ bool TabStrip::setProp(const std::string& key, const std::string& value)
         setShowAddButton(propparse::parseBool(value));
         return true;
     }
+    if (key == "showListButton") {
+        setShowListButton(propparse::parseBool(value));
+        return true;
+    }
     if (key == "alignment") {
         if (value == "top")
             setAlignment(Alignment::Top);
@@ -184,12 +215,7 @@ bool TabStrip::vertical() const
 
 gfx::Rectf TabStrip::rowRect(const Ctx&, const gfx::Rectf& b) const
 {
-    if (vertical()) {
-        const float knapp = addButton_ ? b.w : 0.0f;
-        return gfx::Rectf{b.x, b.y, b.w, std::max(0.0f, b.h - knapp)};
-    }
-    const float knapp = addButton_ ? b.h : 0.0f;
-    return gfx::Rectf{b.x, b.y, std::max(0.0f, b.w - knapp), b.h};
+    return tabrow::tabArea(b, listButton_, addButton_, vertical());
 }
 
 std::vector<gfx::Rectf> TabStrip::tabRects(const Ctx& c,
@@ -201,32 +227,13 @@ std::vector<gfx::Rectf> TabStrip::tabRects(const Ctx& c,
     std::vector<float> bredd;
     bredd.reserve(tabs_.size());
     for (const Tab& t : tabs_)
-        bredd.push_back(
-            tabrow::naturalWidth(c, tjock, {&t.text.str(), t.img}, closable_));
-    return tabrow::layout(c, s, bredd, tabrow::minWidth(c, tjock, closable_),
+        bredd.push_back(tabrow::naturalWidth(c, tjock, {&t.text.str(), t.img},
+                                             closable_, !stå));
+    return tabrow::layout(c, s, bredd,
+                          tabrow::minWidth(c, tjock, closable_, !stå),
                           selectedIndex(), stå);
 }
 
-// `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför ytan —
-// när flikarna fyller raden står den i ytans högerkant.
-gfx::Rectf TabStrip::addRect(const Ctx& c, const gfx::Rectf& b,
-                             const std::vector<gfx::Rectf>& tabs) const
-{
-    if (!addButton_)
-        return gfx::Rectf{};
-    if (vertical()) {
-        const float efter = tabs.empty() ? b.y
-                                         : tabs.back().y + tabs.back().h +
-                                               c.style->tabGap;
-        const float y     = std::min(efter, b.y + b.h - b.w);
-        return gfx::Rectf{b.x, y, b.w, b.w};
-    }
-    const float efter = tabs.empty() ? b.x
-                                     : tabs.back().x + tabs.back().w +
-                                           c.style->tabGap;
-    const float x     = std::min(efter, b.x + b.w - b.h);
-    return gfx::Rectf{x, b.y, b.h, b.h};
-}
 
 int TabStrip::tabAt(const Ctx& c, float mx, float my) const
 {
@@ -262,8 +269,24 @@ bool TabStrip::addAt(const Ctx& c, float mx, float my) const
         return false;
     const gfx::Rectf r = resolve(c);
     const gfx::Rectf b = Draw::bounds(c, r);
-    return addRect(c, b, tabRects(c, b))
+    return tabrow::addRect(c, b, tabRects(c, b), listButton_, addButton_, vertical())
         .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+}
+
+bool TabStrip::listAt(const Ctx& c, float mx, float my) const
+{
+    if (!listButton_)
+        return false;
+    const gfx::Rectf r = resolve(c);
+    return tabrow::listRect(Draw::bounds(c, r), true, vertical())
+        .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+}
+
+TrText TabStrip::toolTipAt(const Ctx& c, float x, float y) const
+{
+    if (listAt(c, x, y))
+        return tr(str::AllTabs);
+    return Widget::toolTipAt(c, x, y);
 }
 
 gfx::Sizef TabStrip::contentSize(const Ctx& c) const
@@ -285,9 +308,9 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
             float w = c.style->tabGap;
             for (const Tab& t : tabs_)
                 w += tabrow::naturalWidth(c, h, {&t.text.str(), t.img},
-                                          closable_) +
+                                          closable_, !stå) +
                      c.style->tabGap;
-            längd = w + (addButton_ ? h : 0.0f);
+            längd = w + (addButton_ ? h : 0.0f) + (listButton_ ? h : 0.0f);
         }
         return s;
     }
@@ -303,7 +326,9 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
 //           fliken, så fliken öppnar sig mot innehållet
 //   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
 //   CAD     baslinjen `buttonBorder` hel; den valda flikens accentstreck står
-//           på den
+//           på den. LIGGANDE är flikarna dokumentflikar i den sneda formen
+//           (stilens `tabSlant`): raden fylld med `titlebar`
+//           (`tabrow::drawRowSurface`) och ingen baslinje
 //   `+`     verktygsknappens platta tänd och tryckt, tecknet `Draw::plus` i
 //           stängknappens storlek (`tabCloseGlyph`)
 //
@@ -347,7 +372,10 @@ void TabStrip::draw(const Ctx& c)
     case Alignment::Top:
         break;
     }
-    Draw::rect(c, bas, 0.0f, linjeFärg);
+    const bool dokument = !vertical();
+    tabrow::drawRowSurface(c, b, dokument);
+    if (!tabrow::slantedRow(c, dokument))
+        Draw::rect(c, bas, 0.0f, linjeFärg);
 
     std::vector<tabrow::Tab> innehåll;
     innehåll.reserve(tabs_.size());
@@ -364,17 +392,17 @@ void TabStrip::draw(const Ctx& c)
     st.pressed    = pressed();
     st.closable   = closable_;
     st.side       = sida;
+    st.document   = dokument;
     tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
 
-    if (addButton_) {
-        const gfx::Rectf k = Draw::inset(addRect(c, b, tabs), m.tabCloseInset);
-        const bool het  = hovered() && hoverAdd_;
-        const bool nere = pressed() && pressAdd_ && pressStill_;
-        tabrow::drawButtonPlate(c, k, het, nere, på);
-        const float g = m.tabCloseGlyph;
-        Draw::plus(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
-                   Pen{tabrow::glyphColor(c, på && het, på), m.borderWidth});
-    }
+    if (addButton_)
+        tabrow::drawAddButton(c,
+                              tabrow::addRect(c, b, tabs, listButton_, true, vertical()),
+                              hovered() && hoverAdd_,
+                              pressed() && pressAdd_ && pressStill_, på);
+    if (listButton_)
+        tabrow::drawListButton(c, tabrow::listRect(b, true, vertical()),
+                               hovered() && hoverList_, listOpen_ && på, på);
 }
 
 // ---------------------------------------------------------------- beteendet
@@ -439,10 +467,41 @@ bool TabStrip::keyDown(gfx::Key k, std::uint32_t mods)
     return true;   // också i kanten — tangenten är remsans
 }
 
-// TRYCKET — på en knapp börjar det en knapptryckning (fliken väljs inte), på
-// en flik väljer det fliken direkt.
+// FLIKMENYN — byggs vid varje öppning ur flikarna (radioposter, den valda
+// markerad, med flikens bild), och ett val är ett användarbyte. Posternas
+// sender är remsan, och en handler som river den rör inget efteråt (menyns
+// egen vakt).
+void TabStrip::openListMenu(const Ctx& c)
+{
+    std::vector<tabrow::ListEntry> poster;
+    for (const Tab& t : tabs_)
+        poster.push_back({t.text, t.img});
+    const gfx::Rectf   r = resolve(c);
+    const HandlerGuard vakt(*this);
+    tabrow::openListMenu(
+        *this, listMenu_, listOpen_, poster, selectedIndex(),
+        [this](int i) { selectFromUser(i); },
+        Draw::project(c, r, tabrow::listRect(Draw::bounds(c, r), true, vertical())),
+        [&vakt] { return vakt.ok(); });
+}
+
+void TabStrip::closeListMenu()
+{
+    tabrow::closeListMenu(*this, listMenu_, listOpen_);
+}
+
+// TRYCKET — ☰ öppnar flikmenyn (och stänger en öppen: menyradens toggle), på
+// en knapp börjar det en knapptryckning (fliken väljs inte), på en flik väljer
+// det fliken direkt.
 void TabStrip::mouseDown(const Ctx& c, float mx, float my)
 {
+    if (listAt(c, mx, my)) {
+        if (listOpen_)
+            closeListMenu();
+        else if (isEnabled())
+            openListMenu(c);
+        return;
+    }
     pressAdd_   = addAt(c, mx, my);
     pressClose_ = pressAdd_ ? -1 : closeAt(c, mx, my);
     pressStill_ = pressAdd_ || pressClose_ >= 0;
@@ -501,11 +560,13 @@ void TabStrip::mouseMove(const Ctx& c, float mx, float my)
     const int  t = tabAt(c, mx, my);
     const int  k = closeAt(c, mx, my);
     const bool a = addAt(c, mx, my);
-    if (t == hoverTab_ && k == hoverClose_ && a == hoverAdd_)
+    const bool l = listAt(c, mx, my);
+    if (t == hoverTab_ && k == hoverClose_ && a == hoverAdd_ && l == hoverList_)
         return;
     hoverTab_   = t;
     hoverClose_ = k;
     hoverAdd_   = a;
+    hoverList_  = l;
     invalidate();
 }
 

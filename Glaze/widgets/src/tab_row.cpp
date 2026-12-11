@@ -4,19 +4,22 @@
 
 #include "tab_row.h"
 
+#include "glaze/app_window.h"
+#include "glaze/stock_icon.h"
+
+#include "row_icon.h"
+
 #include <algorithm>
 
 namespace glaze::tabrow {
 
 namespace {
 
-// Bildens sida i en flik: storleksklassen, annars stilens reservsida — 0 utan.
+// Bildens sida i en flik (rowicon) — 0 utan. En flik visar en ikon, och den är
+// kvadratisk: rubriken står också STÅENDE, där ett brett prov hade vänts fel.
 float bildSida(const Ctx& c, const ImageSource& img)
 {
-    if (!img.valid())
-        return 0.0f;
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
+    return img.valid() ? rowicon::side(c, img) : 0.0f;
 }
 
 float innehållsBredd(const Ctx& c, const Tab& tab)
@@ -26,6 +29,19 @@ float innehållsBredd(const Ctx& c, const Tab& tab)
     return (sida > 0.0f ? sida + c.style->iconGap : 0.0f) + text;
 }
 
+// Rubrikens Ctx: fet när den ska vara det (den valda dokumentfliken), annars
+// radens egen.
+Ctx rubrikCtx(const Ctx& c, bool fet)
+{
+    return fet ? Draw::withFont(c, gfx::FontFamily::UI, gfx::FontStyle::Bold) : c;
+}
+
+// En dokumentflik i den sneda formen (Cads ritgren): lutningen, annars 0.
+float lutning(const Ctx& c, bool document)
+{
+    return document && c.ui == UI::Cad ? c.style->tabSlant : 0.0f;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------- geometrin
@@ -33,16 +49,32 @@ float innehållsBredd(const Ctx& c, const Tab& tab)
 // Stängknappens kvadrat ERSÄTTER högerluften, och minsta bredden växer lika
 // mycket — `tabMinW` är rubrikens flik, så en stängbar flik som krympt till
 // botten har lika mycket rum för text som en vanlig.
-float minWidth(const Ctx& c, float rowH, bool closable)
+float minWidth(const Ctx& c, float rowH, bool closable, bool document)
 {
-    return c.style->tabMinW + (closable ? rowH - c.style->tabPadX : 0.0f);
+    return c.style->tabMinW + (closable ? rowH - c.style->tabPadX : 0.0f) +
+           lutning(c, document);
 }
 
-float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable)
+float naturalWidth(const Ctx& c, float rowH, const Tab& tab, bool closable,
+                   bool document)
 {
     const float knapp = closable ? rowH - c.style->tabPadX : 0.0f;
-    return std::max(minWidth(c, rowH, closable),
-                    2.0f * c.style->tabPadX + innehållsBredd(c, tab) + knapp);
+    const Ctx   mät   = rubrikCtx(c, lutning(c, document) > 0.0f &&
+                                         c.style->tabSelectedBold);
+    return std::max(minWidth(c, rowH, closable, document),
+                    2.0f * c.style->tabPadX + innehållsBredd(mät, tab) + knapp +
+                        lutning(c, document));
+}
+
+bool slantedRow(const Ctx& c, bool document)
+{
+    return lutning(c, document) > 0.0f;
+}
+
+void drawRowSurface(const Ctx& c, const gfx::Rectf& b, bool document)
+{
+    if (slantedRow(c, document))
+        Draw::rect(c, b, 0.0f, c.theme->colors.titlebar);
 }
 
 namespace {
@@ -166,6 +198,75 @@ gfx::Color glyphColor(const Ctx& c, bool het, bool på)
     return !på ? col.border : het ? col.text : col.textDim;
 }
 
+// ---------------------------------------------------------------- knapparna
+
+gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical)
+{
+    const float tjock = vertical ? b.w : b.h;
+    const float före  = list ? tjock : 0.0f;
+    const float efter = add ? tjock : 0.0f;
+    if (vertical)
+        return gfx::Rectf{b.x, b.y + före, b.w,
+                          std::max(0.0f, b.h - före - efter)};
+    return gfx::Rectf{b.x + före, b.y, std::max(0.0f, b.w - före - efter), b.h};
+}
+
+gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical)
+{
+    if (!list)
+        return gfx::Rectf{};
+    const float tjock = vertical ? b.w : b.h;
+    return gfx::Rectf{b.x, b.y, tjock, tjock};
+}
+
+gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
+                   const std::vector<gfx::Rectf>& tabs, bool list, bool add,
+                   bool vertical)
+{
+    if (!add)
+        return gfx::Rectf{};
+    // Utan flikar börjar `+` där flikarnas yta börjar — efter ☰.
+    const gfx::Rectf yta = tabArea(b, list, add, vertical);
+    if (vertical) {
+        const float efter = tabs.empty() ? yta.y
+                                         : tabs.back().y + tabs.back().h +
+                                               c.style->tabGap;
+        const float y     = std::min(efter, b.y + b.h - b.w);
+        return gfx::Rectf{b.x, y, b.w, b.w};
+    }
+    const float efter = tabs.empty() ? yta.x
+                                     : tabs.back().x + tabs.back().w +
+                                           c.style->tabGap;
+    const float x     = std::min(efter, b.x + b.w - b.h);
+    return gfx::Rectf{x, b.y, b.h, b.h};
+}
+
+void drawAddButton(const Ctx& c, const gfx::Rectf& r, bool het, bool nere,
+                   bool på)
+{
+    const auto&      m = *c.style;
+    const gfx::Rectf k = Draw::inset(r, m.tabCloseInset);
+    drawButtonPlate(c, k, het, nere, på);
+    const float g = m.tabCloseGlyph;
+    Draw::plus(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
+               Pen{glyphColor(c, på && het, på), m.borderWidth});
+}
+
+// ☰ är ramverkets menyikon i Mono (textens färg, tonad inaktiv) i ikonernas
+// reservsida — tre streck behöver en hel ikons rutnät för att stå skarpt.
+void drawListButton(const Ctx& c, const gfx::Rectf& r, bool het, bool nere,
+                    bool på)
+{
+    const auto&      m = *c.style;
+    const gfx::Rectf k = Draw::inset(r, m.tabCloseInset);
+    drawButtonPlate(c, k, het, nere, på);
+    const float g = std::min(m.iconFallback, std::min(k.w, k.h));
+    Draw::stateGlyph(c, {k.x + (k.w - g) / 2.0f, k.y + (k.h - g) / 2.0f, g, g},
+                     stockIcon(StockIcon::Menu, int(m.iconFallback),
+                               IconStyle::Mono),
+                     på);
+}
+
 // ---------------------------------------------------------------- flikarna
 //
 //   SLATE   fliken är en FLIK: den valda är innehållets yta som sticker ut —
@@ -191,6 +292,7 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     const bool  på    = st.enabled;
     const bool  stå   = isVertical(st.side);
     const int   n     = int(std::min(tabs.size(), innehåll.size()));
+    const Ctx&  tabrowCtx = c;   // rubriken skuggar `c` med sin (feta) font
 
     auto tänd = [&](int i) {
         return på && st.hovered && i == st.hover && i != st.selected;
@@ -249,7 +351,8 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     // Rubriken — bilden och texten som ett block i mitten när de ryms, annars
     // bilden först och texten kortad med ellips.
     // STÅENDE: bilden överst och texten vriden under den, uppifrån och ned.
-    auto rubrik = [&](int i, gfx::Color fg) {
+    auto rubrik = [&](int i, gfx::Color fg, bool fet = false) {
+        const Ctx        c    = rubrikCtx(tabrowCtx, fet);
         const Tab&       tab  = innehåll[std::size_t(i)];
         const gfx::Rectf r    = titleRect(c, tabs[std::size_t(i)], st.closable, stå);
         const std::string& text = tab.text ? *tab.text : std::string();
@@ -295,6 +398,49 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     };
 
     Draw::clip(c, s);
+    // CADS DOKUMENTFLIKAR — parallellogram kant i kant på radens yta
+    // (`drawRowSurface`, widgetens): den valda en sned yta i fönstrets färg med
+    // fet rubrik i `text`, de andra rubriker i `textDim` skilda med ett snett
+    // streck, den tända en sned platta i `buttonHover`. En flik når en halv
+    // lutning in i grannarna, så två ytor möts längs samma sneda linje.
+    if (slantedRow(c, st.document)) {
+        const float sl   = m.tabSlant;
+        auto        sned = [&](const gfx::Rectf& t) {
+            return gfx::Rectf{t.x - sl / 2.0f, t.y, t.w + sl, t.h};
+        };
+        auto streck = [&](float x, const gfx::Rectf& t) {
+            Draw::line(c, x - sl / 2.0f, t.y + t.h, x + sl / 2.0f, t.y,
+                       Pen{på ? col.textDim : col.border, m.borderWidth});
+        };
+        for (int i = 0; i < n; ++i) {
+            const gfx::Rectf& t = tabs[std::size_t(i)];
+            if (i == st.selected)
+                Draw::slanted(c, sned(t), sl, col.windowBg);
+            else if (tänd(i))
+                Draw::slanted(c, sned(t), sl, col.buttonHover);
+        }
+        // Strecken i varje skarv — före den första, mellan två och efter den
+        // sista — utom där en fylld flik (vald eller tänd) redan bär kanten.
+        auto fylld = [&](int i) { return i == st.selected || tänd(i); };
+        for (int i = 0; n > 0 && i <= n; ++i) {
+            if ((i > 0 && fylld(i - 1)) || (i < n && fylld(i)))
+                continue;
+            const gfx::Rectf& t = tabs[std::size_t(std::min(i, n - 1))];
+            streck(i < n ? t.x : t.x + t.w, t);
+        }
+        for (int i = 0; i < n; ++i) {
+            const bool vald = i == st.selected;
+            rubrik(i,
+                   !på ? col.textDim
+                   : innehåll[std::size_t(i)].accent ? col.accent
+                   : vald || tänd(i)                 ? col.text
+                                                     : col.textDim,
+                   vald && m.tabSelectedBold);
+            stäng(i);
+        }
+        Draw::endClip(c);
+        return;
+    }
     switch (c.ui) {
     case UI::Cad:
         for (int i = 0; i < n; ++i) {
@@ -350,6 +496,51 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
         break;
     }
     Draw::endClip(c);
+}
+
+void openListMenu(Widget& ägare, Menu& meny, bool& öppen,
+                  const std::vector<ListEntry>& flikar, int vald,
+                  const std::function<void(int)>& välj, const gfx::Rectf& ankare,
+                  const std::function<bool()>& lever)
+{
+    const AppWindow* f = ägare.appWindow();
+    if (öppen || !ägare.isEnabled() || flikar.empty() || !f || !f->isOpen())
+        return;
+    meny.items.clear();
+    for (int i = 0; i < int(flikar.size()); ++i) {
+        MenuItem& post = meny.addRadio(flikar[std::size_t(i)].text, i == vald);
+        post.icon      = flikar[std::size_t(i)].img;
+        post.onClick   = [välj, i] { välj(i); };
+    }
+    öppen = true;   // FÖRE öppningen — en gammal kedja stängs synkront
+    meny.popupAtRect(ägare, ankare);
+    if (!lever())
+        return;   // öppningen stängde andra popuper, och en handler rev ägaren
+    if (!meny.isOpen())
+        öppen = false;
+    ägare.invalidate();
+}
+
+void closeListMenu(Widget& ägare, Menu& meny, bool& öppen)
+{
+    if (!öppen)
+        return;
+    meny.close();   // uppskjutet
+    öppen = false;
+    ägare.invalidate();
+}
+
+// Kedjan stängd (ett val, Escape, ett klick utanför): flaggan släcks bara när
+// INGEN kedja lever (verktygsknappens regel — en gammal kedja som rivs när en
+// ny öppnas får inte släcka den nya).
+void bevakaListMenu(Widget& ägare, Menu& meny, bool& öppen)
+{
+    meny.onChainClosed = [&ägare, &meny, &öppen] {
+        if (öppen && !meny.isOpen()) {
+            öppen = false;
+            ägare.invalidate();
+        }
+    };
 }
 
 } // namespace glaze::tabrow

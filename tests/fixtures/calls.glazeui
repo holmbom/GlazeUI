@@ -49,6 +49,7 @@ void CallsFixture::initializeComponent()
     panel.onClick = [this] { medArgument(1); };
     panel.name = "panel";
     panel.setBorder(true);
+    panel.setBackground(gfx::Color{188, 190, 192, 200});
     panel.setScrollbarVisibility(glaze::ScrollbarVisibility::Visible);
     panel.setAllowDrop(true);
 
@@ -183,11 +184,14 @@ void CallsFixture::initializeComponent()
     karta.setInertia(false);
     karta.setLabelFade(true);
     karta.setGridSize(10);
+    karta.setGridMajor(5);
     karta.setBorder(false);
     karta.setMaxPitch(50);
     karta.setRotationSnap(90);
     karta.setRotationSnapTolerance(5);
     karta.setBackground(gfx::Color{240, 240, 230});
+    karta.setGridColor(gfx::Color{37, 43, 53});
+    karta.setGridMajorColor(std::nullopt);
     karta.setCamera(glaze::Camera{.center = {674100, 6580050}, .zoom = 2.5, .bearing = 15, .pitch = 30});
     karta.setCenter(674000, 6580000);
     karta.setZoom(2.5);
@@ -366,6 +370,9 @@ void CallsFixture::initializeComponent()
     falt.setPlaceholder("Höjd i meter");
     falt.setMaxLength(12);
     falt.setTextSize(glaze::mm(3));
+    falt.setBackground(gfx::Color{188, 190, 192, 200});
+    falt.setColor(gfx::Color{20, 22, 26});
+    falt.setPlaceholderColor(std::nullopt);
 
     dock1.name = "dock1";
     dock1.x = 20;

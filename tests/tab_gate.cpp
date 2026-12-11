@@ -60,7 +60,8 @@
 //   * `childRemoved` utan "valet följer sidan" (H4)
 //   * `childAdded` som inte synkar (H3: valet före sidorna gäller inte)
 //   * ett tryck på stängknappen som också väljer fliken (F7)
-//   * Cads streck på varje flik i stället för den valda (R2)
+//   * Cads sneda yta på fel flik, raden utan yta eller den gamla formen med
+//     accentstreck (R2)
 //   * radförskjutningen bortplockad (R4: den valda fliken utanför raden)
 //   * rubrikerna ritas inte alls (R1, R2, R3, R5 — och pixel_gate fäller
 //     samma sabotage på den inaktiverade flikkontrollens av/på i Slate)
@@ -129,6 +130,7 @@ bool lika(gfx::Color a, gfx::Color b)
 // RÄKNADE (regel 6: sender är flikkontrollen, värdet läses ur den).
 struct Prov : glaze::TabControl {
     using glaze::TabControl::draw;
+    using glaze::TabControl::hasOpenPopup;
 
     int  byten     = 0;
     int  senaste   = -1;   // selectedIndex() i senaste onChange
@@ -430,8 +432,10 @@ struct Ritfixtur {
     Prov          tc;
     glaze::Style  stil;
 
-    explicit Ritfixtur(glaze::UI ui, float bredd)
-        : stil(glaze::defaultStyle(ui))
+    glaze::UI     ui;
+
+    explicit Ritfixtur(glaze::UI u, float bredd)
+        : stil(glaze::defaultStyle(u)), ui(u)
     {
         tc.width  = bredd;
         tc.height = 150;
@@ -453,14 +457,16 @@ struct Ritfixtur {
         tc.draw(c);
     }
     // FÖRVÄNTAT VÄRDE ur kontraktet: flik i:s rekt när raden INTE är full.
+    // Cads dokumentflikar bär lutningen i bredden.
     gfx::Rectf flik(int i) const
     {
         const char* t[] = {"Alfa", "Beta", "Gamma"};
+        const float sl  = ui == glaze::UI::Cad ? stil.tabSlant : 0.0f;
         float       x   = stil.tabGap;
         for (int k = 0;; ++k) {
-            const float w = std::max(stil.tabMinW,
+            const float w = std::max(stil.tabMinW + sl,
                                      2.0f * stil.tabPadX +
-                                         8.0f * float(std::strlen(t[k])));
+                                         8.0f * float(std::strlen(t[k])) + sl);
             if (k == i)
                 return gfx::Rectf{x, 0.0f, w, stil.tabHeaderH};
             x += w + stil.tabGap;
@@ -493,26 +499,46 @@ void fallRitningen()
               "R1: Slate — varje sidas rubrik ritas, i text");
     }
 
-    // ---- CAD — ingen flikform: den valda bär radens streck i
-    //      underkanten och rubriken i accent.
+    // ---- CAD — dokumentflikar i den sneda formen: raden fylld med
+    //      `titlebar`, den valda en sned yta i `windowBg` (rad för rad, inom
+    //      flikens rekt plus en halv lutning åt var sida), rubriken i `text`
+    //      och de andra i `textDim`, inget accentstreck.
+    //      SABOTAGE: den gamla formen (streck, accent), den sneda ytan på fel
+    //      flik, raden utan yta.
     {
         Ritfixtur fx(glaze::UI::Cad, 300);
         const glaze::Theme::Variant& v =
             glaze::defaultTheme(glaze::UI::Cad).light;
         fx.tc.setSelectedIndex(2);
         fx.rita(glaze::UI::Cad, v);
-        const float      mw = fx.stil.tabMarkerW;
+        const float      sl = fx.stil.tabSlant;
         const gfx::Rectf t  = fx.flik(2);
-        check(fx.rec.harFyll({t.x, t.h - mw, t.w, mw}, v.colors.accent),
-              "R2: Cad — strecket under den VALDA fliken");
-        check(!fx.rec.harFyll({fx.flik(0).x, t.h - mw, fx.flik(0).w, mw},
-                              v.colors.accent) &&
-                  !fx.rec.harFyll({fx.flik(1).x, t.h - mw, fx.flik(1).w, mw},
-                                  v.colors.accent),
-              "R2: Cad — inget streck under de ovalda");
-        check(fx.rec.textFärg("Gamma", v.colors.accent) &&
-                  fx.rec.textFärg("Alfa", v.colors.text),
-              "R2: Cad — den valda rubriken i accent, de andra i text");
+        check(sl > 0.0f && fx.rec.harFyll({0, 0, 300, t.h}, v.colors.titlebar),
+              "R2: Cad — flikraden fylld med titlebar");
+        // Den valda ytans rader: varje rad i `windowBg` (eller dess kanter med
+        // alfa) inom fliken plus en halv lutning — en per fysisk px.
+        int  rader = 0;
+        bool utanför = false;
+        for (const auto& y : fx.rec.fyll) {
+            if (y.c.r != v.colors.windowBg.r || y.c.g != v.colors.windowBg.g ||
+                y.c.b != v.colors.windowBg.b || y.r.y >= t.h)
+                continue;
+            if (y.r.x < t.x - sl / 2.0f - 1.0f ||
+                y.r.x + y.r.w > t.x + t.w + sl / 2.0f + 1.0f)
+                utanför = true;
+            if (y.r.w > 1.0f)
+                ++rader;
+        }
+        check(rader == int(t.h) && !utanför,
+              "R2: Cad — den VALDA fliken en sned yta i windowBg, rad för rad",
+              std::to_string(rader));
+        check(!fx.rec.harFyll({t.x, t.h - fx.stil.tabMarkerW, t.w,
+                               fx.stil.tabMarkerW},
+                              v.colors.accent),
+              "R2: Cad — inget accentstreck");
+        check(fx.rec.textFärg("Gamma", v.colors.text) &&
+                  fx.rec.textFärg("Alfa", v.colors.textDim),
+              "R2: Cad — den valda rubriken i text, de andra i textDim");
     }
 
     // ---- GLAZE — Slates form; rubrikerna i text.
@@ -629,7 +655,8 @@ struct Vard : glaze::AppWindow {
         const glaze::Style& st = style();
         const char*         t[] = {"Alfa", "Beta", "Gamma", "Delta"};
         const float         s   = skala();
-        float               x   = st.tabGap;
+        // ☰ står först i raden, en kvadrat lika hög som raden.
+        float x = st.tabGap + (flikar.showsListButton() ? st.tabHeaderH : 0.0f);
         for (int k = 0;; ++k) {
             const float text = font().measure(t[k]).w / s;
             const float knapp =
@@ -800,6 +827,55 @@ void fallMedFonster()
                   "menyns accelerator får tangenten");
             f.enable();
             w.efter.focus();
+
+            // ---- F11. NY FLIK OCH ALLA FLIKAR: ☰ först i raden flyttar
+            //           flikarna en kvadrat åt höger, `+` står efter den sista
+            //           och fyrar onAdd vid släppet utan att lägga till en
+            //           sida, och ☰ har ramverkets tooltip och väljer ingen flik.
+            //           SABOTAGE: `rowRect` utan ☰ (flik 0 träffas inte där den
+            //           ritas), `+` som fyrar vid trycket, ☰ som väljer.
+            {
+                f.setShowAddButton(true);
+                f.setShowListButton(true);
+                f.setSelectedIndex(0);
+                int nya     = 0;
+                f.onAdd     = [&] { ++nya; };
+                const int b = f.byten;
+                w.klick(w.mitt(w.flik(1)));
+                check(f.selectedIndex() == 1 && f.byten == b + 1,
+                      "F11: flikarna står efter ☰ — ett tryck på flik 1 väljer "
+                      "den");
+                const glaze::Ctx  bc  = f.behaviorCtx();
+                const float       H   = w.style().tabHeaderH * w.skala();
+                const gfx::Pointf lst = {w.yta().x + H / 2.0f, w.yta().y + H / 2.0f};
+                const glaze::TrText tip   = f.toolTipAt(bc, lst.x, lst.y);
+                const glaze::TrText alla  = glaze::tr(glaze::str::AllTabs);
+                check(tip == alla, "F11: ☰ har tooltipen \"Alla flikar\"",
+                      tip.str());
+                // Ett tryck på ☰ öppnar menyn och väljer ingen flik; Escape
+                // stänger den.
+                w.mus(gfx::EventType::MouseButtonDown, lst.x, lst.y);
+                w.mus(gfx::EventType::MouseButtonUp, lst.x, lst.y);
+                check(f.selectedIndex() == 1 && f.byten == b + 1 && f.hasOpenPopup(),
+                      "F11: ett tryck på ☰ öppnar menyn och väljer ingen flik");
+                w.tangent(gfx::Key::Escape);
+                const gfx::Rectf  sist = w.flik(2);
+                const gfx::Pointf plus = {sist.x + sist.w +
+                                              w.style().tabGap * w.skala() +
+                                              H / 2.0f,
+                                          sist.y + H / 2.0f};
+                w.mus(gfx::EventType::MouseButtonDown, plus.x, plus.y);
+                check(nya == 0, "F11: `+` fyrar inte vid trycket");
+                w.mus(gfx::EventType::MouseButtonUp, plus.x, plus.y);
+                check(nya == 1 && f.pageCount() == 3 && f.selectedIndex() == 1,
+                      "F11: `+` fyrar onAdd vid släppet och lägger inte till "
+                      "någon sida själv",
+                      std::to_string(nya));
+                f.onAdd = nullptr;
+                f.setShowAddButton(false);
+                f.setShowListButton(false);
+                w.efter.focus();
+            }
 
             // ---- F7. STÄNGKNAPPEN: eventet med fliken, inget val, och appen
             //          tar bort sidan i handlern.

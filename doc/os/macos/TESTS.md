@@ -409,3 +409,33 @@ Interaktion, zonen "Släpp här" i grupp 12.
 - [ ] **Vila.** Håll draget stilla över zonen. *Rätt utfall:* ingen CPU —
   `wantsPeriodicDraggingUpdates` är NO.
 - [ ] **dnd_gate E1–E14** i sviten. *Rätt utfall:* gröna.
+
+## CAD mot förlagan — utfällningarna, paletterna och demoCad (grenen `cad-forlagan`, 2026-12-10)
+
+Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
+
+- [ ] **Det lyfta lagret och menyfliksfältets utfällningar** (`Widget::setLifted`,
+  `AppWindow::drawLifted`/`collectLiftedDamage`, `ribbon*.cpp`). *Gör:* demoCad —
+  minimera fältet och tryck på en flik; smalna fönstret tills grupperna blir
+  knappar och tryck på en; gruppens ▾ och knappnålen; minimeringens fyra lägen
+  bakom ▾ bredvid knappen. Kör `lift_gate` och `ribbon_gate`. *Rätt utfall:*
+  utfällningen ligger OVANPÅ ritytan utan att ritytan flyttar, glider fram, inga
+  spöken när den fälls in, och den fälls in när pekaren och fokus lämnat den.
+- [ ] **Lodrät rubrik på en flytande panel** (`DockPanel::setHeaderSide`,
+  `dock_header.cpp`). *Gör:* demoCad, gör "Verktygspaletter" flytande (▾ →
+  Flytande). *Rätt utfall:* rubriken står som en remsa längs vänsterkanten,
+  stäng överst och ▾ under, titeln uppifrån och ned och skarp; ett drag i
+  remsan flyttar fönstret och ett dubbelklick dockar panelen, och då står
+  rubriken överst igen.
+- [ ] **Cads sneda dokumentflikar** (`Draw::slanted` — rad för rad i fysiska px,
+  `tab_row.cpp`). *Gör:* demoCad på Retina och på en skärm med skala 1;
+  filflikarna och Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda
+  kanter jämna utan trappsteg eller glipor, och strecken mellan flikarna raka.
+- [ ] **demoCads hårkors och kommandorad** (ritytans `setCursor(Hidden)`,
+  `onPaintOverlay`; `Panel::setBackground` och `TextInput::setBackground` med
+  alfa över ritytan). *Gör:* demoCad — för pekaren över ritytan, över
+  vyetiketten och kommandoraden och ut ur fönstret; skriv i kommandoraden.
+  *Rätt utfall:* över ritytan syns bara hårkorset (systemets pekare dold) och
+  statusradens koordinater följer; över etiketterna, knapparna och fältet är
+  pekaren tillbaka; utanför fönstret försvinner hårkorset. Kommandoradens
+  mörka del och ljusa fält är halvgenomskinliga mot rutnätet, och texten är mörk.

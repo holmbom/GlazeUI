@@ -3539,6 +3539,29 @@ void fallF2()
     check(påLinje > 20.0 && nästa > 20.0 && mellan < 1.0,
           "F2 rutnätet: linjer i världens 0 och 20, ingenting mitt emellan",
           tal(påLinje) + " / " + tal(mellan) + " / " + tal(nästa));
+
+    // HUVUDLINJERNA var 5:e linje (världens 0, 100 …) i sin egen färg ovanpå,
+    // och appens färger: det täta rutnätet svart, huvudlinjerna röda — röd
+    // kanal på linjen vid 0, ingen vid 20.
+    // SABOTAGE: huvudlinjerna i rutnätets färg, eller inte alls.
+    r.f.yta.setGridMajor(5);
+    r.f.yta.setGridColor(gfx::Color{0, 0, 0, 255});
+    r.f.yta.setGridMajorColor(gfx::Color{255, 0, 0, 255});
+    b = r.bild();
+    auto rött = [&](int x0, int x1) {
+        double s = 0.0;
+        for (int x = x0; x < x1; ++x)
+            s += b.at(x, rad)[0] - b.at(x, rad)[1];
+        return s;
+    };
+    const double huvud = rött(cx - 2, cx + 3);
+    const double tät   = rött(cx + steg - 2, cx + steg + 3);
+    check(huvud > 100.0 && tät < 20.0 && mörker(b, cx + steg - 2, cx + steg + 3, rad) > 20.0,
+          "F2 huvudlinjerna: röd vid 0 (var 5:e), svart linje vid 20",
+          tal(huvud) + " / " + tal(tät));
+    r.f.yta.setGridMajor(0);
+    r.f.yta.setGridColor(std::nullopt);
+    r.f.yta.setGridMajorColor(std::nullopt);
     // GLESARE vid utzoomning: 20 världsenheter blir 4 logiska px, under
     // stilens minsta avstånd (canvasGridMin) — då ritas var 40:e, inte var
     // 20:e.

@@ -878,6 +878,178 @@ void fallLayout()
     }
 }
 
+// ======================================================== STÅENDE RUBRIK
+//
+// RS — RUBRIKENS SIDA på en FLYTANDE panel (`setHeaderSide`), mätt utan värd
+// och utan fönster: innehållsytan (`childArea`) och delarna under en punkt,
+// avlästa med rubrikknapparnas tooltips. Facit är räknat ur stilens
+// `dockHeaderH` (indata) — remsan lika bred som raden är hög, knapparna
+// staplade överst med stängknappen först.
+void fallStaendeRubrik()
+{
+    std::printf("\n=== STÅENDE RUBRIK (RS) ===\n");
+    const glaze::Style& st = glaze::defaultStyle(glaze::UI::Slate);
+    const float         HH = st.dockHeaderH;
+    const glaze::TrText tStäng = glaze::tr(glaze::str::DockClose);
+    const glaze::TrText tMeny  = glaze::tr(glaze::str::DockPosition);
+    const std::string   stäng  = tStäng.str();
+    const std::string   meny   = tMeny.str();
+
+    struct Fri {
+        Yta              rot;
+        glaze::DockPanel p{"Palett"};
+        Fri()
+        {
+            p.dock = glaze::Dock::Fill;
+            rot.adopt(p);
+        }
+    };
+    // Innehållsytan i LOGISKA px och tooltipen vid en LOGISK punkt.
+    auto inne = [](Fri& f, const glaze::Ctx& c) {
+        const glaze::Ctx pc = barnCtx(f.rot, c);
+        const gfx::Rectf a  = f.p.childArea(pc);
+        return gfx::Rectf{a.x / c.scale, a.y / c.scale, a.w / c.scale,
+                          a.h / c.scale};
+    };
+    auto tips = [](Fri& f, const glaze::Ctx& c, float lx, float ly) {
+        const glaze::Ctx pc = barnCtx(f.rot, c);
+        const gfx::Rectf r  = f.p.resolve(pc);
+        const glaze::TrText t =
+            f.p.toolTipAt(pc, r.x + lx * c.scale, r.y + ly * c.scale);
+        return std::string(t.str());
+    };
+    const float W = 300.0f, H = 200.0f;
+
+    // RS1 — förvalet Top: raden överst, som förut.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(f.p.headerSide() == glaze::DockPanel::HeaderSide::Top &&
+                  lika(inne(f, c), {0, HH, W, H - HH}),
+              "RS1: förvalet Top — innehållet under raden", rekt(inne(f, c)));
+    }
+    // RS2 — Left: remsan vid vänsterkanten, stäng överst och ▾ under, titeln
+    // nedanför knapparna (ingen knapps tooltip).
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {HH, 0, W - HH, H}),
+              "RS2: Left — innehållet till höger om remsan", rekt(inne(f, c)));
+        check(tips(f, c, HH / 2, HH / 2) == stäng &&
+                  tips(f, c, HH / 2, HH * 1.5f) == meny &&
+                  tips(f, c, HH / 2, H - HH).empty() &&
+                  tips(f, c, HH * 1.5f, HH / 2).empty(),
+              "RS2: Left — stäng överst, ▾ under, titeln och innehållet utan "
+              "knapp",
+              tips(f, c, HH / 2, HH / 2) + " | " + tips(f, c, HH / 2, HH * 1.5f));
+    }
+    // RS3 — Right, spegelvänt; utan stängknapp står ▾ överst.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Right);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {0, 0, W - HH, H}) &&
+                  tips(f, c, W - HH / 2, HH / 2) == stäng &&
+                  tips(f, c, W - HH / 2, HH * 1.5f) == meny,
+              "RS3: Right — innehållet till vänster, knapparna överst i remsan",
+              rekt(inne(f, c)));
+        f.p.setClosable(false);
+        check(tips(f, c, W - HH / 2, HH / 2) == meny &&
+                  tips(f, c, W - HH / 2, HH * 1.5f).empty(),
+              "RS3: utan stängknapp står ▾ överst");
+    }
+    // RS4 — sidan gäller bara FLYTANDE: dockad står raden överst, och sidan
+    // står kvar till nästa flytt.
+    {
+        Fri f;
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 1.0f, {0, 0, W, H});
+        check(lika(inne(f, c), {0, HH, W, H - HH}),
+              "RS4: dockad — raden överst trots sidan", rekt(inne(f, c)));
+        f.p.setFloating(true);
+        check(lika(inne(f, c), {HH, 0, W - HH, H}),
+              "RS4: flytande — sidan gäller", rekt(inne(f, c)));
+    }
+    // RS5 — skala 2: samma logiska geometri.
+    {
+        Fri f;
+        f.p.setFloating(true);
+        f.p.setHeaderSide(glaze::DockPanel::HeaderSide::Left);
+        const auto c = ctxFör(st, 2.0f, {0, 0, W * 2, H * 2});
+        check(lika(inne(f, c), {HH, 0, W - HH, H}) &&
+                  tips(f, c, HH / 2, HH / 2) == stäng,
+              "RS5: skala 2 — samma logiska remsa", rekt(inne(f, c)));
+    }
+}
+
+// ========================================================= CADS RUBRIK
+//
+// RC — DOCKNINGSPANELENS RUBRIK SOM RITPALETT (stilens `dockHeaderGripW` och
+// `dockButtonsOnHover`, Cad): ett grepp först i rubriken, titeln efter det, och
+// knapparnas tecken bara när panelen är tänd. Mätt i ritningen med en
+// inspelande renderare: tecknens och greppets fyllningar i vilofärgen
+// (`textDim`) — till vänster om titeln greppet, i knapparnas ruta tecknen.
+// Slate ritar knapparna alltid och inget grepp.
+// SABOTAGE: greppet borta, knapparna ritade i vila, Slate som tystar dem.
+struct RubrikPanel : glaze::DockPanel {
+    using glaze::DockPanel::DockPanel;
+    using glaze::DockPanel::draw;
+};
+
+struct FyllInspelning final : gfx::NullRenderer {
+    std::vector<std::pair<gfx::Rectf, gfx::Color>> fyll;
+    void fillRect(const gfx::Rectf& r, gfx::Color c) override
+    {
+        fyll.push_back({r, c});
+    }
+    void fillRoundedRect(const gfx::Rectf& r, float, gfx::Color c) override
+    {
+        fyll.push_back({r, c});
+    }
+};
+
+void fallCadRubrik()
+{
+    std::printf("\n=== CADS RUBRIK (RC) ===\n");
+    for (const glaze::UI ui : {glaze::UI::Cad, glaze::UI::Slate}) {
+        const glaze::Style& st = glaze::defaultStyle(ui);
+        FyllInspelning      rec;
+        glaze::Ctx          c = ctxFör(st, 1.0f, {0, 0, 300, 200});
+        c.ui                  = ui;
+        c.theme               = &glaze::defaultTheme(ui).dark;
+        c.r                   = &rec;
+        Yta         rot;
+        RubrikPanel p{"Palett"};
+        p.dock = glaze::Dock::Fill;
+        rot.adopt(p);
+        const glaze::Ctx pc = barnCtx(rot, c);
+        glaze::Ctx       dc = pc;
+        dc.box              = p.resolve(pc);
+        p.draw(dc);
+        const gfx::Color vila = c.theme->colors.textDim;
+        const float      H    = st.dockHeaderH;
+        int vänster = 0, knappar = 0;
+        for (const auto& [r, col] : rec.fyll) {
+            if (col.r != vila.r || col.g != vila.g || col.b != vila.b ||
+                r.y >= H)
+                continue;
+            if (r.x < st.dockHeaderPadX + st.dockHeaderGripW)
+                ++vänster;
+            if (r.x >= 300.0f - 2.0f * H)
+                ++knappar;
+        }
+        const bool cad = ui == glaze::UI::Cad;
+        check(cad ? (vänster > 0 && knappar == 0) : (vänster == 0 && knappar > 0),
+              std::string(cad ? "RC Cad: greppet först i rubriken, knapparna tysta i vila"
+                              : "RC Slate: inget grepp, knapparna synliga"),
+              std::to_string(vänster) + " / " + std::to_string(knappar));
+    }
+}
+
 // =================================================================== BANDEN
 //
 // VERKTYGSFÄLTEN: tre liggande fält — två i band 0 och
@@ -1632,6 +1804,58 @@ std::string fog(const std::vector<std::string>& v)
 }
 
 using Logg = std::vector<std::string>;
+
+// RC — DEN TÄNDA PALETTEN i ett dolt fönster i Cad: pekaren över panelens
+// INNEHÅLL (där `hovered()` är fältets) tänder rubrikknapparna — stängknappens
+// ruta bär tecknet, flera färger —, och pekaren i huvudytan släcker dem —
+// rutan är enfärgad. SABOTAGE: `buttonsShown` utan `pointerIn_`.
+void fallTandPalett()
+{
+    std::printf("\n=== CADS TÄNDA PALETT (RC) ===\n");
+    Vard               w;
+    const glaze::UI    förraUI = w.ui();
+    const glaze::Style förra   = w.style();
+    w.setOffscreen(true);
+    w.setUI(glaze::UI::Cad);
+    w.show();
+    if (!w.isOpen()) {
+        check(false, "RC: fönstret kunde inte öppnas");
+        return;
+    }
+    w.window().renderFrame();
+    // Färgerna i stängknappens inre halva.
+    const auto färger = [&] {
+        std::vector<std::uint8_t> px;
+        int                       bw = 0, bh = 0;
+        w.window().captureFrame(px, bw, bh);
+        const gfx::Pointf k = w.stängKnapp(w.vänster);
+        const float       h = w.style().dockHeaderH * w.s() / 4.0f;
+        std::vector<std::uint32_t> sett;
+        for (int y = int(k.y - h); y <= int(k.y + h); ++y)
+            for (int x = int(k.x - h); x <= int(k.x + h); ++x) {
+                if (x < 0 || y < 0 || x >= bw || y >= bh)
+                    continue;
+                const std::uint8_t* p = px.data() + (std::size_t(y) * bw + x) * 4u;
+                const std::uint32_t v = std::uint32_t(p[0]) << 16 | std::uint32_t(p[1]) << 8 | p[2];
+                if (std::find(sett.begin(), sett.end(), v) == sett.end())
+                    sett.push_back(v);
+            }
+        return sett.size();
+    };
+    const gfx::Rectf f = w.rekt(w.fält);
+    w.flytta({f.x + f.w / 2.0f, f.y + f.h / 2.0f});
+    w.window().renderFrame();
+    const std::size_t tänd = färger();
+    const gfx::Rectf  m    = w.rekt(w.mitt);
+    w.flytta({m.x + m.w / 2.0f, m.y + m.h / 2.0f});
+    w.window().renderFrame();
+    const std::size_t släckt = färger();
+    check(tänd > 1 && släckt == 1,
+          "RC Cad: pekaren över panelens innehåll tänder knapparna, i huvudytan släcks de",
+          std::to_string(tänd) + " / " + std::to_string(släckt));
+    w.setUI(förraUI);
+    w.setStyle(förra);
+}
 
 void fallMedFonster()
 {
@@ -6543,9 +6767,12 @@ int main(int argc, char** argv)
 
     std::printf("dock_gate\n");
     fallLayout();
+    fallStaendeRubrik();   // RS
+    fallCadRubrik();       // RC
     fallBand();
     fallStrangen();
     fallMedFonster();
+    fallTandPalett();      // RC i fönstret
     fallOverlay();
     fallBandFonster();
     fallFlytande();

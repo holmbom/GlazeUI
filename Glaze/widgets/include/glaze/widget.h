@@ -1171,14 +1171,14 @@ public:
     const std::string& toolTip() const { return toolTip_.str(); }
     const TrText&      toolTipToken() const { return toolTip_; }
 
-    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, AutoCADs verktygstips): med en
+    // DEN RIKA TOOLTIPEN (CAD_UI steg 7, ritprogrammens verktygstips): med en
     // BESKRIVNING blir `toolTip` en RUBRIK i fetstil, och beskrivningen står
     // under den, bruten vid `Style::toolTipMaxW`; en BILD (`ImageSource`, en
     // asset eller en standardikon) står sist, i sin naturliga storlek. Båda
     // hör till widgetens EGEN tooltip — en del-tooltip ur `toolTipAt` är ren
     // text. Utan rubrik visas ingenting (tom `toolTip` = ingen tooltip).
     // Setter-fält i `.glazeui` som `toolTip`. SKRIVEN GRÄNS: bilden visas
-    // direkt, inte i ett andra steg efter en längre vila som AutoCADs — en
+    // direkt, inte i ett andra steg efter en längre vila — en
     // popup kan inte växa efter att den visats (Wayland).
     void               setToolTipDescription(TrText t);
     const std::string& toolTipDescription() const { return toolTipDesc_.str(); }
@@ -1624,6 +1624,31 @@ public:
     // `drawTreePartial`, previewns `drawPreviewTree`) och träffprovet
     // (`widgetAtRec`); Tab-ordningen följer fortfarande barnordningen.
     virtual Widget* frontChild() const { return nullptr; }
+
+    // DET LYFTA LAGRET — en widget som ritas OVANPÅ HELA fönstrets innehåll
+    // och inte bara ovanpå sina syskon: en utfällning som hänger ut över
+    // syskonen under föräldern (menyfliksfältets utfällda flik, en hopfälld
+    // grupp som visar sina verktyg). `frontChild` räcker inte där, för ett
+    // främre barn ritas inom FÖRÄLDERNS klipp, och föräldrarna klipper till sina
+    // egna rektar.
+    //
+    // En LYFT widget (`setLifted(true)`, en widgets eget beslut) ritas efter
+    // hela innehållsträdet och före programikonen, i trädordning bland de
+    // lyfta; den klipps bara till `liftedRect ∩ innehållsytan` — förfädernas
+    // klipp gäller inte —, den TRÄFFAS FÖRST och hela `liftedRect` tar
+    // pekaren också där inget barn står, dess skada klipps mot `liftedRect`,
+    // och den skymmer andra widgetars overlay-lager. Placeringen och Ctx:t är
+    // förälderkedjans som förut (`childArea`, `childTheme`); bara KLIPPET och
+    // ORDNINGEN lyfts. Tab-ordningen följer barnordningen.
+    //
+    // `liftedRect(c)` är den yta den täcker, i FÖNSTRETS fysiska px med
+    // samma Ctx som `resolve(c)` — förval `resolve(c)`. En utfällning
+    // svarar med sin egen rekt plus utfällningens; `paintBounds`, `clipRect`
+    // och `childArea` får nå ut i den. Alla vandringar frågar samma sak:
+    // `AppWindow`s ritning (full och partiell), skadan, träffen, overlay-
+    // lagret, dragets återkoppling och previewns `drawPreviewTree`.
+    bool               isLifted() const { return lifted_; }
+    virtual gfx::Rectf liftedRect(const Ctx& c) const;
 
     // FOKUSOMBUDET — den widget som TAR EMOT
     // tangentfokus i mitt ställe. Default nullptr = jag själv.
@@ -2869,6 +2894,11 @@ protected:
     // `childLayoutChanged`. No-op-säker utan ägarfönster.
     void relayoutSiblings();
 
+    // LYFT eller SÄNK widgeten (se `isLifted`). Invaliderar, och vid sänkningen
+    // skadas den yta den senast ritades i som lyft — förfädernas klipp hade
+    // annars lämnat den kvar. No-op-säker utan ägarfönster.
+    void setLifted(bool on);
+
     // Starta om caret-blinkets period med synlig fas (anropas när caret
     // flyttats/text ändrats så careten inte blinkar bort mitt i skrivning).
     // No-op om widgeten inte är fokuserad i ett ägarfönster.
@@ -3112,6 +3142,12 @@ private:
     bool       dirty_       = false;
     bool       hasLastRect_ = false;
     gfx::Rectf lastRect_{};
+    // Det LYFTA lagret (`setLifted`): flaggan och den senast ritade lyfta ytan
+    // (`liftedRect` ∩ innehållsytan, fönstrets fysiska px) — skadan läser den
+    // när ytan krymper, sänks eller döljs.
+    bool       lifted_         = false;
+    bool       hasLiftedLast_  = false;
+    gfx::Rectf liftedLast_{};
 
     // `damageStamp()`s egen del: stegas av VARJE `invalidate()` på den här
     // widgeten och nollas aldrig. Ett räkneverk och ingen flagga — `dirty_`

@@ -74,10 +74,18 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
     auto fyll = [&](const HeaderButton& k) {
         return k.down ? col.buttonPress : col.buttonHover;
     };
+    // Hårlinjen mellan rubriken och innehållet: under raden, eller längs den
+    // stående remsans innersida.
     auto linjeUnder = [&](gfx::Color färg) {
-        if (p.line)
-            Draw::line(c, b.x, h.y + h.h, b.x + b.w, h.y + h.h,
-                       Pen{färg, m.borderWidth});
+        if (!p.line)
+            return;
+        if (p.standing) {
+            const float x = p.bodyBefore ? h.x : h.x + h.w;
+            Draw::line(c, x, b.y, x, b.y + b.h, Pen{färg, m.borderWidth});
+            return;
+        }
+        Draw::line(c, b.x, h.y + h.h, b.x + b.w, h.y + h.h,
+                   Pen{färg, m.borderWidth});
     };
 
     switch (c.ui) {
@@ -103,13 +111,13 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
         Draw::frame(c, b, 0.0f, Pen{col.frame, m.borderWidth});
         break;
 
-    // CAD — ytan är
-    // `panel`, rubrikraden är `panelHeader`
+    // CAD — en RITPALETT: ytan är fönstrets (`windowBg` — fälten i panelen är
+    // ljusare än den, som i ett ritprogram), rubrikraden är `panelHeader`
     // med hårlinjen under, och den tända plattan är fyllningen innanför en
     // kant: `buttonBorder` vid hover, `accent` vid tryck (verktygsknappens
     // recept). En fritt stående panel får dessutom kanten `border` runt om.
     case UI::Cad:
-        Draw::rect(c, b, 0.0f, col.panel);
+        Draw::rect(c, b, 0.0f, col.windowBg);
         Draw::rect(c, h, 0.0f, col.panelHeader);
         linjeUnder(col.border);
         for (const HeaderButton& k : p.buttons)
@@ -139,14 +147,24 @@ void drawPanelHeader(const Ctx& c, const PanelHeader& p,
     }
 
     Draw::clip(c, p.title);
-    Draw::text(c, p.title, text, p.titleColor);
+    if (p.standing)
+        Draw::textTurned(c, p.title, text, p.titleColor, gfx::TextTurn::Down,
+                         Align::Left);
+    else
+        Draw::text(c, p.title, text, p.titleColor);
     Draw::endClip(c);
 
-    // Tecknen i vilofärgen, och ett TÄNT knapptecken ritas om i full
-    // textfärg ovanpå — klippt till knappens ruta.
+    // GREPPET först i rubriken, i tecknens vilofärg — prickraderna står när
+    // rubriken ligger.
+    if (p.grip.w > 0.0f && p.grip.h > 0.0f)
+        Draw::grip(c, p.grip, !p.standing, panelGlyphColor(c, p.enabled));
+
+    // Tecknen i vilofärgen — de TYSTA (`buttonsShown` falsk) bara när knappen
+    // är tänd eller nedtryckt — och ett TÄNT knapptecken ritas om i full
+    // textfärg ovanpå, klippt till knappens ruta.
     const Pen vila{panelGlyphColor(c, p.enabled), m.borderWidth};
     for (const HeaderButton& k : p.buttons)
-        if (exists(k))
+        if (exists(k) && (p.buttonsShown || lit(k)))
             drawGlyph(c, k, vila);
     for (const HeaderButton& k : p.buttons) {
         if (!lit(k))

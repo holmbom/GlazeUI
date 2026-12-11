@@ -283,6 +283,14 @@ public:
     // `focusedWidget() && focusedWidget()->wantsTextInput()`.
     Widget* focusedWidget() const { return focusedWidget_; }
 
+    // SYNS widgeten i trädet? Den själv och varje förfader synlig, och varje
+    // förälder visar sina barn — en widget i en INAKTIV FLIK är synlig men
+    // ligger under en förälder som svarar `showsChildren() == false`.
+    // Tooltipens fråga (källan ska synas), standardknappens (en knapp i en
+    // dold flik tar inte Enter) och utfällningarnas lämna-prövning: EN
+    // definition. Fönstrets eget liv (öppet, dolt) frågas inte här.
+    static bool shownInTree(const Widget& w);
+
     // FÖNSTRETS GENVÄGAR — menyraden, sedan programmenyn,
     // samma namn som `MenuBar`/`AppIcon`/`Menu::tryShortcut`. Svarar om en
     // genväg tog tangenten; efter ett true kan fönstret vara rivet (en
@@ -1549,13 +1557,6 @@ private:
     // mouseDrag/caretBlink/mouseWheel) MÅSTE få det här — aldrig rå makeCtx.
     Ctx ctxFor(const Widget& w);
 
-    // SYNS widgeten i trädet? Den själv och varje förfader synlig, och varje
-    // förälder visar sina barn — en widget i en INAKTIV FLIK är synlig men
-    // ligger under en förälder som svarar `showsChildren() == false`.
-    // Tooltipens fråga (källan ska synas) och standardknappens (en
-    // knapp i en dold flik tar inte Enter): EN definition.
-    static bool shownInTree(const Widget& w);
-
     // FOKUSOMBUDETS KEDJA: `w` följt genom `focusProxy()` så länge
     // ombudet är en STRIKT ättling — dit fokus landar när det sätts på `w`.
     // `setFocus` och popupvägen (`openPopupKeyTarget`) delar den.
@@ -1602,6 +1603,25 @@ private:
     // `menuKeyHook_` rörs INTE: ett delträd som är värd för en öppen
     // presentation är ett DENY-fall och kommer aldrig hit.
     void detachTree(Widget& w);
+
+    // DET LYFTA LAGRET (`Widget::isLifted`). `liftedChanged` kör `setLifted`
+    // och en lyft widget som byter fönster (`setOwnerForTree`): listan byggs om
+    // vid nästa fråga, och en widget som SÄNKS eller LÄMNAR fönstret (`leaving`)
+    // lägger den yta den senast täckte i skadan. `liftedWidgets()` är de lyfta i
+    // trädordning, cachad mot `liftGen_`; `liftedCtx` är widgetens Ctx som
+    // ritningen ger den (förälderkedjans `childArea` OCH `childTheme`, chrome-
+    // eller innehållsytan) ur fönstrets två bas-Ctx; `liftedClip` är dess yta
+    // klippt till den ytan; `liftedDepth` är indexet bland de lyfta för den
+    // närmaste lyfta förfadern-eller-jag, −1 utan.
+    void                         liftedChanged(Widget& w, bool leaving = false);
+    const std::vector<Widget*>&  liftedWidgets();
+    Ctx                          liftedCtx(const Widget& w, const Ctx& c, const Ctx& cch);
+    gfx::Rectf                   liftedClip(const Widget& w, const Ctx& lc, const Ctx& c,
+                                            const Ctx& cch) const;
+    int                          liftedDepth(const Widget& w);
+    void drawLifted(const Ctx& c, const Ctx& cch, const gfx::Rectf* dmg);
+    void collectLiftedDamage(const Ctx& c, const Ctx& cch, const gfx::Rectf& client,
+                             std::vector<gfx::Rectf>& rects);
 
     // RIVNINGSVÄGEN FÖR INNEHÅLLET — `detachTree`s motsvarighet för ett
     // innehåll som DOG utan att
@@ -2295,6 +2315,12 @@ private:
     // Finkornig damage utöver per-widget-dirty (Widget::invalidateRect) —
     // fysiska px, konsumeras och töms av renderContent varje pass.
     std::vector<gfx::Rectf> extraDamage_;
+
+    // De LYFTA widgetarna i trädordning (`liftedWidgets`): byggs om när
+    // `liftGen_` (stegad av `liftedChanged`) skiljer sig från cachens.
+    std::vector<Widget*> liftedCache_;
+    std::uint64_t        liftGen_      = 1;
+    std::uint64_t        liftCacheGen_ = 0;
 
     // Damage-debug (setDebugDamage): markörer som tonar ut i overlayen.
     // overlayAnimating_ driver presents medan markörer lever — SKILT från

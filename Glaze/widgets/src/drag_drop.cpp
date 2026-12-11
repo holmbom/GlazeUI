@@ -739,9 +739,17 @@ void AppWindow::drawDragFeedback(Ctx c)
     Widget* t = drag_.target;
     if (t && drag_.effect != DragEffect::None && !t->ownsDropIndicator()) {
         gfx::Rectf r = t->resolve(ctxFor(*t));   // fysiska px
-        for (const Widget* p = t->parent(); p && p != &root_; p = p->parent())
-            if (p->clipsChildren())
+        // Förfädernas klipp — upp till en LYFT widget, vars lyfta yta är
+        // klippet därifrån (förfäderna ovanför den klipper inte).
+        for (const Widget* x = t; x && x != &root_; x = x->parent()) {
+            if (x->isLifted()) {
+                r = snitt(r, x->liftedRect(ctxFor(*x)));
+                break;
+            }
+            const Widget* p = x->parent();
+            if (p && p != &root_ && p->clipsChildren())
                 r = snitt(r, p->clipRect(ctxFor(*p)));
+        }
         if (r.w > 0.0f && r.h > 0.0f)
             Draw::frame(c,
                         Draw::inset({r.x / s, r.y / s, r.w / s, r.h / s},

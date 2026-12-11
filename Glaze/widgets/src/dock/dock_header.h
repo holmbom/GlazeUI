@@ -62,6 +62,18 @@ struct PanelHeader {
     // I ritordning: plattorna, tecknen och de tända tecknens omritning följer
     // den.
     std::span<const HeaderButton> buttons{};
+    // Rubriken är en STÅENDE remsa vid en kant (en flytande panels
+    // `setHeaderSide`): titeln läses uppifrån och ned, och hårlinjen går
+    // längs remsans innersida i stället för under raden.
+    bool       standing = false;
+    // Innehållet står FÖRE remsan — remsan vid högerkanten, hårlinjen på dess
+    // vänstra sida. Läses bara med `standing`.
+    bool       bodyBefore = false;
+    // GREPPET först i rubriken (stilens `dockHeaderGripW`) — tomt = inget.
+    gfx::Rectf grip{};
+    // Knapparnas TECKEN syns (stilens `dockButtonsOnHover`: bara när panelen
+    // är tänd); en tänd eller nedtryckt knapp syns alltid.
+    bool       buttonsShown = true;
 };
 
 // RUBRIKEN i den form `c.ui` bestämmer: panelens yta och rubrikraden i

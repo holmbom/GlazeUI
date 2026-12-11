@@ -241,6 +241,54 @@ void Draw::rect(const Ctx& c, const gfx::Rectf& r, float radius,
     Draw::frame(c, r, radius, pen);
 }
 
+// Rad för rad: varje fysisk pixelrad fylls mellan de två sneda kanterna vid
+// radens mitt — de hela pixlarna i ett svep, kantpixlarna med alfan av hur
+// mycket av dem ytan täcker (och hur mycket av raden, vid över- och
+// underkanten). Ingen pixel får två lager, så en halvgenomskinlig fyllning
+// blir jämn.
+void Draw::slanted(const Ctx& c, const gfx::Rectf& r, float slant,
+                   gfx::Color fill)
+{
+    if (r.w <= 0.0f || r.h <= 0.0f)
+        return;
+    const gfx::Rectf p = phys(c, r);
+    const float      s = std::clamp(slant * c.scale, 0.0f, p.w);
+    auto med = [&](float andel) {
+        return gfx::Color{fill.r, fill.g, fill.b,
+                          static_cast<std::uint8_t>(std::lround(
+                              static_cast<float>(fill.a) *
+                              std::clamp(andel, 0.0f, 1.0f)))};
+    };
+    const int y0 = static_cast<int>(std::floor(p.y));
+    const int y1 = static_cast<int>(std::ceil(p.y + p.h));
+    for (int y = y0; y < y1; ++y) {
+        const float topp = std::max(p.y, static_cast<float>(y));
+        const float botten = std::min(p.y + p.h, static_cast<float>(y + 1));
+        if (botten <= topp)
+            continue;
+        const float rad = botten - topp;   // radens täckning i höjdled
+        // Andelen upp mot överkanten vid radens mitt: 0 nere, 1 uppe.
+        const float upp = (p.y + p.h - (topp + botten) / 2.0f) / p.h;
+        const float xv  = p.x + s * upp;
+        const float xh  = p.x + p.w - s + s * upp;
+        const float a   = std::ceil(xv);
+        const float b   = std::floor(xh);
+        const float fy  = static_cast<float>(y);
+        if (b < a) {   // båda kanterna i samma pixel
+            c.r->fillRect(gfx::Rectf{std::floor(xv), fy, 1.0f, 1.0f},
+                          med(rad * (xh - xv)));
+            continue;
+        }
+        if (b > a)
+            c.r->fillRect(gfx::Rectf{a, fy, b - a, 1.0f}, med(rad));
+        if (a > xv)
+            c.r->fillRect(gfx::Rectf{a - 1.0f, fy, 1.0f, 1.0f},
+                          med(rad * (a - xv)));
+        if (xh > b)
+            c.r->fillRect(gfx::Rectf{b, fy, 1.0f, 1.0f}, med(rad * (xh - b)));
+    }
+}
+
 // RUTMÖNSTRET — klippet med radien gör hörnen exakt `rect`s, och
 // rutorna längs högerkant och nederkant kapas av samma klipp, så måttet är
 // alltid `r` och aldrig ett helt antal rutor.

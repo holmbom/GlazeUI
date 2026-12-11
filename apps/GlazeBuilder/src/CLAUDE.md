@@ -340,7 +340,9 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   sist via `argImg`),
   `setChecked(int,bool)` (ListBox) och `setColor(gfx::Color{…})` (Label);
   knapparnas `setColor(std::optional<gfx::Color>)` (Button/Checkbox/Radio, REQ3)
-  tar EXAKT ett argument i `argValfriFärg`s tre former — en bar `{200, 0, 0}` är opak.
+  tar EXAKT ett argument i `argValfriFärg`s tre former — en bar `{200, 0, 0}` är opak; panelens
+  `setBackground(std::optional<gfx::Color>)` likadant (alfan med — ritytan har sin egen `setBackground`), och
+  textfältets `setBackground`/`setColor`/`setPlaceholderColor` i samma grenar.
   **TRÄDET** har samma sorts gren med en STIG där listan har ett index:
   `addNode`/`setNode` (2–4 argument: stig, text, bild, färg)/`setNodes`/
   `removeNode`/`moveNode`/`setExpanded`/`setAllowDropInto`, `moveNodes`
@@ -565,7 +567,11 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `frameStep` (REQ9 6), `pushClip(w.clipRect(c), w.clipRadius(c))` (samma `Widget`-par;
   `KlippRenderer` loggar radierna, `"klipp r=12 r=4"` — maskerna YTTERSTA FÖRST,
   en rektangulär nivå tar ingen plats) och `frontChild()` SIST (DOCKNING E2, annars
-  hamnar en öppen overlay under huvudytan; `preview_gate` fall 8).
+  hamnar en öppen overlay under huvudytan; `preview_gate` fall 8). DET LYFTA LAGRET:
+  ett lyft barn hoppas över, och `drawPreviewLifted(rot, c)` ritar de lyfta efter
+  hela trädet i sitt eget klipp (`previewLifted`/`previewShown`/`previewLiftedCtx`/
+  `previewLiftedClip`, delade med `BuilderWindow::hitTestPreview`, som träffar dem
+  först); `preview_gate` fall 9.
 - **`component_tree.h/.cpp`** (FONSTER_OCH_TIMER B6) — `bld::buildComponents(
   model, origin)` → `std::vector<PreviewComponent {node, object}>`: de
   ICKE-VISUELLA medlemmarna (varken inbyggda eller adopterade) skapade ur
@@ -613,11 +619,11 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   konstruktorn). Alla tre ärver `glaze::Widget` i `kTypeParents` — INTE
   Panel, så de har inga clip/border-fält. FLIKARNA (post 19): `TabControl`
   (300 × 200 — en placeringsyta som delaren, ärver `glaze::Widget`;
-  setter-fälten `selectedIndex` och `closable`) och `TabPage` (200 × 120 —
+  setter-fälten `selectedIndex`, `closable`, `showAddButton` och `showListButton`) och `TabPage` (200 × 120 —
   utanför en flikkontroll är sidan en panel, inne i en placeras den av den;
   ärver `glaze::Panel` och därmed clip/border, och sidans `text` är FLIKENS
   rubrik). Sidorna uttrycks med trädbyggets `adopt`, och `preview_gate`s `fallFlikar` kör kedjan;
-  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`; `Ribbon`/`RibbonTab`/`RibbonGroup` ärver Widget, och gruppens `setItemSize(barn, glaze::RibbonSize::…)` slår barnet med `argBarn` (`fallMenyfliksfalt`).
+  `TabStrip` (300 × auto, ärver Widget) har flikarna som DATA, `fallFlikremsa`; `Ribbon`/`RibbonTab`/`RibbonGroup` ärver Widget, och gruppens `setItemSize(barn, glaze::RibbonSize::…)` och `setExpanderStart(barn)` slår barnet med `argBarn`; gruppens setter-fält `img` (bildvärdets former via `sättBild`) och `expanderPinned` (Bool), och fältets `minimizeForm` (Enum `Tabs;Titles;Buttons`, prefix `glaze::RibbonMinimizeForm::`) och `minimizeCycle` (Bool) (`fallMenyfliksfalt`).
   FILVÄLJARFÄLTET (post 25): `FilePicker` (auto × auto — talfältets form,
   bredden ur `filePickerDefaultW`, höjden ur fältet; ärver `glaze::Widget`,
   setter-fälten `path` (Text) och `mode` (Enum `Open;Save;Folder` med
@@ -641,7 +647,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   ska rulla; ärver `glaze::Panel`, setter-fältet `text` som Text, samma enradiga panelrad som TextAreas).
   RITYTAN (CANVAS_2D etapp 7 och 10): `Canvas` (300 × 200 — ytan autosizar ur `canvasDefaultW/H`, men en placerad yta
   ska ha ett mått man ser och drar i; ärver `glaze::Widget`, setter-fälten `gridSize`/`zoom`/`bearing`/`pitch`/
-  `maxPitch` och vridsnäppets `rotationSnap`/`rotationSnapTolerance` (TODO 53) (Number), `border`/`flat` (REQ8
+  `maxPitch` och vridsnäppets `rotationSnap`/`rotationSnapTolerance` (TODO 53) (Number), huvudlinjernas
+  `gridMajor` (Integer; färgerna `setGridColor`/`setGridMajorColor` är Call-satser med en valfri färg), `border`/`flat` (REQ8
   4)/`yUp`/`pannable`/`zoomable`/`rotatable`/ `pitchable`/`inertia`/`labelFade` (Bool) och sedan CANVAS_3D etapp 12
   `multisample` (Integer) och `depth`/`orbitTumble` (Bool), bildtaktens `framePacing` (Enum `DrawAll;VSync;Fps`, prefix `glaze::FramePacing::`) och `frameRate` (Number), REQ3:s `memoryBudget` som Number och INTE Integer (Integer
   går genom `int` och spricker över 2 GiB; texten round-trippar ordagrant) och REQ9_INMATNING:s `inputMode` (Text;

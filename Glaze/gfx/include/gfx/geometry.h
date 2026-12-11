@@ -27,6 +27,16 @@ struct Rectf {
     {
         return px >= x && px < x + w && py >= y && py < y + h;
     }
+
+    // Den OMSLUTANDE rektangeln av två — en skada av både gammal och ny yta.
+    constexpr Rectf united(const Rectf& o) const
+    {
+        const float x0 = x < o.x ? x : o.x;
+        const float y0 = y < o.y ? y : o.y;
+        const float x1 = x + w > o.x + o.w ? x + w : o.x + o.w;
+        const float y1 = y + h > o.y + o.h ? y + h : o.y + o.h;
+        return Rectf{x0, y0, x1 - x0, y1 - y0};
+    }
 };
 
 } // namespace gfx

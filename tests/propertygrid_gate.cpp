@@ -421,6 +421,59 @@ void fallToolTip()
           t6.str());
 }
 
+// PG18. KATEGORIBLOCKEN i Cad (`gridCategoryGap`, `gridBlockInset`,
+// `gridRowIndent`): höjden är raderna + luckan före varje kategori som inte
+// står först + marginalen upptill och nedtill; luckan och marginalen är ingen
+// rad (gridens tooltip svarar där), och raden efter luckan ligger en lucka
+// längre ned. Slate har inga block (PG2).
+// Sabotage: `rowTop` utan luckorna, `rowsHeight` utan marginalen, eller
+// `rebuildVisible` som ger den första kategorin en lucka — PG18 fäller.
+void fallBlock()
+{
+    const glaze::Style& st = glaze::defaultStyle(glaze::UI::Cad);
+    FalskFont           f(7.0f, st.uiFontSize);
+    glaze::Ctx          c = ctxFör(st, f, 1.0f);
+    c.ui                  = glaze::UI::Cad;
+    c.theme               = &glaze::defaultTheme(glaze::UI::Cad).dark;
+    const float H = st.gridRowH, G = st.gridCategoryGap, I = st.gridBlockInset;
+    check(G > 0.0f && I > 0.0f && st.gridRowIndent > 0.0f,
+          "PG18: (riggen) Cad har kategoriblock");
+
+    Grid g;
+    g.width = 300.0f;
+    g.setToolTip("Gridens");
+    g.setRows({
+        {.name = "H1", .kind = K::Category},                  // 0
+        {.name = "A", .value = "1", .toolTip = "A"},          // 1
+        {.name = "B", .value = "2", .toolTip = "B"},          // 2
+        {.name = "H2", .kind = K::Category},                  // 3
+        {.name = "C", .value = "3", .toolTip = "C"},          // 4
+    });
+    const float väntad = 5.0f * H + G + 2.0f * I;
+    check(nära(Meter::measure(g, c).h, väntad),
+          "PG18: höjden — fem rader, EN lucka och marginalen runt om",
+          std::to_string(Meter::measure(g, c).h) + " mot " +
+              std::to_string(väntad));
+
+    const gfx::Rectf r  = g.resolve(c);
+    const float      x  = r.x + I + st.gridRowIndent + 4.0f;
+    auto             vid = [&](float y) {
+        const glaze::TrText t = g.toolTipAt(c, x, r.y + y);
+        return std::string(t.str());
+    };
+    check(vid(I + 1.5f * H) == "A" && vid(I + 2.5f * H) == "B",
+          "PG18: raderna i det första blocket under marginalen", vid(I + 1.5f * H));
+    check(vid(I + 3.0f * H + G / 2.0f) == "Gridens",
+          "PG18: luckan före den andra kategorin är ingen rad",
+          vid(I + 3.0f * H + G / 2.0f));
+    check(vid(I + 4.5f * H + G) == "C",
+          "PG18: raden efter luckan står en lucka längre ned",
+          vid(I + 4.5f * H + G));
+    check(vid(I / 2.0f) == "Gridens",
+          "PG18: marginalen ovanför det första blocket är ingen rad",
+          vid(I / 2.0f));
+}
+
 // PG5. SÄTTARNA.
 void fallSattare()
 {
@@ -1531,6 +1584,7 @@ int main(int argc, char** argv)
     fallLasvagar();
     fallHojd();
     fallToolTip();
+    fallBlock();
     fallSattare();
     fallTomtOchKolumner();
     fallFargcell();

@@ -191,18 +191,34 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
 - **`sash.h/.cpp`** (INTERN) — SKIKTET, delat av `Splitter` och `DockHost`: `sash::draw` (Glaze en greppstav
   på en hårlinje, Slate/Cad en linje som tänds i `accent`), `sash::cursor` (↔/↕), `paneFromPointer` (med
   greppets offset, så skiktet inte hoppar) och `clampPane` (den fasta rutans minimimått vinner).
+- **`overlay_watch.h/.cpp`** (INTERN) — UTFÄLLNINGARNAS MEKANIK, delad av `DockHost`s overlay och
+  `Ribbon`s utfällningar: `holdsFocus`/`pressIn` (två av lämna-prövningens fyra frågor), `syncLeaveTimer`
+  (prövningens `glaze::Timer` — stoppad utan öppen utfällning, perioden minst timerns golv), `glideMs`/`glideStep`
+  (glidningen längs `easeInOut`, ett omslag glider från där det står) och `postStepOnce` (ETT steg per bild i
+  svansen, aldrig för en död widget). Fria funktioner över ägarens fält — de publika headerna kan inte inkludera den.
 - **`tab_row.h/.cpp`** (INTERN) — FLIKRADEN, delad av `TabControl` och `TabStrip` (skiktets prejudikat):
   bredderna och vattenfyllningen (`layout`, stående som en transponerad rad), stängknappen och rubrikens yta, formen
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
-  knapparnas platta — så de två aldrig ritar eller krymper olika.
+  knapparnas platta — så de två aldrig ritar eller krymper olika. Radens KNAPPAR bor också här: ☰ först
+  (`listRect`, `drawListButton` — ramverkets menyikon), `+` efter den sista fliken (`addRect`, `drawAddButton`)
+  och flikarnas del av raden (`tabArea`; utan flikar står `+` efter ☰), och ☰-MENYN (`openListMenu`/`closeListMenu`/
+`bevakaListMenu` — ägarens vakt in som en livsfråga, `HandlerGuard` är skyddad). CADS DOKUMENTFLIKAR (`State::document`, liggande TabControl och
+  TabStrip, inte menyfliksfältet): med stilens `tabSlant` får varje flik lutningen till sin bredd och ritas som
+  ett parallellogram kant i kant (`Draw::slanted`, den valda i `windowBg` med fet rubrik — alla mäts feta med
+  `tabSelectedBold` — skarvarna sneda streck), och widgeten fyller raden med `drawRowSurface` (`titlebar`) i
+  stället för baslinjen (`slantedRow`).
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
+- **`row_icon.h/.cpp`** (INTERN) — EN RADS BILD, `glaze::rowicon`: sidan (`side` — satt storlek, storleksklassen,
+  `iconFallback`) och rutan i bildens förhållande (`box`, ur `Draw::imageSize`; kvadrat när det inte är känt) och
+  `fitHeight`. Listornas, tabellernas, vallistornas, kategoriradernas och flikarnas regel på ETT ställe; flikarna
+  och knapparnas `Draw::Content` är kvadratiska.
 - **`number_text.h`** (INTERN) — talet som text för `SpinBox` och de typade cellerna: `isNumberChar`,
   `filterNumberChars` (talfältens tangentfilter), `parseUser`, `effective` (klampning, avrundning, −0 → 0),
   `format` — i "C"-lokalen.
 - **`value_cell.h/.cpp`** (INTERN) — DE TYPADE CELLERNA, `glaze::valuecell`, delade av PropertyGrid och DataGrid (och
   listvyns och kolumnhuvudets kryssruta): textformerna, talets tolkning och sparning (`commitNumber` → Ok/Empty/
   Invalid), geometrin (`numberFieldRect` — ritningen och talets editor i samma yta), måtten, ritningen (kryss, färg,
-  tal, fel, knapp, kategoriraden — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
+  tal, fel, knapp, kategoriraden — i Cad fet med pilen till höger — och dess minsta bredd `categoryRowWidth`, Expanderns rubrik) och felets tooltip (`str::InvalidValue`). EN kod, så en talcell och en talrad aldrig
   tolkar eller ser olika ut; inga tal, inga färger, inget statiskt tillstånd.
 - **`column_sizing.h`** (INTERN, header-only) — KOLUMNLÄGENAS räkning, `glaze::columnsizing`, delad av ColumnPanel och
   PropertyGrid (`baseWidth`, `autosizeShare`, `effectiveWidth`), ren aritmetik i logiska px.
@@ -394,7 +410,10 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   Ingenting ritas OVANPÅ bilden — en slöja i ytans färg syns som en ruta på
   varje yta utom den den är avstämd mot (`toolbar_gate`, `pixel_gate`).
   **`badge`** — drag-and-drops effektmärke: `circle` + ett `Sign` ur
-  `plus`/`minus`/`chevron` i skivans mittersta halva. **`frameGap`** —
+  `plus`/`minus`/`chevron` i skivans mittersta halva. **`slanted`** — den sneda
+  ytan rad för rad på det fysiska rutnätet: de hela pixlarna i ett svep, de sneda
+  kanternas pixlar med alfan av täckningen, ingen pixel två gånger (renderaren
+  har ingen polygonfyllning i UI-vägen). **`frameGap`** —
   konturen med en lucka i överkanten, ritad TRE gånger under tre RECT-klipp
   (vänster om luckan, höger om, under den) eftersom Draw aldrig har ett
   HÅL-klipp. **Luckans kanter SNÄPPS TILL HELA FYSISKA PIXLAR** (scissorn
@@ -464,7 +483,19 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   behavior-krokarna får sitt Ctx därifrån, aldrig rå `makeCtx`. Ritningen tar
   `frontChildOf(w)` SIST, `widgetAtRec` FÖRST (E2); en TOM rekt (`hasArea`,
   REQ9 6) ritar inte sig själv (inte heller overlay-lagret, men klippen poppas)
-  — barnen ändå; `stepTree` kör `frameStep` före skadan. **TEXT VINNER ÖVER GENVÄGEN**: ett `KeyDown` som SKRIVER (bär `e.text`,
+  — barnen ändå; `stepTree` kör `frameStep` före skadan. **DET LYFTA LAGRET**:
+  vandringarna hoppar över ett lyft barn (`lifted_`), och de lyfta tas i egna
+  pass i trädordning (`liftedWidgets()`, cachad mot `liftGen_`, som
+  `liftedChanged` stegar): `drawLifted` (efter rotens innehåll, före
+  programikonen, klippt till `liftedClip`), `collectLiftedDamage` (förra och
+  nuvarande lyfta yta, `liftedLast_`, också när den flyttat utan att widgeten
+  ändrats; barnen klippta mot ytan) och `widgetAt`s pass (sist ritad först,
+  den lyfta ytan blockerar). `liftedCtx` är ritningens Ctx — förälderkedjans
+  `childArea` OCH `childTheme`, som `ctxFor` inte tar. `drawWidgetOverlays`
+  börjar klippkedjan vid den närmaste lyfta förfadern (`liftedDepth`) och
+  lägger senare lyfta i `täckt`; dragets ram stannar vid en lyft förfader.
+  En sänkt eller bortflyttad lyft lägger sin `liftedLast_` i `extraDamage_`.
+  **TEXT VINNER ÖVER GENVÄGEN**: ett `KeyDown` som SKRIVER (bär `e.text`,
   också i `KeyArgs::text`) i en fokuserad, synlig och aktiverad widget med
   `wantsTextInput()` når varken genvägarna, reserven eller standardknappen —
   AltGr+2 (`@`) kör ingen Ctrl+Alt+2; Ctrl+S, F5, Delete och Enter har ingen

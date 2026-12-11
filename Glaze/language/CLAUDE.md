@@ -49,7 +49,8 @@ inte konstantnamnet: `builder_core` kan omöjligt slå upp `glaze::str::Ok`.
   Id 81–83 (post 32, täckningspasset) är meddelanderutans "Abort" (ett EGET
   id: "Avbryt" på sv/nb men "Abort"/"Keskeytä" på en/fi), filstorlekens
   byte-enhet ("B", finskans tavu "t" — "12 kt") och macOS appmenys
-  "Avsluta "-prefix (`gfx::setQuitMenuPrefix`). Blocket 160–199 är
+  "Avsluta "-prefix (`gfx::setQuitMenuPrefix`). Id 84 är flikradens ☰ ("Alla
+  flikar"). Blocket 160–199 är
   DOCKNINGENS (TODO 77, luckigt per etapp): 162–165 (E2) är panelrubrikens
   knappnål ("Dölj automatiskt"/"Fäst" — VS:s Auto Hide/Pin), "Stäng" och
   menyknappens "Fönsterläge"; 160/161 (E3) rubrikmenyns "Flytande"/"Docka"
@@ -65,7 +66,8 @@ inte konstantnamnet: `builder_core` kan omöjligt slå upp `glaze::str::Ok`.
   `str::InvalidValue`, felets tooltip på en cell vars tal eller färg inte gick
   att tolka ("Ogiltigt värde").
   Blocket 440–449 är MENYFLIKSFÄLTETS: minimeringsknappens tooltip i sina två lägen
-  (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" — Windows ord).
+  (440 "Minimera menyfliksområdet", 441 "Expandera menyfliksområdet" — Windows ord) och
+  442 gruppens ▾ ("Fler verktyg") och 443–446 minimeringens lägen i knappens meny.
   Granskningen av nb/fi/en
   och källorna står i filens huvud. **`lang_gate` del 4** fäller en NY
   hårdkodad användartext i `Glaze/widgets/` — se grindens huvud för

@@ -398,6 +398,37 @@ void fallBasfalt()
     check(w->anchors.left && !w->anchors.top && !w->anchors.right &&
               w->anchors.bottom,
           "basfält: anchors", "");
+
+    // PANELENS YTA — en valfri färg med alfa som Call-sats; en bar
+    // klammerlista är opak och lämnar ytan orörd.
+    auto* p = dynamic_cast<glaze::Panel*>(w.get());
+    const auto anrop = [&](const char* a) {
+        return bld::applyCall(*w, {"setBackground", a}, "preview_gate");
+    };
+    check(p && anrop("gfx::Color{188, 190, 192, 200}") && p->background() &&
+              p->background()->a == 200 && !anrop("{1, 2, 3}") &&
+              p->background()->r == 188 && anrop("std::nullopt") &&
+              !p->background(),
+          "panel: setBackground(gfx::Color{…}) med alfa och std::nullopt", "");
+
+    // TEXTFÄLTETS FÄRGER — samma tre former som panelens yta; en bar
+    // klammerlista är opak och lämnar färgen orörd.
+    auto fält = build("glaze::TextInput", {});
+    auto* f   = fält ? dynamic_cast<glaze::TextInput*>(fält.get()) : nullptr;
+    const auto fAnrop = [&](const char* metod, const char* a) {
+        return bld::applyCall(*fält, {metod, a}, "preview_gate");
+    };
+    check(f && fAnrop("setBackground", "gfx::Color{188, 190, 192, 200}") &&
+              f->background() && f->background()->a == 200 &&
+              fAnrop("setColor", "gfx::Color{20, 22, 26}") && f->color() &&
+              f->color()->r == 20 && !fAnrop("setColor", "{1, 2, 3}") &&
+              f->color()->r == 20 &&
+              fAnrop("setPlaceholderColor", "gfx::Color{90, 92, 96}") &&
+              f->placeholderColor() && f->placeholderColor()->g == 92 &&
+              fAnrop("setBackground", "std::nullopt") && !f->background() &&
+              fAnrop("setPlaceholderColor", "{}") && !f->placeholderColor(),
+          "textfält: setBackground/setColor/setPlaceholderColor med en valfri färg",
+          "");
 }
 
 // Strängliteral avciteras, enum → sista segmentet gement (setProp-formen).
@@ -2129,9 +2160,10 @@ void fallNamnlist()
     check(g && dynamic_cast<glaze::ToolButton*>(g.get())->glyphOnly(),
           "namnlist: glyphOnly-fältet når knappen");
 
-    auto t = build("glaze::TopBar", {{"showTitle", "false"}});
-    check(t && !dynamic_cast<glaze::TopBar*>(t.get())->showTitle(),
-          "namnlist: showTitle-fältet når namnlisten");
+    auto t = build("glaze::TopBar", {{"showTitle", "false"}, {"centerTitle", "true"}});
+    check(t && !dynamic_cast<glaze::TopBar*>(t.get())->showTitle() &&
+              dynamic_cast<glaze::TopBar*>(t.get())->centerTitle(),
+          "namnlist: showTitle- och centerTitle-fälten når namnlisten");
 
     auto m = build("glaze::MenuBar", {{"inTitleBar", "true"}});
     check(m && dynamic_cast<glaze::MenuBar*>(m.get())->inTitleBar(),
@@ -2216,6 +2248,7 @@ const Vantad kVantadMatris[] = {
     // bools, alla exakta typer.
     {"glaze::ToolButton",    "glyphOnly",     false},
     {"glaze::TopBar",        "showTitle",     false},
+    {"glaze::TopBar",        "centerTitle",   false},
     {"glaze::MenuBar",       "inTitleBar",    false},
     // VERKTYGSFÄLTETS BAND — exakt.
     {"glaze::ToolBar",       "band",          false},
@@ -2336,6 +2369,7 @@ const Vantad kVantadMatris[] = {
     {"glaze::DockPanel",     "floating",      false},
     {"glaze::DockPanel",     "floatable",     false},
     {"glaze::DockPanel",     "img",           false},
+    {"glaze::DockPanel",     "headerSide",    false},
     {"glaze::DockHost",      "layout",        false},
     // FLIKARNA: sidans rubrik, flikkontrollens val och dess
     // stängknappar — alla exakta. Sidan ärver Panels clip/border (oraklet
@@ -2343,21 +2377,28 @@ const Vantad kVantadMatris[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    {"glaze::TabControl",    "showAddButton", false},
+    {"glaze::TabControl",    "showListButton", false},
     // FLIKREMSAN: valet, stängknappen, `+` och sidan — exakt. Flikarna är
     // Call-satser (fallFlikremsa).
     {"glaze::TabStrip",      "selectedIndex", false},
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "showListButton", false},
     {"glaze::TabStrip",      "alignment",     false},
     // MENYFLIKSFÄLTET: fältets val och minimering, flikens rubrik och
     // kontextuella färg, gruppens rubrik och dialogstartare — exakt.
     // Storlekarna är gruppens Call (fallMenyfliksfalt).
     {"glaze::Ribbon",        "selectedIndex", false},
     {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::Ribbon",        "minimizeForm",  false},
+    {"glaze::Ribbon",        "minimizeCycle", false},
     {"glaze::RibbonTab",     "text",          false},
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},
     {"glaze::RibbonGroup",   "dialogLauncher", false},
+    {"glaze::RibbonGroup",   "img",           false},
+    {"glaze::RibbonGroup",   "expanderPinned", false},
     // FILVÄLJARFÄLTET: sökvägen och läget — exakta. Filtren är en
     // lista och därmed Call-satser (fallFilvaljarfalt nedan).
     {"glaze::FilePicker",    "path",          false},
@@ -2412,6 +2453,7 @@ const Vantad kVantadMatris[] = {
     // tvåargumentiga, kameran, lagren och formlistan är Call-satser
     // (fallCanvas nedan).
     {"glaze::Canvas",        "gridSize",      false},
+    {"glaze::Canvas",        "gridMajor",     false},
     {"glaze::Canvas",        "border",        false},
     {"glaze::Canvas",        "yUp",           false},
     {"glaze::Canvas",        "zoom",          false},
@@ -2908,12 +2950,13 @@ void fallFlikremsa()
                    {{"selectedIndex", "1"},
                     {"closable", "true"},
                     {"showAddButton", "true"},
+                    {"showListButton", "true"},
                     {"alignment", "glaze::TabStrip::Alignment::Bottom"}});
     auto* t = w ? dynamic_cast<glaze::TabStrip*>(w.get()) : nullptr;
     check(t != nullptr, "flikremsa: registret ger en riktig glaze::TabStrip", "");
     if (!t)
         return;
-    check(t->isClosable() && t->showsAddButton() &&
+    check(t->isClosable() && t->showsAddButton() && t->showsListButton() &&
               t->alignment() == glaze::TabStrip::Alignment::Bottom,
           "flikremsa: setter-fälten når widgeten", "");
     const char* o    = "preview_gate";
@@ -2956,7 +2999,10 @@ void fallFlikremsa()
 // värde eller fel antal argument är en OPAK rad och gruppen orörd.
 void fallMenyfliksfalt()
 {
-    auto b = build("glaze::Ribbon", {{"selectedIndex", "1"}, {"minimized", "true"}});
+    auto b = build("glaze::Ribbon",
+                   {{"selectedIndex", "1"}, {"minimized", "true"},
+                    {"minimizeForm", "glaze::RibbonMinimizeForm::Titles"},
+                    {"minimizeCycle", "true"}});
     auto t = build("glaze::RibbonTab", {{"text", "\"Start\""}, {"contextual", "true"}});
     auto g = build("glaze::RibbonGroup",
                    {{"text", "\"Rita\""}, {"dialogLauncher", "true"}});
@@ -2967,6 +3013,9 @@ void fallMenyfliksfalt()
           "menyfliksfält: registret ger riktiga Ribbon/RibbonTab/RibbonGroup", "");
     if (!band || !flik || !grupp)
         return;
+    check(band->minimizeForm() == glaze::RibbonMinimizeForm::Titles &&
+              band->minimizeCycle() && band->isCompact(),
+          "menyfliksfält: minimeringens form och växlingen når fältet", "");
     check(band->isMinimized() && flik->text() == "Start" && flik->isContextual() &&
               grupp->text() == "Rita" && grupp->hasDialogLauncher(),
           "menyfliksfält: setter-fälten når widgetarna", "");
@@ -2992,6 +3041,28 @@ void fallMenyfliksfalt()
     check(!bld::isOrDerivesFrom("glaze::Ribbon", "glaze::Panel") &&
               !bld::isOrDerivesFrom("glaze::RibbonGroup", "glaze::Panel"),
           "menyfliksfält: ärver Widget (ingen Panel-yta)", "");
+
+    // Den hopfällda gruppens bild: setter-fältet `img` i bildvärdets former.
+    bld::applyProp(*grupp,
+                   {"img", "glaze::stockIcon(glaze::StockIcon::Line, 16, "
+                           "glaze::IconStyle::Auto)"},
+                   o);
+    check(grupp->img().valid(), "menyfliksfält: gruppens bild (`img`) utförs", "");
+    bld::applyProp(*grupp, {"img", "{}"}, o);
+    check(!grupp->img().valid(), "menyfliksfält: `{}` tar bort gruppens bild", "");
+
+    // Fler verktyg: startbarnet med barnet, knappnålen som setter-fält.
+    auto* mer = grupp->add<glaze::ToolButton>();
+    mer->name = "mer";
+    check(bld::applyCall(*grupp, bld::Call{"setExpanderStart", "mer"}, o) &&
+              grupp->hasExpander(),
+          "menyfliksfält: setExpanderStart med barnet utförs", "");
+    check(!bld::applyCall(*grupp, bld::Call{"setExpanderStart", "saknas"}, o) &&
+              !bld::applyCall(*grupp, bld::Call{"setExpanderStart", "mer, linje"}, o),
+          "menyfliksfält: okänt barn och fel antal är OPAKA", "");
+    bld::applyProp(*grupp, {"expanderPinned", "true"}, o);
+    check(grupp->isExpanderPinned() && grupp->isExpanderOpen(),
+          "menyfliksfält: expanderPinned fäster utfällningen", "");
 }
 
 // =================================================== TALFÄLTET
@@ -3143,6 +3214,13 @@ void fallDockning()
               !bld::applyCall(*p, {"setMaximumSize", "bred, 0"}, o) &&
               p->minimumSize().w == 160.0f && p->maximumSize().w == 400.5f,
           "dockning: fel antal eller ett icke-tal ⇒ opak rad, måtten ORÖRDA",
+          "");
+    bld::applyProp(*p, {"headerSide", "glaze::DockPanel::HeaderSide::Left"}, o);
+    check(p->headerSide() == glaze::DockPanel::HeaderSide::Left &&
+              !p->setProp("headerSide", "bottom") &&
+              p->headerSide() == glaze::DockPanel::HeaderSide::Left,
+          "dockning: headerSide (enum med typens prefix) når panelen, en "
+          "okänd sida lämnar den orörd",
           "");
     p->hide();
     check(bld::applyCall(*p, {"activate", ""}, o) && p->isVisible() &&
@@ -4378,6 +4456,37 @@ void fallPreviewVandring()
         check(ihop(logg) ==
                   "draw F | draw A | after A | draw B | after B | after F",
               "vandring: ett främre barn som inte är ett barn ignoreras",
+              ihop(logg));
+    }
+
+    // 9. DET LYFTA BARNET (`Widget::setLifted`) ritas inte i trädet utan i
+    //    `drawPreviewLifted`, EFTER hela trädet och UTANFÖR förälderns klipp
+    //    — med ett eget klipp, den lyfta ytan. Samma ordning som
+    //    `AppWindow::drawLifted`. Sabotage: lyfta barn som inte hoppas över i
+    //    `drawPreviewTree` (L ritas två gånger), `drawPreviewLifted` utan
+    //    klippet (ingen klipp-rad före "draw L").
+    {
+        struct LyftSpår : SpårWidget {
+            void lyft() { setLifted(true); }
+        };
+        logg.clear();
+        auto f  = gör("F", true);
+        auto l  = std::make_unique<LyftSpår>();
+        l->logg = &logg;
+        l->id   = "L";
+        l->width  = 100.0f;
+        l->height = 50.0f;
+        auto s  = gör("S", false);
+        f->adopt(*l);
+        f->adopt(*s);
+        l->lyft();
+        bld::drawPreviewTree(*f, c);
+        check(ihop(logg) == "draw F | klipp | draw S | after S | klipp-av | after F",
+              "vandring: ett lyft barn hoppas över i trädet", ihop(logg));
+        logg.clear();
+        bld::drawPreviewLifted(*f, c);
+        check(ihop(logg) == "klipp | draw L | after L | klipp-av",
+              "vandring: det lyfta ritas efter trädet, i sitt eget klipp",
               ihop(logg));
     }
 }
@@ -6358,6 +6467,12 @@ void fallFlikar()
     check(tc && a && b, "flikar: registret ger riktiga TabControl/TabPage", "");
     if (!tc || !a || !b)
         return;
+    bld::applyProp(*tc, {"showAddButton", "true"}, "preview_gate");
+    bld::applyProp(*tc, {"showListButton", "true"}, "preview_gate");
+    check(tc->showsAddButton() && tc->showsListButton(),
+          "flikar: showAddButton och showListButton (setter-fält) når "
+          "flikkontrollen",
+          "");
     glaze::setLanguage("sv");
     auto widget = [&](const std::string& id) -> glaze::Widget* {
         return id == "flikar" ? f.get()
@@ -6500,6 +6615,19 @@ void fallCanvas()
     check(anrop("setBackground", "gfx::Color{240, 240, 230}") &&
               c->hasBackground(),
           "rityta: setBackground(gfx::Color{…})", "");
+    // RUTNÄTETS HUVUDLINJER (setter-fält) och FÄRGER (valfria färger: en
+    // `gfx::Color{…}`, `std::nullopt` eller `{}`; en bar klammerlista
+    // kompilerar inte till en optional och är opak).
+    prop("gridMajor", "5");
+    check(c->gridMajor() == 5 &&
+              anrop("setGridColor", "gfx::Color{37, 43, 53}") &&
+              c->gridColor() && lika(*c->gridColor(), gfx::Color{37, 43, 53}) &&
+              anrop("setGridMajorColor", "gfx::Color{60, 68, 80}") &&
+              c->gridMajorColor() && anrop("setGridMajorColor", "std::nullopt") &&
+              !c->gridMajorColor() && !anrop("setGridColor", "{1, 2, 3}") &&
+              c->gridColor(),
+          "rityta: gridMajor och rutnätets färger (setGridColor/"
+          "setGridMajorColor)", "");
     check(anrop("setCamera",
                 "glaze::Camera{.center = {674100, 6580050}, .zoom = 3, "
                 ".bearing = 10, .pitch = 20}") &&

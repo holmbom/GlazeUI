@@ -52,9 +52,10 @@ bool RibbonTab::showsChildren() const
     return !r || r->showsTab(*this);
 }
 
-// KOLLAPSEN — två pass från höger: pass 1 gör en grupp till nivå 1, pass 2
-// till nivå 2, och bara när det gör gruppen SMALARE (annars hade gruppen läst
-// en annan nivå ur sin bredd än den fliken valde). Slutar när raden ryms.
+// KOLLAPSEN — tre pass från höger: pass 1 gör en grupp till nivå 1, pass 2
+// till nivå 2 och pass 3 till en KNAPP (`kCollapsed`), och bara när det gör
+// gruppen SMALARE (annars hade gruppen läst en annan nivå ur sin bredd än den
+// fliken valde). Slutar när raden ryms.
 std::vector<int> RibbonTab::levels(const Ctx& c, float w) const
 {
     std::vector<const RibbonGroup*> grupper;
@@ -62,12 +63,16 @@ std::vector<int> RibbonTab::levels(const Ctx& c, float w) const
         if (ch->isVisible())
             if (const auto* g = dynamic_cast<const RibbonGroup*>(ch))
                 grupper.push_back(g);
+    // Det KOMPAKTA fältet (minimerat till rubriker eller knappar): varje grupp
+    // är sin rubrik eller knapp.
+    if (const auto* band = dynamic_cast<const Ribbon*>(parent()); band && band->isCompact())
+        return std::vector<int>(grupper.size(), RibbonGroup::kCollapsed);
     std::vector<int>   nivå(grupper.size(), 0);
     std::vector<float> bredd(grupper.size());
     float              summa = 0.0f;
     for (std::size_t i = 0; i < grupper.size(); ++i)
         summa += bredd[i] = grupper[i]->widthAt(c, 0);
-    for (int steg = 1; steg < RibbonGroup::kLevels; ++steg)
+    for (int steg = 1; steg <= RibbonGroup::kCollapsed; ++steg)
         for (std::size_t i = grupper.size(); i-- > 0;) {
             if (summa <= w)
                 return nivå;
@@ -105,6 +110,14 @@ gfx::Rectf RibbonTab::clipRect(const Ctx& c) const
     return resolve(c);
 }
 
+gfx::Rectf RibbonTab::liftedRect(const Ctx& c) const
+{
+    gfx::Rectf r = resolve(c);
+    if (const auto* band = dynamic_cast<const Ribbon*>(parent()))
+        r.h *= band->flyoutFraction();
+    return r;
+}
+
 gfx::Sizef RibbonTab::contentSize(const Ctx& c) const
 {
     switch (c.ui) {
@@ -119,6 +132,9 @@ gfx::Sizef RibbonTab::contentSize(const Ctx& c) const
 // Fliken ritar ingenting i någon familj, och det är ett BESLUT: ytan under
 // grupperna och rubriken i flikraden är FÄLTETS, så att en ovald flik inte
 // har något att rita och fältet ser likadant ut vilken flik som än är vald.
+// UTFÄLLD (lyft) ritar den fältets yta själv — fältet är då bara flikraden, och
+// ytan måste ligga ovanpå det som står under fältet; formen är fältets
+// (`Ribbon::drawSurface`), lika i alla tre familjerna som fältets egen.
 void RibbonTab::draw(const Ctx& c)
 {
     switch (c.ui) {
@@ -126,6 +142,8 @@ void RibbonTab::draw(const Ctx& c)
     case UI::Cad:
     case UI::Slate:
     default:
+        if (isLifted())
+            Ribbon::drawSurface(c, c.bounds(), isEnabled());
         break;
     }
 }

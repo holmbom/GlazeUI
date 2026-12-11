@@ -65,10 +65,22 @@ void TopBar::setShowTitle(bool on)
     invalidate();
 }
 
+void TopBar::setCenterTitle(bool on)
+{
+    if (centerTitle_ == on)
+        return;
+    centerTitle_ = on;
+    invalidate();
+}
+
 bool TopBar::setProp(const std::string& key, const std::string& value)
 {
     if (key == "showTitle") {
         setShowTitle(propparse::parseBool(value));
+        return true;
+    }
+    if (key == "centerTitle") {
+        setCenterTitle(propparse::parseBool(value));
         return true;
     }
     return Bar::setProp(key, value);
@@ -199,6 +211,13 @@ gfx::Rectf TopBar::extrasRect(const Widget& child, const Ctx& c) const
     const float l        = std::min(naturlig, rum);
     if (l < std::min(naturlig, kortast))
         return tom;
+    // MITT I FÖNSTRET (`setCenterTitle`) när hela titeln ryms där med sina
+    // marginaler mot grupperna; annars mitt i luckan.
+    if (centerTitle_) {
+        const float mitt = c.area.x + (c.area.w - l) / 2.0f;
+        if (mitt >= regionStart + marginal && mitt + l <= regionSlut - marginal)
+            return rekt(mitt, l);
+    }
     return rekt(regionStart + (regionSlut - regionStart - l) / 2.0f, l);
 }
 

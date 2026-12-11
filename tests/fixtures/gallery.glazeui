@@ -1336,7 +1336,7 @@ void WidgetGallery::initializeComponent()
     remsaRub.x = 8;
     remsaRub.y = 6;
 
-    remsaN.setTabs({{"Start"}, {"Ritning1*", glaze::stockIcon(glaze::StockIcon::FileDwg, 16, glaze::IconStyle::Auto)}, {"Ritning2"}});
+    remsaN.setTabs({{"Start"}, {"Ritning1*", glaze::stockIcon(glaze::StockIcon::FileCad, 16, glaze::IconStyle::Auto)}, {"Ritning2"}});
     remsaN.setSelectedIndex(1);
     remsaN.setClosable(true);
     remsaN.setShowAddButton(true);

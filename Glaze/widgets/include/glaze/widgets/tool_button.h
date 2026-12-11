@@ -77,8 +77,9 @@
 // alla tre UI. Vila är bara glyfen — ingen platta och ingen kontur; en
 // rundad platta i `capsuleHover` under pekaren och `capsulePress` vid tryck;
 // ett påslaget läge (`checked`) färgar glyfen med `accent`; inaktiv tonas den
-// med `iconFade`. Med menyposter öppnar ett tryck menyn som vanligt, men utan
-// pil och utan delad pildel.
+// med `iconFade`. Med menyposter öppnar ett tryck på glyfen menyn, utan pil;
+// en DELAD glyfknapp (`setSplit(true)`, namnlistens ångra ▾) får pilen i en ruta
+// `toolArrowW` till höger, och där öppnar trycket menyn medan glyfen klickar.
 //
 // INTE HÄR med flit: radiogrupper av verktyg (wxITEM_RADIO). En radiogrupp
 // går att bygga med `checkable` + `onClick` i dag.
@@ -292,9 +293,9 @@ protected:
     // rutan `toolArrowW` i AUTO-bredden och pilen i ritningen. Utan pil finns
     // ingen pildel, så hela knappen är menyns också när den är delad.
     // Verktygsfältets överflödsknapp svarar false — dess ikon säger att den
-    // öppnar en meny (tool_bar.cpp) — och glyfläget har ingen pil heller.
+    // öppnar en meny (tool_bar.cpp) — och glyfläget har pilen bara DELAT.
     // Trycket följer POSTERNA och inte pilen.
-    virtual bool showsArrow() const { return hasMenu() && !glyphOnly_; }
+    virtual bool showsArrow() const { return hasMenu() && (!glyphOnly_ || split_); }
 
 private:
     // DET ETT KLICK GÖR — växlingen med `onChange`/`onCommit` och sedan
@@ -324,6 +325,12 @@ private:
     // knappen är inaktiv. `fg` är textfärgen — den väljs av ritgrenen.
     Content content(const Ctx& c, gfx::Color fg) const;
     Content content(const Ctx& c, gfx::Color fg, const Form& f) const;
+    // Texten i formen (`\n` bryter bara i den stora formen), om den bryter,
+    // och innehållet ritat — den stora formens rader under ikonen.
+    std::string shownText(const Form& f) const;
+    bool        multiLine(const Form& f) const;
+    void        drawContent(const Ctx& c, const gfx::Rectf& r, gfx::Color fg,
+                            const Form& f) const;
 
     // Glyfläget ritas (alla tre UI): ingen platta i vila, en rundad platta
     // under pekaren och trycket, glyfen i `accent` när läget är påslaget.

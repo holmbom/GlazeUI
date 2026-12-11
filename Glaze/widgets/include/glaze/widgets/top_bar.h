@@ -29,6 +29,9 @@
 // företräde; de rinner över hellre än att krympa. `setShowTitle(false)` tar bort
 // titeln ur namnlisten (OS:et behåller fönstrets titel), och ytan förblir dragyta.
 // Bär namnlisten inget utöver standardbarnen står titeln mitt i hela fönstret.
+// `setCenterTitle(true)` ställer den mitt i FÖNSTRET också när namnlisten bär
+// menyer och glyfer — så länge den ryms där med sina marginaler, annars mitt i
+// området som blir kvar som förut (ett ritprograms namnlist).
 //
 // I Slate tonas menyerna och glyferna (`Bar::mutedChildTheme`), medan titeln och
 // fönsterknapparna behåller sina färger.
@@ -89,8 +92,11 @@ public:
     // TITELN i namnlisten — på som förval. Av tar bort den och dess marginaler.
     void setShowTitle(bool on);
     bool showTitle() const { return showTitle_; }
+    // Titeln mitt i FÖNSTRET när den ryms där (headern) — av som förval.
+    void setCenterTitle(bool on);
+    bool centerTitle() const { return centerTitle_; }
 
-    // setProp-egenskaper: showTitle (true/false); resten tar Bar.
+    // setProp-egenskaper: showTitle, centerTitle (true/false); resten tar Bar.
     bool setProp(const std::string& key, const std::string& value) override;
 
     // Fönstrets egen namnlist placerar sina barn när den bär något utöver
@@ -112,6 +118,7 @@ private:
     Spacer*        titleAfter_  = nullptr;
     Spacer*        edgeGap_     = nullptr;   // kantluften vid fönsterknapparna
     bool           showTitle_   = true;
+    bool           centerTitle_ = false;
 
     // Standardbarnen — de som placeras av flexen när inget annat finns.
     bool isStandard(const Widget& child) const;

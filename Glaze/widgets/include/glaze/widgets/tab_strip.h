@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/menu.h"
 
 // TabStrip — FLIKREMSAN (CAD_UI steg 5; filflikar, Modell/Layout-raden). En rad
 // flikar UTAN sidor: flikarna är DATA i kollektionsvokabulären, och vad ett
@@ -34,7 +35,10 @@
 // STÄNGKNAPPEN (`setClosable`) och NY FLIK-knappen (`setShowAddButton`, ett `+`
 // efter flikarna) fyrar `onTabClose` (`TabCloseArgs { index }`) respektive
 // `onAdd` när trycket SLÄPPS över samma knapp — remsan tar aldrig bort eller
-// lägger till en flik själv.
+// lägger till en flik själv. ALLA FLIKAR-knappen (`setShowListButton`, ett ☰
+// först i raden) öppnar vid TRYCKET en meny med flikarna, den valda markerad, och
+// ett val där är ett användarbyte (`onChange`) — vägen till en flik som raden
+// förskjutit ut.
 //
 // SIDAN (`Alignment`): `Top` = remsan står OVANFÖR sitt innehåll och fliken
 // öppnar sig nedåt (filflikar), `Bottom` = UNDER det och fliken öppnar sig uppåt
@@ -60,7 +64,7 @@ public:
         ImageSource img{};
     };
 
-    TabStrip() = default;
+    TabStrip();
 
     // ---- KOLLEKTIONSVOKABULÄREN
     void addTab(TrText text, ImageSource img = {});
@@ -83,6 +87,8 @@ public:
     bool isClosable() const { return closable_; }
     void setShowAddButton(bool on);
     bool showsAddButton() const { return addButton_; }
+    void setShowListButton(bool on);
+    bool showsListButton() const { return listButton_; }
     void      setAlignment(Alignment a);
     Alignment alignment() const { return alignment_; }
 
@@ -94,12 +100,20 @@ public:
 
     bool focusable() const override { return true; }
 
-    // setProp-egenskaper: selectedIndex, closable, showAddButton, alignment
-    // ("top"/"bottom"/"left"/"right"). Flikarna är Call-satser (en lista har
-    // ingen textform).
+    // setProp-egenskaper: selectedIndex, closable, showAddButton,
+    // showListButton, alignment ("top"/"bottom"/"left"/"right"). Flikarna är
+    // Call-satser (en lista har ingen textform).
     bool setProp(const std::string& key, const std::string& value) override;
 
+    // ☰-knappens tooltip ("Alla flikar"); resten är basens.
+    TrText toolTipAt(const Ctx& c, float x, float y) const override;
+
 protected:
+    // Flikmenyn är en popup i mitt delträd (borttagningens deny), och en
+    // inaktiverad remsa stänger den.
+    bool hasOpenPopup() const override { return listMenu_.isOpen(); }
+    void enabledChanged() override;
+
     gfx::Sizef contentSize(const Ctx& c) const override;
     void       draw(const Ctx& c) override;
 
@@ -114,30 +128,38 @@ protected:
 
 private:
     // GEOMETRIN — EN sanning i widget-lokala LOGISKA px som tar ytan `b`:
-    //   flikraden  ytan minus `+`-knappens kvadrat (när den visas)
+    //   flikraden  ytan minus ☰- och `+`-knapparnas kvadrater (när de visas)
     //   flikarna   flikradens regler (src/tab_row.h)
-    //   knappen    en kvadrat lika tjock som remsan direkt efter den sista
-    //              fliken, aldrig utanför ytan
+    //   knapparna  ☰ först, `+` direkt efter den sista fliken, aldrig utanför ytan
     // Stående (`Left`/`Right`) gäller samma sak längs höjden.
     bool                    vertical() const;
     gfx::Rectf              rowRect(const Ctx& c, const gfx::Rectf& b) const;
     std::vector<gfx::Rectf> tabRects(const Ctx& c, const gfx::Rectf& b) const;
-    gfx::Rectf              addRect(const Ctx& c, const gfx::Rectf& b,
-                                    const std::vector<gfx::Rectf>& tabs) const;
 
-    // TRÄFF i fysiska fönster-px: fliken, dess stängknapp, `+` (−1/false = ingen).
+    // TRÄFF i fysiska fönster-px: fliken, dess stängknapp, `+` och ☰
+    // (−1/false = ingen).
     int  tabAt(const Ctx& c, float mx, float my) const;
     int  closeAt(const Ctx& c, float mx, float my) const;
     bool addAt(const Ctx& c, float mx, float my) const;
+    bool listAt(const Ctx& c, float mx, float my) const;
 
     // Nästa eller föregående flik runt om.
     int cycled(int dir) const;
+
+    // FLIKMENYN — byggs vid öppningen, öppnas under ☰ (menyradens toggle).
+    void openListMenu(const Ctx& c);
+    void closeListMenu();
 
     std::vector<Tab> tabs_;
     int              selectedIndex_ = 0;
     bool             closable_      = false;
     bool             addButton_     = false;
+    bool             listButton_    = false;
     Alignment        alignment_     = Alignment::Top;
+
+    Menu listMenu_;              // ☰-knappens meny
+    bool listOpen_  = false;     // ☰ visas intryckt medan den är öppen
+    bool hoverList_ = false;     // pekaren står över ☰
 
     int  hoverTab_   = -1;      // fliken pekaren står över
     int  hoverClose_ = -1;      // fliken vars stängknapp pekaren står över

@@ -1057,6 +1057,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // namnlisten adopteras med `topBar.adopt(x);` och väljer sida med det
     // råa fältet `dock`.
     {"glaze::TopBar",        "showTitle",     false},
+    {"glaze::TopBar",        "centerTitle",   false},
     {"glaze::MenuBar",       "inTitleBar",    false},
     // VERKTYGSFÄLTETS BAND — ett heltal, setter-fält som
     // flikkontrollens `selectedIndex`. Kanten är det råa layoutfältet `dock`.
@@ -1235,6 +1236,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::DockPanel",     "floating",      false},
     {"glaze::DockPanel",     "floatable",     false},
     {"glaze::DockPanel",     "img",           false},
+    {"glaze::DockPanel",     "headerSide",    false},
     {"glaze::DockHost",      "layout",        false},
     // FLIKARNA. Sidans rubrik heter `text` som på varje widget —
     // det är FLIKENS titel; flikkontrollens val heter `selectedIndex` som
@@ -1243,21 +1245,28 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::TabPage",       "text",          false},
     {"glaze::TabControl",    "selectedIndex", false},
     {"glaze::TabControl",    "closable",      false},
+    {"glaze::TabControl",    "showAddButton", false},
+    {"glaze::TabControl",    "showListButton", false},
     // FLIKREMSAN — flikkontrollens två och knappen och sidan; flikarna är
     // Call-satser (`addTab`/`setTab`/`setTabs`/`removeTab`).
     {"glaze::TabStrip",      "selectedIndex", false},
     {"glaze::TabStrip",      "closable",      false},
     {"glaze::TabStrip",      "showAddButton", false},
+    {"glaze::TabStrip",      "showListButton", false},
     {"glaze::TabStrip",      "alignment",     false},
     // MENYFLIKSFÄLTET — valet och minimeringen, flikens rubrik och den
     // kontextuella färgen, gruppens rubrik och dialogstartaren. Verktygens
     // storlek är gruppens Call (`setItemSize(barn, glaze::RibbonSize::…)`).
     {"glaze::Ribbon",        "selectedIndex", false},
     {"glaze::Ribbon",        "minimized",     false},
+    {"glaze::Ribbon",        "minimizeForm",  false},
+    {"glaze::Ribbon",        "minimizeCycle", false},
     {"glaze::RibbonTab",     "text",          false},
     {"glaze::RibbonTab",     "contextual",    false},
     {"glaze::RibbonGroup",   "text",          false},
     {"glaze::RibbonGroup",   "dialogLauncher", false},
+    {"glaze::RibbonGroup",   "img",           false},
+    {"glaze::RibbonGroup",   "expanderPinned", false},
     // FILVÄLJARFÄLTET. Sökvägen är VÄRDET (`path`, inte `text` —
     // talfältets `value`-prejudikat) och läget ett enum. Filtren är en
     // LISTA och därmed Call-satser (`addFilter`/`setFilter`/`setFilters`),
@@ -1339,6 +1348,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // och formlistan är Call-satser — `applyCall`s ritytegren.
     // `focusable` är ingen sättare: ritytan är alltid ett tabbstopp.
     {"glaze::Canvas",        "gridSize",      false},
+    {"glaze::Canvas",        "gridMajor",     false},
     {"glaze::Canvas",        "border",        false},
     // PLATT YTA — en bool, kant i kant med grannarna.
     {"glaze::Canvas",        "flat",          false},

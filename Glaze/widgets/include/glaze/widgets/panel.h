@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+
 #include "glaze/draw.h"
 
 // Panel — container-PRIMITIVET (VISION: "Två sorters förälder"): en
@@ -48,8 +50,18 @@ public:
     }
     bool isBorder() const { return border_; }
 
-    // setProp-egenskaper: border + clip (builderns preview sätter fälten
-    // via nyckel/värde-text); resten tar basen.
+    // YTANS FÄRG — appens, i varje ritning och MED alfa: en halvgenomskinlig
+    // panel över en rityta (ett ritprograms kommandorad) visar det under sig.
+    // Satt ritas ytan alltid, också utan ram (ramen kommer med `setBorder`);
+    // `std::nullopt` = familjens yta som förut. Gäller panelens EGEN ritning —
+    // en subklass som ritar sin yta själv (listorna, griddarna, fälten)
+    // läser den inte.
+    void setBackground(std::optional<gfx::Color> col);
+    std::optional<gfx::Color> background() const { return background_; }
+
+    // setProp-egenskaper: border + clip, background ("#RRGGBB" eller
+    // "#RRGGBBAA"; tom = ingen) — builderns preview sätter fälten via
+    // nyckel/värde-text; resten tar basen.
     bool setProp(const std::string& key, const std::string& value) override;
 
     // OVERLAY-RULLNINGSLISTERNA: ritas OVANPÅ barnen i klippytans kanter när
@@ -196,6 +208,7 @@ private:
 
     bool  clip_   = true;
     bool  border_ = false;
+    std::optional<gfx::Color> background_;   // `setBackground`, nullopt = familjens
     float scrollX_ = 0.0f;
     float scrollY_ = 0.0f;
     std::int64_t barsUntil_    = 0;       // Auto: klocktiden listorna syns till

@@ -443,6 +443,19 @@ public:
     // när linjerna skulle hamna tätare än `Style::canvasGridMin`.
     void   setGridSize(double size);
     double gridSize() const { return gridSize_; }
+    // HUVUDLINJERNA — var `every`:e linje i rutnätet (räknat i det rutnät som
+    // RITAS, också utglesat) ritas ovanpå i temats `canvasGridMajor`, ett
+    // glesare rutnät som ett ritprograms. 0 eller 1 = inga; negativt loggas
+    // och ändrar ingenting.
+    void setGridMajor(int every);
+    int  gridMajor() const { return gridMajor_; }
+    // RUTNÄTETS FÄRGER — appens, när ritytans bakgrund är appens
+    // (`setBackground`): `std::nullopt` = temats `canvasGrid` respektive
+    // `canvasGridMajor`.
+    void setGridColor(std::optional<gfx::Color> col);
+    void setGridMajorColor(std::optional<gfx::Color> col);
+    std::optional<gfx::Color> gridColor() const { return gridColor_; }
+    std::optional<gfx::Color> gridMajorColor() const { return gridMajorColor_; }
 
     // ------------------------------------------------------------- KAMERAN
     void   setCenter(double x, double y);
@@ -1121,7 +1134,7 @@ public:
     gfx::Rectf placeChild(const Widget& child, const Ctx& c) const override;
 
     // setProp-egenskaper (setter-fälten i textform): background (#RRGGBB),
-    // border, gridSize, center ("x, y"), zoom, zoomRange ("min, max"),
+    // border, gridSize, gridMajor, center ("x, y"), zoom, zoomRange ("min, max"),
     // bearing, pitch, maxPitch, yUp, mapScale ("nämnare" eller "nämnare,
     // meter per enhet"), pannable, zoomable, rotatable, pitchable, inertia,
     // labelFade, rotationSnap, rotationSnapTolerance, multisample, depth,
@@ -1431,6 +1444,9 @@ private:
     bool       border_   = true;
     bool       flat_     = false;
     double     gridSize_ = 0.0;
+    int        gridMajor_ = 0;
+    std::optional<gfx::Color> gridColor_;
+    std::optional<gfx::Color> gridMajorColor_;
 
     Camera cam_{};
     bool   hasCamera_ = false;

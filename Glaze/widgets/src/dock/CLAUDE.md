@@ -186,7 +186,13 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
   samma rektar och flaggor som musvägen, så de kan inte glida isär; helpern
   äger bara ritningen. En knapp med TOM rekt finns inte (stängknappen utan
   `closable`, knappnålen på en flytande panel). `freestanding` ger den fria
-  panelen kanten runt om i Slate och Cad; Glaze ramar alltid in.
+  panelen kanten runt om i Slate och Cad; Glaze ramar alltid in. `standing`
+  (den flytande panelens `setHeaderSide`) ritar titeln vriden uppifrån och ned
+  (`Draw::textTurned`) och hårlinjen längs remsans innersida — vänster om den
+  med `bodyBefore`. `grip` är ett grepp först i rubriken (`Draw::grip`, stilens
+  `dockHeaderGripW`) och `buttonsShown` falsk tystar knapparnas tecken utom en
+  tänd eller nedtryckt (`dockButtonsOnHover`) — båda Cads ritpalett, och i Cad
+  är panelens yta fönstrets (`windowBg`).
   Ett TÄNT tecken ritas om i full textfärg ovanpå vilotecknet, klippt till
   knappens ruta. `panelGlyphColor` är tecknens vilofärg — och `FloatingPanel`s
   greppets, som är panelens eget och ritas efter rubriken (likaså

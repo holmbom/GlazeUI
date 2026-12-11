@@ -885,6 +885,16 @@ aldrig CMakeLists; "nytt fönster" påminner i statusraden.
   länkar fel på de två andra.
 - **RITYTANS MOTOR GÅR I EN ANNAN TRÅD** (`Glaze/widgets/src/canvas/`): den läser bara JOBBET — scenens ögonblicksbild (`publishScene`), de inspelade målarna, kopior av tema och stil — aldrig en widget, `App`, en `TrText` eller fönstrets renderare. Appens kod (`onPaint`, `renderToBitmap`s svar) körs i UI-tråden; det som trådarna delar (bildpixlar, meshdata, ikoncachen) har lås. `GLAZE_CANVAS_THREAD=0` stänger av tråden, och ett offscreen-fönster har ingen. BILDTAKTEN (`Canvas::setFramePacing`, förval hel bild) är trådens: med en takt ritar den en tung 3D-scen i steg och fortsätter av sig själv tills bilden är hel — en stilla, färdig scen ritar fortfarande ingenting. `GLAZE_SCENE_LOG=1` skriver trådens takt och var bildens tid går, en rad per sekund. **DJUPET LAGRAS OMVÄNT PÅ WINDOWS** (`gfx::depthReversed()`): en matris till grafikkortet går genom `Mat4d::toDevice`, aldrig `toFloat` — en grind eller ett program som lämnar en egen matris med `toFloat` ritar med fel djup där.
 - **NAMNLISTENS BARN**: `topBar` är ett värdefält, rotens första barn, dolt utan eget chrome, och standardbarnen byggs bara vid `Custom`. Ett barn utöver dem gör att `TopBar::extrasRect` placerar hela raden i stället för flexen; sidan är barnets `dock`. `menuBar.setInTitleBar(true)` flyttar raden mellan roten och namnlisten i `AppWindow::placeMenuBar` (i ett öppet fönster i pump-svansen), och `chromeInsetH` frågar radens FAKTISKA förälder, för utan namnlist står den kvar i innehållsytan.
+- **DET LYFTA LAGRET (`Widget::setLifted`/`liftedRect`):** en lyft widget
+  ritas efter hela innehållsträdet, klipps bara till sin lyfta yta och
+  träffas först — och de VANLIGA vandringarna HOPPAR ÖVER den: `drawTree`,
+  `drawTreePartial`, `collectDamage`, `widgetAtRec`, rotens slingor i
+  `renderContent`/`widgetAt`, overlay-lagrets klippkedja, dragets
+  återkoppling och previewns `drawPreviewTree`/`hitTestTree`. Den tas i
+  egna pass (`drawLifted`, `collectLiftedDamage`, `widgetAt`s lyfta pass,
+  `bld::drawPreviewLifted`, `BuilderWindow::hitTestPreview`). En ny vandring
+  som glömmer hoppa över den ritar utfällningen TVÅ gånger — under syskonen
+  och ovanpå dem. Grind: `lift_gate`.
 - **CHROME-TRÄDETS RÖTTER (PROGRAMIKON B2):** `topBar` och `appIcon`
   resolvas mot chrome-ctx:t (HELA klientytan), allt annat mot
   innehållsytan — och frågan `AppWindow::isChromeRoot(w)` ställs på SEX

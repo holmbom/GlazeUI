@@ -133,6 +133,10 @@ bool sättBild(glaze::Widget& w, const glaze::ImageSource& bild)
         e->setImg(bild);
         return true;
     }
+    if (auto* g = dynamic_cast<glaze::RibbonGroup*>(&w)) {
+        g->setImg(bild);   // den hopfällda gruppens knapp
+        return true;
+    }
     return false;
 }
 
@@ -3476,6 +3480,33 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         return *t;
 #endif
 
+    // PANELENS YTA — `panel.setBackground(gfx::Color{…});` (med alfa) eller
+    // `std::nullopt`/`{}`; en bar klammerlista kompilerar inte till en optional
+    // och är opak. Ritytan har en egen `setBackground` (ritytegrenen).
+    // TEXTFÄLTETS FÄRGER går samma väg: `setBackground`, och
+    // `setPlaceholderColor` (setColor står med knapparnas nedan).
+    if (call.method == "setBackground" || call.method == "setPlaceholderColor") {
+        auto* p = call.method == "setBackground" ? dynamic_cast<glaze::Panel*>(&w) : nullptr;
+        auto* f = dynamic_cast<glaze::TextInput*>(&w);
+        if (p || f) {
+            std::optional<gfx::Color> färg;
+            if (argValfriFärg(delaArgument(call.args), 0, färg) &&
+                delaArgument(call.args).size() == 1) {
+                if (p)
+                    p->setBackground(färg);
+                else if (call.method == "setBackground")
+                    f->setBackground(färg);
+                else
+                    f->setPlaceholderColor(färg);
+                return true;
+            }
+            gfx::log("%s(%s): opak %s-rad (en gfx::Color{…}, "
+                     "std::nullopt eller {})",
+                     origin, w.name.c_str(), call.method.c_str());
+            return false;
+        }
+    }
+
     bool b = false;
     if (call.method == "setIndeterminate" && argBool(call.args, b)) {
         if (auto* p = dynamic_cast<glaze::Progress*>(&w)) {
@@ -3894,7 +3925,8 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         auto* knapp = dynamic_cast<glaze::Button*>(&w);
         auto* kryss = dynamic_cast<glaze::Checkbox*>(&w);
         auto* radio = dynamic_cast<glaze::Radio*>(&w);
-        if (knapp || kryss || radio) {
+        auto* fält  = dynamic_cast<glaze::TextInput*>(&w);
+        if (knapp || kryss || radio || fält) {
             const std::vector<std::string> a = delaArgument(call.args);
             std::optional<gfx::Color>      färg;
             if (a.size() != 1 || !argValfriFärg(a, 0, färg)) {
@@ -3907,8 +3939,10 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                 knapp->setColor(färg);
             else if (kryss)
                 kryss->setColor(färg);
-            else
+            else if (radio)
                 radio->setColor(färg);
+            else
+                fält->setColor(färg);
             return true;
         }
     }
@@ -4494,6 +4528,21 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
         return true;
     }
 
+    // GRUPPENS FLER VERKTYG — `setExpanderStart(barn)`: barnet slaget som ovan.
+    // Fel argument ⇒ logg + OPAK rad, gruppen orörd.
+    if (auto* rg = dynamic_cast<glaze::RibbonGroup*>(&w);
+        rg && call.method == "setExpanderStart") {
+        std::vector<std::string> a = delaArgument(call.args);
+        glaze::Widget*           barn = nullptr;
+        if (a.size() != 1 || !argBarn(*rg, a, 0, barn)) {
+            gfx::log("%s(%s): opak setExpanderStart-rad (ett barn i gruppen, "
+                     "gruppen lämnas ORÖRD)", origin, w.name.c_str());
+            return false;
+        }
+        rg->setExpanderStart(*barn);
+        return true;
+    }
+
     // STATUSRADENS FÄLT — kollektionsvokabulären:
     // `addPanel([text[, bredd[, fyll]]])` · `setPanel(index, text[, bredd[,
     // fyll]])` · `setPanels({…})` och textens egen `setPanelText(index,
@@ -4737,7 +4786,10 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
             // BINDNINGARNA — en rad per bindning, PLATTA.
             "setBinding",      "removeBinding",     "clearBindings",
             "setSourceInvert", "clearSourceInvert", "setActionInvert",
-            "clearActionInvert"};
+            "clearActionInvert",
+            // RUTNÄTETS FÄRGER — en valfri färg var (`gfx::Color{…}`,
+            // `std::nullopt` eller `{}`).
+            "setGridColor",    "setGridMajorColor"};
         bool känd = false;
         for (const char* k : kMetoder)
             känd = känd || mm == k;
@@ -4749,6 +4801,7 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
             int                            lager = 0, index = 0;
             bool                           på    = false;
             gfx::Color                     färg{};
+            std::optional<gfx::Color>      valfriFärg;
             glaze::Rect                    rekt{};
             glaze::Length                  luft{};
             glaze::Camera                  kamera{};
@@ -4821,6 +4874,8 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                      (n < 2 || decimalt(a[1], y));
             else if (mm == "setBackground")
                 ok = n == 1 && parseColorLiteral(a[0], färg);
+            else if (mm == "setGridColor" || mm == "setGridMajorColor")
+                ok = n == 1 && argValfriFärg(a, 0, valfriFärg);
             else if (mm == "zoomToRect")
                 ok = (n == 1 || n == 2) && parseRekt(a[0], rekt) &&
                      (n < 2 || parseMått(a[1], luft));
@@ -4958,6 +5013,10 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                 cv->setMapScale(x, n == 2 ? y : 1.0);
             else if (mm == "setBackground")
                 cv->setBackground(färg);
+            else if (mm == "setGridColor")
+                cv->setGridColor(valfriFärg);
+            else if (mm == "setGridMajorColor")
+                cv->setGridMajorColor(valfriFärg);
             else if (mm == "zoomToRect")
                 cv->zoomToRect(rekt, luft);
             else if (mm == "setCamera") {

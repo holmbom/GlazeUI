@@ -98,14 +98,27 @@ namespace {
 // rutnätet ur temat och stilen, appens `onPaint` och lagrens målare (inspelade
 // första gången målet ritar dem, src/canvas/paint_list.h); kameran, stämpeln,
 // toningen och del-vyerna sätter anroparen.
+// Rutnätets färger: appens (`setGridColor`/`setGridMajorColor`), annars temats.
+gfx::Color rutnätsFärg(const Canvas& yta, const Ctx& c)
+{
+    return yta.gridColor().value_or(c.theme->colors.canvasGrid);
+}
+
+gfx::Color huvudlinjeFärg(const Canvas& yta, const Ctx& c)
+{
+    return yta.gridMajorColor().value_or(c.theme->colors.canvasGridMajor);
+}
+
 detail::Target3DArgs målArgs(Canvas& yta, const Ctx& c)
 {
     detail::Target3DArgs a;
     a.samples     = yta.multisample();
     a.gridSize    = yta.gridSize();
-    a.gridColor   = c.theme->colors.canvasGrid;
+    a.gridColor   = rutnätsFärg(yta, c);
     a.gridMinPx   = c.style->canvasGridMin;
     a.gridWidthPx = c.style->canvasGridWidth;
+    a.gridMajor      = yta.gridMajor();
+    a.gridMajorColor = huvudlinjeFärg(yta, c);
     detail::CanvasPaints målare = detail::lazyPaintsOf(yta, true);
     a.paint      = std::move(målare.main);
     a.layerPaint = std::move(målare.layers);
@@ -254,6 +267,13 @@ bool Canvas::setProp(const std::string& key, const std::string& value)
         if (!propparse::parseDouble(value, a))
             return ogiltig();
         setGridSize(a);
+        return true;
+    }
+    if (key == "gridMajor") {
+        int n = 0;
+        if (!propparse::parseInt(value, n) || n < 0)
+            return ogiltig();
+        setGridMajor(n);
         return true;
     }
     if (key == "center") {
@@ -558,9 +578,11 @@ bool Canvas::submitThreadFrame(const Ctx& c, detail::CanvasRenderLoop& loop)
         j.views       = views_;
         j.labelFade   = labelFade_;
         j.gridSize    = gridSize_;
-        j.gridColor   = c.theme->colors.canvasGrid;
+        j.gridColor   = rutnätsFärg(*this, c);
         j.gridMinPx   = c.style->canvasGridMin;
         j.gridWidthPx = c.style->canvasGridWidth;
+        j.gridMajor      = gridMajor_;
+        j.gridMajorColor = huvudlinjeFärg(*this, c);
         j.memoryBudget = app().canvasMemoryBudget();
         j.uploadBudget = app().canvasUploadBudget();
         j.frameBudgetMs = frameBudgetMs();
@@ -661,8 +683,9 @@ void Canvas::drawScene(const Ctx& c)
         detail::prepareLayers(pc, bild, labelFade_, false);
     pc.clip = lf.clips.canvas;
     fas.emplace(ProfilePhase::CanvasDraw);
-    detail::drawGrid(pc, gridSize_, c.theme->colors.canvasGrid,
-                     c.style->canvasGridMin, c.style->canvasGridWidth);
+    detail::drawGrid(pc, gridSize_, rutnätsFärg(*this, c),
+                     c.style->canvasGridMin, c.style->canvasGridWidth,
+                     gridMajor_, huvudlinjeFärg(*this, c));
     // Etiketterna tonar: nästa frame tar nästa steg (Progress-mönstret) —
     // och när toningen är framme ber ritytan inte om fler (regel 1).
     // Lagrens målare i lagrens ordning, `onPaint` ovanpå dem — inspelade en
@@ -756,6 +779,36 @@ void Canvas::setGridSize(double size)
     if (gridSize_ == s)
         return;
     gridSize_ = s;
+    invalidate();
+}
+
+void Canvas::setGridMajor(int every)
+{
+    if (every < 0) {
+        gfx::log("Canvas(%s): setGridMajor(%d) — ett antal linjer >= 0 (0 = inga "
+                 "huvudlinjer); ignoreras",
+                 name.c_str(), every);
+        return;
+    }
+    if (gridMajor_ == every)
+        return;
+    gridMajor_ = every;
+    invalidate();
+}
+
+void Canvas::setGridColor(std::optional<gfx::Color> col)
+{
+    if (gridColor_ == col)
+        return;
+    gridColor_ = col;
+    invalidate();
+}
+
+void Canvas::setGridMajorColor(std::optional<gfx::Color> col)
+{
+    if (gridMajorColor_ == col)
+        return;
+    gridMajorColor_ = col;
     invalidate();
 }
 
@@ -2731,9 +2784,11 @@ bool Canvas::bitmapJob(int w, int h, const Camera3D& camera, const Ctx& c,
     j.camera3      = camera;
     j.samples      = multisample();
     j.gridSize     = gridSize_;
-    j.gridColor    = c.theme->colors.canvasGrid;
+    j.gridColor    = rutnätsFärg(*this, c);
     j.gridMinPx    = c.style->canvasGridMin;
     j.gridWidthPx  = c.style->canvasGridWidth;
+    j.gridMajor      = gridMajor_;
+    j.gridMajorColor = huvudlinjeFärg(*this, c);
     j.memoryBudget = app().canvasMemoryBudget();
     j.uploadBudget = app().canvasUploadBudget();
     {

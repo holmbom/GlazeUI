@@ -26,6 +26,7 @@
 #include "../column_sizing.h"
 #include "../number_text.h"
 #include "../prop_parse.h"
+#include "../row_icon.h"
 #include "../value_cell.h"
 
 namespace glaze {
@@ -38,13 +39,6 @@ valuecell::NumberSpec numberSpec(const PropertyGrid::Row& r)
 {
     return valuecell::NumberSpec{r.min,    r.max,        r.decimals, r.prefix,
                                  r.suffix, r.allowEmpty, r.emptyText};
-}
-
-// En bilds sida: assetens storleksklass, annars stilens reservsida.
-float imageSide(const Ctx& c, const ImageSource& img)
-{
-    const float k = img.sizeClass();
-    return k > 0.0f ? k : c.style->iconFallback;
 }
 
 } // namespace
@@ -321,18 +315,27 @@ PropertyGrid::PropertyGrid() : sep_(tr(str::DecimalSeparator))
 // En INAKTIV grid visas infälld: varje kategori står stängd (radernas
 // `expanded` rörs inte, så de öppnas igen som de var när gridden aktiveras),
 // och bara kategorierna — och raderna före den första — syns.
+//
+// KATEGORIBLOCKEN: en kategori som inte är den första synliga raden får en
+// lucka före sig (`gaps_` räknar dem; måttet är stilens, 0 utan block).
 void PropertyGrid::rebuildVisible()
 {
     pos_.assign(rows_.size(), -1);
+    gaps_.assign(rows_.size(), 0);
     visibleCount_ = 0;
+    gapCount_     = 0;
     bool öppen    = true;   // raderna före den första kategorin syns alltid
     for (std::size_t i = 0; i < rows_.size(); ++i) {
         const Row& r = rows_[i];
         if (r.kind == Kind::Category) {
-            pos_[i] = visibleCount_++;
-            öppen   = r.expanded && isEnabled();
+            if (visibleCount_ > 0)
+                ++gapCount_;
+            gaps_[i] = gapCount_;
+            pos_[i]  = visibleCount_++;
+            öppen    = r.expanded && isEnabled();
         } else if (öppen) {
-            pos_[i] = visibleCount_++;
+            gaps_[i] = gapCount_;
+            pos_[i]  = visibleCount_++;
         }
     }
 }
@@ -595,7 +598,7 @@ gfx::Sizef PropertyGrid::contentSize(const Ctx& c) const
         // invaliderar, annars står mätcachen kvar på gamla höjden.
         gfx::Sizef s{width, height};
         if (s.h <= 0.0f)
-            s.h = float(visibleCount_) * c.style->gridRowH +
+            s.h = rowsHeight(c) +
                   (isBorder() ? 2.0f * c.style->panelInset : 0.0f);
         return s;
     }
@@ -623,7 +626,9 @@ float PropertyGrid::columnW(const Ctx& c, int column) const
         if (colSizing_[k] == ColumnSizing::Autosize)
             ++auto_;
     }
-    const float cw    = std::max(0.0f, innerBounds(c).w - m.scrollThick);
+    const float cw    = std::max(0.0f, innerBounds(c).w - m.scrollThick -
+                                               2.0f * m.gridBlockInset -
+                                               m.gridRowIndent);
     const float andel = columnsizing::autosizeShare(cw, bas[0] + bas[1], auto_);
     return columnsizing::effectiveWidth(colSizing_[column], bas[column], andel);
 }
@@ -672,7 +677,7 @@ float PropertyGrid::valueContentW(const Ctx& c, int row) const
     default: {
         const ImageSource& ikon = choiceIcon(row);
         const float        bild =
-            ikon.valid() ? imageSide(c, ikon) + c.style->iconGap : 0.0f;
+            ikon.valid() ? rowicon::box(c, ikon).w + c.style->iconGap : 0.0f;
         return bild + (r.value.empty() ? 0.0f : Draw::measure(c, r.value).w);
     }
     }
@@ -680,33 +685,54 @@ float PropertyGrid::valueContentW(const Ctx& c, int row) const
 
 float PropertyGrid::scrollOffset(const Ctx& c, const gfx::Rectf& in) const
 {
-    const float spelrum =
-        float(visibleCount_) * c.style->gridRowH - in.h;
+    const float spelrum = rowsHeight(c) - in.h;
     return std::clamp(scrollY(), 0.0f, std::max(0.0f, spelrum));
 }
 
+float PropertyGrid::rowTop(const Ctx& c, int row) const
+{
+    const auto& m = *c.style;
+    return m.gridBlockInset + float(pos_[std::size_t(row)]) * m.gridRowH +
+           float(gaps_[std::size_t(row)]) * m.gridCategoryGap;
+}
+
+float PropertyGrid::rowsHeight(const Ctx& c) const
+{
+    const auto& m = *c.style;
+    if (visibleCount_ == 0)
+        return 0.0f;
+    return float(visibleCount_) * m.gridRowH +
+           float(gapCount_) * m.gridCategoryGap + 2.0f * m.gridBlockInset;
+}
+
+float PropertyGrid::nameX(const Ctx& c, const gfx::Rectf& row)
+{
+    return row.x + c.style->gridRowIndent;
+}
+
+// En rad är BLOCKETS bredd — kategoriraden fyller den, och en datarad har
+// indragets remsa före namnet (`nameX`).
 gfx::Rectf PropertyGrid::rowBounds(const Ctx& c, int row) const
 {
     if (row < 0 || std::size_t(row) >= pos_.size() || pos_[std::size_t(row)] < 0)
         return gfx::Rectf{};
-    const gfx::Rectf in   = innerBounds(c);
-    const float      rowH = c.style->gridRowH;
-    return gfx::Rectf{in.x,
-                      in.y - scrollOffset(c, in) +
-                          float(pos_[std::size_t(row)]) * rowH,
-                      in.w, rowH};
+    const gfx::Rectf in    = innerBounds(c);
+    const float      inset = c.style->gridBlockInset;
+    return gfx::Rectf{in.x + inset, in.y - scrollOffset(c, in) + rowTop(c, row),
+                      std::max(0.0f, in.w - 2.0f * inset), c.style->gridRowH};
 }
 
 gfx::Rectf PropertyGrid::valueBounds(const Ctx& c, int row) const
 {
     const gfx::Rectf full = rowBounds(c, row);
-    const float      nw   = nameW(c);
+    const gfx::Rectf in   = innerBounds(c);
+    const float      x    = nameX(c, full) + nameW(c);
     // Kolumn 1:s bredd — men aldrig förbi overlay-listens remsa: editorn får
     // inte täcka den (barn vinner hit-testen över remsan, dokumenterad
     // panel-regel). Får kolumnerna inte plats klipps värdet.
-    const float rum = std::max(0.0f, full.w - nw - c.style->scrollThick);
-    return gfx::Rectf{full.x + nw, full.y, std::min(columnW(c, 1), rum),
-                      full.h};
+    const float rum =
+        std::max(0.0f, std::min(full.x + full.w, in.x + in.w - c.style->scrollThick) - x);
+    return gfx::Rectf{x, full.y, std::min(columnW(c, 1), rum), full.h};
 }
 
 gfx::Rectf PropertyGrid::cellContent(const Ctx& c, const gfx::Rectf& cell)
@@ -748,6 +774,11 @@ void PropertyGrid::drawRow(const Ctx& c, int i, const gfx::Rectf& r) const
         valuecell::drawCategoryRow(c, r, rd.name, ImageSource{},
                                    rd.expanded && isEnabled(), på, 0.0f);
     } else {
+        // Indragets remsa före namnet (Cads kategoriblock) i rubrikradens färg,
+        // så blocket läses som ETT under sin kategori; 0 bred i Slate och Glaze.
+        const float nx = nameX(c, r);
+        if (nx > r.x)
+            Draw::rect(c, {r.x, r.y, nx - r.x, r.h}, 0.0f, col.panelHeader);
         gfx::Color namn = på ? col.text : col.textDim;
         if (i == active_) {
             switch (c.ui) {
@@ -758,26 +789,26 @@ void PropertyGrid::drawRow(const Ctx& c, int i, const gfx::Rectf& r) const
             // — en markering man inte ser är ingen markering. `accentSurface`
             // mäter 5.67:1 / 3.45:1 och bär sin text (`onAccent`, grindat par).
             case UI::Glaze:
-                Draw::rect(c, {r.x, r.y, nw, r.h}, 0.0f, col.accentSurface);
+                Draw::rect(c, {nx, r.y, nw, r.h}, 0.0f, col.accentSurface);
                 namn = col.onAccent;
                 break;
             // CAD — namncellen markerad som listornas valda rad
             // (`rowSelected`/`onRowSelected`): ett ritprograms egenskapslista
             // visar raden man redigerar som ett val.
             case UI::Cad:
-                Draw::rect(c, {r.x, r.y, nw, r.h}, 0.0f, col.rowSelected);
+                Draw::rect(c, {nx, r.y, nw, r.h}, 0.0f, col.rowSelected);
                 namn = col.onRowSelected;
                 break;
             // SLATE — namncellen i `buttonHover`.
             case UI::Slate:
             default:
-                Draw::rect(c, {r.x, r.y, nw, r.h}, 0.0f, col.buttonHover);
+                Draw::rect(c, {nx, r.y, nw, r.h}, 0.0f, col.buttonHover);
                 break;
             }
         }
-        Draw::text(c, {r.x + m.gridPadX, r.y, nw, r.h}, rd.name, namn);
+        Draw::text(c, {nx + m.gridPadX, r.y, nw, r.h}, rd.name, namn);
         drawCell(c, i, r);
-        Draw::line(c, r.x + nw, r.y, r.x + nw, r.y + r.h,
+        Draw::line(c, nx + nw, r.y, nx + nw, r.y + r.h,
                    Pen{col.border, 0.0f});   // kolumnskiljaren
     }
     Draw::line(c, r.x, r.y + r.h, r.x + r.w, r.y + r.h,
@@ -827,10 +858,11 @@ void PropertyGrid::drawCell(const Ctx& c, int i, const gfx::Rectf& r) const
         float              x    = in.x;
         const ImageSource& ikon = choiceIcon(i);
         if (ikon.valid()) {
-            const float sida = imageSide(c, ikon);
-            Draw::stateGlyph(c, {x, r.y + (r.h - sida) / 2.0f, sida, sida}, ikon,
-                             på);
-            x += sida + m.iconGap;
+            const gfx::Sizef ruta = rowicon::fitHeight(rowicon::box(c, ikon), r.h);
+            Draw::stateGlyph(c,
+                             {x, r.y + (r.h - ruta.h) / 2.0f, ruta.w, ruta.h},
+                             ikon, på);
+            x += ruta.w + m.iconGap;
         }
         Draw::text(c, {x, r.y, std::max(0.0f, in.x + in.w - x), r.h}, rd.value,
                    fg);
@@ -857,22 +889,28 @@ void PropertyGrid::draw(const Ctx& c)
     // klipps mot samma gemensamma innerform (att runda kolumnerna var för sig
     // hade rundat den INRE skarven — fel geometri, inte bara fel utseende), och
     // ramen är panel-familjens kant. Kolumnerna lamineras inte: de är ytor man
-    // läser i, inte kroppar man påverkar. CAD: EN yta i panelens färg utan
-    // kolumnfyllningar — ett ritprograms egenskapslista är ett enda fält där
-    // raderna och kolumnerna skiljs med hårlinjer.
+    // läser i, inte kroppar man påverkar. CAD: EN yta i FÖNSTRETS färg utan
+    // kolumnfyllningar — ett ritprograms egenskapslista står på paletten, och
+    // raderna och kolumnerna skiljs med hårlinjer; bara den redigerade cellens
+    // editor är ett ljusare fält. Med kategoriBLOCK (stilens `gridBlockInset`/
+    // `gridCategoryGap`) står blocken fritt på ytan utan ram runt gridden.
     // INAKTIV: värdekolumnen på `fieldReadOnly`, som ett inaktivt fält — annars
     // såg en inaktiv grid aktiv ut (texten dämpas i `drawRow`/`drawCell`).
+    const bool block = m.gridBlockInset > 0.0f || m.gridCategoryGap > 0.0f;
     switch (c.ui) {
     case UI::Cad:
-        Draw::rect(c, b, m.panelRadius, col.panel);
-        Draw::frame(c, b, m.panelRadius, Pen{col.border, m.borderWidth});
+        Draw::rect(c, b, m.panelRadius, col.windowBg);
+        if (!block)
+            Draw::frame(c, b, m.panelRadius, Pen{col.border, m.borderWidth});
         break;
     case UI::Glaze:
     case UI::Slate:
     default:
         Draw::rect(c, in, rIn, isEnabled() ? col.appWorkspace : col.fieldReadOnly);
         Draw::clip(c, in, rIn);
-        Draw::rect(c, {in.x, in.y, nw, in.h}, 0.0f, col.panel);
+        Draw::rect(c,
+                   {in.x + m.gridBlockInset + m.gridRowIndent, in.y, nw, in.h},
+                   0.0f, col.panel);
         Draw::endClip(c);
         Draw::frame(c, b, m.panelRadius, Pen{col.border, m.borderWidth});
         break;
@@ -885,7 +923,6 @@ void PropertyGrid::draw(const Ctx& c)
     //   fokus      ägs av den hostade editorn, inte av griden
     //   inaktiv    skrivskyddat värde och inaktiv rad `textDim`
     Draw::clip(c, in, rIn);
-    const float rowH = m.gridRowH;
     for (int i = 0; i < int(rows_.size()); ++i) {
         if (pos_[std::size_t(i)] < 0)
             continue;
@@ -896,9 +933,10 @@ void PropertyGrid::draw(const Ctx& c)
             break;                       // nedanför — resten också
         drawRow(c, i, row);
     }
-    // Kolumnskiljaren under den sista raden, ner till kanten.
-    const float slut = in.y - scrollOffset(c, in) + float(visibleCount_) * rowH;
-    if (slut < in.y + in.h)
+    // Kolumnskiljaren under den sista raden, ner till kanten — inte under
+    // fristående block, där ytan under det sista är tom.
+    const float slut = in.y - scrollOffset(c, in) + rowsHeight(c);
+    if (!block && slut < in.y + in.h)
         Draw::line(c, in.x + nw, std::max(slut, in.y), in.x + nw, in.y + in.h,
                    Pen{col.border, 0.0f});
     Draw::endClip(c);
@@ -908,8 +946,7 @@ gfx::Sizef PropertyGrid::contentExtent(const Ctx& c) const
 {
     // FYSISKA px (Panels kontrakt) — radhöjden är logisk, som allt annat.
     const gfx::Sizef base  = Panel::contentExtent(c);
-    const float      rowsH =
-        float(visibleCount_) * c.style->gridRowH * c.scale;
+    const float      rowsH = rowsHeight(c) * c.scale;
     return gfx::Sizef{base.w, std::max(base.h, rowsH)};
 }
 
@@ -1000,8 +1037,10 @@ void PropertyGrid::openEditor(const Ctx& c, int row)
     active_ = row;
 
     const gfx::Rectf cell = valueBounds(c, row);
-    float            x    = nameW(c);
-    const float      y    = float(pos_[std::size_t(row)]) * c.style->gridRowH;
+    // I childArea-rymden (innerytan, scrollen dragen): radens OSCROLLADE
+    // överkant och värdecellens vänsterkant — `valueBounds` utan origo.
+    float            x    = cell.x - innerBounds(c).x;
+    const float      y    = rowTop(c, row);
     float            w    = cell.w;
 
     Widget* ed = nullptr;
