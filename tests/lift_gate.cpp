@@ -9,8 +9,10 @@
 // eller lämnar fönstret. Grinden bygger ett dolt fönster (glaze-renders väg:
 // setOffscreen → show → renderFrame → captureFrame):
 //
-//   remsan  en klippande remsa överst (dock Top), förälder till den lyfta
-//   lyft    en widget i remsan med en UTFÄLLNING rakt ned över syskonet —
+//   remsan  en klippande remsa överst (dock Top)
+//   mellan  en ODOCKAD mellanförälder i remsan, förälder till den lyfta —
+//           att dölja den ger ingen full omritning (L6)
+//   lyft    en widget i mellan med en UTFÄLLNING rakt ned över syskonet —
 //           grön, och ett magenta barn i utfällningen
 //   under   syskonet under remsan (dock Fill), blått, ADOPTERAT EFTER remsan
 //           (ritas alltså ovanpå den lyftas förälder) med ett gult overlay-lager
@@ -24,7 +26,8 @@
 //       utfällningen
 //   L5  sänkt (`setLifted(false)`): den partiella bilden är den fulla, och
 //       utfällningen är borta (remsan klipper den)
-//   L6  en DOLD förälder: den partiella bilden är den fulla
+//   L6  en DOLD förälder (den odockade): utfällningen är borta och den
+//       partiella bilden är den fulla
 //   L7  den lyfta LÄMNAR fönstret (`unadopt`): den partiella bilden är den fulla
 //
 // SABOTAGEN den fäller (skrivna, inte körda under arbetet): de vanliga
@@ -95,6 +98,13 @@ protected:
     void draw(const glaze::Ctx& c) override { c.r->fillRect(c.box, kGrå); }
 };
 
+// Den ODOCKADE mellanföräldern i remsan: utan egen yta. Att dölja den lägger
+// ingen remsa om (ingen full omritning), så L6 går den partiella vägen.
+class Mellan : public glaze::Widget {
+protected:
+    void draw(const glaze::Ctx&) override {}
+};
+
 // Den lyfta: sin rekt plus en utfällning rakt ned, barnen i utfällningen.
 class Lyft : public glaze::Widget {
 public:
@@ -160,6 +170,11 @@ public:
         remsan.name   = "remsan";
         remsan.dock   = glaze::Dock::Top;
         remsan.height = 40;
+        mellan.name   = "mellan";
+        mellan.x      = 0;
+        mellan.y      = 0;
+        mellan.width  = 300;
+        mellan.height = 40;
         lyft.name     = "lyft";
         lyft.x        = 10;
         lyft.y        = 5;
@@ -173,7 +188,8 @@ public:
         under.name    = "under";
         under.dock    = glaze::Dock::Fill;
         root().adopt(remsan);
-        remsan.adopt(lyft);
+        remsan.adopt(mellan);
+        mellan.adopt(lyft);
         lyft.adopt(barn);
         root().adopt(under);
     }
@@ -192,8 +208,9 @@ public:
         }
     }
 
-    Remsa remsan;
-    Lyft  lyft;
+    Remsa  remsan;
+    Mellan mellan;
+    Lyft   lyft;
     Ruta  barn{kMagenta};
     Under under;
 };
@@ -323,19 +340,21 @@ void fallLyft()
     // L6
     w.lyft.lyft(true);
     w.window().renderFrame();
-    w.remsan.hide();
+    w.mellan.hide();
     w.window().renderFrame();
     {
         const Bild b = ta(w);
+        check(lika(b.at(tom), kBlå), "L6: dold förälder — utfällningen är borta",
+              text(b.at(tom)));
         jämför(w, b, "L6");
     }
-    w.remsan.show();
+    w.mellan.show();
     w.window().renderFrame();
 
     // L7
     w.invalidate();
     w.window().renderFrame();
-    w.remsan.unadopt(w.lyft);
+    w.mellan.unadopt(w.lyft);
     w.window().renderFrame();
     {
         const Bild b = ta(w);
