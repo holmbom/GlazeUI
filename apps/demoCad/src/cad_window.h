@@ -15,10 +15,10 @@
 // snabbåtkomstfältet, titeln i mitten och en sökruta; menyfliksfältet med
 // Start-flikens grupper; en dockningsyta med Egenskaper till vänster
 // (kategorier som fälls ihop), Lager och Verktygspaletter som flikar till
-// höger och Kommandoraden nederst; i huvudytan filflikarna med startsidan och
-// ritningen — en mörk rityta med rutnät, axlarna, en planlösning, vyetiketten,
-// hårkorset, UCS-ikonen och vykuben — och Modell/Layout-flikarna under den; statusraden med
-// koordinaterna och lägesknapparna.
+// höger; i huvudytan filflikarna med startsidan och ritningen — en mörk rityta
+// med rutnät, axlarna, en planlösning, vyetiketten, hårkorset, UCS-ikonen,
+// vykuben och kommandoraden över nederkanten; statusraden med
+// Modell/Layout-flikarna, koordinaterna och lägesknapparna.
 //
 // Hela fönstret står i `.glazeui` (hård regel 8) och läses av glaze-render och
 // GlazeBuilder; `.cpp` bär startlogiken (ritningen Cad i mörkt läge) och det
@@ -40,8 +40,9 @@ private:
     glaze::ToolButton qatAnpassa;
     glaze::TextInput sokFalt;
     glaze::ToolButton hjalpKnapp;
-    glaze::Label koordinater;
+    glaze::TabStrip layoutFlikar;
     glaze::Spacer statusFyll;
+    glaze::Label koordinater;
     glaze::ToolButton modellKnapp;
     glaze::ToolButton rutnatKnapp;
     glaze::ToolButton snapKnapp;
@@ -179,9 +180,6 @@ private:
     glaze::StackPanel blockRad;
     glaze::ToolButton palBlock;
     glaze::ToolButton palInfoga;
-    glaze::DockPanel kommandorad;
-    glaze::TextInput kommando;
-    glaze::TextArea historik;
     glaze::Panel dokument;
     glaze::TabControl filflikar;
     glaze::TabPage startSida;
@@ -192,7 +190,6 @@ private:
     glaze::Label senasteRubrik;
     glaze::ListBox senasteLista;
     glaze::TabPage ritningSida;
-    glaze::TabStrip layoutFlikar;
     glaze::Canvas rityta;
     glaze::Label vyMinus;
     glaze::Label vyRiktning;
@@ -200,6 +197,13 @@ private:
     glaze::ToolButton vyStang;
     glaze::ToolButton vyMax;
     glaze::ToolButton vyMin;
+    glaze::Panel kommandoPanel;
+    glaze::ToolButton kmdGrepp;
+    glaze::ToolButton kmdStang;
+    glaze::ToolButton kmdAnpassa;
+    glaze::ToolButton kmdSenaste;
+    glaze::ToolButton kmdHistorik;
+    glaze::TextInput kommando;
     void initializeComponent();
 #pragma endregion
 

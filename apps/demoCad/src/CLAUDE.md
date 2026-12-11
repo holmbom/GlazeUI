@@ -35,13 +35,17 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   (`setHeaderSide`) — paletten har stående flikar i ytterkanten (en
   `TabStrip` med `Alignment::Right`) och är en rullande `StackPanel` med fyra
   `Expander`-avsnitt (Rita, Ändra, Kommentarer och ett fällt Block), vart och
-  ett med en vågrät stapel ikonknappar,
-  Kommandoraden nederst), filflikarna med startsidan och ritningen (ritytan med
+  ett med en vågrät stapel ikonknappar), filflikarna med startsidan och ritningen (ritytan med
   rutnät och huvudlinjer var femte i förlagans färger, X- och Y-axeln i lager 0,
   planlösningen som former i fem lager, vyetiketten som tre etiketter
   `[-]`/`[Ovan]`/`[2D-trådram]` som öppnar var sin meny, visningsfönstrets tre
-  glyfknappar uppe till höger och Modell/Layout-raden — en `TabStrip` under
-  ritningen) och statusraden.
+  glyfknappar uppe till höger och KOMMANDORADEN över ritytans nederkant — en
+  `Panel` med mörk halvgenomskinlig yta (`setBackground`) och greppet, ✕,
+  inställningarna, de senaste kommandona och historiken ▲ som glyfknappar med
+  menyer, och fältet ljust med mörk text (`TextInput::setBackground`/`setColor`/
+  `setPlaceholderColor`)) och statusraden — Modell/Layout-flikarna först (en
+  `TabStrip` med ☰ och `+`), koordinaterna till höger bredvid MODELL och
+  lägesknapparna som glyfknappar (påslaget läge = en blå glyf).
   RITYTANS HUD är appens `onPaintOverlay` (`ritaHud`): hårkorset vid pekaren —
   ritytans pekare är dold (`setCursor(Hidden)`) och overlayn ritas om vid varje
   rörelse —, UCS-ikonen i nedre vänstra hörnet och vykuben med kompassen och
