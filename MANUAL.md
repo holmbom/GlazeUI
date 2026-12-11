@@ -48,7 +48,7 @@ Id:n ändras inte när filen växer — radnumren gör det. Grep:a id:t (`grep -
 - **Menyer och dialoger:** `menus` · `app-icon` · `tray-icon` · `message-box` · `file-dialog` · `color-dialog` · `input-box` · `tooltip` · `drag-drop`
 - **Ritytan (2D och 3D):** `canvas` · `canvas-shapes` · `canvas-layers` · `canvas-camera` · `canvas-units` · `canvas-painter` · `canvas-hit-test` · `canvas-images` · `canvas-3d` · `canvas-meshes` · `canvas-terrain` · `canvas-programs` · `canvas-shaders` · `canvas-views` · `canvas-first-person`
 - **Utseende, egna widgets, språk och resurser:** `appearance` · `custom-widget` · `language` · `assets`
-- **Sidopaketen:** `threads` · `networking` · `networking-http` · `networking-tcp` · `networking-udp` · `networking-dns-ping` · `terminal`
+- **Sidopaketen:** `threads` · `networking` · `networking-http` · `networking-tcp` · `networking-udp` · `networking-dns-ping` · `terminal` · `ipc` · `ipc-process` · `ipc-channel` · `ipc-single-instance`
 - **Fasaden, plattformarna och verktygen:** `gfx` · `platforms` · `profiler` · `testing` · `glaze-render` · `glazebuilder` · `version`
 
 <!-- BEGIN:start | start quickstart snabbstart hello-world minimal-app main run bygga build köra cmake ninja smoke-test röktest timeout first-app kom-igång getting-started -->
@@ -125,10 +125,10 @@ Inget — fönstret ovan är handkodat och syns varken i GlazeBuilder eller i pr
 - Ingen egen event-loop och ingen `App app;` — pumpen är ramverkets och sover när inget ändras (`rules`).
 <!-- END:start -->
 
-<!-- BEGIN:cmake | cmake fetchcontent add_subdirectory glaze_add_window target_link_libraries targets glaze glaze_threads glaze_threads_ui glaze_net glaze_terminal glaze_terminal_ui glaze_backend glaze_networking glaze_terminal_option msys2 ucrt64 apt pkg-config linux-paket beroenden dependencies -->
+<!-- BEGIN:cmake | cmake fetchcontent add_subdirectory glaze_add_window target_link_libraries targets glaze glaze_threads glaze_threads_ui glaze_net glaze_ipc glaze_terminal glaze_terminal_ui glaze_backend glaze_networking glaze_terminal_option msys2 ucrt64 apt pkg-config linux-paket beroenden dependencies -->
 ## CMake — GlazeUI i ett eget projekt (`cmake`)
 
-**Alias:** cmake, fetchcontent, add_subdirectory, glaze_add_window, target_link_libraries, targets, glaze, glaze_threads, glaze_threads_ui, glaze_net, glaze_terminal, glaze_terminal_ui, glaze_backend, glaze_networking, msys2, ucrt64, apt, pkg-config, linux-paket, beroenden, dependencies
+**Alias:** cmake, fetchcontent, add_subdirectory, glaze_add_window, target_link_libraries, targets, glaze, glaze_threads, glaze_threads_ui, glaze_net, glaze_ipc, glaze_terminal, glaze_terminal_ui, glaze_backend, glaze_networking, msys2, ucrt64, apt, pkg-config, linux-paket, beroenden, dependencies
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze`, `glaze_threads_ui`, `glaze_net` · **Källa:** [CMakeLists.txt](CMakeLists.txt), [GlazeWindow.cmake](cmake/GlazeWindow.cmake), [apps/demo/CMakeLists.txt](apps/demo/CMakeLists.txt), [Threads/CLAUDE.md](Threads/CLAUDE.md), [Networking/CLAUDE.md](Networking/CLAUDE.md)
 
 GlazeUI tas in med `FetchContent` (snippeten i `start`) eller med `add_subdirectory` på en utcheckning; sedan finns targets och funktionen `glaze_add_window`. Apparna under `apps/`, testerna och CLI-verktygen byggs bara när GlazeUI självt är toppprojekt. Bygget genererar ingenting: `.glazeui` är committad C++, och `assets.bin`/`language.bin` är committade filer som bara kopieras till körplatsen.
@@ -140,6 +140,7 @@ GlazeUI tas in med `FetchContent` (snippeten i `start`) eller med `add_subdirect
 - `glaze_threads_ui` — sidopaketet Threads med UI-bryggan (svaren hamnar i UI-tråden); `glaze_threads` är kärnan utan glaze (`threads`).
 - `glaze_net` — sidopaketet Networking: TCP/UDP/DNS/PING och HTTP(S) genom OS:ets stack (`networking`).
 - `glaze_terminal_ui` — sidopaketet Terminal: widgeten `glaze::Terminal` (ett program i OS:ets pseudoterminal); `glaze_terminal` är kärnan utan glaze (`terminal`). Länkas DIREKT till programmet, som `glaze_threads_ui`.
+- `glaze_ipc` — sidopaketet Ipc: `Process`, den lokala kanalen `Server`/`Client` och `SingleInstance`; beror bara på Threads, länka `glaze_threads_ui` bredvid för händelserna i UI-tråden (`ipc`).
 - `glaze_add_window(<var> <bas>...)` — lägger `<bas>.cpp` och `<bas>.glazeui` i listan `<var>` och kompilerar `.glazeui` som C++ (`LANGUAGE CXX`).
 - `-DGLAZE_BACKEND=auto|d3d11|metal|linux` — auto väljer D3D11 (Windows), Metal (macOS), linux (Wayland + X11); okänt värde ⇒ `FATAL_ERROR`.
 - `-DGLAZE_NETWORKING=OFF` — bygg inte `glaze_net` (på Linux kräver den annars systemets libcurl).
@@ -190,7 +191,7 @@ sudo apt install libcurl4-openssl-dev   # bara för glaze_net — annars -DGLAZE
 **Alias:** shared-library, dll, so, dylib, delat-bibliotek, plugin, tillägg, modul, loadlibrary, dlopen, glaze_shared, glaze_runtime_dlls, freelibrary, dlclose
 **Include:** — · **CMake:** `-DGLAZE_SHARED=ON`, `glaze_runtime_dlls(<target>)` · **Källa:** [GlazeShared.cmake](cmake/GlazeShared.cmake), [shared_gate.cpp](tests/shared_gate.cpp), [shared_gate_plugin.cpp](tests/shared_gate_plugin.cpp)
 
-Statiskt är förval: varje program som länkar GlazeUI får en egen kopia av ramverket. Ett program som laddar egna DLL:er i körtid — där DLL:erna också skapar fönster och widgets — behöver EN instans: samma `glaze::app()`, samma utseende, språk, resurser och widget-, komponent- och timerregister, samma `defaultPool()`/`defaultContext()`. Med `-DGLAZE_SHARED=ON` blir ramverket (med gfx) och sidopaketen delade bibliotek — `libglaze`, `libglaze_threads`, `libglaze_threads_ui`, `libglaze_net`, `libglaze_terminal` och `libglaze_terminal_ui` som `.dll`/`.so`/`.dylib` — och varje modul i processen delar dem. Koden ändras inte: programmet och dess plugins länkar `glaze` som förut. DLL:en laddar appen med OS:ets egen laddare (`LoadLibraryW`/`dlopen`); GlazeUI har ingen `loadModule`.
+Statiskt är förval: varje program som länkar GlazeUI får en egen kopia av ramverket. Ett program som laddar egna DLL:er i körtid — där DLL:erna också skapar fönster och widgets — behöver EN instans: samma `glaze::app()`, samma utseende, språk, resurser och widget-, komponent- och timerregister, samma `defaultPool()`/`defaultContext()`. Med `-DGLAZE_SHARED=ON` blir ramverket (med gfx) och sidopaketen delade bibliotek — `libglaze`, `libglaze_threads`, `libglaze_threads_ui`, `libglaze_net`, `libglaze_ipc`, `libglaze_terminal` och `libglaze_terminal_ui` som `.dll`/`.so`/`.dylib` — och varje modul i processen delar dem. Koden ändras inte: programmet och dess plugins länkar `glaze` som förut. DLL:en laddar appen med OS:ets egen laddare (`LoadLibraryW`/`dlopen`); GlazeUI har ingen `loadModule`.
 
 ### API
 - `-DGLAZE_SHARED=ON` — HELA GlazeUI delat, ramverket och sidopaketen tillsammans (en delad glaze med statisk threads hade gett en pool per modul). `BUILD_SHARED_LIBS` följs inte. Med MSVC ⇒ `FATAL_ERROR` (ingen auto-export).
@@ -7045,8 +7046,179 @@ Previewn (glaze-render, GlazeBuilder) visar en TOM terminal i rätt färger och 
 - Breda tecken där ConPTY:s egen tabell och vår räknar olika ger förskjutna rader på Windows (en känd ConPTY-egenhet).
 - En ZWJ-sekvens (👨‍👩‍👧, en hudton, en flagga) tar rätt antal celler, men ritas glyf för glyf av textvägen — inte som ett format kluster. Ett kluster rymmer högst 32 kodpunkter; resten sväljs.
 - `onExit` kommer först när programmet avslutats OCH dess sista utdata är levererad. Lever ett bakgrundsjobb kvar med terminalen öppen (POSIX) kommer händelsen när också det släppt den.
+- Processlagret (kommandoraden, miljön, programuppslaget) är sidopaketet Ipc:s: `glaze::term::splitCommandLine`/`quoteArgument` och `term::EnvChange` är samma funktioner och typ som `glaze::ipc::…` (`ipc`). Ett program UTAN terminal startas med `glaze::ipc::Process` (`ipc-process`).
 
 <!-- END:terminal -->
+
+<!-- BEGIN:ipc | ipc glaze_ipc processer process kanal channel pipe named-pipe unix-socket ipc-fel code kommandorad command-line splitcommandline quoteargument arguments miljö environment envchange findprogram path -->
+## Ipc — processer och en lokal kanal, översikt (`ipc`)
+
+**Alias:** ipc, glaze_ipc, processer, process, kanal, channel, pipe, named-pipe, unix-socket, ipc-fel, code, kommandorad, command-line, splitcommandline, quoteargument, arguments, miljö, environment, envchange, findprogram, path
+**Include:** `#include <glaze_ipc/ipc.h>` · **CMake:** `glaze_ipc` (med `glaze_threads_ui` för händelserna i UI-tråden) · **Källa:** [error.h](Ipc/include/glaze_ipc/error.h), [command_line.h](Ipc/include/glaze_ipc/command_line.h), [environment.h](Ipc/include/glaze_ipc/environment.h), [CLAUDE.md](Ipc/CLAUDE.md)
+
+Sidopaketet utanför ramverket (`glaze` länkar det aldrig; det beror bara på Threads). Tre delar: **`Process`** startar ett program med en argumentlista och ger slutkoden (`ipc-process`), **`Server`/`Client`** är en namngiven LOKAL kanal med meddelanden mellan program (`ipc-channel`), och **`SingleInstance`** låter en andra start lämna sina argument till den första (`ipc-single-instance`). Händelserna körs i objektets kontext — `threads::defaultContext()`, alltså UI-tråden när `glaze_threads_ui` är länkat — aldrig efter objektet. Inga externa beroenden, ingen växel; Terminal bygger på processlagret.
+
+### API
+- `enum class Code { Ok, InvalidArgument, NotFound, AddressInUse, Refused, Closed, Protocol, Timeout, Overflow, Permission, Failed }` — `std::error_code`-kompatibel (`category()`); `Result<T>`/`Error` är trådpaketets (`threads`).
+- `std::vector<std::string> arguments(int argc, char** argv)` — programmets argument utan argv[0] i UTF-8 (Windows ur `GetCommandLineW`: main:s `argv` är i ANSI-teckentabellen och förstör åäö).
+- `std::vector<std::string> splitCommandLine(std::string_view)` · `std::string quoteArgument(std::string_view)` · `std::string quoteProgramName(std::string_view)` — CommandLineToArgvW:s regler (2008-formen).
+- `struct EnvChange { std::string name; std::optional<std::string> value; }` (`nullopt` tar bort) · `using EnvList = std::vector<std::pair<std::string, std::string>>` · `EnvList currentEnvironment()` · `EnvList applyEnvironment(EnvList base, const std::vector<EnvChange>&)` (i ordning, den sista vinner) · `bool sameEnvironmentName(std::string_view, std::string_view)` (Windows skiftlägesokänsligt) · `Result<std::string> findProgram(std::string_view)` (ett namn utan katalog söks i PATH, ALDRIG i arbetskatalogen; Windows provar också `.exe`).
+
+### Exempel
+```cpp
+#include <glaze_ipc/ipc.h>
+
+auto args = glaze::ipc::arguments(argc, argv);                // åäö intakta på Windows
+auto exe  = glaze::ipc::findProgram("git");                   // NotFound om den saknas
+if (!exe) gfx::log("%s", exe.error().c_str());
+```
+```cmake
+target_link_libraries(minapp PRIVATE glaze glaze_threads_ui glaze_ipc)
+```
+
+### .glazeui
+Ingen form — paketets objekt är inga widgets eller komponenter utan medlemmar utanför GlazeBuilder-regionen, som en `Worker`.
+
+### Fallgropar
+- Ingen global eller statisk `Process`, `Server`, `Client` eller `SingleInstance` — de ska dö före `glaze::App`, som en `Worker`.
+- Med `threads::workerContext()` körs händelserna i paketets egen tråd: en handler får då inte stoppa eller riva sitt eget objekt.
+- Allt som kommer från en annan process är INDATA — argumenten, arbetskatalogen och varje meddelande valideras av appen.
+- Linux: ett barn ärver grafikkortsvalet om inte appen lägger `gfx::childEnvironmentRemovals()` som borttagningar i `environment` (paketet når inte gfx).
+
+<!-- END:ipc -->
+
+<!-- BEGIN:ipc-process | ipc-process process starta-program processstartinfo argumentlista argumentlist onexit exitargs exitcode slutkod kill waitforexit hjälpprogram barnprocess jobb job processgrupp posix_spawn createprocess -->
+## Process — starta ett program och få slutkoden (`ipc-process`)
+
+**Alias:** ipc-process, process, starta-program, processstartinfo, argumentlista, argumentlist, onexit, exitargs, exitcode, slutkod, kill, waitforexit, hjälpprogram, barnprocess, jobb, job, processgrupp, posix_spawn, createprocess
+**Include:** `#include <glaze_ipc/process.h>` · **CMake:** `glaze_ipc` · **Källa:** [process.h](Ipc/include/glaze_ipc/process.h), [process.cpp](Ipc/src/process.cpp), [CLAUDE.md](Ipc/CLAUDE.md)
+
+WinForms `Process` med .NET:s `ArgumentList`: programmet startas med en ARGUMENTLISTA utan skaltolkning, barnets standardhandtag går till null-enheten, och `onExit` kommer i kontexten EXAKT en gång per start — också efter `kill()` — och aldrig efter objektet. Objektet äger hela kedjan: `kill()` och destruktorn dödar processen och dess barn (jobbobjektet på Windows, processgruppen på POSIX).
+
+### API
+- `struct ProcessStartInfo { std::string program; std::vector<std::string> arguments; std::string workingDirectory; std::vector<EnvChange> environment; }` — `program` är en sökväg eller ett namn som söks med `findProgram`; tom arbetskatalog = den egna.
+- `Process()` (`threads::defaultContext()`) · `explicit Process(threads::Context&)`
+- `Result<void> start(const ProcessStartInfo&)` — blockerar inte; startfelet direkt (`NotFound`, `Permission` — också gruppolicy —, `InvalidArgument`). En process som kör startas inte om; efter `onExit` får objektet startas igen.
+- `bool isRunning() const` · `int exitCode() const` (−1 före slutet) · `std::int64_t processId() const` · `void kill()` (hela kedjan, hårt)
+- `Result<int> waitForExit(std::chrono::milliseconds timeout = max)` — slutkoden eller `Timeout`/`Closed`; för verktyg och tester, ALDRIG på UI-tråden.
+- `std::function<void(Process&, ExitArgs&)> onExit` — `ExitArgs { int exitCode; std::string notice; }` (POSIX: 128 + signalen för en dödad process; −1 = okänd, `notice` säger varför). Sätts före `start`.
+
+### Exempel
+```cpp
+class Konvertera : public glaze::AppWindow {
+    // … utanför GlazeBuilder-regionen:
+    glaze::ipc::Process hjalp;   // MEDLEM — dör med fönstret, och kedjan med den
+
+    void startaClicked(glaze::Widget*, glaze::ClickArgs&)
+    {
+        hjalp.onExit = [this](glaze::ipc::Process&, glaze::ipc::ExitArgs& e) {
+            status.setText(e.exitCode == 0 ? "Klart" : "Slutkod " + std::to_string(e.exitCode));
+        };
+        auto r = hjalp.start({"konvertera", {"in fil.dxf", "ut.pdf"}, "", {{"LANG", "sv_SE.UTF-8"}}});
+        if (!r) status.setText(r.error());
+    }
+};
+```
+
+### .glazeui
+Ingen form — en `Process` är en medlem utanför regionen, och den startas i en handler.
+
+### Fallgropar
+- Windows vägrar `.bat` och `.cmd` (`InvalidArgument`): `cmd.exe` har egna regler som citeringen inte gäller. Starta `cmd.exe` med en uttrycklig lista om det verkligen behövs.
+- Ingen utdata fångas — barnets stdin/stdout/stderr är null-enheten. Ett program i en synlig terminal är `terminal`.
+- POSIX: trädet är processgruppen — ett barn som gör `setsid` lämnar den och överlever `kill()`, och kraschar appen lever barnen kvar. Windows jobb tar alla, också vid en krasch.
+- En SNÄLL avslutning är ett meddelande i appens egen kanal (`ipc-channel`); `kill()` är den hårda vägen.
+- Windows kommandorad är högst 32 767 tecken (`InvalidArgument`).
+
+<!-- END:ipc-process -->
+
+<!-- BEGIN:ipc-channel | ipc-channel kanal channel server client klient listen connect send onmessage onconnect ondisconnect onerror connectionid channeloptions maxmessage maxconnections uniquename isvalidname named-pipe unix-socket meddelande message lokal-kanal pipe socket -->
+## Kanalen — meddelanden mellan program på samma dator (`ipc-channel`)
+
+**Alias:** ipc-channel, kanal, channel, server, client, klient, listen, connect, send, onmessage, onconnect, ondisconnect, onerror, connectionid, channeloptions, maxmessage, maxconnections, uniquename, isvalidname, named-pipe, unix-socket, meddelande, message, lokal-kanal, pipe, socket
+**Include:** `#include <glaze_ipc/channel.h>` · **CMake:** `glaze_ipc` · **Källa:** [channel.h](Ipc/include/glaze_ipc/channel.h), [channel.cpp](Ipc/src/channel.cpp), [CLAUDE.md](Ipc/CLAUDE.md)
+
+En namngiven LOKAL kanal: en named pipe på Windows, en Unix-socket på macOS och Linux. Ett meddelande är en byteström av känd längd — typer, serialisering och protokoll är appens. Bara den egna användaren i den egna sessionen kommer åt kanalen (Windows: egen DACL med användarens SID och integritetsnivå, fjärrklienter nekas, namnet bär SID och session; POSIX: en katalog 0700 och en socket 0600, motpartens uid jämförs). Formatet valideras (längden före allokering, taket, hälsningen inom 2 s); innehållet är INDATA.
+
+### API
+- `bool isValidName(std::string_view)` — `[a-z0-9][a-z0-9._-]{0,31}` · `Result<std::string> uniqueName(std::string_view prefix)` — prefixet (högst 15 tecken) + `-` + 16 hexsiffror, för en privat kanal till ett hjälpprogram.
+- `struct ChannelOptions { std::size_t maxMessage = 1 MiB; int maxConnections = 8; }` — taken `kMaxMessageLimit` (64 MiB) och `kMaxConnectionsLimit` (30).
+- `Server`: `Result<void> listen(std::string_view name, ChannelOptions = {})` (synkront: `InvalidArgument`, `AddressInUse` — en annan server lyssnar —, `Permission`) · `void stop()` (inga händelser efteråt; namnet är ledigt när den returnerat) · `bool isListening() const` · `Result<void> send(ConnectionId, std::string_view)` (`Overflow`: utkön är full eller meddelandet över taket; `Closed`) · `void disconnect(ConnectionId)` (det köade skrivs först) · `std::vector<ConnectionId> connections() const`
+- `Server`-händelser: `onConnect(Server&, ConnectArgs&)` (`connection`, `peerProcessId`) · `onMessage(Server&, MessageArgs&)` (`connection`, `data`) · `onDisconnect(Server&, DisconnectArgs&)` (`connection`, `error` — tom kod = ordnat slut) · `onError(Server&, ServerErrorArgs&)` (lyssnandet föll)
+- `Client`: `Result<void> connect(std::string_view name, std::chrono::milliseconds timeout = 0, ChannelOptions = {})` (blockerar inte; utfallet i `onConnect` eller `onDisconnect` med `NotFound`/`Timeout`/`Refused`/`Permission`; `timeout` 0 = ett försök, > 0 = vänta på servern med backoff) · `void close()` · `bool isConnected() const` · `Result<void> send(std::string_view)` (köar, också medan anslutningen pågår) · `std::int64_t serverProcessId() const` · händelserna `onConnect`/`onMessage`/`onDisconnect`
+- Konstruktorerna: `Server()`/`Client()` (`threads::defaultContext()`) · `explicit Server(threads::Context&)`/`Client(threads::Context&)`; destruktorn = `stop()`/`close()`.
+
+### Exempel
+```cpp
+// Huvudprogrammet — medlemmar i fönstret:
+glaze::ipc::Server server;
+
+void onLoad(glaze::Widget*, glaze::EventArgs&)
+{
+    server.onMessage = [this](glaze::ipc::Server& s, glaze::ipc::MessageArgs& e) {
+        if (e.data == "ping") s.send(e.connection, "pong");   // e.data är INDATA
+    };
+    if (auto r = server.listen("minapp.verktyg"); !r) status.setText(r.error());
+}
+
+// Hjälpprogrammet:
+glaze::ipc::Client client;
+client.onMessage = [this](glaze::ipc::Client&, glaze::ipc::MessageArgs& e) { svar.setText(e.data); };
+client.connect("minapp.verktyg", std::chrono::seconds(2));
+client.send("ping");                                          // köas tills anslutningen står
+```
+
+### .glazeui
+Ingen form — `Server` och `Client` är medlemmar utanför regionen, och kanalen öppnas i `onLoad` eller en handler.
+
+### Fallgropar
+- Namnet är GEMENER (pipe-namn är skiftlägesokänsliga på Windows) och ska ha ett appeget prefix; `uniqueName` för en privat kanal mellan ett program och dess hjälpprocesser.
+- En upphöjd process når inte en vanlig och tvärtom (integritetsnivån) — `Refused`/`Permission`, med flit.
+- Mottryck: en läsare som inte hinner med stannar läsningen vid 4 MiB i inkorgen; en skrivare som inte töms får `Overflow` vid 8 MiB i utkön.
+- Oläst data när servern stänger kan gå förlorad på Windows — ett ordnat slut är ett meddelande i appens protokoll.
+- Windows: högst 30 förbindelser per server. Linux delar kanalen mellan inloggningssessioner för samma användare.
+
+<!-- END:ipc-channel -->
+
+<!-- BEGIN:ipc-single-instance | ipc-single-instance singleinstance en-instans single-instance claim role primary secondary onarguments argumentsargs öppna-fil-i-körande andra-instansen mutex förgrund allowsetforegroundwindow -->
+## En instans — den andra starten lämnar sina argument (`ipc-single-instance`)
+
+**Alias:** ipc-single-instance, singleinstance, en-instans, single-instance, claim, role, primary, secondary, onarguments, argumentsargs, öppna-fil-i-körande, andra-instansen, mutex, förgrund, allowsetforegroundwindow
+**Include:** `#include <glaze_ipc/single_instance.h>` · **CMake:** `glaze_ipc` · **Källa:** [single_instance.h](Ipc/include/glaze_ipc/single_instance.h), [single_instance.cpp](Ipc/src/single_instance.cpp), [CLAUDE.md](Ipc/CLAUDE.md)
+
+Den första som startar blir den PRIMÄRA och lyssnar; en andra lämnar sina argument och sin arbetskatalog till den, väntar på kvittensen och avslutar (öppna en fil i programmet som redan kör). Kanalen är en vanlig `ipc-channel`-kanal med samma säkerhet.
+
+### API
+- `explicit SingleInstance(std::string name)` · `SingleInstance(std::string name, threads::Context&)`
+- `Result<Role> claim(const std::vector<std::string>& arguments, std::chrono::milliseconds timeout = 5 s)` — `Role::Primary` (lyssnar nu) eller `Role::Secondary` (argumenten är kvitterade — avsluta); fel: `InvalidArgument` (namnet), `Timeout` (den primära svarade inte), `Refused`/`Permission` (en annan användare eller integritetsnivå). Blockerar högst sin tidsgräns.
+- `std::function<void(SingleInstance&, ArgumentsArgs&)> onArguments` — i den primära, i kontexten, också med en tom lista; `ArgumentsArgs { std::vector<std::string> arguments; std::string workingDirectory; std::int64_t processId; }`.
+
+### Exempel
+```cpp
+int main(int argc, char** argv)
+{
+    StartWindow win;
+    glaze::ipc::SingleInstance en("minapp");
+    en.onArguments = [&](glaze::ipc::SingleInstance&, glaze::ipc::ArgumentsArgs& e) {
+        win.oppna(e.arguments, e.workingDirectory);   // INDATA; relativa sökvägar avser e.workingDirectory
+    };
+    auto r = en.claim(glaze::ipc::arguments(argc, argv));
+    if (r && *r == glaze::ipc::Role::Secondary)
+        return 0;                                     // den första tog över
+    return win.run();                                 // ett fel: kör ensam
+}
+```
+
+### .glazeui
+Ingen form — `SingleInstance` hör till `main`, inte till ett fönster.
+
+### Fallgropar
+- Sätt `onArguments` FÖRE `claim`, och anropa `claim` i `main` före pumpen. Den primära kvitterar från sin I/O-tråd också innan pumpen startat; `onArguments` levereras när den kör.
+- Windows: den andra ger den primära rätt att ta förgrunden (`AllowSetForegroundWindow`) innan den avslutar — appen lyfter sitt fönster själv i `onArguments`.
+- Ett fel från `claim` betyder inte att en annan instans kör: kör vidare ensam eller avsluta, appens val.
+- Linux: en instans per användare, inte per inloggningssession.
+
+<!-- END:ipc-single-instance -->
 
 <!-- BEGIN:gfx | gfx fasad facade color färg key tangent keyboard kmodctrl modifierare event log openurl gfx-openfile standardprogram knownplaces displaymetrics setgpupreference gpuadapters setgpuadapter grafikkort decodeimage encodepng urklipp clipboard keydown-text tangentens-text devicename gpu adapter renderstats gputime -->
 ## `gfx::` — det en app rör i fasaden (`gfx`)

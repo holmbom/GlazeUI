@@ -32,6 +32,8 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   `applicationShouldTerminate` svarar `NSTerminateCancel` och köar `Quit`, så systemet ser ett avbrott. Rättelsen: `NSTerminateLater` och `replyToApplicationShouldTerminate:` när App stängt allt (eller fått ett veto).
 - 🐛 **Windows 11 26300: kärnans adress och adaptertyp svarar tomt** — [d3d11_gpu.cpp](Glaze/gfx/src/backend_d3d11/d3d11_gpu.cpp)
   `D3DKMTQueryAdapterInfo` lyckas men ger `00:00.0` och typen 0 för alla kort. Slaget kommer då bara ur proben (loggen säger "okänt slag"), och två lika kort går inte att skilja åt.
+- 🐛 **Windows: GlazeBuilder och glaze-render läser `argv` i ANSI** — [main.cpp](apps/GlazeBuilder/src/main.cpp) · [main.cpp](apps/glaze-render/src/main.cpp)
+  En sökväg med tecken utanför teckentabellen (åäö fungerar ofta, andra skript inte) blir fel. `glaze::ipc::arguments` ger dem i UTF-8, men verktygen länkar inte Ipc — ramverket behöver samma sak utan sidopaketet.
 - 💡 **`DockHost::placeChild` räknar hela dockningslayouten en gång per barn** — [dock_host.cpp](Glaze/widgets/src/widgets/dock_host.cpp)
   Varje anrop kopierar och normaliserar modellen (`synced()`) och kör `computeLayout` med verktygsfältens mätning — O(barn × layout) flera gånger per bildruta. Rättelsen: ett minne per layoutpass (som `ResolveScope`) med en säker nyckel för modellen, `DockLive` och Ctx.
 - 🔴 **Simplify över kodbasen och hela sviten på Linux**
@@ -127,9 +129,17 @@ Utanför grinden. Inte mindre viktigt — men inte villkor för släppet, och f�
   **Lutar mot `mm`** (fysisk, läsbar, en ren konstant): `em` är stil-relativ men oläsbar, autostorlek tar bort behovet av talet.
 - 💡 **Rotation**
   `rotation` på Widget-basen, fasta steg 0/90/180/270. Pausad — tung.
-- 💡 **Sidopaketet `Ipc` — processer och en lokal kanal mellan program**
-  Starta ett program med argument och få dess slutkod; en namngiven kanal (named pipe / Unix-socket) med meddelanden i UI-tråden genom Threads; en instans som lämnar argumenten till den som redan kör.
-  Kraven: `PIPE_REJECT_REMOTE_CLIENTS`, bara användaren kommer åt (egen DACL; 0600 i användarens katalog, ingen abstract namespace), namnet bär SID och session, inkommande är indata som valideras.
+- 💡 **Ipc: barnets utdata och en fristående start** — [process.h](Ipc/include/glaze_ipc/process.h)
+  `Process` skickar stdin/stdout/stderr till null-enheten och äger alltid kedjan. Önskat: utdata som strömmar till kontexten (rad för rad), och en start som lever vidare efter appen (utan jobb/grupp).
+- 💡 **Ipc: Waylands aktiveringstoken till den första instansen** — [single_instance.cpp](Ipc/src/single_instance.cpp)
+  Windows ger den primära rätt att ta förgrunden; Wayland kräver en `xdg-activation`-token från den andra, som paketet inte når utan gfx.
+- 💡 **Terminal: programuppslaget på Windows utan arbetskatalogen** — [pty_win.cpp](Terminal/src/pty_win.cpp)
+  Terminalen lämnar programmet i kommandoraden åt CreateProcess, som söker i arbetskatalogen först. `ipc::findProgram` gör det inte; POSIX-vägen använder den redan.
+- 💡 **Windows-texthjälparna på ett ställe** — [os.h](Ipc/include/glaze_ipc/detail/os.h) · [win_text.h](Networking/src/win_text.h)
+  Ipc:s `toWide`/`toUtf8`/`systemErrorText` och Networkings `win_text.h` gör samma sak; Networking beror inte på Ipc, så en gemensam plats behöver ett beslut.
+- 🟠 **Sidopaketet `Ipc` — processer och en lokal kanal mellan program** — [Ipc/](Ipc/CLAUDE.md)
+  `Process` (argumentlista, `onExit` i kontexten, `kill` av kedjan), kanalen `Server`/`Client` (named pipes med egen DACL, SID och session; Unix-socket 0600) och `SingleInstance`; Terminal bygger på processlagret.
+  Grenen `ipc` (0.16.0): Windows provat i `ipc_gate`; POSIX-delen är skriven blint och står i `doc/os/`. Erik avstod sitt test före släppet; det som hittas rättas i en patch.
 - 💡 **VS Code-extension: Win/Linux-VSIX + marketplace** — [tools/vscode-glazeui/](tools/vscode-glazeui/)
   Klar på Mac. Kvar: render-verifiering på Windows, linux-x64-VSIX och publicering (kräver publisher-kontot).
 - 💡 ♿ **Tillgänglighet — skärmläsarstöd saknas HELT**
