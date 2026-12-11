@@ -862,8 +862,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   ingen för YesNo/AbortRetryIgnore). Knappraden och låsningen är
   `dialog_layout.h`s, och mätningen sker i **`onLoad`** (den kräver fonten,
   som skapas i `showOwned`). **`ButtonSpec::text` är ett ID**, och
-  `onLanguageChanged()` kör om `layoutAndSize()` — rutan sätter EXPLICITA
-  bredder en gång, så `invalidateAll()` ritar om men layoutar INTE om.
+  `onLanguageChanged()` och `onAppearanceChanged()` (också färg- och inmatningsrutan och utskriftens förlopp)
+  kör om `layoutAndSize()` — rutan sätter EXPLICITA bredder en gång, och en omritning layoutar INTE om.
   **Tabellen** (`message_box_table.h`) är den enda REN STD-delen och grindas
   headless av `msgbox_gate` — knapparna per uppsättning, deras resultat och
   avbryt-ekvivalenten på ETT ställe. **Badgen** (`status_badge.h`, egen

@@ -92,6 +92,11 @@ void InputBoxWindow::onLanguageChanged()
     layoutAndSize();
 }
 
+void InputBoxWindow::onAppearanceChanged()
+{
+    layoutAndSize();
+}
+
 // LAYOUTEN — ledtexten radbruten mot brytbredden, fältet lika brett under
 // den, knapparna högerställda med KUMULATIVA `right` (dialogernas
 // gemensamma knapprad, dialog_layout.h). Allt i LOGISKA px ur stilen.

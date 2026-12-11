@@ -32,6 +32,8 @@
 //      hörn i `windowBackgroundAt`, med appen i ljust läge
 //   U15 namnlistens kantluft följer fönstrets egen stil
 //   U16 i bild: bakgrunden är fönstrets `windowBg` — Cads hos O, Slates hos R
+//   U17 `onAppearanceChanged` körs i ett ägt fönster när ägarens stil byts,
+//       med den nya stilen läsbar, och inte när bytet inte når det
 // GENOM PUMPEN (ett dolt fönster som körs):
 //   U11 en popup över O står kvar när O:s tema byts och stängs när O:s stil
 //       byts (den mättes i den gamla stilen)
@@ -46,7 +48,8 @@
 // stil (U15), `setWindowUI` utan familjens tema och stil (U3), filväljaren och
 // det flytande fönstret mätta i appens stil (U12, U13), `windowBackgroundAt`
 // som jämför med appens mörka variant (U14), popupen som står kvar efter ett
-// stilbyte eller stängs av ett temabyte (U11).
+// stilbyte eller stängs av ett temabyte (U11), kroken före fontomladdningen
+// eller för varje fönster (U17).
 //
 // MÄTER INTE: Metal och Linux (doc/os), `.glazeui`-formen (preview_gate,
 // roundtrip_gate).
@@ -417,6 +420,30 @@ int fallFönster(Kedja& k)
           "U16 O ritas med Cads bakgrund", text(o) + " väntat " + text(ob));
     check(r.r == rb.r && r.g == rb.g && r.b == rb.b,
           "U16 R ritas med Slates bakgrund", text(r) + " väntat " + text(rb));
+
+    // ---- U17 kroken
+    struct Krok final : Fönster {
+        int   n = 0;
+        float h = 0.0f;
+        Krok() : Fönster("U17") {}
+        void onAppearanceChanged() override
+        {
+            ++n;
+            h = style().controlH;
+        }
+    } krok;
+    öppna(krok, &k.O);
+    const int n0 = krok.n;
+    glaze::Style tät = cad;
+    tät.controlH     = cad.controlH + 6.0f;
+    k.O.setWindowStyle(tät);
+    check(krok.n == n0 + 1 && nära(krok.h, tät.controlH),
+          "U17 onAppearanceChanged i det ägda, med den nya stilen redan läsbar",
+          std::to_string(krok.n - n0) + " anrop, " + tal(krok.h));
+    glaze::App::setTheme(*glaze::findTheme(glaze::UI::Slate, "Teal"));
+    check(krok.n == n0 + 1, "U17 inget anrop när bytet inte når fönstret");
+    återställApp();
+    k.O.setWindowUI(glaze::UI::Cad);
     return 0;
 }
 

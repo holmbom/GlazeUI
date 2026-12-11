@@ -676,8 +676,8 @@ unsigned AppWindow::ownAxes() const
 // själv. Ett öppet fönster laddar om fonten och räknar om innehållsstorleken
 // när måtten kan ha ändrats (Style äger fontstorleken och chromets höjd —
 // fonten först, för måtten mäts mot radhöjden; båda är no-op när inget
-// ändrats), och ritas om. Sedan de ägda som ärver axlarna, över en kopia:
-// en krok får stänga ett ägt fönster.
+// ändrats), ritas om och får `onAppearanceChanged`. Sedan de ägda som ärver
+// axlarna, över en kopia: en krok får stänga ett ägt fönster.
 void AppWindow::refreshAppearance(unsigned axlar)
 {
     detail::bumpHandlerEpoch();
@@ -696,6 +696,10 @@ void AppWindow::refreshAppearance(unsigned axlar)
         applyContentSize();
     }
     invalidate();
+    // Kroken för fönster med explicita mått (dialogerna) — efter fonten, så
+    // en omlayout mäter i den nya stilen. Den får stänga fönster; de ägda
+    // nedan prövas mot listan som den står efter kroken.
+    onAppearanceChanged();
     const std::vector<AppWindow*> ägda = owned_;
     for (AppWindow* w : ägda) {
         if (std::find(owned_.begin(), owned_.end(), w) == owned_.end())

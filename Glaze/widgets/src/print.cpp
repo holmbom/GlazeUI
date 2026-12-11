@@ -198,6 +198,8 @@ protected:
         updateStatus();
         layoutAndSize();
     }
+    // Utseendebytet: måtten mättes i den gamla stilen.
+    void onAppearanceChanged() override { layoutAndSize(); }
 
 private:
     // Målets storlek och täthet, räknade en gång.

@@ -970,6 +970,16 @@ protected:
     // anrop i sin snapshot. Anropas ALDRIG för ett stängt fönster.
     virtual void onLanguageChanged() {}
 
+    // UTSEENDET BYTTES för fönstret — dess eget, ägarens eller appens
+    // (ritning, tema, stil eller läge; `ui()`/`theme()`/`style()` svarar
+    // redan med det nya). Samma kontrakt som `onLanguageChanged`: tom som
+    // förval, för ett fönster med ren dock/anchors-layout mäts om vid nästa
+    // ritning ändå; ett fönster som mätt EN gång och satt EXPLICITA mått kör
+    // om sin mätning. Körs efter att fonten laddats om och fönstret ritats
+    // om, före de ägda fönstren; aldrig för ett stängt fönster eller en popup
+    // som stängs av bytet. Får öppna och stänga fönster.
+    virtual void onAppearanceChanged() {}
+
     // Bygger ritkontexten och resolvar aktivt tema OCH aktiv stil — det
     // ENDA stället resolven sker. Appar som ritar mot en egen yta
     // (GlazeBuilder-canvasen) hämtar sin Ctx här och byter bara area.
