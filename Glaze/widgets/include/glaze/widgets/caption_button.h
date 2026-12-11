@@ -8,8 +8,8 @@
 // lights — röd/gul/grön + hover-glyf, med EGNA temaroller
 // (trafficClose/Min/Max + Press + trafficGlyph), inte hårdkodade tal).
 // Formen heter Shape
-// och inte Style för att inte skugga glaze::Style (den app-globala
-// stilen) inne i widgetens egen ritkod. Klicket fyrar
+// och inte Style för att inte skugga glaze::Style (måtten) inne i
+// widgetens egen ritkod. Klicket fyrar
 // vanliga onClick (regel 6) — kopplingen till fönstrets minimize()/
 // maximize()/restore()/close() görs av den som äger knappen (TopBar-
 // defaulten; AppWindow-API:t finns redan). Inte fokuserbar —

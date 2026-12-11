@@ -15,7 +15,7 @@
 //      `init()` är en no-op — så hela chrome-matematiken går att mäta rakt
 //      av, på alla tre plattformarna.
 //   2. Omräkningen vid STILBYTE går bara genom öppna fönster
-//      (`App::applyContentSizeAll` itererar fönsterregistret), så den
+//      (`AppWindow::refreshAppearance` gör ingenting i ett stängt), så den
 //      delen kräver ett fönster — men ett DOLT duger
 //      (`setOffscreen(true)`), och Linux har dessutom en surfacelös
 //      headless-väg. Saknas display hoppas de fallen över med en skriven

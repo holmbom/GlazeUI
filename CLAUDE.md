@@ -513,6 +513,10 @@ aldrig CMakeLists; "nytt fönster" påminner i statusraden.
   är den platta formen i `.glazeui`. Den ritas i full och partiell väg (`drawWindowGradient`), hela ytans
   gradient under renderarens klipp, så omritning inte ger skarvar. En remsa i fönstrets färg ritas med
   `Widget::fillWindowSurface` (Bar: `fillBody`), som släpper igenom gradienten; paneler med ram behåller sin yta.
+- **UTSEENDET PER FÖNSTER, ÄRVT**: varje axel (ritning, tema, stil, läge) är fönstrets EGET (`setWindowUI`/
+  `setWindowTheme`/`setWindowStyle`/`setWindowThemeMode`, `std::nullopt` ärver), annars ÄGARENS, annars APPENS
+  (statiska `glaze::App::setUI` …; `AppWindow::setUI` m.fl. är samma). Läsarna svarar med det som gäller, menyer,
+  popuper, tooltips och dialoger ärver sin ägare, och ett byte ritar om bara dem som ärver axeln. Gradienten ärvs inte.
 - **ICKE-VISUELLA MEDLEMMAR I `.glazeui`** (FONSTER_OCH_TIMER): en
   `glaze::Component` (Timer, TrayIcon, egna) står i regionen som en medlem
   som ALDRIG adopteras, med settrar, anrop och kopplingar vars sender är

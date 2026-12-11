@@ -147,7 +147,8 @@ struct SiblingAnchor {
 // theme är den AKTIVA temavarianten, resolvad per repaint av AppWindow
 // (System-läget följer OS:et) — all färg hämtas ur c.theme->colors,
 // aldrig hårdkodat. ui är den AKTIVA RITNINGEN och style de AKTIVA MÅTTEN
-// (samma rytm, app-globala, tre skilda axlar) — varje widget switchar på
+// (samma rytm, fönstrets — ärvda från ägaren och appen —, tre skilda
+// axlar) — varje widget switchar på
 // `ui` i sin egen draw() och läser sina tal ur `style`. Bygg aldrig en Ctx
 // för hand: hämta den via AppWindow::makeCtx() så allt alltid är satt.
 struct Ctx {

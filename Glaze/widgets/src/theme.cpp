@@ -893,6 +893,14 @@ const Theme& defaultTheme(UI u)
     return themeAt(u, 0);
 }
 
+const Theme* findTheme(UI u, std::string_view name)
+{
+    for (int i = 0; i < themeCount(u); ++i)
+        if (themeAt(u, i).name == name)
+            return &themeAt(u, i);
+    return nullptr;
+}
+
 // ----------------------------------------------- färgväljarens palett
 //
 // Fyra rader om tio. Gråskalan går i lika steg från svart till

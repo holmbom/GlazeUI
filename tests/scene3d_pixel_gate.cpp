@@ -220,7 +220,7 @@
 //   G3  cachen: en halvgenomskinlig barnwidget ovanpå ritytan som invaliderar
 //       sig själv ger targetRenders +0 — ritytan ritas (målet syns under
 //       lappen), inga programbyten, ingen uppladdning; canvas.invalidate()
-//       ger +1, och App::invalidateAll (genom setTheme — den är privat) +1.
+//       ger +1, och appens temabyte (fönstrets fulla invalidering) +1.
 //   G4  `onPaint` läser en variabel som en knapphandler ändrar: klicket
 //       (handleEvent ner + upp) ger fönstrets fulla invalidering, målet ritas
 //       om och den nya färgen syns.
@@ -4083,7 +4083,7 @@ void fallG2()
 // CACHEN: en barnwidget ovanpå ritytan som invaliderar sig själv ger +0 i
 // targetRenders() — ritytan RITAS (kompositen syns under lappen) men inget
 // program byts och ingenting laddas upp. canvas.invalidate() ger +1 och
-// App::invalidateAll() ger +1 (genom setTheme — funktionen är privat).
+// appens temabyte (fönstrets fulla invalidering) ger +1.
 void fallG3()
 {
     Rit3 r;
@@ -4132,12 +4132,12 @@ void fallG3()
           "G3 canvas.invalidate() ritar om målet (+1, scenens program)",
           "+" + std::to_string(r.målRitningar() - n0) + ", " +
               std::to_string(byten) + " byten");
-    // App::invalidateAll är privat — temabytet är dess publika väg (samma
-    // tema: ingen pixel ändras, bara invalideringen sker).
+    // Appens temabyte ritar om fönstret fullt (samma tema: ingen pixel
+    // ändras, bara invalideringen sker).
     r.f.setTheme(r.f.theme());
     r.frame();
     check(r.målRitningar() == n0 + 2,
-          "G3 App::invalidateAll() (temabytets väg) ger +1",
+          "G3 appens temabyte (fönstrets fulla invalidering) ger +1",
           "+" + std::to_string(r.målRitningar() - n0));
 }
 

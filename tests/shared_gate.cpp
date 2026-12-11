@@ -21,8 +21,8 @@
 //   D2  App: pluginens `glaze::app()` är programmets
 //   D3  RTTI över modulgränsen: `dynamic_cast<glaze::Label*>` på pluginens
 //       widget lyckas
-//   D4  utseendet: samma tillstånd (ett fönsters `theme()` är en referens in
-//       i `App::themeState()`, som är privat), och programmets
+//   D4  utseendet: samma tillstånd (ett ägarlöst fönster utan eget tema
+//       svarar `theme()` med en referens in i appens), och programmets
 //       `setUI(Cad)` syns i pluginen
 //   D5  språket: efter programmets `setLanguage("fi")` är pluginens
 //       `language()` samma objekt, och det säger "fi"

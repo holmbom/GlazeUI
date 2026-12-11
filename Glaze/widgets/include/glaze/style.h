@@ -14,7 +14,8 @@
 // (Slate har tio) och FLERA storlekar, vilket ETT enum för ritning + mått +
 // palett på en gång inte hade tillåtit.
 //
-//   UI      = VALET (enum, app-globalt, Ctx::ui) — widgeten switchar på den
+//   UI      = VALET (enum, fönstrets — ärvt från ägaren och appen —
+//             Ctx::ui) — widgeten switchar på den
 //             och kan rita en helt annan FORM.
 //   Style   = TABELLEN med måtten (Ctx::style) — alla mått i LOGISKA px.
 //             INGA sifferkonstanter i widget-kod, inga i Draw: ett tal som
@@ -23,6 +24,8 @@
 // Därför räcker inte tabellen ensam och switchen inte heller: en variant kan
 // vara "samma form, andra mått" (bara en ny Style) ELLER "en annan form"
 // (färre/andra Draw-anrop i widgetens case) — oftast både och.
+
+#include <string_view>
 
 namespace glaze {
 
@@ -946,6 +949,8 @@ inline float gapSize(const Style& s, Gap g)
 int          styleCount(UI u);
 const Style& styleAt(UI u, int index);   // klampas till giltigt index
 const Style& defaultStyle(UI u);         // = styleAt(u, 0)
+// Familjens stil med NAMNET (`Style::name`, "Regular"), nullptr när den saknas.
+const Style* findStyle(UI u, std::string_view name);
 
 // `App::ThemeState::style` är ett VÄRDE (`Style`, inte `const Style*`) och
 // initieras till `defaultStyle(UI::Glaze)`. Det finns alltså ingen

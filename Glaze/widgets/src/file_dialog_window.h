@@ -38,7 +38,10 @@ class PlacesList;   // platslistan — en ListBox med ikoner
 
 class FileDialogWindow : public AppWindow {
 public:
-    explicit FileDialogWindow(FileDialog& cfg);
+    // `owner` är fönstret dialogen ska öppnas över: dess utseende ärvs, och
+    // delarna placeras i dess stil redan här, före `run(owner)`. Utan ägare
+    // appens.
+    explicit FileDialogWindow(FileDialog& cfg, const AppWindow* owner = nullptr);
     ~FileDialogWindow() override;
 
     // INTROSPEKTION (läsning, inget tillstånd): mappen som visas och om

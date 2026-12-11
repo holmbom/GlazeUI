@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gfx/platform.h>
@@ -770,10 +771,7 @@ public:
     }
     bool debugDamage() const { return debugDamage_; }
 
-    // Utseendet är FYRA skilda saker — och APP-GLOBALT: ETT state för alla
-    // fönster (bor i App). Vilken fönster-instans en setter kallas på
-    // spelar ingen roll — ALLA öppna fönster invalidateras och ritas om
-    // ur nya state:t (händelsestyrt utan polling):
+    // Utseendet är FYRA skilda saker:
     //  - UI: vilken RITNING som körs (form/dekor — grenen i varje widgets
     //    egen draw()). Värdet bärs till Ctx::ui per repaint i makeCtx.
     //  - Theme: paletten (data). En UI kan ha FLERA teman — Slate har tio.
@@ -781,9 +779,20 @@ public:
     //    byt hela familjen med setTheme.
     //  - Style: MÅTTEN (logiska px). En UI kan ha flera storlekar; värdet
     //    bärs till Ctx::style per repaint. Style äger även UI-fontens
-    //    storlek, så ett byte laddar om fonten i alla öppna fönster.
+    //    storlek, så ett byte laddar om fonten i de fönster det gäller.
     //  - Läge: System (följer OS:ets ljus/mörkt ÄVEN UNDER DRIFT — varje
     //    repaint resolvar om), Light (alltid ljust), Dark (alltid mörkt).
+    //
+    // Varje axel slås upp i en KEDJA: fönstrets eget val (`setWindowUI` m.fl.
+    // nedan), annars ÄGARENS (det ägaren själv ritas med), annars APPENS
+    // (`glaze::App::setUI` m.fl.). Läsarna här svarar med det som GÄLLER för
+    // fönstret. Ett byte ritar om de fönster som ärver axeln, inga andra.
+    //
+    // Sättarna utan `Window` i namnet är APPENS — samma som
+    // `glaze::App::setUI` …, oavsett vilket fönster de kallas på. Så
+    // `w.setTheme(t)` sätter appens tema, medan `w.theme()` svarar med det
+    // fönstret ritas med (som är ett annat om fönstret eller ägaren har ett
+    // eget).
     //
     // **setUI ÅTERSTÄLLER theme och style** till den nya familjens defaults:
     // en Glaze-palett ritad med Cads mått är inte grindad mot
@@ -802,11 +811,30 @@ public:
     // `styleAt(ui, i)` / `defaultStyle(ui)`, aldrig ur en global lista.
     // State:t bär en KOPIA (ett värde — skälet står i app.h), så en
     // temporär `Style{…}` eller en lokal som går ur scope är säker.
+    // Referensen `style()` svarar med gäller till nästa sättare: kopiera
+    // den som ska behållas.
     void setStyle(const Style& s);
     const Style& style() const;
 
     void setThemeMode(ThemeMode m);
     ThemeMode themeMode() const;
+
+    // FÖNSTRETS EGET UTSEENDE — gäller före ägarens och appens, för fönstret
+    // och de ägda fönster (menyer, listor, tooltips, dialoger med fönstret
+    // som ägare) som inte har ett eget. `std::nullopt` ärver igen. Får sättas
+    // före och efter `show()`; ett öppet fönster ritas om, och ett byte av
+    // ritning eller stil laddar om fönstrets font och räknar om dess mått.
+    // `setWindowUI(u)` återställer fönstrets tema och stil till familjens
+    // förval, och `setWindowUI(std::nullopt)` släpper alla tre (läget är en
+    // egen axel). Den platta formen med UI och NAMN (`Theme::name`,
+    // `Style::name`) är den `.glazeui` bär; ett okänt namn loggas och ändrar
+    // inget.
+    void setWindowUI(std::optional<UI> u);
+    void setWindowTheme(std::optional<Theme> t);
+    void setWindowTheme(UI u, std::string_view name);
+    void setWindowStyle(std::optional<Style> s);
+    void setWindowStyle(UI u, std::string_view name);
+    void setWindowThemeMode(std::optional<ThemeMode> m);
 
     // FÖNSTRETS GRADIENT (theme.h). En egen gradient gäller före appens, också
     // en tom, som stänger av den här; `std::nullopt` följer appens igen.
@@ -1004,7 +1032,7 @@ private:
 
     // Räknar om klientstorleken ur den begärda INNEHÅLLSSTORLEKEN. EN
     // funktion, anropad från tre ställen — `showOwned()` (före init),
-    // `setUI`/`setStyle` via `App::applyContentSizeAll()` och
+    // ett stilbyte via `refreshAppearance` och
     // `Widget::notifyContentInsets()` när ett barn visas/döljs. No-op utan
     // begärd innehållsstorlek, och `setSize` görs bara när talen faktiskt
     // ändras. Widget är friend och når den.
@@ -1792,8 +1820,23 @@ private:
     std::unique_ptr<FontSet>     fontSet_;
     gfx::DisplayMetrics          display_;   // skärmens mm (measureDisplay)
                                           // (texturer hör till renderern)
-    // OBS: ingen stil/tema/läge HÄR — utseendet är app-globalt
-    // (App::themeState) så alla fönster följer samma val.
+    // FÖNSTRETS EGET UTSEENDE — en axel utan värde ÄRVS (ägarens, sist appens;
+    // läsarna `ui()`/`theme()`/`style()`/`themeMode()`). Sätts med
+    // `setWindowUI` m.fl.; `ownAxes()` är de axlar fönstret har eget val på, och
+    // `refreshAppearance(axlar)` är EN väg för en ändring — appens rundas och
+    // fönstrets egna — genom fönstret och de ägda som ärver axlarna.
+    std::optional<UI>        ownUI_;
+    std::optional<Theme>     ownTheme_;
+    std::optional<Style>     ownStyle_;
+    std::optional<ThemeMode> ownMode_;
+    enum Axis : unsigned {
+        kAxisUI    = 1u,
+        kAxisTheme = 2u,
+        kAxisStyle = 4u,
+        kAxisMode  = 8u,
+    };
+    unsigned ownAxes() const;
+    void     refreshAppearance(unsigned axlar);
 
     // Den osynliga ROT-panelen: äger fönstrets widget-träd.
     // Ritas/resolvar ALDRIG själv — barnen får innehållsytan direkt.

@@ -96,6 +96,15 @@ target_link_libraries(window_gate PRIVATE glaze)
 add_executable(gradient_gate gradient_gate.cpp)
 target_link_libraries(gradient_gate PRIVATE glaze)
 
+# appearance_gate  UTSEENDET PER FÖNSTER: kedjan eget → ägarens → appens,
+#                  familjens återställning, den platta formen, omritningen av
+#                  de berörda, måtten i första bilden, dialogerna och det
+#                  flytande dockningsfönstret.
+add_executable(appearance_gate appearance_gate.cpp)
+target_link_libraries(appearance_gate PRIVATE glaze)
+target_include_directories(appearance_gate
+                           PRIVATE ${CMAKE_SOURCE_DIR}/Glaze/widgets/src)
+
 # post_gate  TRÅDSÄKER POST: en bakgrundstråd postar
 #            `close()` medan pumpen SOVER i waitEvent — `run()` ska
 #            returnera. Grinden fångar att ett
@@ -364,6 +373,8 @@ target_link_libraries(lift_gate PRIVATE glaze)
 add_test(NAME contrast_gate COMMAND contrast_gate)
 add_test(NAME gradient_gate COMMAND gradient_gate)
 set_tests_properties(gradient_gate PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME appearance_gate COMMAND appearance_gate)
+set_tests_properties(appearance_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 add_test(NAME version_gate COMMAND version_gate)
 add_test(NAME clip_gate COMMAND clip_gate)
 set_tests_properties(clip_gate PROPERTIES TIMEOUT 30)

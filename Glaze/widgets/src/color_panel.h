@@ -159,8 +159,8 @@ public:
     void closing();
 
     // Placerar barnen och svarar med ytans storlek i LOGISKA px. Mäts med
-    // ÄGARENS Ctx (fonten, stilen och skalan är app-globala, och popupen har
-    // ingen font förrän den visats).
+    // ÄGARENS Ctx (popupen ärver ägarens utseende, och den har ingen font
+    // förrän den visats).
     gfx::Sizef layout(const Ctx& c);
 
     // ALLT VISAR FÄRGEN — reglagen, värdena, paletten och hexfältet, med

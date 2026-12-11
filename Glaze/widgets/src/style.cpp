@@ -863,4 +863,12 @@ const Style& defaultStyle(UI u)
     return styleAt(u, 0);
 }
 
+const Style* findStyle(UI u, std::string_view name)
+{
+    for (int i = 0; i < styleCount(u); ++i)
+        if (styleAt(u, i).name && name == styleAt(u, i).name)
+            return &styleAt(u, i);
+    return nullptr;
+}
+
 } // namespace glaze

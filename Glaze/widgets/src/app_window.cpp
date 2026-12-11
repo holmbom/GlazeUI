@@ -204,6 +204,23 @@ protected:
     MeasureScope measureScope() const override { return MeasureScope::Root; }
 };
 
+// NAMNLISTENS KANTLUFT vid fönsterknapparna — HÄRLEDD, inte vald: kapseln
+// ska ha samma avstånd till fönsterkanten som till barens över- och
+// underkant, så att dess rundade ände och fönstrets hörn blir KONCENTRISKA
+// (se windowRadius i style.cpp). Läst ur den AKTIVA stilen vid varje
+// mätning, så den följer fönstrets eget utseende och ett stilbyte. En
+// `Spacer` av motviktens skäl: luckan är dragyta.
+class CaptionEdgeGap final : public Spacer {
+public:
+    CaptionEdgeGap() : Spacer(0.0f) {}
+
+protected:
+    gfx::Sizef contentSize(const Ctx& c) const override
+    {
+        return gfx::Sizef{0.5f * (c.style->barHeight - c.style->capsuleH), height};
+    }
+};
+
 // DE ANPASSADE AXLARNA — en regel för mätningen,
 // anpassningen och ritningens fråga.
 bool fitsWidth(SizeToContent s)
@@ -310,19 +327,10 @@ void AppWindow::buildTopBar()
 {
     using CB = CaptionButton;
 
-    // Kantluften är HÄRLEDD, inte vald: kapseln ska ha samma avstånd till
-    // fönsterkanten som till barens över- och underkant, så att dess
-    // rundade ände och fönstrets hörn blir KONCENTRISKA (se windowRadius i
-    // style.cpp). Motviktens bredd (luft + kluster, eller ikonens plats om
-    // den är större) räknas av `CaptionBalance` vid varje mätning.
-    const Style& st  = App::themeState().style;
-    const float  pad = 0.5f * (st.barHeight - st.capsuleH);
-
-    auto gap = [this](float w) {
-        auto* s  = topBar.add<Spacer>(0.0f);
-        s->width = w;
-        topBar.edgeGap_ = s;
-    };
+    // Kantluften (`CaptionEdgeGap`) och motviktens bredd (luft + kluster,
+    // eller ikonens plats om den är större — `CaptionBalance`) räknas ur den
+    // aktiva stilen vid varje mätning.
+    auto gap = [this] { topBar.edgeGap_ = topBar.add<CaptionEdgeGap>(); };
     auto title = [this] {
         topBar.titleBefore_ = topBar.addSpacer();
         topBar.titleLabel_  = topBar.add<Label>(title_);
@@ -361,7 +369,7 @@ void AppWindow::buildTopBar()
     auto balance = [this] { topBar.balance_ = topBar.add<CaptionBalance>(); };
 
 #ifdef __APPLE__
-    gap(pad);
+    gap();
     buttons();
     title();
     balance();
@@ -369,7 +377,7 @@ void AppWindow::buildTopBar()
     balance();
     title();
     buttons();
-    gap(pad);
+    gap();
 #endif
 
     topBar.minButton_->onClick = [this](Widget*, ClickArgs&) { minimize(); };
@@ -487,20 +495,20 @@ float AppWindow::cornerRadius() const
 {
     if (!roundedChrome_ || isMaximized())
         return 0.0f;
-    return App::themeState().style.windowRadius * win_->uiScale();
+    return style().windowRadius * win_->uiScale();
 }
 
 Ctx AppWindow::makeCtx()
 {
-    // Alla TRE axlarna resolvas HÄR, varje gång, ur det APP-GLOBALA state:t
-    // — det är så System-läget följer OS:ets ljus/mörkt (och ett byte av
-    // ritning/tema/mått slår igenom i ALLA fönster) vid nästa repaint utan
-    // omstart eller polling. `ts.style` är ett VÄRDE och alltid giltigt —
-    // ingen nullptr-gren att glömma.
-    auto& ts = App::themeState();
+    // Alla fyra axlarna resolvas HÄR, varje gång, ur läsarna (fönstrets eget,
+    // ägarens, appens) — det är så System-läget följer OS:ets ljus/mörkt och
+    // ett byte slår igenom vid nästa repaint utan omstart eller polling.
+    // Stilen och temat är VÄRDEN och alltid giltiga — ingen nullptr-gren att
+    // glömma.
+    const Theme& t = theme();
     return Ctx{&win_->renderer(), font_.get(), headingFont_.get(),
                win_->uiScale(), win_->contentArea(),
-               &ts.theme.resolve(ts.mode), ts.ui, &ts.style, images_.get(),
+               &t.resolve(themeMode()), ui(), &style(), images_.get(),
                display_.pxPerMm, canvas_.get(), fontSet_.get()};
 }
 
@@ -526,81 +534,167 @@ void AppWindow::measureDisplay()
         invalidate();
 }
 
-// Utseende-API:t — app-globalt: läser/skriver App::themeState och ritar
-// om ALLA öppna fönster. Vilken fönster-instans som anropas kvittar.
-
-// Byte av RITNING återställer tema och mått till familjens defaults
-//: en palett grindad mot ett recept
-// är inte grindad mot ett annat, och en halv kombination är ingen design.
-// Vill man blanda gör man det explicit efteråt.
+// UTSEENDET. Sättarna utan `Window` i namnet är APPENS (glaze::App), läsarna
+// svarar med det som gäller för fönstret: eget val, annars ägarens, annars
+// appens. Ett stängt fönster har ingen ägare (`App::executeClose` nollar den)
+// och läser appens.
 void AppWindow::setUI(UI u)
 {
-    auto& ts = App::themeState();
-    ts.ui    = u;
-    ts.theme = defaultTheme(u);
-    ts.style = defaultStyle(u);
-    App::reloadFontsAll();       // nya måtten kan bära en annan fontstorlek
-    App::applyContentSizeAll();  // …och en annan chrome-höjd
-    App::invalidateAll();
+    App::setUI(u);
 }
 
 UI AppWindow::ui() const
 {
-    return App::themeState().ui;
+    if (ownUI_)
+        return *ownUI_;
+    return owner_ ? owner_->ui() : App::ui();
 }
 
 void AppWindow::setStyle(const Style& s)
 {
-    App::themeState().style = s;   // KOPIA — se ThemeState i app.h
-    // Måtten äger UI-fontens storlek: utan omladdning ritas de nya måtten
-    // med gamla fontens radhöjd och varje autostorlek blir fel. No-op när
-    // storleken är oförändrad (reloadFontsAll jämför).
-    App::reloadFontsAll();
-    // Chromets höjd är också stilmått (`barHeight`/`statusBarH`), så en
-    // begärd INNEHÅLLSSTORLEK måste räknas om — annars gäller löftet
-    // bara fram till första stilbytet.
-    App::applyContentSizeAll();
-    App::invalidateAll();
+    App::setStyle(s);
 }
 
 const Style& AppWindow::style() const
 {
-    const auto& ts = App::themeState();
-    return ts.style;
+    if (ownStyle_)
+        return *ownStyle_;
+    return owner_ ? owner_->style() : App::style();
 }
 
 void AppWindow::setColorsLight(const Theme::Colors& c)
 {
-    App::themeState().theme.light.colors = c;
-    App::invalidateAll();
+    App::setColorsLight(c);
 }
 
 void AppWindow::setColorsDark(const Theme::Colors& c)
 {
-    App::themeState().theme.dark.colors = c;
-    App::invalidateAll();
+    App::setColorsDark(c);
 }
 
 void AppWindow::setTheme(const Theme& t)
 {
-    App::themeState().theme = t;
-    App::invalidateAll();
+    App::setTheme(t);
 }
 
 const Theme& AppWindow::theme() const
 {
-    return App::themeState().theme;
+    if (ownTheme_)
+        return *ownTheme_;
+    return owner_ ? owner_->theme() : App::theme();
 }
 
 void AppWindow::setThemeMode(ThemeMode m)
 {
-    App::themeState().mode = m;
-    App::invalidateAll();
+    App::setThemeMode(m);
 }
 
 ThemeMode AppWindow::themeMode() const
 {
-    return App::themeState().mode;
+    if (ownMode_)
+        return *ownMode_;
+    return owner_ ? owner_->themeMode() : App::themeMode();
+}
+
+// FÖNSTRETS EGNA VAL. Byte av ritning återställer fönstrets tema och mått
+// till familjens förval av `App::setUI`s skäl; `std::nullopt` släpper alla
+// tre, så fönstret ärver en hel design igen och inte en halv.
+void AppWindow::setWindowUI(std::optional<UI> u)
+{
+    if (u) {
+        ownUI_    = *u;
+        ownTheme_ = defaultTheme(*u);
+        ownStyle_ = defaultStyle(*u);
+    } else {
+        ownUI_.reset();
+        ownTheme_.reset();
+        ownStyle_.reset();
+    }
+    refreshAppearance(kAxisUI | kAxisTheme | kAxisStyle);
+}
+
+void AppWindow::setWindowTheme(std::optional<Theme> t)
+{
+    ownTheme_ = std::move(t);
+    refreshAppearance(kAxisTheme);
+}
+
+void AppWindow::setWindowTheme(UI u, std::string_view name)
+{
+    const Theme* t = findTheme(u, name);
+    if (!t) {
+        gfx::log("AppWindow::setWindowTheme: ritningen har inget tema \"%.*s\" "
+                 "— fönstrets tema ändras inte",
+                 static_cast<int>(name.size()), name.data());
+        return;
+    }
+    setWindowTheme(std::optional<Theme>(*t));
+}
+
+void AppWindow::setWindowStyle(std::optional<Style> s)
+{
+    ownStyle_ = std::move(s);
+    refreshAppearance(kAxisStyle);
+}
+
+void AppWindow::setWindowStyle(UI u, std::string_view name)
+{
+    const Style* s = findStyle(u, name);
+    if (!s) {
+        gfx::log("AppWindow::setWindowStyle: ritningen har ingen stil \"%.*s\" "
+                 "— fönstrets stil ändras inte",
+                 static_cast<int>(name.size()), name.data());
+        return;
+    }
+    setWindowStyle(std::optional<Style>(*s));
+}
+
+void AppWindow::setWindowThemeMode(std::optional<ThemeMode> m)
+{
+    ownMode_ = m;
+    refreshAppearance(kAxisMode);
+}
+
+unsigned AppWindow::ownAxes() const
+{
+    unsigned m = 0;
+    if (ownUI_)
+        m |= kAxisUI;
+    if (ownTheme_)
+        m |= kAxisTheme;
+    if (ownStyle_)
+        m |= kAxisStyle;
+    if (ownMode_)
+        m |= kAxisMode;
+    return m;
+}
+
+// EN VÄG för en ändring av utseendet på `axlar` — appens (`App::
+// appearanceChanged`, med fönstrets egna axlar bortmaskade) och fönstrets
+// egen. Epoken stegas först, också för ett stängt fönster: stilen och temat
+// ändras PÅ PLATS (samma adress i en `Ctx`), så mätcachen ser inte bytet
+// själv. Ett öppet fönster laddar om fonten och räknar om innehållsstorleken
+// när måtten kan ha ändrats (Style äger fontstorleken och chromets höjd —
+// fonten först, för måtten mäts mot radhöjden; båda är no-op när inget
+// ändrats), och ritas om. Sedan de ägda som ärver axlarna, över en kopia:
+// en krok får stänga ett ägt fönster.
+void AppWindow::refreshAppearance(unsigned axlar)
+{
+    detail::bumpHandlerEpoch();
+    if (!open_)
+        return;
+    if (axlar & (kAxisUI | kAxisStyle)) {
+        reloadFont();
+        applyContentSize();
+    }
+    invalidate();
+    const std::vector<AppWindow*> ägda = owned_;
+    for (AppWindow* w : ägda) {
+        if (std::find(owned_.begin(), owned_.end(), w) == owned_.end())
+            continue;
+        if (const unsigned m = axlar & ~w->ownAxes())
+            w->refreshAppearance(m);
+    }
 }
 
 void AppWindow::setWindowGradient(std::optional<WindowGradient> g)
@@ -611,6 +705,7 @@ void AppWindow::setWindowGradient(std::optional<WindowGradient> g)
 
 const WindowGradient& AppWindow::windowGradient() const
 {
+    // Gradienten ärvs inte från ägaren: fönstrets egen, annars appens.
     return gradient_ ? *gradient_ : App::themeState().gradient;
 }
 
@@ -637,7 +732,7 @@ gfx::Color AppWindow::windowBackgroundAt(const Ctx& c, float x, float y) const
     const gfx::Sizef      sz  = clientSize();
     if (transparent_ || !g.active() || sz.w <= 0.0f || sz.h <= 0.0f)
         return col.windowBg;
-    const bool  mörkt = c.theme == &App::themeState().theme.dark;
+    const bool  mörkt = c.theme == &theme().dark;
     const float u     = std::clamp(x / (sz.w * c.scale), 0.0f, 1.0f);
     const float v     = std::clamp(y / (sz.h * c.scale), 0.0f, 1.0f);
     const gfx::Color topp =
@@ -655,7 +750,7 @@ void AppWindow::drawWindowGradient(const Ctx& c, const gfx::Rectf& client)
     if (transparent_ || !g.active())
         return;
     const auto& col   = c.theme->colors;
-    const bool  mörkt = c.theme == &App::themeState().theme.dark;
+    const bool  mörkt = c.theme == &theme().dark;
     if (roundedChrome_)
         c.r->pushClip(client, cornerRadius());
     c.r->fillRectCorners(client,
@@ -763,13 +858,19 @@ void AppWindow::showOwned(AppWindow* owner)
     // grab ut med A kvar, och A revs därefter fast B fanns. Verkställ den
     // uppskjutna stängningen här i stället, före OS-fönstret.
     //
-    // ANKARET ÄR `owner`, inte `this`: vår egen `owner_` sätts först långt
-    // nedanför (efter init), så `this` hade haft en TOM ägarkedja — och en
-    // nästlad popup (undermeny i en meny) hade då stängt sin egen förälder.
-    // `owner` bär kedjan som ska överleva; vi själva är ännu inte öppna och
-    // hoppas över ändå.
+    // ANKARET ÄR `owner`, inte `this`: vår egen `owner_` sätts först nedanför,
+    // så `this` hade haft en TOM ägarkedja — och en nästlad popup (undermeny i
+    // en meny) hade då stängt sin egen förälder. `owner` bär kedjan som ska
+    // överleva; vi själva är ännu inte öppna och hoppas över ändå.
     if (popup_)
         app->closePopupsNow(owner);
+
+    // ÄGAREN FÖRE ALL MÄTNING: fönstret ärver ägarens utseende (`ui()`,
+    // `style()` …), så innehållsstorleken, rundningen och fonten nedan ska
+    // räknas i den stil fönstret ritas med. Efter popupstängningen, som kan
+    // köra en handler som stänger ägaren. Ett misslyckat init nollar den;
+    // registreringen i ägarens `owned_` sker när fönstret är öppet.
+    owner_ = (owner && owner->open_) ? owner : nullptr;
 
     // RAMEN som valdes medan fönstret var öppet gäller
     // från den här öppningen — före innehållsstorleken, för namnlisten är
@@ -865,8 +966,7 @@ void AppWindow::showOwned(AppWindow* owner)
     // själv och Windows har ingen rundning ännu. De två backendarna tvingar
     // fortfarande bort chromet för en transparent yta, så begäran får inte
     // gå dit förrän de relaxats — annars tappar fönstret sin namnlist.
-    else if (chrome_ == gfx::Chrome::Custom &&
-             App::themeState().style.windowRadius > 0.0f) {
+    else if (chrome_ == gfx::Chrome::Custom && style().windowRadius > 0.0f) {
         desc.transparent = true;
     }
 #endif
@@ -890,8 +990,10 @@ void AppWindow::showOwned(AppWindow* owner)
     // serial, och ingen popup sätter geometri i `onLoad`.
     const bool skjutUpp = !offscreen_ && !popup_;
     desc.hidden = offscreen_ || dold || skjutUpp;   // offscreen: visas aldrig
-    if (!win_->init(desc))                // loggar själv vid fel
+    if (!win_->init(desc)) {              // loggar själv vid fel
+        owner_ = nullptr;
         return;
+    }
 
     // Rundningen bekräftas EFTER init: `desc.transparent` är en BEGÄRAN, och
     // X11 utan ARGB-visual degraderar den till opakt (backenden loggar).
@@ -1005,10 +1107,10 @@ void AppWindow::showOwned(AppWindow* owner)
     // …och utan en tooltip som väntar eller visas: timern dog med
     // det förra OS-fönstret, och dess pekare får inte överleva in i nästa.
     tip_          = ToolTipState{};
-    if (owner && owner->open_) {
-        owner_ = owner;
-        owner->owned_.push_back(this);   // kaskaden: barnen före ägaren
-    }
+    if (owner_ && owner_->open_)
+        owner_->owned_.push_back(this);   // kaskaden: barnen före ägaren
+    else
+        owner_ = nullptr;
     app->windows_.push_back(this);
 
     // SPRÅKET kan ha bytts medan fönstret var stängt — `App::
@@ -1179,7 +1281,7 @@ std::optional<gfx::Pointf> AppWindow::startPlacementFor(
 // i stället för att appen kopierar in `barHeight` i sin egen kod.
 float AppWindow::chromeInsetH() const
 {
-    const Style& st = App::themeState().style;
+    const Style& st = style();
     float        h  = 0.0f;
     if (chrome_ == gfx::Chrome::Custom && topBar.isVisible())
         h += topBar.height > 0.0f ? topBar.height : st.barHeight;

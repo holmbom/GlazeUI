@@ -295,7 +295,7 @@ bool pathExists(const fs::path& p)
 
 // ================================================================== fönstret
 
-FileDialogWindow::FileDialogWindow(FileDialog& cfg)
+FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     : AppWindow(titleFor(cfg)), cfg_(cfg), mode_(cfg.mode())
 {
     setModal(true);
@@ -308,17 +308,18 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg)
     // meddelanderutan; OS-ikonen står kvar.
     appIcon.hide();
 
-    const Style& m        = style();
+    // Måtten i den stil dialogen RITAS med — ägarens, som den ärver när den
+    // öppnas; fönstrets egen läsare svarar med appens så länge det inte har
+    // en ägare.
+    const Style& m        = owner ? owner->style() : style();
     const bool   mappläge = mode_ == FileDialogMode::Folder;
 
-    // STORLEKEN i INNEHÅLLSYTAN, och minimimåttet räknat genom chromet:
-    // `setMinimumSize` talar KLIENTSTORLEK (meddelanderutans fälla), och
-    // skillnaden mellan de två läsarna är exakt namnlistens höjd.
+    // STORLEKEN och minimimåttet i INNEHÅLLSYTAN — chromet räknas in när
+    // fönstret öppnas, i den stil det då har.
     setContentSize(static_cast<int>(std::ceil(m.fileDlgW)),
                    static_cast<int>(std::ceil(m.fileDlgH)));
-    const float chrome = clientSize().h - contentSize().h;
-    setMinimumSize(static_cast<int>(std::ceil(m.fileDlgMinW)),
-                   static_cast<int>(std::ceil(m.fileDlgMinH + chrome)));
+    setMinimumContentSize(static_cast<int>(std::ceil(m.fileDlgMinW)),
+                          static_cast<int>(std::ceil(m.fileDlgMinH)));
 
     // ---- DELARNA, i en ADOPTIONSORDNING som låter varje syskonankare peka
     // BAKÅT (kontraktet i widget.h). Tabbordningen är en annan och sätts
@@ -908,7 +909,7 @@ const std::string& FileDialog::path() const
 DialogResult FileDialog::run(AppWindow& owner)
 {
     paths_.clear();
-    FileDialogWindow w(*this);
+    FileDialogWindow w(*this, &owner);
     w.run(owner);
     return w.accepted() ? DialogResult::OK : DialogResult::Cancel;
 }

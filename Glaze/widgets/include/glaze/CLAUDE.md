@@ -18,9 +18,9 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   Meyers-singleton: EN per process, skapas LAT vid första fönstret (ingen `App
   app;` i main); `gfx::shutdown` i dtorn vid processlut — i DELAT läge i programmets `exit()` av ankaret src/app_anchor.cpp (`detail::shutdownApp`, idempotent `App::shutDown`). Äger fönsterregistret
   (icke-ägande — fönstren är användarens stack-/ medlemsobjekt; utåt:
-  `windows()`/`windowCount()`/`find(titel)` — aktivitetshanterar-ytan), **det
-  app-globala utseendet** (`themeState()` = stil + tema + läge;
-  `invalidateAll()` ritar om varje öppet fönster vid byte), **användarskalan**
+  `windows()`/`windowCount()`/`find(titel)` — aktivitetshanterar-ytan), **appens
+  utseende** (STATISKA `setUI`/`setTheme`/`setStyle`/`setThemeMode`/`setColors*` + läsare — kedjans sista
+  nivå; `appearanceChanged` når bara de fönster som ärver axeln), **användarskalan**
   (`userScale()`/`setUserScale(float)` — app-global multiplikator ovanpå
   OS-skalan, `uiScale() = osScale × userScale`, klampas 0.5–2.0 i gfx; ALLT
   växer, logisk storlek är invarianten; sättaren stänger öppna popups och
@@ -37,9 +37,9 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   frame, som fönstret begär själv, och framens FÖRSTA uppladdning går alltid
   igenom; bilderna, meshar, instanser och punktmoln delar den; 0 och negativt
   (> `PTRDIFF_MAX`) loggas och ändrar inget; `renderContent` lämnar båda
-  till `trim`), **`reloadFontsAll()`/`applyContentSizeAll()`** (ett byte av
-  UI/Style ändrar både fontstorleken och chromets höjd — fonten först, sedan
-  omräkningen, och båda är no-op per fönster när inget ändrats),
+  till `trim`), **`appearanceChanged(axlar)`** (privat: epoken, sedan de ägarlösa
+  fönstrens `refreshAppearance` med deras egna axlar bortmaskade — fonten och
+  innehållsstorleken när måtten kan ha ändrats, vidare genom de ägda),
   **`post(fn)`** (TRÅDSÄKER post till UI-tråden, körd i pump-SVANSEN FÖRE
   `flushPendingCloses()` så en postad `close()` som HANN köras tas i samma
   varv. Den ENDA glaze-funktion som får kallas från en annan tråd;
@@ -91,7 +91,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     sin yta. Rita via `Draw::` mot `c.bounds()` (widget-lokala LOGISKA px,
     origo i eget hörn — `box` är widgetens fysiska rect och sätts av
     ritvandringen); ALLA mått ur `c.style`, ALL färg ur `c.theme->colors`.
-    `ui` = den AKTIVA RITNINGEN och `style` de AKTIVA MÅTTEN (app-globala,
+    `ui` = den AKTIVA RITNINGEN och `style` de AKTIVA MÅTTEN (fönstrets,
     resolvade per repaint) — widgeten switchar på `ui` och läser sina tal ur
     `style`. `images` = per-FÖNSTER texturcachen (assets — FÅR vara null,
     ritkoden kollar). **`headingFont`** = ROLLFONTEN: en FÖNSTERresurs (därför
@@ -527,7 +527,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `setTitle`/`title()`/`setClientSize`/`clientSize()` — genererad kod börjar
   initializeComponent med dem; no-op-säkra före show.
   **`setContentSize(w, h)`/`contentSize()`** (APP_API B2 — INNEHÅLLSYTAN,
-  uppskjutet upplöst; `App::applyContentSizeAll`,
+  uppskjutet upplöst; `refreshAppearance`,
   `Widget::notifyContentInsets`) och **`setMinimumSize`/`setMaximumSize`/
   `isFixedSize()`** (APP_API B1; i innehållsmått `set{Minimum,Maximum,Fixed}ContentSize`, REQ8 21): kontraktet
   står i rot-CLAUDE.md, "Fönstrets storlek, tillstånd och tangenter". **`SizeToContent {Manual, Width, Height,
@@ -611,12 +611,12 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   Grind: `tests/plumbing_gate.cpp`. **NUMPADENS VIKNING** (TODO-post 31) —
   regeln står i rot-CLAUDE.md; grind `tests/numpad_gate.cpp`.
   **Övrigt:** `invalidate()` (= FULL omritning), `invalidateOverlay()`,
-  `setAnimating()`, `setDebugDamage()`, utseende-API:t **`setUI(UI)`/ `ui()`**
-  (ritningen — ÅTERSTÄLLER theme+style till familjens defaults),
-  **`setStyle(const Style&)`/`style()`** (måtten — laddar om fonten i alla
-  öppna fönster, eftersom Style äger `uiFontSize`), `setTheme()`/`theme()`/
-  `setThemeMode()`/`setColorsLight/Dark()` — **APP-GLOBALT**
-  (`App::themeState`): en setter ritar om ALLA öppna fönster. Hooks
+  `setAnimating()`, `setDebugDamage()`, UTSEENDET: läsarna `ui()`/`theme()`/`style()`/`themeMode()` svarar
+  med det som GÄLLER — eget (`setWindowUI`/`setWindowTheme`/`setWindowStyle`/`setWindowThemeMode`, `std::nullopt`
+  ärver; platt form med UI + namn; `setWindowUI` återställer fönstrets tema och stil) → `owner_` → appen; `owner_`
+  sätts FÖRE all mätning i `showOwned`. `setUI`/`setTheme`/`setStyle`/`setThemeMode`/`setColors*` är APPENS
+  (`glaze::App`). `refreshAppearance(axlar)` är EN väg (epoken, font + innehållsstorlek vid UI/Style,
+  `invalidate`, de ägda med `axlar & ~ownAxes()`). Hooks
   `frame(Ctx)`/`event(gfx::Event)`/`overlay(Ctx)` (därefter widgetarnas
   overlay-lager, drag-återkopplingen, damage-debuggen) + protected
   `makeCtx()`. `frame()` MÅSTE rita deterministiskt (körs per damage-rect vid
@@ -652,7 +652,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   ljushetstrappa i theme.cpp och grindade av `tests/contrast_gate.cpp`.
   Namnrymden är PER UI: ett tema slås upp via sin ritning. Fria funktioner **`themeCount(UI)`/`themeAt(UI, i)`/
   `defaultTheme(UI)`** är EN sanning om vilka teman en ritning har (index
-  0 = default). `Variant light/dark` bär `Colors`; `resolve(mode)` frågar
+  0 = default; `findTheme(UI, namn)` slår upp på `name`, nullptr okänt). `Variant light/dark` bär `Colors`; `resolve(mode)` frågar
   `gfx::systemTheme()` per repaint i System. Rollerna (namnen i theme.h) täcker
   kontrollerna, **accentytan** (`accentSurface`… — skild från `accent`: ytan
   som bär vit text och textfärgen är två olika färger), **lamineringen**
@@ -689,11 +689,11 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   Slate, Cad }`** (Slate = basen och `default:`-grenen, en designad
   bas i fyra klasser Yta/Platta/Fält/Spår; **VARJE `draw()` har alla tre
   grenarna, och samma ritning i två familjer är ett SKRIVET beslut i cpp:n**)
-  (VALET — app-globalt, bärs i `Ctx::ui`; varje widget switchar på den själv,
+  (VALET — fönstrets, ärvt, bärs i `Ctx::ui`; varje widget switchar på den själv,
   så en ny ritning kan införas widget för widget) + **`struct Style`**
   (TABELLEN — `Ctx::style`, alla mått i LOGISKA px; bär ett `name`). **VARJE
   UI ÄGER SINA EGNA styles**, precis som sina teman: uppslaget går via
-  **`styleCount(UI)`/`styleAt(UI, i)`/`defaultStyle(UI)`** (index 0 = default)
+  **`styleCount(UI)`/`styleAt(UI, i)`/`defaultStyle(UI)`** (index 0 = default; `findStyle(UI, namn)`)
   och det finns AVSIKTLIGT ingen platt global lista där "Regular" kunde betyda
   vad som helst (talen per ritning står i rot-CLAUDE.md). Fältet
   **`uiFontSize`** är UI-textens storlek (radhöjden sätter golvet för varje
