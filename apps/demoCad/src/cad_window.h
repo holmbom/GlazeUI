@@ -39,6 +39,7 @@ private:
     glaze::ToolButton qatGorOm;
     glaze::ToolButton qatAnpassa;
     glaze::TextInput sokFalt;
+    glaze::ToolButton sokKnapp;
     glaze::ToolButton hjalpKnapp;
     glaze::TabStrip layoutFlikar;
     glaze::Spacer statusFyll;

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -46,16 +47,21 @@ struct Rgba {
     glaze::Bitmap bild() const { return glaze::Bitmap(w, h, px.data()); }
 };
 
-// En FÄRGRUTA med en mörk kant, som en ritnings färglista.
-glaze::Bitmap färgRuta(gfx::Color c)
+// En FÄRGRUTA med en mörk kant, som en ritnings färglista — i `b` från x0.
+void ritaFärgRuta(Rgba& b, int x0, gfx::Color c)
 {
-    Rgba b(kRuta, kRuta);
     const gfx::Color kant{kKantFärg, kKantFärg, kKantFärg, 255};
     for (int y = 0; y < kRuta; ++y)
         for (int x = 0; x < kRuta; ++x) {
             const bool iKant = x == 0 || y == 0 || x == kRuta - 1 || y == kRuta - 1;
-            b.sätt(x, y, iKant ? kant : c);
+            b.sätt(x0 + x, y, iKant ? kant : c);
         }
+}
+
+glaze::Bitmap färgRuta(gfx::Color c)
+{
+    Rgba b(kRuta, kRuta);
+    ritaFärgRuta(b, 0, c);
     return b.bild();
 }
 
@@ -132,15 +138,135 @@ glaze::Bitmap linjetypProv(const std::string& namn)
     return linjeProv(1);
 }
 
-// Lagrens färger i ritningen, i lagerlistans ordning (fältets lagerval).
-struct LagerFärg {
+// Lagren i ritningen, i lagerlistans ordning (fältets lagerval): färgen och om
+// lagret är på och låst — Fönster är släckt och låst, som i lagerpanelen.
+struct LagerData {
     const char* lager;
     const char* färg;
+    bool        på;
+    bool        låst;
 };
-constexpr LagerFärg kLagerFärger[] = {
-    {"0", "Vit"},      {"Väggar", "Vit"}, {"Dörrar", "Gul"}, {"Fönster", "Blå"},
-    {"Möbler", "Cyan"}, {"Mått", "Grön"},  {"Text", "Vit"},
+constexpr LagerData kLager[] = {
+    {"0", "Vit", true, false},       {"Väggar", "Vit", true, false},
+    {"Dörrar", "Gul", true, false},  {"Fönster", "Blå", false, true},
+    {"Möbler", "Cyan", true, false}, {"Mått", "Grön", true, false},
+    {"Text", "Vit", true, false},
 };
+
+// LAGERVALETS BILD — lampan, solen, låset och färgrutan i rad, som ett
+// ritprograms lagerlista: EN bild per rad. Varje ikon i en ruta på
+// `kLagerIkon` px med `kLagerLucka` emellan, formerna i rutans px och
+// kantutjämnade med `kProv` × `kProv` prov per px.
+constexpr int   kLagerIkon   = 16;
+constexpr int   kLagerLucka  = 2;
+constexpr int   kLagerIkoner = 4;
+constexpr int   kProv        = 4;
+// Lampan: kupan och sockeln; tänd gul, släckt grå.
+constexpr float kKupaX = 8.0f, kKupaY = 6.5f, kKupaR = 4.5f;
+constexpr float kSockelX0 = 6.0f, kSockelY0 = 10.5f, kSockelX1 = 10.0f, kSockelY1 = 14.0f;
+constexpr gfx::Color kLampaPå{242, 201, 76, 255};
+constexpr gfx::Color kLampaAv{110, 114, 120, 255};
+constexpr gfx::Color kSockel{170, 172, 175, 255};
+// Solen (lagret är inte fruset): skivan och åtta strålar.
+constexpr float kSolX = 8.0f, kSolY = 8.0f, kSolR = 3.0f;
+constexpr float kStråleIn = 4.5f, kStråleUt = 6.8f, kStråleBredd = 0.6f;
+constexpr int   kStrålar = 8;
+constexpr gfx::Color kSol{245, 166, 35, 255};
+// Låset: kroppen och bygeln, öppen bygel lyft så det syns en lucka.
+constexpr float kKroppX0 = 4.0f, kKroppY0 = 8.0f, kKroppX1 = 12.0f, kKroppY1 = 14.0f;
+constexpr float kBygelX = 8.0f, kBygelY = 6.0f, kBygelIn = 2.0f, kBygelUt = 3.2f;
+constexpr float kBygelLyft = 2.0f;
+constexpr gfx::Color kLås{214, 160, 60, 255};
+
+// Färgen `c` över pixeln med täckningen `t` (rak alfa, "över").
+void blanda(Rgba& b, int x, int y, gfx::Color c, float t)
+{
+    if (t <= 0.0f || x < 0 || y < 0 || x >= b.w || y >= b.h)
+        return;
+    std::uint8_t* p  = b.px.data() + (std::size_t(y) * std::size_t(b.w) + std::size_t(x)) * 4u;
+    const float   sa = t * float(c.a) / 255.0f;
+    const float   da = float(p[3]) / 255.0f;
+    const float   oa = sa + da * (1.0f - sa);
+    const auto    kanal = [&](std::uint8_t s, std::uint8_t d) {
+        return std::uint8_t(std::lround((float(s) * sa + float(d) * da * (1.0f - sa)) / oa));
+    };
+    p[0] = kanal(c.r, p[0]);
+    p[1] = kanal(c.g, p[1]);
+    p[2] = kanal(c.b, p[2]);
+    p[3] = std::uint8_t(std::lround(oa * 255.0f));
+}
+
+// Formen `inne(x, y)` (rutans px) i ruta nummer `ruta`, i färgen `c`.
+template <class F>
+void fyllForm(Rgba& b, int ruta, gfx::Color c, F&& inne)
+{
+    const int x0 = ruta * (kLagerIkon + kLagerLucka);
+    for (int y = 0; y < kLagerIkon; ++y)
+        for (int x = 0; x < kLagerIkon; ++x) {
+            int träff = 0;
+            for (int sy = 0; sy < kProv; ++sy)
+                for (int sx = 0; sx < kProv; ++sx)
+                    träff += inne(float(x) + (float(sx) + 0.5f) / kProv,
+                                  float(y) + (float(sy) + 0.5f) / kProv);
+            blanda(b, x0 + x, y, c, float(träff) / float(kProv * kProv));
+        }
+}
+
+bool iCirkel(float x, float y, float cx, float cy, float r)
+{
+    return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
+}
+
+bool iRuta(float x, float y, float x0, float y0, float x1, float y1)
+{
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+
+glaze::Bitmap lagerBild(const LagerData& l)
+{
+    constexpr double kVarv = 2.0 * std::numbers::pi;
+    Rgba b(kLagerIkoner * kLagerIkon + (kLagerIkoner - 1) * kLagerLucka, kLagerIkon);
+    // Lampan.
+    fyllForm(b, 0, l.på ? kLampaPå : kLampaAv,
+             [](float x, float y) { return iCirkel(x, y, kKupaX, kKupaY, kKupaR); });
+    fyllForm(b, 0, kSockel, [](float x, float y) {
+        return iRuta(x, y, kSockelX0, kSockelY0, kSockelX1, kSockelY1);
+    });
+    // Solen: skivan och strålarna (avståndet till strålens mittlinje).
+    fyllForm(b, 1, kSol, [](float x, float y) {
+        if (iCirkel(x, y, kSolX, kSolY, kSolR))
+            return true;
+        const float dx = x - kSolX, dy = y - kSolY;
+        const float r  = std::sqrt(dx * dx + dy * dy);
+        if (r < kStråleIn || r > kStråleUt)
+            return false;
+        for (int i = 0; i < kStrålar; ++i) {
+            const double v = kVarv * i / kStrålar;
+            if (std::fabs(dx * std::sin(v) - dy * std::cos(v)) <= kStråleBredd)
+                if (dx * std::cos(v) + dy * std::sin(v) > 0.0)
+                    return true;
+        }
+        return false;
+    });
+    // Låset: bygeln (lyft när det är öppet) och kroppen.
+    const float lyft = l.låst ? 0.0f : kBygelLyft;
+    fyllForm(b, 2, kLås, [lyft](float x, float y) {
+        const float cy = kBygelY - lyft;
+        const float dx = x - kBygelX, dy = y - cy;
+        const float r  = std::sqrt(dx * dx + dy * dy);
+        const bool  båge = r >= kBygelIn && r <= kBygelUt && y <= cy;
+        const bool  ben  = y >= cy && y <= kKroppY0 - lyft &&
+                          std::fabs(std::fabs(dx) - (kBygelIn + kBygelUt) / 2.0f) <=
+                              (kBygelUt - kBygelIn) / 2.0f;
+        return båge || ben;
+    });
+    fyllForm(b, 2, kLås, [](float x, float y) {
+        return iRuta(x, y, kKroppX0, kKroppY0, kKroppX1, kKroppY1);
+    });
+    // Färgrutan.
+    ritaFärgRuta(b, (kLagerIkoner - 1) * (kLagerIkon + kLagerLucka), färgFör(l.färg));
+    return b.bild();
+}
 
 // RITYTANS HUD i ritytans lokala logiska px (y nedåt). Färgerna är ritytans,
 // som linjernas: HUD:en står på den mörka ytan också i ljust läge.
@@ -346,11 +472,11 @@ void CadWindow::visaVymeny(glaze::Menu& meny, glaze::Label& etikett)
 void CadWindow::fyllBandbilder()
 {
     sättBilder(lagerVal, [](const std::string& lager) {
-        std::string färg;
-        for (const LagerFärg& l : kLagerFärger)
+        LagerData d{lager.c_str(), "", true, false};
+        for (const LagerData& l : kLager)
             if (lager == l.lager)
-                färg = l.färg;
-        return färgRuta(färgFör(färg));
+                d = l;
+        return lagerBild(d);
     });
     sättBilder(fargVal, [](const std::string& val) { return färgRuta(färgFör(val)); });
     sättBilder(tjocklekVal, [](const std::string& val) { return linjeProv(tjocklekPx(val)); });

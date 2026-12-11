@@ -18,7 +18,8 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
 
 - **`cad_window.h/.glazeui/.cpp`** — huvudfönstret, en TRIPLETT: hela fönstret
   står i `.glazeui` (hård regel 8) — namnlistens barn (snabbåtkomstfältet med
-  anpassa-menyn ▾, sökrutan, hjälpen; titeln mitt i fönstret,
+  ångra ▾ och gör om ▾ som DELADE glyfknappar och anpassa-menyn ▾, sökrutan med
+  sin glyf, hjälpen ▾; titeln mitt i fönstret,
   `topBar.setCenterTitle`), programmenyn på den stora programikonen,
   menyfliksfältet `menyband` (fliken Start med grupperna Rita, Ändra,
   Kommentarer, Lager, Block, Egenskaper med dialogstartare, Grupper, Verktyg,
@@ -56,7 +57,8 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   `.cpp` bär `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden
   (`ui=Cad theme=cad(Graphite)`) beskriver bara ritbordet — och palettens BILDER, som `.glazeui` inte bär:
   färgrutorna, färghjulet och linjeproven (`Bitmap`s i sitt förhållande, `fyllEgenskapsbilder`; menyfliksfältets
-  lager-, färg-, linjetjockleks- och linjetypslistor samma bilder genom `fyllBandbilder`), och
+  färg-, linjetjockleks- och linjetypslistor samma bilder genom `fyllBandbilder`, och lagervalet EN bild per
+  rad med lampan, solen, låset och färgrutan, `lagerBild`, kantutjämnade former i appens pixlar), och
   "Välj färg…", som POSTAR färgdialogen (händelsen kommer ur vallistans popup) och lägger färgen i listan.
   **`roundtrip_gate` läser filen byte-identiskt och med spar-policyn** — en
   handredigering ska stå i GlazeBuilders kanoniska form (block per medlem i

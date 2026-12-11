@@ -57,11 +57,17 @@ void CadWindow::initializeComponent()
     qatAngra.setImg(glaze::stockIcon(glaze::StockIcon::Undo, 16, glaze::IconStyle::Auto));
     qatAngra.setGlyphOnly(true);
     qatAngra.setToolTip("Ångra (Ctrl+Z)");
+    qatAngra.setSplit(true);
+    qatAngra.addItem({}, "Linje");
+    qatAngra.addItem({}, "Flytta");
+    qatAngra.addItem({}, "Rotera");
 
     qatGorOm.name = "qatGorOm";
     qatGorOm.setImg(glaze::stockIcon(glaze::StockIcon::Redo, 16, glaze::IconStyle::Auto));
     qatGorOm.setGlyphOnly(true);
     qatGorOm.setToolTip("Gör om (Ctrl+Y)");
+    qatGorOm.setSplit(true);
+    qatGorOm.addItem({}, "Skala");
 
     qatAnpassa.name = "qatAnpassa";
     qatAnpassa.setImg(glaze::stockIcon(glaze::StockIcon::ChevronDown, 16, glaze::IconStyle::Auto));
@@ -82,10 +88,21 @@ void CadWindow::initializeComponent()
     sokFalt.width = 200;
     sokFalt.dock = glaze::Dock::Right;
 
+    sokKnapp.name = "sokKnapp";
+    sokKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Search, 16, glaze::IconStyle::Auto));
+    sokKnapp.setGlyphOnly(true);
+    sokKnapp.setToolTip("Sök");
+    sokKnapp.dock = glaze::Dock::Right;
+
     hjalpKnapp.name = "hjalpKnapp";
     hjalpKnapp.setImg(glaze::stockIcon(glaze::StockIcon::Help, 16, glaze::IconStyle::Auto));
     hjalpKnapp.setGlyphOnly(true);
     hjalpKnapp.setToolTip("Hjälp (F1)");
+    hjalpKnapp.setSplit(true);
+    hjalpKnapp.addItem({}, "Hjälp");
+    hjalpKnapp.addItem({}, "Kortkommandon");
+    hjalpKnapp.addSeparator({});
+    hjalpKnapp.addItem({}, "Om demoCad");
     hjalpKnapp.dock = glaze::Dock::Right;
 
     layoutFlikar.name = "layoutFlikar";
@@ -1110,6 +1127,7 @@ void CadWindow::initializeComponent()
     topBar.adopt(qatGorOm);
     topBar.adopt(qatAnpassa);
     topBar.adopt(sokFalt);
+    topBar.adopt(sokKnapp);
     topBar.adopt(hjalpKnapp);
     statusBar.adopt(layoutFlikar);
     statusBar.adopt(statusFyll);
