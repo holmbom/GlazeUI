@@ -37,6 +37,11 @@ add_library(glaze_ipc ${_glaze_lib_type}
     src/command_line.cpp   # ren std — kommandoradens regler
     src/environment.cpp    # ren std — miljöns sammanslagning
     src/process.cpp        # processens fasad: väntartråden och leveransen
+    src/frame.cpp          # ren std — formatet på ledningen
+    src/channel_core.cpp   # ren std — kanalens bokföring och mottryck
+    src/channel_runner.cpp # en körning: I/O-tråden och leveransen
+    src/channel.cpp        # Server, Client och namnets regler
+    src/single_instance.cpp # en instans: tävlingen och kvittensen
 )
 if(GLAZE_SHARED)
     _glaze_shared_library(glaze_ipc glaze_ipc)   # libglaze_ipc.dll/.so/.dylib
@@ -52,6 +57,7 @@ if(WIN32)
     target_sources(glaze_ipc PRIVATE
         src/os_win.cpp       # UTF-16, systemets feltexter, miljön, jobbstarten
         src/process_win.cpp  # CreateProcessW i ett jobb, argumentlistan citerad
+        src/channel_win.cpp  # named pipes, överlappad I/O, DACL och identitet
     )
     # advapi32: SID och säkerhetsbeskrivningar · user32: AllowSetForegroundWindow
     # · shell32: CommandLineToArgvW. Alla tre är OS-komponenter i System32.
@@ -60,6 +66,7 @@ else()
     target_sources(glaze_ipc PRIVATE
         src/os_posix.cpp     # errno-texter, CLOEXEC, miljön, PATH-sökningen
         src/process_posix.cpp   # posix_spawn i en egen grupp
+        src/channel_posix.cpp   # Unix-socket, poll, låset och motpartens uid
     )
 endif()
 if(APPLE)

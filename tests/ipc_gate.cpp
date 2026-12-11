@@ -21,14 +21,38 @@
 //      NotFound · P8 .bat vägras (Windows) · P9 `onExit` exakt en gång, i
 //      dräneringens tråd, också efter `kill()`
 //
+//   N  namnen (N1) och kanalens väg med SID och session (N2)
+//   F  formatet: F1/F5 tillbaka, F2 en byte i taget, F3 taket före
+//      allokering, F4 magi/version/reserverat, F6 argumentpaketet
+//   K  kanalen: K1 anslutning och meddelanden åt båda håll (också köat före
+//      anslutningen) · K2 1000 i ordning · K3/K4 en rå klient med för stor
+//      längd eller fel magi stängs, servern tjänar vidare · K5 tyst klient
+//      stängs inom 3 s · K6 maxConnections · K7 AddressInUse · K8 NotFound
+//      direkt · K9 väntar in en server · K10 inget efter stop(), namnet
+//      ledigt · K11 mottrycket i kärnan · K12 en handler som river sin Server
+//   S  säkerheten: Windows S1w ägaren och EN tillåt-ACE, S2w ingen
+//      fjärrklient (överhoppat när SMB inte svarar), S4w ett kapat namn;
+//      POSIX S1p katalogen 0700 och socketen 0600
+//   I  en instans: I1 grinden primär och proben sekundär med argumenten och
+//      arbetskatalogen · I2 fyra samtidiga ger exakt en primär · I3
+//      felaktig nyttolast utan kvittens · I5 en primär som aldrig kvitterar
+//
 // SABOTAGEN som ska fälla den: jobbet eller SETPGROUP borttaget (P5),
 // `findProgram` som söker i arbetskatalogen (E3), .bat som släpps igenom
 // (P8), citeringen borttagen ur argumentlistan (P2), `onExit` efter
-// destruktorn (P6).
+// destruktorn (P6), FILE_FLAG_FIRST_PIPE_INSTANCE borttagen (S4w),
+// PIPE_REJECT_REMOTE_CLIENTS borttagen (S2w), Everyone i DACL:en (S1w),
+// taket i läsaren borttaget (F3/K3), hello-tidsgränsen borttagen (K5),
+// `flock` borttagen (I2), argumentvalideringen borttagen (I3/F6),
+// inkorgens tak borttaget (K11), leverans efter stop (K10).
 //
-// VAD DEN INTE MÄTER: macOS och Linux (blinda — doc/os), gruppolicy och EDR
-// (doc/os), den riktiga UI-bryggan (threads_ui_gate).
+// VAD DEN INTE MÄTER: macOS och Linux (blinda — doc/os), en annan användare,
+// en annan session och en annan integritetsnivå (doc/os), serverns
+// personifieringsnivå (klientens SECURITY_IDENTIFICATION — doc/os), en
+// primär som dödas och efterträds (doc/os), gruppolicy och EDR (doc/os), den
+// riktiga UI-bryggan (threads_ui_gate).
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -43,18 +67,27 @@
 #include <thread>
 #include <vector>
 
+#include <glaze_ipc/channel.h>
 #include <glaze_ipc/command_line.h>
 #include <glaze_ipc/environment.h>
 #include <glaze_ipc/process.h>
+#include <glaze_ipc/single_instance.h>
 #include <glaze_threads/context.h>
+
+#include "channel_core.h"  // Ipc/src — kärnans mottryck (K11)
+#include "channel_sys.h"   // Ipc/src — grindens råa klient och server
+#include "frame.h"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <aclapi.h>
 #else
 #include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 namespace {
@@ -453,6 +486,511 @@ void fallProcessen()
 #endif
 }
 
+// ================================================================== N
+
+std::string nyttNamn()
+{
+    auto n = ipc::uniqueName("gate");
+    return n ? *n : std::string("gate-fel");
+}
+
+void fallNamnen()
+{
+    check(ipc::isValidName("a") && ipc::isValidName("min-app.v2_x") &&
+              ipc::isValidName(std::string(32, 'a')),
+          "N1: giltiga namn");
+    for (const char* fel : {"", "A", "a/b", "a\\b", "..", ".a", "-a", "a b", "å"})
+        check(!ipc::isValidName(fel), std::string("N1: ogiltigt namn '") + fel + "'");
+    check(!ipc::isValidName(std::string(33, 'a')), "N1: 33 tecken är för långt");
+    const auto u = ipc::uniqueName("gate");
+    check(u && ipc::isValidName(*u) && u->rfind("gate-", 0) == 0 && u->size() == 21,
+          "N1: uniqueName", u ? *u : u.error());
+    check(!ipc::uniqueName("ALDRIG"), "N1: uniqueName vägrar ett ogiltigt prefix");
+
+    const auto väg = glaze::ipc::sys::channelPath("gate-n2");
+    check(väg.ok(), "N2: vägen räknas", väg ? *väg : väg.error());
+    if (!väg)
+        return;
+#ifdef _WIN32
+    DWORD sess = 0;
+    ProcessIdToSessionId(GetCurrentProcessId(), &sess);
+    check(väg->rfind("\\\\.\\pipe\\glaze-ipc.S-1-", 0) == 0 &&
+              väg->size() > 8 &&
+              väg->compare(väg->size() - 8, 8, ".gate-n2") == 0 &&
+              väg->find("." + std::to_string(sess) + ".gate-n2") != std::string::npos,
+          "N2: pipe-namnet bär SID och session", *väg);
+#else
+    check(väg->find("/glaze-ipc/gate-n2.") != std::string::npos && (*väg)[0] == '/',
+          "N2: socketen ligger i användarkatalogen med sessionen sist", *väg);
+#endif
+}
+
+// ================================================================== F
+
+void fallFormatet()
+{
+    namespace fr = glaze::ipc::frame;
+    std::vector<std::string> ut;
+    fr::Reader               r(16);
+    const std::string        ström = fr::hello() + fr::encode("hej") + fr::encode("") +
+                              fr::encode("världen");
+    check(r.feed(ström, ut).ok() && ut == std::vector<std::string>{"hej", "", "världen"},
+          "F1/F5: koda och avkoda tillbaka, noll byte är ett meddelande");
+    fr::Reader               r2(16);
+    std::vector<std::string> ut2;
+    bool                     ok = true;
+    for (const char c : ström)
+        ok = ok && r2.feed(std::string_view(&c, 1), ut2).ok();
+    check(ok && ut2 == ut, "F2: en byte i taget");
+    fr::Reader               r3(16);
+    std::vector<std::string> ut3;
+    const auto               stor = r3.feed(fr::hello() + fr::encode(std::string(17, 'x')), ut3);
+    check(!stor && stor.code() == ipc::Code::Protocol && ut3.empty(),
+          "F3: maxMessage + 1 är Protocol, inget meddelande");
+    fr::Reader r4(16);
+    std::string felMagi = fr::hello();
+    felMagi[0]          = 'X';
+    check(!r4.feed(felMagi, ut3), "F4: fel magi");
+    fr::Reader  r5(16);
+    std::string felVer = fr::hello();
+    felVer[4]          = 2;
+    check(!r5.feed(felVer, ut3), "F4: fel version");
+    fr::Reader  r6(16);
+    std::string res = fr::hello();
+    res[7]          = 1;
+    check(!r6.feed(res, ut3), "F4: reserverade bitar");
+
+    const fr::Arguments a{{"a", "", "åäö"}, "C:/x"};
+    const auto          tillbaka = fr::decodeArguments(fr::encodeArguments(a));
+    check(tillbaka && tillbaka->arguments == a.arguments &&
+              tillbaka->workingDirectory == a.workingDirectory,
+          "F6: argumentpaketet tillbaka");
+    std::string skräp = fr::encodeArguments(a) + "x";
+    check(!fr::decodeArguments(skräp), "F6: skräp efter slutet avvisas");
+    std::string kort = fr::encodeArguments(a);
+    kort.pop_back();
+    check(!fr::decodeArguments(kort), "F6: en längd förbi slutet avvisas");
+    std::string nul = fr::encodeArguments({{std::string("a\0b", 3)}, ""});
+    check(!fr::decodeArguments(nul), "F6: NUL i ett argument avvisas");
+    std::string många;
+    for (std::uint32_t v : {1u, 0u, fr::kMaxArguments + 1})
+        for (int i = 0; i < 4; ++i)
+            många += static_cast<char>((v >> (8 * i)) & 0xFF);
+    check(!fr::decodeArguments(många), "F6: för många argument avvisas");
+}
+
+// ================================================================== K
+
+struct ServerRigg {
+    Manuell                     k;
+    ipc::Server                 s{k};
+    std::vector<ipc::ConnectionId> anslutna;
+    std::vector<std::string>    fick;
+    std::vector<ipc::Error>     slut;
+    ServerRigg()
+    {
+        s.onConnect    = [this](ipc::Server&, ipc::ConnectArgs& e) { anslutna.push_back(e.connection); };
+        s.onMessage    = [this](ipc::Server&, ipc::MessageArgs& e) { fick.push_back(e.data); };
+        s.onDisconnect = [this](ipc::Server&, ipc::DisconnectArgs& e) { slut.push_back(e.error); };
+    }
+};
+
+struct KlientRigg {
+    Manuell                  k;
+    ipc::Client              c{k};
+    bool                     ansluten = false;
+    std::vector<std::string> fick;
+    std::vector<ipc::Error>  slut;
+    KlientRigg()
+    {
+        c.onConnect    = [this](ipc::Client&, ipc::ConnectArgs&) { ansluten = true; };
+        c.onMessage    = [this](ipc::Client&, ipc::MessageArgs& e) { fick.push_back(e.data); };
+        c.onDisconnect = [this](ipc::Client&, ipc::DisconnectArgs& e) { slut.push_back(e.error); };
+    }
+};
+
+bool pumpBåda(Manuell& a, Manuell& b, const std::function<bool()>& klart, int ms)
+{
+    return pumpUntil(a, [&] { b.dränera(); return klart(); }, ms);
+}
+
+void fallKanalen()
+{
+    namespace sys = glaze::ipc::sys;
+    namespace fr  = glaze::ipc::frame;
+    // ---- K1, K2
+    {
+        ServerRigg      s;
+        const std::string n = nyttNamn();
+        const auto      l = s.s.listen(n);
+        check(l.ok(), "K1: (riggen) servern lyssnar", l.error());
+        if (!l)
+            return;
+        KlientRigg k;
+        k.c.connect(n, std::chrono::seconds(2));
+        k.c.send("före anslutningen");
+        check(pumpBåda(s.k, k.k, [&] { return k.ansluten && !s.anslutna.empty(); }, 10000),
+              "K1: anslutning och hello åt båda håll");
+        check(k.c.serverProcessId() > 0, "K1: serverns process-id");
+        s.s.send(s.anslutna.front(), "från servern");
+        check(pumpBåda(s.k, k.k, [&] { return !s.fick.empty() && !k.fick.empty(); }, 10000) &&
+                  s.fick.front() == "före anslutningen" && k.fick.front() == "från servern",
+              "K1: ett meddelande åt båda håll (också köat före anslutningen)");
+        for (int i = 0; i < 1000; ++i)
+            k.c.send(std::to_string(i));
+        pumpBåda(s.k, k.k, [&] { return s.fick.size() >= 1001; }, 10000);
+        bool iOrdning = s.fick.size() == 1001;
+        for (int i = 0; iOrdning && i < 1000; ++i)
+            iOrdning = s.fick[static_cast<std::size_t>(i) + 1] == std::to_string(i);
+        check(iOrdning, "K2: 1000 meddelanden i ordning", std::to_string(s.fick.size()));
+
+        // ---- K7
+        ipc::Server andra;
+        const auto  upptagen = andra.listen(n);
+        check(!upptagen && upptagen.code() == ipc::Code::AddressInUse,
+              "K7: två listen på samma namn ger AddressInUse", upptagen.error());
+
+        // ---- K10
+        k.c.close();
+        s.s.stop();
+        const std::size_t före = s.fick.size();
+        s.k.dränera();
+        check(s.fick.size() == före && s.slut.empty(),
+              "K10: efter stop() levereras ingenting");
+        ipc::Server tredje;
+        check(tredje.listen(n).ok(), "K10: namnet är ledigt efter stop()");
+    }
+    // ---- K3, K4: rå klient med för stor längd och fel magi; servern tjänar vidare
+    {
+        ServerRigg        s;
+        const std::string n = nyttNamn();
+        ipc::ChannelOptions o;
+        o.maxMessage = 64;
+        s.s.listen(n, o);
+        const auto väg = sys::channelPath(n);
+        auto       rå  = sys::connectOnce(*väg);
+        check(rå.ok(), "K3: (riggen) rå klient", rå ? "" : rå.error());
+        if (rå) {
+            const auto slut = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+            sys::writeAll(**rå, fr::hello() + fr::encode(std::string(65, 'x')), slut);
+            pumpUntil(s.k, [&] { return !s.slut.empty(); }, 5000);
+            check(s.slut.size() == 1 && s.slut.front().code == ipc::Code::Protocol &&
+                      s.fick.empty(),
+                  "K3: för stor längd stänger förbindelsen med Protocol");
+        }
+        auto rå2 = sys::connectOnce(*väg);
+        if (rå2) {
+            const auto slut = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+            sys::writeAll(**rå2, "XXXXXXXX", slut);
+            auto svar = sys::readSome(**rå2, slut);   // vårt hello
+            auto eof  = sys::readSome(**rå2, slut);   // sedan stängt
+            check(eof.ok() ? eof->empty() : eof.code() == ipc::Code::Closed,
+                  "K4: fel magi stängs");
+            (void)svar;
+        }
+        KlientRigg k;
+        k.c.connect(n, std::chrono::seconds(2));
+        k.c.send("ok");
+        check(pumpBåda(s.k, k.k, [&] { return !s.fick.empty(); }, 10000) && s.fick.front() == "ok",
+              "K3: servern tjänar en annan klient efteråt");
+    }
+    // ---- K5: en tyst klient stängs inom 3 s utan onConnect
+    {
+        ServerRigg        s;
+        const std::string n = nyttNamn();
+        s.s.listen(n);
+        auto rå = sys::connectOnce(*sys::channelPath(n));
+        if (rå) {
+            const auto start = Clock::now();
+            const auto slut  = start + std::chrono::seconds(5);
+            std::string allt;
+            for (;;) {
+                auto b = sys::readSome(**rå, slut);
+                if (!b || b->empty())
+                    break;
+                allt += *b;
+            }
+            const auto tid = Clock::now() - start;
+            s.k.dränera();
+            check(tid < std::chrono::seconds(3) && s.anslutna.empty(),
+                  "K5: en tyst klient stängs inom 3 s, utan onConnect");
+        }
+    }
+    // ---- K6: maxConnections = 2 → den tredje Refused
+    {
+        ServerRigg        s;
+        const std::string n = nyttNamn();
+        ipc::ChannelOptions o;
+        o.maxConnections = 2;
+        s.s.listen(n, o);
+        KlientRigg a, b, c;
+        a.c.connect(n, std::chrono::seconds(2));
+        b.c.connect(n, std::chrono::seconds(2));
+        pumpUntil(s.k, [&] { a.k.dränera(); b.k.dränera(); return a.ansluten && b.ansluten; }, 10000);
+        c.c.connect(n, std::chrono::seconds(2));
+        pumpUntil(s.k, [&] { c.k.dränera(); return !c.slut.empty() || c.ansluten; }, 10000);
+        check(!c.ansluten && !c.slut.empty(), "K6: den tredje förbindelsen nekas");
+    }
+    // ---- K8, K9
+    {
+        KlientRigg k;
+        const auto start = Clock::now();
+        k.c.connect(nyttNamn());
+        pumpUntil(k.k, [&] { return !k.slut.empty(); }, 5000);
+        check(!k.slut.empty() && k.slut.front().code == ipc::Code::NotFound &&
+                  Clock::now() - start < std::chrono::milliseconds(1000),
+              "K8: connect utan tidsgräns till ett saknat namn ger NotFound direkt");
+        const std::string n = nyttNamn();
+        KlientRigg        k2;
+        k2.c.connect(n, std::chrono::seconds(3));
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        ServerRigg s;
+        s.s.listen(n);
+        check(pumpBåda(s.k, k2.k, [&] { return k2.ansluten; }, 10000),
+              "K9: connect med tidsgräns väntar in en server som startar senare");
+    }
+    // ---- K12: en handler som river sin Server
+    {
+        Manuell                      k;
+        auto                         s = std::make_unique<ipc::Server>(k);
+        const std::string            n = nyttNamn();
+        int                          efter = 0;
+        s->onMessage = [&](ipc::Server&, ipc::MessageArgs&) {
+            ++efter;
+            s.reset();
+        };
+        s->listen(n);
+        KlientRigg kl;
+        kl.c.connect(n, std::chrono::seconds(2));
+        kl.c.send("1");
+        kl.c.send("2");
+        pumpUntil(k, [&] { kl.k.dränera(); return !s; }, 10000);
+        k.dränera();
+        check(!s && efter == 1, "K12: en handler som river sin Server levererar inget mer");
+    }
+}
+
+// K11 — MOTTRYCKET i kärnan, utan OS: inkorgen stannar läsningen vid taket och
+// väcker I/O-tråden när den tömts till hälften; utkön svarar Overflow.
+void fallMottrycket()
+{
+    namespace d = glaze::ipc::detail;
+    namespace fr = glaze::ipc::frame;
+    ipc::ChannelOptions o;
+    o.maxMessage = std::size_t{1} << 20;
+    d::ChannelCore core(d::Mode::Server, o);
+    int            väckt = 0, leveranser = 0;
+    core.setWake([&] { ++väckt; });
+    core.setDeliver([&] { ++leveranser; });
+    const ipc::ConnectionId id = core.opened(1);
+    core.received(id, fr::hello());
+    const std::string mb(o.maxMessage, 'x');
+    int               skickade = 0;
+    while (core.wantsRead() && skickade < 100) {
+        core.received(id, fr::encode(mb));
+        ++skickade;
+    }
+    check(!core.wantsRead() && core.inboxHighWater() <= d::kInboxMax + o.maxMessage,
+          "K11: läsningen stannar vid inkorgens tak",
+          std::to_string(core.inboxHighWater()));
+    check(leveranser == 1, "K11: en leverans åt gången", std::to_string(leveranser));
+    std::size_t tagna = 0;
+    bool        mer   = true;
+    while (mer) {
+        tagna += core.take(mer).size();
+    }
+    check(tagna == static_cast<std::size_t>(skickade) + 1 && väckt >= 1 && core.wantsRead(),
+          "K11: allt kommer fram i ordning, och tömningen väcker läsningen");
+    int köade = 0;
+    while (core.queue(id, mb).ok() && köade < 100)
+        ++köade;
+    const auto full = core.queue(id, mb);
+    check(!full && full.code() == ipc::Code::Overflow && köade > 0,
+          "K11: en full utkö svarar Overflow", std::to_string(köade));
+    check(!core.queue(id, std::string(o.maxMessage + 1, 'y')),
+          "K11: ett meddelande över taket köas inte");
+}
+
+// ================================================================== S
+
+void fallSäkerheten()
+{
+    namespace sys = glaze::ipc::sys;
+#ifdef _WIN32
+    const std::string n = nyttNamn();
+    ipc::Server       s;
+    s.listen(n);
+    const auto   väg  = *sys::channelPath(n);
+    std::wstring wväg(väg.begin(), väg.end());
+    HANDLE       h = CreateFileW(wväg.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr,
+                                 OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION,
+                                 nullptr);
+    check(h != INVALID_HANDLE_VALUE, "S1w: (riggen) pipen går att öppna");
+    if (h != INVALID_HANDLE_VALUE) {
+        PSID                 ägare = nullptr;
+        PACL                 dacl  = nullptr;
+        PSECURITY_DESCRIPTOR sd    = nullptr;
+        GetSecurityInfo(h, SE_KERNEL_OBJECT,
+                        OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, &ägare, nullptr,
+                        &dacl, nullptr, &sd);
+        HANDLE tok = nullptr;
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok);
+        DWORD n2 = 0;
+        GetTokenInformation(tok, TokenUser, nullptr, 0, &n2);
+        std::vector<BYTE> u(n2);
+        GetTokenInformation(tok, TokenUser, u.data(), n2, &n2);
+        CloseHandle(tok);
+        PSID jag = reinterpret_cast<TOKEN_USER*>(u.data())->User.Sid;
+        bool enAce = dacl && dacl->AceCount == 1;
+        if (enAce) {
+            void* ace = nullptr;
+            GetAce(dacl, 0, &ace);
+            auto* a = static_cast<ACCESS_ALLOWED_ACE*>(ace);
+            enAce   = a->Header.AceType == ACCESS_ALLOWED_ACE_TYPE &&
+                    EqualSid(reinterpret_cast<PSID>(&a->SidStart), jag);
+        }
+        check(ägare && EqualSid(ägare, jag) && enAce,
+              "S1w: ägaren är vi och DACL:en har EN tillåt-ACE för vår SID");
+        if (sd)
+            LocalFree(sd);
+        CloseHandle(h);
+    }
+    // S4w: namnet kapat FÖRE oss — listen ska svara AddressInUse.
+    {
+        const std::string  kap  = nyttNamn();
+        const auto         kväg = *sys::channelPath(kap);
+        std::wstring       w(kväg.begin(), kväg.end());
+        HANDLE             rå = CreateNamedPipeW(w.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_BYTE, 1,
+                                                 0, 0, 0, nullptr);
+        ipc::Server        s2;
+        const auto         r = s2.listen(kap);
+        check(!r && r.code() == ipc::Code::AddressInUse,
+              "S4w: ett kapat namn ger AddressInUse (FILE_FLAG_FIRST_PIPE_INSTANCE)", r.error());
+        if (rå != INVALID_HANDLE_VALUE)
+            CloseHandle(rå);
+    }
+    // S2w: en fjärrklient (SMB-loopback) nekas.
+    {
+        std::wstring fjärr = L"\\\\127.0.0.1" + wväg.substr(3);
+        HANDLE       f     = CreateFileW(fjärr.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr,
+                                         OPEN_EXISTING, 0, nullptr);
+        const DWORD  e     = GetLastError();
+        if (f != INVALID_HANDLE_VALUE) {
+            check(false, "S2w: en fjärrklient nekas (PIPE_REJECT_REMOTE_CLIENTS)");
+            CloseHandle(f);
+        } else if (e == ERROR_BAD_NETPATH || e == ERROR_BAD_NET_NAME ||
+                   e == ERROR_NETWORK_UNREACHABLE) {
+            skip("S2w: SMB svarar inte på loopback — fjärrfallet hoppas över");
+        } else {
+            check(true, "S2w: en fjärrklient nekas");
+        }
+    }
+#else
+    const std::string n = nyttNamn();
+    ipc::Server       s;
+    s.listen(n);
+    const auto  väg = *sys::channelPath(n);
+    struct stat kat{}, sock{};
+    const std::string katalog = väg.substr(0, väg.rfind('/'));
+    lstat(katalog.c_str(), &kat);
+    lstat(väg.c_str(), &sock);
+    check(S_ISDIR(kat.st_mode) && (kat.st_mode & 0777) == 0700 && kat.st_uid == geteuid() &&
+              S_ISSOCK(sock.st_mode) && (sock.st_mode & 0777) == 0600 && väg[0] == '/',
+          "S1p: katalogen 0700 och socketen 0600, vår, med en absolut väg");
+#endif
+}
+
+// ================================================================== I
+
+void fallEnInstans()
+{
+    // ---- I1: grinden är primär, proben sekundär
+    {
+        Manuell                    k;
+        const std::string          n = nyttNamn();
+        ipc::SingleInstance        en(n, k);
+        std::vector<ipc::ArgumentsArgs> fick;
+        en.onArguments = [&](ipc::SingleInstance&, ipc::ArgumentsArgs& e) { fick.push_back(e); };
+        const auto roll = en.claim({}, std::chrono::seconds(2));
+        check(roll && *roll == ipc::Role::Primary, "I1: (riggen) grinden blir primär");
+        Körning r;
+        auto    info = probe({"--claim", n, "0", "-", "a b", "åäö"});
+        info.workingDirectory = u8(tempDir());
+        r.p.start(info);
+        check(r.vänta(20000) && r.kod == 0, "I1: proben blir sekundär", std::to_string(r.kod));
+        pumpUntil(k, [&] { return !fick.empty(); }, 5000);
+        std::error_code ec;
+        check(fick.size() == 1 &&
+                  fick.front().arguments == std::vector<std::string>{"a b", "åäö"} &&
+                  fs::equivalent(frånU8(fick.front().workingDirectory), tempDir(), ec) &&
+                  fick.front().processId > 0,
+              "I1: den primära får exakt argumenten och arbetskatalogen");
+    }
+    // ---- I2: fyra samtidigt — exakt en primär
+    {
+        const std::string n   = nyttNamn();
+        const fs::path    fil = tempDir() / "i2.bin";
+        Manuell           k;
+        std::vector<std::unique_ptr<ipc::Process>> p;
+        std::vector<int>  koder;
+        for (int i = 0; i < 4; ++i) {
+            p.push_back(std::make_unique<ipc::Process>(k));
+            p.back()->onExit = [&](ipc::Process&, ipc::ExitArgs& e) { koder.push_back(e.exitCode); };
+            p.back()->start(probe({"--claim", n, "3", u8(fil), "x" + std::to_string(i)}));
+        }
+        pumpUntil(k, [&] { return koder.size() == 4; }, 30000);
+        const auto primära  = std::count(koder.begin(), koder.end(), 10);
+        const auto sekundära = std::count(koder.begin(), koder.end(), 0);
+        std::string s;
+        for (int c : koder)
+            s += std::to_string(c) + " ";
+        check(primära == 1 && sekundära == 3, "I2: exakt en primär av fyra samtidiga", s);
+    }
+    // ---- I3: felaktig nyttolast — ingen kvittens, inget onArguments, den primära lever
+    {
+        namespace sys = glaze::ipc::sys;
+        namespace fr  = glaze::ipc::frame;
+        Manuell             k;
+        const std::string   n = nyttNamn();
+        ipc::SingleInstance en(n, k);
+        int                 antal = 0;
+        en.onArguments = [&](ipc::SingleInstance&, ipc::ArgumentsArgs&) { ++antal; };
+        en.claim({}, std::chrono::seconds(2));
+        auto rå = sys::connectOnce(*sys::channelPath(n));
+        if (rå) {
+            const auto slut = Clock::now() + std::chrono::seconds(5);
+            sys::writeAll(**rå, fr::hello() + fr::encode("skräp"), slut);
+            std::string allt;
+            for (;;) {
+                auto b = sys::readSome(**rå, slut);
+                if (!b || b->empty())
+                    break;
+                allt += *b;
+            }
+            k.dränera();
+            check(allt.find(fr::kAck) == std::string::npos && antal == 0,
+                  "I3: felaktig nyttolast får ingen kvittens och inget onArguments");
+        }
+        Körning r;
+        r.p.start(probe({"--claim", n, "0", "-", "efter"}));
+        r.vänta(20000);
+        pumpUntil(k, [&] { return antal == 1; }, 5000);
+        check(r.kod == 0 && antal == 1, "I3: den primära fungerar efteråt");
+    }
+    // ---- I5: en server som aldrig kvitterar ger Timeout inom tidsgränsen
+    {
+        namespace sys = glaze::ipc::sys;
+        const std::string n   = nyttNamn();
+        auto              lis = sys::openListener(*sys::channelPath(n));
+        ipc::SingleInstance en(n);
+        const auto start = Clock::now();
+        const auto r     = en.claim({}, std::chrono::seconds(1));
+        check(!r && r.code() == ipc::Code::Timeout &&
+                  Clock::now() - start < std::chrono::seconds(3),
+              "I5: en primär som inte kvitterar ger Timeout inom tidsgränsen", r ? "" : r.error());
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -461,9 +999,25 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "-v") == 0)
             g_verbose = true;
     std::printf("ipc_gate — sidopaketet Ipc\n");
+#ifndef _WIN32
+    {
+        // En EGEN baskatalog (0700) — grinden rör inte användarens.
+        const fs::path bas = tempDir() / "bas";
+        std::error_code ec;
+        fs::create_directories(bas, ec);
+        fs::permissions(bas, fs::perms::owner_all, ec);
+        glaze::ipc::sys::setBaseDirectory(u8(bas));
+    }
+#endif
     fallKommandoraden();
     fallMiljön();
     fallProcessen();
+    fallNamnen();
+    fallFormatet();
+    fallKanalen();
+    fallMottrycket();
+    fallSäkerheten();
+    fallEnInstans();
     std::printf("\n%s — %d fall, %d fel, %d överhoppade block\n",
                 g_fails == 0 ? "IPC_GATE GRÖN" : "IPC_GATE FÄLLD", g_cases, g_fails, g_skips);
     if (g_fails != 0)

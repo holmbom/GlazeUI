@@ -10,6 +10,12 @@
 //   --sleep                  sover (tills någon dödar den)
 //   --tree <pidfil>          startar sig själv med --sleep som BARNBARN i samma
 //                            jobb/grupp, skriver barnbarnets pid och sover
+//   --claim <namn> <N> <fil> [arg…]
+//                            glaze::ipc::SingleInstance: SEKUNDÄR ⇒ slutkod 0;
+//                            PRIMÄR ⇒ tar emot N `onArguments`, skriver varje
+//                            argumentlista (längdprefix, en per rad i filen
+//                            efter varandra) och slutar med kod 10;
+//                            tidsgränsen ⇒ 3, ett fel ⇒ 4
 
 #include <chrono>
 #include <cstdint>
@@ -20,7 +26,12 @@
 #include <thread>
 #include <vector>
 
+#include <condition_variable>
+#include <mutex>
+
 #include <glaze_ipc/command_line.h>
+#include <glaze_ipc/single_instance.h>
+#include <glaze_threads/context.h>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -103,6 +114,31 @@ int main(int argc, char** argv)
     }
     if (läge == "--sleep")
         sov();
+    if (läge == "--claim" && a.size() >= 4) {
+        const int               väntade = std::atoi(a[2].c_str());
+        std::mutex              m;
+        std::condition_variable cv;
+        std::string             ut;
+        int                     fick = 0;
+        glaze::ipc::SingleInstance en(a[1], glaze::threads::workerContext());
+        en.onArguments = [&](glaze::ipc::SingleInstance&, glaze::ipc::ArgumentsArgs& e) {
+            std::lock_guard<std::mutex> l(m);
+            ut += längdPrefix({längdPrefix(e.arguments)});
+            ++fick;
+            cv.notify_all();
+        };
+        const auto r = en.claim(std::vector<std::string>(a.begin() + 4, a.end()),
+                                std::chrono::seconds(10));
+        if (!r)
+            return 4;
+        if (*r == glaze::ipc::Role::Secondary)
+            return 0;
+        std::unique_lock<std::mutex> l(m);
+        if (!cv.wait_for(l, std::chrono::seconds(20), [&] { return fick >= väntade; }))
+            return 3;
+        skrivFil(a[3], ut);
+        return 10;
+    }
     if (läge == "--tree" && a.size() >= 2) {
 #ifdef _WIN32
         wchar_t själv[MAX_PATH];

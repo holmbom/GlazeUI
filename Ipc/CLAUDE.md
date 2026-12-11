@@ -47,6 +47,58 @@ står i `glaze_runtime_dlls`.
   CLOEXEC_DEFAULT (macOS), `waitid(WNOWAIT)` — zombien skördas först när barnet
   släpps, så `kill(-pgid)` aldrig träffar ett återanvänt id).
 
+- **`include/glaze_ipc/channel.h`** + `src/channel.cpp` — `Server`/`Client`
+  (`listen` synkront med AddressInUse/Permission direkt; `connect` utan att
+  blockera, utfallet i `onConnect`/`onDisconnect`; `send` köar, också före
+  anslutningen; `onConnect`/`onMessage`/`onDisconnect`/`onError` i
+  kontexten), `ChannelOptions` (maxMessage ≤ 64 MiB, maxConnections ≤ 30),
+  `isValidName` (`[a-z0-9][a-z0-9._-]{0,31}`) och `uniqueName`. Händelserna
+  levereras av mallen `leverera` — en väg för båda.
+- **`include/glaze_ipc/single_instance.h`** + `src/single_instance.cpp` —
+  `SingleInstance::claim` (lyssna → annars anslut, skicka, vänta på
+  kvittensen → annars backoff, inom tidsgränsen) och `onArguments`
+  (`ArgumentsArgs`: argumenten, arbetskatalogen, pid).
+- **`include/glaze_ipc/ipc.h`** — paraplyet.
+- **`src/frame.h/.cpp`** — ren std: hello (8 byte, GLZI + version 1), ramen
+  (u32 LE + data, taket före allokering), argumentpaketet och kvittensen.
+- **`src/channel_core.h/.cpp`** — ren std, ETT lås: förbindelserna, inkorgen
+  (taket `kInboxMax` 4 MiB stannar läsningen, tömning till hälften väcker),
+  utköerna (`kOutboxMax` 8 MiB → Overflow), hello-tidsgränsen (2 s),
+  klientens kö före anslutningen och EN leverans åt gången (`kTakeBudget`
+  64). I läget SingleInstance valideras argumenten och kvitteras I I/O-TRÅDEN
+  (också innan pumpen startat).
+- **`src/channel_runner.h/.cpp`** — `detail::Runner`, EN körning delad av
+  Server, Client och SingleInstance: kärnan, väckaren, `Pool{1}` + `Worker`
+  för I/O-tråden, leveransen som Workerns mellanbesked med körningens token
+  (`stop` = `cancel` + väck + `wait` — inget levereras efteråt) och
+  livstecknet + generationen efter varje handler.
+- **`src/channel_sys.h`** — OS-lagret: `channelPath`, `setBaseDirectory`
+  (grindens krok, POSIX), `Waker`, `openListener`, `runLoop`, och den andra
+  instansens `connectOnce`/`writeAll`/`readSome`/`allowForeground`.
+  **`src/channel_win.cpp`** — named pipes, överlappad I/O och
+  WaitForMultipleObjects (64 handtag ⇒ taket 30), SDDL med ägaren, EN
+  tillåt-ACE och integritetsetiketten NW, FIRST_PIPE_INSTANCE (ACCESS_DENIED
+  och PIPE_BUSY ⇒ AddressInUse), PIPE_REJECT_REMOTE_CLIENTS, klienten med
+  SECURITY_IDENTIFICATION som kontrollerar serverns ägare och session,
+  servern klientens session. **`src/channel_posix.cpp`** — BLIND: katalogen
+  0700 (lstat, ägare, inga rättigheter för andra), socketen 0600, `flock` på
+  `<väg>.lock`, en gammal socket raderas bara under låset, poll, SO_PEERCRED /
+  getpeereid, MSG_NOSIGNAL / SO_NOSIGPIPE, sessionen (macOS SessionGetInfo,
+  Linux 0).
+
+## Säkerheten — svaret om arbetsdatorer
+
+- **EDR och antivirus**: named pipes och Unix-socketar är vardag (webbläsare,
+  editorer). Prefixet `glaze-ipc.` är beskrivande; paketet skriver aldrig i en
+  annan process; den suspenderade starten i ett jobb är webbläsarnas mönster;
+  .bat/.cmd vägras, så inget `cmd.exe /c` startas av paketet.
+- **Gruppolicy**: AppLocker/WDAC som blockerar barnet ger `Permission` med
+  systemets text (1260).
+- **Flera användare och terminalservrar**: SID och session i namnet, DACL:en
+  och sessionskontrollen på båda sidor — ingen krock, ingen åtkomst.
+- **Upphöjd mot vanlig**: integritetsetiketten gör att en vanlig process inte
+  når en upphöjd (`claim` svarar `Permission`) — med flit.
+
 ## Fallgropar
 
 - **Ingen global eller statisk `Process`** — den ska dö före `glaze::App`,
@@ -55,6 +107,25 @@ står i `glaze_runtime_dlls`.
   överlever `kill()`. Windows jobb tar alla.
 - **Linux: barnen ärver grafikkortsvalet** (`DRI_PRIME` …) om appen inte lägger
   `gfx::childEnvironmentRemovals()` som borttagningar — paketet når inte gfx.
+- **OVERLAPPED-livslängden** (channel_win.cpp): varje OVERLAPPED och buffert
+  lever tills operationen avslutats — `~Conn` gör CancelIoEx och
+  GetOverlappedResult(TRUE) före CloseHandle. En stängning medan en skrivning
+  pågår väntar till nästa varv.
+- **`onArguments` sätts före `claim`**: med UI-bryggan levereras inget förrän
+  pumpen kör, men kvittensen går ändå (I/O-tråden).
+- **Med `workerContext` körs händelserna i I/O-tråden** — en handler får då
+  inte stoppa eller riva sitt objekt (poolen hade väntat på sig själv).
+- **Oläst data när servern stänger kan gå förlorad på Windows** — ett ordnat
+  slut är ett meddelande i appens protokoll.
+- **Linux delar kanalen mellan sessioner** för samma användare (ingen
+  sessionsidentitet utan libsystemd).
+
+## Grinden
+
+**`tests/ipc_gate`** (med hjälpprogrammet `tests/ipc_probe`) — C E P N F K S I,
+blocken och sabotagen i filhuvudet. Länkar bara `glaze_ipc` (beviset för att
+paketet står utan `glaze`) och når de interna headrarna (`Ipc/src`) för den
+råa klienten och kärnan. 77 = något kunde inte köras (ingen process, ingen SMB).
 
 - **Inget föränderligt statiskt tillstånd i en header** (dll_gate läser
   `Ipc/`); delat läge ger annars en kopia per modul.
