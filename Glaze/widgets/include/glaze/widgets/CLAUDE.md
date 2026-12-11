@@ -905,7 +905,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   (`childFocusChanged` ritar om). `minLength` är bandets krympgolv. `setProp`: text, band, floating,
   floatable, overflow + Bars.
 - **`tool_button.h`** — `ToolButton : Widget`, VERKTYGSKNAPPEN (`setGlyphOnly`:
-  bara glyfen, en platta vid hover och tryck).
+  bara glyfen, en platta vid hover och tryck; DELAD med poster har den pilen till höger, `showsArrow`).
   Buttons ord: `text` (TrText, INGET `title`-alias), `img`, `imagePos` (de tre
   lägger om syskonen, `relayoutSiblings`); plus `checkable`/`checked` och
   `onChange`/`onCommit` (växlingen; före `onClick`). Tre saker skiljer den från

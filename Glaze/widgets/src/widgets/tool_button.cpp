@@ -275,10 +275,12 @@ gfx::Sizef ToolButton::contentSize(const Ctx& c) const
         gfx::Sizef s{width, height};
         if (s.w > 0.0f && s.h > 0.0f)
             return s;
-        // GLYFLÄGET: stilens glyfbredd och kapselhöjd, text och pil räknas
-        // inte. Axelregeln gäller som för varje knapp.
+        // GLYFLÄGET: stilens glyfbredd och kapselhöjd, texten räknas inte —
+        // pilens ruta bara på en DELAD glyfknapp. Axelregeln gäller som för
+        // varje knapp.
         if (glyphOnly_) {
-            if (s.w <= 0.0f) s.w = c.style->titleGlyphW;
+            if (s.w <= 0.0f)
+                s.w = c.style->titleGlyphW + (showsArrow() ? c.style->toolArrowW : 0.0f);
             if (s.h <= 0.0f) s.h = c.style->capsuleH;
             return s;
         }
@@ -310,15 +312,29 @@ void ToolButton::drawGlyph(const Ctx& c)
         Draw::rect(c, b, m.cornerRadius,
                    hovered() && !down() ? col.capsuleHover : col.capsulePress);
 
+    // Den DELADE glyfknappen (`showsArrow`) har pilen i en ruta till höger,
+    // utan skiljelinje (plattan är hela knappen); glyfen står i resten.
+    const gfx::Rectf pil  = arrowRect(c, b);
+    const gfx::Rectf inne = !showsArrow()    ? b
+                            : form(c).large ? gfx::Rectf{b.x, b.y, b.w, pil.y - b.y}
+                                            : gfx::Rectf{b.x, b.y, pil.x - b.x, b.h};
+    const gfx::Color fg   = på ? col.text : col.textDim;
+    if (showsArrow())
+        Draw::chevron(c,
+                      {pil.x + (pil.w - m.toolArrowGlyph) / 2.0f,
+                       pil.y + (pil.h - m.toolArrowGlyphH) / 2.0f, m.toolArrowGlyph,
+                       m.toolArrowGlyphH},
+                      Dir::Down, Pen{fg, m.borderWidth});
+
     if (på && checked_) {
         Theme::Variant v = *c.theme;
         v.colors.text    = v.colors.accent;
         Ctx g            = c;
         g.theme          = &v;
-        Draw::content(g, b, content(g, v.colors.accent));
+        Draw::content(g, inne, content(g, v.colors.accent));
         return;
     }
-    Draw::content(c, b, content(c, på ? col.text : col.textDim));
+    Draw::content(c, inne, content(c, fg));
 }
 
 void ToolButton::draw(const Ctx& c)
