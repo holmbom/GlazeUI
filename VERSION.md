@@ -21,6 +21,9 @@ versionen sätts.
 
 ## Nästa
 
+## 0.14.0
+
+- **New** — `apps/demoCad` nästan som ett ritprograms standardgränssnitt: egenskapspaletten med urvalsraden, kategorierna, färg- och linjelistorna med sina bilder och färgdialogen; namnlistens snabbåtkomstfält och titeln i mitten; menyfliksfältets Start-flik med tio grupper; ritytan med axlarna, hårkorset, UCS-ikonen och vykuben; kommandoraden över ritytan och Modell/Layout-flikarna i statusraden.
 - **New** — Verktygsknappen: en DELAD glyfknapp (`setGlyphOnly` + `setSplit`) visar pilen i en ruta till höger — glyfen klickar, pilen öppnar menyn (namnlistens ångra ▾).
 - **New** — Textfältet: appens färger — `TextInput::setBackground`/`setColor`/`setPlaceholderColor`, ett fält på en yta som inte är temats.
 - **Fix** — Cad: menyfliksfältets stora ikon är 24 (`Style::ribbonLargeIcon`), så en text på två rader ryms under den i fältets 66 px.
