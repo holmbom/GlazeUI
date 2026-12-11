@@ -130,6 +130,7 @@ bool lika(gfx::Color a, gfx::Color b)
 // RÄKNADE (regel 6: sender är flikkontrollen, värdet läses ur den).
 struct Prov : glaze::TabControl {
     using glaze::TabControl::draw;
+    using glaze::TabControl::hasOpenPopup;
 
     int  byten     = 0;
     int  senaste   = -1;   // selectedIndex() i senaste onChange
@@ -851,6 +852,13 @@ void fallMedFonster()
                 const glaze::TrText alla  = glaze::tr(glaze::str::AllTabs);
                 check(tip == alla, "F11: ☰ har tooltipen \"Alla flikar\"",
                       tip.str());
+                // Ett tryck på ☰ öppnar menyn och väljer ingen flik; Escape
+                // stänger den.
+                w.mus(gfx::EventType::MouseButtonDown, lst.x, lst.y);
+                w.mus(gfx::EventType::MouseButtonUp, lst.x, lst.y);
+                check(f.selectedIndex() == 1 && f.byten == b + 1 && f.hasOpenPopup(),
+                      "F11: ett tryck på ☰ öppnar menyn och väljer ingen flik");
+                w.tangent(gfx::Key::Escape);
                 const gfx::Rectf  sist = w.flik(2);
                 const gfx::Pointf plus = {sist.x + sist.w +
                                               w.style().tabGap * w.skala() +
