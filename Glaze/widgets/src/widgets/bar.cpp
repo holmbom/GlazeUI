@@ -242,12 +242,14 @@ float Bar::topRadius(const Ctx&) const
 // den NEDRE halvan fylls fyrkantigt igen — `Draw::rect` har en radie per
 // FYRKANT, inte per hörn, och en helrundad namnlist hade lämnat två ljusa
 // flisor där den möter innehållet.
-void Bar::fillBody(const Ctx& c, gfx::Color fill) const
+void Bar::fillBody(const Ctx& c) const
 {
-    // Fönstrets gradient syns genom remsan.
-    if (const AppWindow* w = appWindow(); w && w->windowGradient().active())
+    const std::optional<gfx::Color> egen = ownSurface(c);
+    // Fönstrets gradient syns genom en remsa i fönstrets färg.
+    if (const AppWindow* w = appWindow(); !egen && w && w->windowGradient().active())
         return;
-    const gfx::Rectf b = c.bounds();
+    const gfx::Color fill = egen.value_or(c.theme->colors.windowBg);
+    const gfx::Rectf b    = c.bounds();
     const float      r = topRadius(c);
     if (r <= 0.0f) {
         Draw::rect(c, b, 0.0f, fill);
@@ -265,11 +267,12 @@ void Bar::fillBody(const Ctx& c, gfx::Color fill) const
 // gränsar åt höger vid Left och åt vänster vid Right, och luckorna
 // räknas då uppifrån (`left`) och nedifrån (`right`). En bar som inte vetter
 // mot något innehåll (`drawsInnerEdge()`, ett flytande verktygsfält) ritar
-// ingen — vakten står HÄR och inte i varje ritgren, så ingen av de tre kan
+// ingen, och inte heller en bar med EGEN yta (`ownSurface`): där är färgen
+// gränsen. Vakten står HÄR och inte i varje ritgren, så ingen av de tre kan
 // glömma den.
 void Bar::innerEdge(const Ctx& c, gfx::Color col) const
 {
-    if (!drawsInnerEdge())
+    if (!drawsInnerEdge() || ownSurface(c))
         return;
     const gfx::Rectf b  = c.bounds();
     const EdgeInsets in = innerEdgeInsets(c);
@@ -307,13 +310,16 @@ void Bar::draw(const Ctx& c)
     // De fyra tillstånden (princip 7): inget av dem finns på baren SJÄLV.
     // Tillstånden bor i dess BARN (CaptionButton, Label).
     case UI::Glaze:
-        fillBody(c, c.theme->colors.windowBg);
+        fillBody(c);
         innerEdge(c, c.theme->colors.frame);
         break;
 
     // CAD — "en bar är en HÅRLINJE mot innehållet, inte en färgad
     // remsa". Remsan fylls i `windowBg`, inte
     // i `titlebar`: baren FÖRSVINNER visuellt och bara linjen står kvar.
+    // UNDANTAGET är NAMNLISTEN (`TopBar::ownSurface`): den står i `titlebar`
+    // som ett ritprograms chrome, ihop med menyfliksfältets flikrad och
+    // filflikarnas rad, och har ingen linje — färgen är gränsen.
     //
     // Att den fylls ALLS är ett beslut: "ingen fyllning" går tekniskt
     // — men CaptionButtons återställ-glyf måste fylla sitt överlapp med
@@ -322,7 +328,7 @@ void Bar::draw(const Ctx& c)
     // som ingen fyllning och håller chromet helt. TopBar, CaptionButton och
     // den här raden är ETT paket och ändras tillsammans.
     case UI::Cad:
-        fillBody(c, c.theme->colors.windowBg);
+        fillBody(c);
         innerEdge(c, c.theme->colors.frame);
         break;
 
@@ -349,7 +355,7 @@ void Bar::draw(const Ctx& c)
     // läge, den bär saker som har det.
     case UI::Slate:
     default:
-        fillBody(c, c.theme->colors.windowBg);
+        fillBody(c);
         innerEdge(c, c.theme->colors.frame);
         break;
     }

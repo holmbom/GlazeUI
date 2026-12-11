@@ -317,7 +317,7 @@ gfx::Rectf TabControl::stripRect(const Ctx& c, const gfx::Rectf& b) const
 
 gfx::Rectf TabControl::rowRect(const Ctx& c, const gfx::Rectf& b) const
 {
-    return tabrow::tabArea(stripRect(c, b), listButton_, addButton_, false);
+    return tabrow::tabArea(c, stripRect(c, b), listButton_, addButton_, false);
 }
 
 gfx::Rectf TabControl::frameRect(const Ctx& c, const gfx::Rectf& b) const
@@ -397,7 +397,7 @@ bool TabControl::listAt(const Ctx& c, float mx, float my) const
     if (!listButton_)
         return false;
     const gfx::Rectf r = resolve(c);
-    return tabrow::listRect(stripRect(c, Draw::bounds(c, r)), true, false)
+    return tabrow::listRect(c, stripRect(c, Draw::bounds(c, r)), true, false)
         .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
@@ -451,9 +451,10 @@ gfx::Sizef TabControl::contentSize(const Ctx& c) const
 //
 //   SLATE   ramen `border`, ÖPPEN under den valda fliken (`Draw::frameGap`)
 //   GLAZE   samma med familjens bestämda kant (`buttonBorder`)
-//   CAD     en hel hårlinje runt om, i `buttonBorder` — flikarna är
-//           dokumentflikar i den sneda formen (stilens `tabSlant`) på radens
-//           yta (`tabrow::drawRowSurface`) och öppnar inte ramen
+//   CAD     ingen ram: visningsytan står i fönstrets färg (`windowBg`), samma
+//           som den valda dokumentfliken i den sneda formen (stilens
+//           `tabSlant`) på radens yta (`tabrow::drawRowSurface`) — fliken och
+//           sidan går ihop, och färgskiftet mot raden är gränsen
 //
 //   inaktiv  kanterna i `border`
 //   fokus    ingen ring — den valda fliken bär sidans yta, och det är
@@ -480,8 +481,7 @@ void TabControl::draw(const Ctx& c)
 
     switch (c.ui) {
     case UI::Cad:
-        Draw::rect(c, f, 0.0f, col.panel,
-                   Pen{på ? col.buttonBorder : col.border, m.borderWidth});
+        Draw::rect(c, f, 0.0f, col.windowBg);
         break;
     case UI::Glaze:
         Draw::rect(c, f, 0.0f, col.panel);
@@ -518,7 +518,7 @@ void TabControl::draw(const Ctx& c)
                               hovered() && hoverAdd_,
                               pressed() && pressAdd_ && pressStill_, på);
     if (listButton_)
-        tabrow::drawListButton(c, tabrow::listRect(s, true, false),
+        tabrow::drawListButton(c, tabrow::listRect(c, s, true, false),
                                hovered() && hoverList_, listOpen_ && på, på);
 }
 
@@ -680,7 +680,7 @@ void TabControl::openListMenu(const Ctx& c)
     tabrow::openListMenu(
         *this, listMenu_, listOpen_, poster, selectedIndex(),
         [this](int i) { selectFromUser(i, false); },
-        Draw::project(c, r, tabrow::listRect(stripRect(c, Draw::bounds(c, r)), true, false)),
+        Draw::project(c, r, tabrow::listRect(c, stripRect(c, Draw::bounds(c, r)), true, false)),
         [&vakt] { return vakt.ok(); });
 }
 

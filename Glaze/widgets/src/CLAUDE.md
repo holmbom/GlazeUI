@@ -208,7 +208,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   TabStrip, inte menyfliksfältet): med stilens `tabSlant` får varje flik lutningen till sin bredd och ritas som
   ett parallellogram kant i kant (`Draw::slanted`, den valda i `windowBg` med fet rubrik — alla mäts feta med
   `tabSelectedBold` — skarvarna sneda streck), och widgeten fyller raden med `drawRowSurface` (`titlebar`) i
-  stället för baslinjen (`slantedRow`).
+  stället för baslinjen (`slantedRow`; klippet en halv lutning ut, inom widgeten, och ☰ en lutning bredare). Menyfliksfältets valda flik en platta (`raisedSelected`).
 - **`ease.h`** (INTERN) — glidningarnas kurva, kamerans och dockningens.
 - **`row_icon.h/.cpp`** (INTERN) — EN RADS BILD, `glaze::rowicon`: sidan (`side` — satt storlek, storleksklassen,
   `iconFallback`) och rutan i bildens förhållande (`box`, ur `Draw::imageSize`; kvadrat när det inte är känt) och

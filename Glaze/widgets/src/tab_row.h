@@ -86,6 +86,10 @@ struct State {
     bool closable   = false;
     Side side       = Side::Below;
     bool document   = false;   // en rad dokumentflikar (se `naturalWidth`)
+    // Cad: den valda fliken är en PLATTA i `windowBg` på raden — innehållets
+    // yta som sticker upp, utan accentstreck och med texten i `text`
+    // (menyfliksfältets flikrad på `titlebar`). Slate och Glaze rör den inte.
+    bool raisedSelected = false;
 };
 
 // FLIKARNA, klippta mot raden: formen per familj (Slate och Glaze en flik,
@@ -107,11 +111,13 @@ gfx::Color glyphColor(const Ctx& c, bool het, bool på);
 // ---- RADENS KNAPPAR: ☰ (alla flikar, en meny) FÖRST och `+` (ny flik) efter
 // den sista fliken — kvadrater lika tjocka som raden. Ytan `b` är hela raden
 // med knapparna; `vertical` är en stående rad (knapparna uppifrån och nedifrån).
+// I en LIGGANDE rad är ☰ en lutning (`Style::tabSlant`, 0 utom i Cad) bredare:
+// luft på sidorna om tecknet, och plats för det sneda strecket efter det.
 //
-// Flikarnas yta: `b` minus ☰-kvadraten först och `+`-kvadraten sist.
-gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical);
+// Flikarnas yta: `b` minus ☰-knappen först och `+`-kvadraten sist.
+gfx::Rectf tabArea(const Ctx& c, const gfx::Rectf& b, bool list, bool add, bool vertical);
 // ☰ först i raden — tom utan `list`.
-gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical);
+gfx::Rectf listRect(const Ctx& c, const gfx::Rectf& b, bool list, bool vertical);
 // ☰-MENYN, delad av TabControl och TabStrip: en radiopost per flik (den valda
 // ikryssad, flikens bild som postens ikon), öppnad under ☰ (`ankare`, FYSISKA
 // px i fönstret) i menyradens toggle-ordning. `öppen` är ägarens flagga — satt

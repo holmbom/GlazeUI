@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <utility>
 
 #include "glaze/widgets/panel.h"
@@ -68,6 +69,12 @@ public:
     {
         return dock == Dock::Left || dock == Dock::Right;
     }
+
+    // Barens EGEN yta, när den inte är fönstrets. Förvalet `nullopt` är
+    // fönstrets färg (`windowBg`), och fönstrets gradient syns då igenom;
+    // namnlisten svarar i Cad med `titlebar`. Fönsterknapparna läser den —
+    // det är vad som ligger bakom dem.
+    virtual std::optional<gfx::Color> ownSurface(const Ctx&) const { return std::nullopt; }
 
     // Flex-kontraktet (Widget-krokarna): baren placerar sina barn själv.
     bool       placesChildren() const override { return true; }
@@ -144,14 +151,15 @@ private:
     // Den STÅENDE flexen — `placeChild` för `dock` Left/Right.
     gfx::Rectf placeChildVertical(const Widget& child, const Ctx& c) const;
 
-    // Barens YTA — med de övre hörnen rundade när `topRadius()` säger det.
-    // Delad av alla tre ritgrenarna: en kopia per familj hade varit tre
-    // chanser att missa avrundningen i en av dem.
-    void fillBody(const Ctx& c, gfx::Color fill) const;
+    // Barens YTA — `ownSurface()`, annars fönstrets färg — med de övre hörnen
+    // rundade när `topRadius()` säger det. Delad av alla tre ritgrenarna: en
+    // kopia per familj hade varit tre chanser att missa avrundningen i en av dem.
+    void fillBody(const Ctx& c) const;
 
     // Hårlinjen mot INNEHÅLLET — nedåt för en topplist, uppåt för en
     // statusrad, åt höger för en vänsterlist och åt vänster för en högerlist
-    // (`dock` avgör). Alla tre familjerna ritar den.
+    // (`dock` avgör). Alla tre familjerna ritar den — utom en bar med egen
+    // yta (`ownSurface`), där färgen är gränsen.
     void innerEdge(const Ctx& c, gfx::Color col) const;
 
     bool plain_ = false;   // REN RAD

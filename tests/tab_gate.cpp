@@ -944,7 +944,8 @@ void fallMedFonster()
 // gör).
 //
 //   P1  SIDLINJEN ÄR HEL när den valda fliken står i ramens HÖGRA HÖRN
-//       (raden full, den sista vald). Förväntat värde är linjens
+//       (raden full, den sista vald; Slate och Glaze — Cads sida är
+//       fönstrets yta utan ram). Förväntat värde är linjens
 //       EGEN nederdel: varje rad längs ramens högra
 //       kant ska se ut som raden längst ned, och där ska linjen synas mot
 //       ytan. En saknad övre halva ska fälla.
@@ -1094,7 +1095,7 @@ void mät(Fonster& w, const std::string& namn)
     //          rymmer linjens MITT (en hårlinje innanför kanten).
     const bool full = 6.0f * (st.tabMinW + st.tabGap) > w.full.width;
     check(full, namn + " P1: fixturens rad är full (den valda står i hörnet)");
-    {
+    if (w.ui() != glaze::UI::Cad) {   // Cads sida har ingen ram
         const gfx::Rectf r = w.full.resolve(w.full.behaviorCtx());
         const int fel = saknadeRader(b, r, int(std::ceil(r.y + st.tabHeaderH * s)) + 2,
                                      int(std::floor(r.y + r.h)) - 3);

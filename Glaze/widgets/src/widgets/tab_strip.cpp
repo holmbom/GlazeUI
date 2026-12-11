@@ -213,9 +213,9 @@ bool TabStrip::vertical() const
     return alignment_ == Alignment::Left || alignment_ == Alignment::Right;
 }
 
-gfx::Rectf TabStrip::rowRect(const Ctx&, const gfx::Rectf& b) const
+gfx::Rectf TabStrip::rowRect(const Ctx& c, const gfx::Rectf& b) const
 {
-    return tabrow::tabArea(b, listButton_, addButton_, vertical());
+    return tabrow::tabArea(c, b, listButton_, addButton_, vertical());
 }
 
 std::vector<gfx::Rectf> TabStrip::tabRects(const Ctx& c,
@@ -278,7 +278,7 @@ bool TabStrip::listAt(const Ctx& c, float mx, float my) const
     if (!listButton_)
         return false;
     const gfx::Rectf r = resolve(c);
-    return tabrow::listRect(Draw::bounds(c, r), true, vertical())
+    return tabrow::listRect(c, Draw::bounds(c, r), true, vertical())
         .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
@@ -310,7 +310,11 @@ gfx::Sizef TabStrip::contentSize(const Ctx& c) const
                 w += tabrow::naturalWidth(c, h, {&t.text.str(), t.img},
                                           closable_, !stå) +
                      c.style->tabGap;
-            längd = w + (addButton_ ? h : 0.0f) + (listButton_ ? h : 0.0f);
+            // ☰-knappens längd är flikradens (en lutning bredare i en sned rad).
+            const gfx::Rectf lista = tabrow::listRect(
+                c, stå ? gfx::Rectf{0.0f, 0.0f, h, 0.0f} : gfx::Rectf{0.0f, 0.0f, 0.0f, h},
+                listButton_, stå);
+            längd = w + (addButton_ ? h : 0.0f) + (stå ? lista.h : lista.w);
         }
         return s;
     }
@@ -401,7 +405,7 @@ void TabStrip::draw(const Ctx& c)
                               hovered() && hoverAdd_,
                               pressed() && pressAdd_ && pressStill_, på);
     if (listButton_)
-        tabrow::drawListButton(c, tabrow::listRect(b, true, vertical()),
+        tabrow::drawListButton(c, tabrow::listRect(c, b, true, vertical()),
                                hovered() && hoverList_, listOpen_ && på, på);
 }
 
@@ -481,7 +485,7 @@ void TabStrip::openListMenu(const Ctx& c)
     tabrow::openListMenu(
         *this, listMenu_, listOpen_, poster, selectedIndex(),
         [this](int i) { selectFromUser(i); },
-        Draw::project(c, r, tabrow::listRect(Draw::bounds(c, r), true, vertical())),
+        Draw::project(c, r, tabrow::listRect(c, Draw::bounds(c, r), true, vertical())),
         [&vakt] { return vakt.ok(); });
 }
 

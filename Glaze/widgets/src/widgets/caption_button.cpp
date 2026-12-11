@@ -14,10 +14,23 @@
 
 #include "glaze/app_window.h"   // bakgrunden bakom återställ-tecknet
 #include "glaze/draw.h"
+#include "glaze/widgets/bar.h"
 
 #include "../prop_parse.h"
 
 namespace glaze {
+
+namespace {
+
+// Barens EGEN yta bakom knappen (namnlisten i Cad), annars ingen — då ligger
+// fönstrets yta där.
+std::optional<gfx::Color> barensYta(const Widget* förälder, const Ctx& c)
+{
+    const auto* bar = dynamic_cast<const Bar*>(förälder);
+    return bar ? bar->ownSurface(c) : std::nullopt;
+}
+
+} // namespace
 
 // Registrerat typnamn — paletten/preview och headless-tester.
 GLAZE_REGISTER_WIDGET("captionbutton", CaptionButton)
@@ -175,10 +188,10 @@ void CaptionButton::draw(const Ctx& c)
     // chromet ska inte dra blicken, och en fylld platta i namnlisten hade
     // varit det starkaste i den.
     //
-    // Återställ-glyfens överlapp fylls i `windowBg` och inte i `titlebar`:
-    // Cads bar ÄR `windowBg`, och `titlebar` där hade lämnat en
-    // färgplätt mitt i den. Bar, CaptionButton och chromets färgsättning är
-    // ETT paket (se bar.cpp).
+    // Återställ-glyfens överlapp fylls med BARENS yta (`Bar::ownSurface` —
+    // namnlistens `titlebar`, annars `windowBg`): en annan färg hade lämnat
+    // en färgplätt mitt i den. Bar, CaptionButton och chromets färgsättning
+    // är ETT paket (se bar.cpp).
     //
     // De fyra tillstånden (princip 7), GLYPH-formen:
     //   vila       bara glyfen i `chromeGlyph`
@@ -203,7 +216,7 @@ void CaptionButton::draw(const Ctx& c)
                    Pen{(kind_ == Kind::Close && hot()) ? col.chromeClose
                                                       : col.chromeGlyph,
                        c.style->captionStroke},
-                   col.windowBg);
+                   barensYta(parent(), c).value_or(col.windowBg));
         break;
     }
     }
@@ -257,9 +270,9 @@ Pen CaptionButton::glyphPen(const Ctx& c) const
 //
 // `restoreFill` är färgen den FRÄMRE rutan i återställ-glyfen fylls med för
 // att dölja överlappet mot den bakre. Den måste vara VAD SOM FAKTISKT LIGGER
-// BAKOM knappen — `titlebar` i Slate/Glaze, `windowBg` i Cad vars
-// bar är fylld i just den färgen. Får den fel värde blir det en färgplätt
-// mitt i namnlisten.
+// BAKOM knappen — `titlebar` i Slate/Glaze, barens yta i Cad
+// (`Bar::ownSurface`). Får den fel värde blir det en färgplätt mitt i
+// namnlisten.
 void CaptionButton::drawGlyphs(const Ctx& c, const Pen& pen,
                                gfx::Color restoreFill) const
 {
@@ -349,8 +362,10 @@ void CaptionButton::drawCapsule(const Ctx& c) const
     // konturen; annars läser klustret som en enda knapp
     // vars kant flyttar sig.
     const bool isClose = kind_ == Kind::Close;
-    const AppWindow* fönster = appWindow();
+    const AppWindow*                fönster = appWindow();
+    const std::optional<gfx::Color> yta     = barensYta(parent(), c);
     gfx::Color under = kapsel    ? col.capsuleBody
+                       : yta     ? *yta
                        : fönster ? fönster->windowBackgroundAt(
                                        c, c.box.x + c.box.w / 2.0f,
                                        c.box.y + c.box.h / 2.0f)

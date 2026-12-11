@@ -104,7 +104,7 @@ private:
     // Cad hårlinjeruta). `restoreFill` är färgen återställ-glyfens
     // främre ruta fylls med för att dölja överlappet, och den MÅSTE vara
     // det som faktiskt ligger bakom knappen: `titlebar` i Slate/Glaze,
-    // `windowBg` i Cad (vars bar är fylld i just den).
+    // i Cad barens egen yta (`Bar::ownSurface`), annars `windowBg`.
     void drawGlyphs(const Ctx& c, const Pen& pen,
                     gfx::Color restoreFill) const;
     Pen  glyphPen(const Ctx& c) const;   // chrome-rollerna för kind/tillstånd

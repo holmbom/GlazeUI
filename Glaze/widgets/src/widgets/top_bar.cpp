@@ -259,6 +259,18 @@ float TopBar::topRadius(const Ctx& c) const
     return w ? w->cornerRadius() / c.scale : 0.0f;
 }
 
+std::optional<gfx::Color> TopBar::ownSurface(const Ctx& c) const
+{
+    switch (c.ui) {
+    case UI::Cad:
+        return c.theme->colors.titlebar;
+    case UI::Glaze:
+    case UI::Slate:
+    default:
+        return std::nullopt;
+    }
+}
+
 // Luckan är ikonens plats på MENYRADEN — noll för den lilla ikonen, som
 // slutar där namnlisten slutar och alltså står ovanför linjen.
 Bar::EdgeInsets TopBar::innerEdgeInsets(const Ctx& c) const

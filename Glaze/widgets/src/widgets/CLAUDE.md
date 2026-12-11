@@ -258,7 +258,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   dereferenserad efter borttagningen) avgör om indexet följer sidan. `selectFromUser` har DataGridens
   ordning — tillståndet, omritningen, handlern SIST. **RITNINGEN**: ramen här (Slate/Glaze ÖPPEN under den
   valda fliken med `Draw::frameGap` — luckan är flikens INSIDA, mellan dess sidlinjer, så hörnen sluts; Cad
-  en hel hårlinje), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
+  ingen ram, sidan i `windowBg`), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
   fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
   (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
   tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
@@ -738,15 +738,14 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vägen står bit-identisk. **REN RAD** (REQ8 25, `plain_`): `draw()` återvänder före `switch` och `crossSpan` ger barnet sitt mätta tvärmått centrerat i baren (utan eget mått hela baren) — i båda riktningarna. **LUCKAN MELLAN BARNEN** (`childGap`, post 11)
   läggs bara mellan två SYNLIGA barn och räknas in i pass 1:s fasta summa, så
   en Spacer slutar exakt vid innerkanten (`toolbar_gate` har ett handräknat
-  Bar-facit). Ritningen är EN rad: ytan i **`windowBg`** via **`fillBody()`**,
+  Bar-facit). Ritningen är EN rad: ytan via **`fillBody()`** — barens **`ownSurface`** (namnlisten i Cad), annars **`windowBg`** —,
   som rundar de ÖVRE hörnen enligt `topRadius()` (0 för en vanlig bar,
   fönstrets radie för TopBar; den nedre halvan fylls fyrkantigt igen —
   `Draw::rect` har en radie per FYRKANT), och defaulthöjden är `barHeight`.
   **Alla tre** ritar **`innerEdge()`** — hårlinjen mot INNEHÅLLET (`dock`
-  avgör sidan; ingen när `drawsInnerEdge()` svarar false) — i rollen
-  **`frame`**: en FÖNSTER-linje, inte KONTROLLENS `border`. **ALLA TRE
-  fyller `windowBg`** (CaptionButton kräver en fylld bar). Riktningen är den
-  VIRTUELLA `isVertical()`. Spacer är bara grow-vikten — tom `draw()`.
+  avgör sidan; ingen när `drawsInnerEdge()` svarar false eller baren har egen yta) — i rollen
+  **`frame`**: en FÖNSTER-linje, inte KONTROLLENS `border`. **ALLA TRE fyller** (CaptionButton kräver en fylld
+  bar). Riktningen är den VIRTUELLA `isVertical()`. Spacer är bara grow-vikten (basens `flexGrow`) — tom `draw()`.
 - **`caption_button.cpp`** — kind/shape/restoreGlyph + setProp (alla tre
   nycklarna har en gren — settertabellen och previewn kräver det); klicket är
   basens `clicked()` → onClick. **`drawCapsule` ligger FÖRE `switch (c.ui)`**
@@ -767,8 +766,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   hårlinje `border` · Cad ingen platta, bara en hårlinjeruta vid
   hover) ritas av respektive gren, glyfen av den gemensamma metoden.
   `restoreFill` är det som ligger BAKOM knappen och som återställ-glyfens
-  främre ruta fylls med — `titlebar` i Slate/Glaze, **`windowBg` i
-  Cad** vars bar är fylld i just den. Får den fel värde blir det en
+  främre ruta fylls med — `titlebar` i Slate/Glaze, i **Cad barens egen
+  yta** (`barensYta` → `Bar::ownSurface`), annars `windowBg`. Får den fel värde blir det en
   färgplätt mitt i namnlisten; bar.cpp och den här filen är ETT paket.
   TRAFIKLJUSEN ritas likadant i alla tre — de speglar en macOS-KONVENTION,
   och en gul ring betyder inte "minimera".
@@ -903,7 +902,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
 - **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
   `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta (`drawSurface` — `panel`, i Cad
-  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze, minimeringsknappen och den stora
+  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze (Cad: raden i `titlebar` utan
+  linje, den valda fliken en platta — `State::raisedSelected`), minimeringsknappen och den stora
   programikonens plats (`appIcon.rowBeside() == this`). UTFÄLLNINGEN i det minimerade fältet: `setFlyout(öppen, glid)`
   är EN väg (trycket, Escape, `openFlyout`/`closeFlyout`, minimeringen), `syncLift` lyfter den valda fliken medan den är
   ute eller på väg (`RibbonTab::liftFor`, friend), `flyoutCheck` är lämna-prövningen (`overlay_watch.h`: pekaren

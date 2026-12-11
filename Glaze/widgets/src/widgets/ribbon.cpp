@@ -594,8 +594,8 @@ gfx::Sizef Ribbon::contentSize(const Ctx& c) const
 //
 //   SLATE   linjerna `border`
 //   GLAZE   linjerna `buttonBorder`, flikarnas familjeform
-//   CAD     linjerna `buttonBorder`, hela — den valda flikens accentstreck
-//           står på linjen
+//   CAD     flikraden i `titlebar` som namnlisten och ingen linje under den;
+//           den valda fliken en platta i ytans färg (`windowBg`)
 //   minimerat  ingen yta och ingen vald flik — bara raden och dess linje;
 //              UTFÄLLD är fliken vald, och ytan ritas av den lyfta fliken
 //   inaktiv    linjerna `border`, rubrikerna `textDim`
@@ -648,10 +648,15 @@ void Ribbon::draw(const Ctx& c)
     const float      rad = tabRowHeight(c);
 
     const gfx::Color linje = linjeFärg(c, på);
-    bool             lucka = true;   // linjen öppen under den valda fliken
+    bool             lucka = true;    // linjen öppen under den valda fliken
+    bool             chrome = false;  // flikraden i namnlistens färg, den valda en platta
     switch (c.ui) {
+    // CAD — flikraden är chrome i `titlebar`, ihop med namnlisten ovanför, och
+    // den valda fliken en platta i innehållets yta som går ihop med den; ingen
+    // linje mellan raden och innehållet (färgskiftet är gränsen).
     case UI::Cad:
-        lucka = false;
+        lucka  = false;
+        chrome = true;
         break;
     case UI::Glaze:
     case UI::Slate:
@@ -659,6 +664,8 @@ void Ribbon::draw(const Ctx& c)
         break;
     }
     const float lw = Draw::penWidth(c, Pen{linje, m.borderWidth});
+    if (chrome)
+        Draw::rect(c, {b.x, b.y, b.w, rad}, 0.0f, c.theme->colors.titlebar);
 
     const std::vector<gfx::Rectf> rekt = tabRects(c, b);
     const std::vector<int>        syns = visibleTabs();
@@ -672,15 +679,18 @@ void Ribbon::draw(const Ctx& c)
     if (yta)
         drawSurface(c, contentRect(c, b), på);
     // Linjen under flikraden — överst i innehållet, eller i radens nederkant
-    // när fältet är minimerat till flikar.
+    // när fältet är minimerat till flikar. En chrome-rad över innehållet har
+    // ingen: raden och innehållet skiljs av färgen.
     const float y = yta ? b.y + rad : b.y + rad - lw;
-    if (lucka && pos >= 0) {
-        const gfx::Rectf& t  = rekt[std::size_t(pos)];
-        const float       x0 = t.x + lw, x1 = t.x + t.w - lw;
-        Draw::rect(c, {b.x, y, std::max(0.0f, x0 - b.x), lw}, 0.0f, linje);
-        Draw::rect(c, {x1, y, std::max(0.0f, b.x + b.w - x1), lw}, 0.0f, linje);
-    } else {
-        Draw::rect(c, {b.x, y, b.w, lw}, 0.0f, linje);
+    if (!(chrome && yta)) {
+        if (lucka && pos >= 0) {
+            const gfx::Rectf& t  = rekt[std::size_t(pos)];
+            const float       x0 = t.x + lw, x1 = t.x + t.w - lw;
+            Draw::rect(c, {b.x, y, std::max(0.0f, x0 - b.x), lw}, 0.0f, linje);
+            Draw::rect(c, {x1, y, std::max(0.0f, b.x + b.w - x1), lw}, 0.0f, linje);
+        } else {
+            Draw::rect(c, {b.x, y, b.w, lw}, 0.0f, linje);
+        }
     }
 
     std::vector<tabrow::Tab> innehåll;
@@ -698,6 +708,7 @@ void Ribbon::draw(const Ctx& c)
     st.enabled  = på;
     st.hovered  = hovered();
     st.pressed  = pressed();
+    st.raisedSelected = chrome;
     tabrow::drawTabs(c, rowRect(c, b), rekt, innehåll, st);
 
     const gfx::Rectf k    = Draw::inset(minimizeRect(c, b), m.tabCloseInset);

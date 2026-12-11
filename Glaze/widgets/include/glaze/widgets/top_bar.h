@@ -149,6 +149,12 @@ protected:
     // bilden. Bara fönstrets EGEN namnlist — en nästlad TopBar har ingen
     // ikon bredvid sig.
     EdgeInsets innerEdgeInsets(const Ctx& c) const override;
+
+public:
+    // NAMNLISTENS YTA: i Cad `titlebar` — ett ritprograms chrome, mörkare än
+    // fönstret, i samma färg som menyfliksfältets flikrad. Slate och Glaze
+    // står i fönstrets färg (`nullopt`, bar.h).
+    std::optional<gfx::Color> ownSurface(const Ctx& c) const override;
 };
 
 } // namespace glaze
