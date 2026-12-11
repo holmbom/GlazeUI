@@ -32,7 +32,29 @@ står i `glaze_runtime_dlls`.
   `environmentStrings`. Implementationerna i **`src/os_win.cpp`** och
   **`src/os_posix.cpp`**.
 
+- **`include/glaze_ipc/process.h`** + `src/process.cpp` — `Process`:
+  `ProcessStartInfo` (program, ARGUMENTLISTA, arbetskatalog, miljöändringar),
+  `start` (startfelet direkt), `kill` (hela kedjan, hårt), `waitForExit` (aldrig
+  UI-tråden), `onExit` (`ExitArgs`: slutkoden, POSIX 128 + signal, −1 med
+  `notice`) i kontexten, exakt en gång per start och aldrig efter objektet.
+  Väntan i en egen `Pool{1}` + `Worker`; medlemsordningen i `Impl` är
+  rivningsordningen (workern väntar in väntaren efter att ~Process dödat kedjan,
+  sist släpps barnet). **`src/process_sys.h`** är OS-lagret: **`process_win.cpp`**
+  (`findProgram`, .bat/.cmd vägras, citeringen, 32 767 tecken, `spawnInJob` med
+  CREATE_NO_WINDOW, `TerminateJobObject`) och **`process_posix.cpp`**
+  (`posix_spawn` med SETPGROUP/SIGMASK/SIGDEF, `/dev/null` på 0–2,
+  `addchdir_np` (glibc 2.29, macOS 10.15), `addclosefrom_np` (glibc 2.34) eller
+  CLOEXEC_DEFAULT (macOS), `waitid(WNOWAIT)` — zombien skördas först när barnet
+  släpps, så `kill(-pgid)` aldrig träffar ett återanvänt id).
+
 ## Fallgropar
+
+- **Ingen global eller statisk `Process`** — den ska dö före `glaze::App`,
+  som en Worker.
+- **POSIX-trädet är processgruppen**: ett barn som gör `setsid` lämnar den och
+  överlever `kill()`. Windows jobb tar alla.
+- **Linux: barnen ärver grafikkortsvalet** (`DRI_PRIME` …) om appen inte lägger
+  `gfx::childEnvironmentRemovals()` som borttagningar — paketet når inte gfx.
 
 - **Inget föränderligt statiskt tillstånd i en header** (dll_gate läser
   `Ipc/`); delat läge ger annars en kopia per modul.

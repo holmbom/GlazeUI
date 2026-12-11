@@ -36,6 +36,7 @@ add_library(glaze_ipc ${_glaze_lib_type}
     src/error.cpp          # ren std — felkategorin
     src/command_line.cpp   # ren std — kommandoradens regler
     src/environment.cpp    # ren std — miljöns sammanslagning
+    src/process.cpp        # processens fasad: väntartråden och leveransen
 )
 if(GLAZE_SHARED)
     _glaze_shared_library(glaze_ipc glaze_ipc)   # libglaze_ipc.dll/.so/.dylib
@@ -50,6 +51,7 @@ endif()
 if(WIN32)
     target_sources(glaze_ipc PRIVATE
         src/os_win.cpp       # UTF-16, systemets feltexter, miljön, jobbstarten
+        src/process_win.cpp  # CreateProcessW i ett jobb, argumentlistan citerad
     )
     # advapi32: SID och säkerhetsbeskrivningar · user32: AllowSetForegroundWindow
     # · shell32: CommandLineToArgvW. Alla tre är OS-komponenter i System32.
@@ -57,6 +59,7 @@ if(WIN32)
 else()
     target_sources(glaze_ipc PRIVATE
         src/os_posix.cpp     # errno-texter, CLOEXEC, miljön, PATH-sökningen
+        src/process_posix.cpp   # posix_spawn i en egen grupp
     )
 endif()
 if(APPLE)

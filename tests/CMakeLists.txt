@@ -1685,7 +1685,7 @@ endif()
 
 # terminal_gate     TERMINALENS KÄRNA headless: tolken och
 #                   skärmen mot handskrivet förväntat värde, teckenbredden,
-#                   kommandoraden, historiken och sessionen mot en RIKTIG
+#                   historiken och sessionen mot en RIKTIG
 #                   process (terminal_probe) — storleken, rått läge, taket,
 #                   den delade hämtningen, kill() och miljön. Länkar BARA
 #                   glaze_terminal. 77 = ingen process gick att starta.
@@ -1717,6 +1717,21 @@ if(TARGET glaze_terminal_ui)
     add_test(NAME terminal_ui_gate COMMAND terminal_ui_gate)
     set_tests_properties(terminal_ui_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
+
+# ipc_gate   SIDOPAKETET Ipc headless: kommandoraden, miljön och
+#            programuppslaget, processen mot en RIKTIG process (ipc_probe) —
+#            argumenten, arbetskatalogen, miljön, kill() av kedjan och
+#            destruktorn. Länkar BARA glaze_ipc. 77 = något kunde inte köras.
+# ipc_probe  hjälpprogrammet grinden startar (ingen grind själv).
+add_executable(ipc_probe ipc_probe.cpp)
+target_link_libraries(ipc_probe PRIVATE glaze_ipc)
+add_executable(ipc_gate ipc_gate.cpp)
+target_link_libraries(ipc_gate PRIVATE glaze_ipc)
+target_include_directories(ipc_gate PRIVATE ${CMAKE_SOURCE_DIR}/Ipc/src)
+target_compile_definitions(ipc_gate PRIVATE IPC_PROBE="$<TARGET_FILE:ipc_probe>")
+add_dependencies(ipc_gate ipc_probe)
+add_test(NAME ipc_gate COMMAND ipc_gate)
+set_tests_properties(ipc_gate PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 
 # ---- DELAT BIBLIOTEK — EN instans av ramverket
 #      per process. Hela sviten ovan byggs också mot de delade biblioteken

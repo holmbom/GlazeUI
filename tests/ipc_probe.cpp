@@ -1,0 +1,131 @@
+// ipc_probe — hjälpprogrammet ipc_gate startar (ingen grind själv). Läget är
+// det första argumentet; resultatet skrivs till en fil grinden läser.
+//
+//   --exit N                 slutar med kod N
+//   --args-to <fil> [arg…]   argumenten (glaze::ipc::arguments, UTF-8) med
+//                            längdprefix, slutkod 7
+//   --cwd-to <fil>           arbetskatalogen i UTF-8, slutkod 7
+//   --env-to <fil> NAMN      variabelns värde, eller en enda byte 0x01 när den
+//                            saknas, slutkod 7
+//   --sleep                  sover (tills någon dödar den)
+//   --tree <pidfil>          startar sig själv med --sleep som BARNBARN i samma
+//                            jobb/grupp, skriver barnbarnets pid och sover
+
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <glaze_ipc/command_line.h>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <spawn.h>
+#include <unistd.h>
+extern char** environ;
+#endif
+
+namespace {
+
+constexpr int kKlar = 7;
+
+void skrivFil(const std::string& fil, const std::string& data)
+{
+    std::ofstream f(fil, std::ios::binary);
+    f << data;
+}
+
+std::string längdPrefix(const std::vector<std::string>& v)
+{
+    std::string ut;
+    for (const std::string& s : v) {
+        const auto n = static_cast<std::uint32_t>(s.size());
+        for (int i = 0; i < 4; ++i)
+            ut += static_cast<char>((n >> (8 * i)) & 0xFF);
+        ut += s;
+    }
+    return ut;
+}
+
+[[noreturn]] void sov()
+{
+    for (;;)
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    const std::vector<std::string> a = glaze::ipc::arguments(argc, argv);
+    if (a.empty())
+        return 2;
+    const std::string& läge = a[0];
+    if (läge == "--exit" && a.size() >= 2)
+        return std::atoi(a[1].c_str());
+    if (läge == "--args-to" && a.size() >= 2) {
+        skrivFil(a[1], längdPrefix(std::vector<std::string>(a.begin() + 2, a.end())));
+        return kKlar;
+    }
+    if (läge == "--cwd-to" && a.size() >= 2) {
+        const auto p = std::filesystem::current_path().u8string();
+        skrivFil(a[1], std::string(p.begin(), p.end()));
+        return kKlar;
+    }
+    if (läge == "--env-to" && a.size() >= 3) {
+#ifdef _WIN32
+        // I UTF-8: getenv ger ANSI-teckentabellen på Windows.
+        std::wstring namn(a[2].size(), L'\0');
+        namn.resize(static_cast<std::size_t>(MultiByteToWideChar(
+            CP_UTF8, 0, a[2].data(), static_cast<int>(a[2].size()), namn.data(),
+            static_cast<int>(namn.size()))));
+        const wchar_t* w = _wgetenv(namn.c_str());
+        std::string    v;
+        if (w) {
+            const int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+            v.resize(n > 0 ? static_cast<std::size_t>(n - 1) : 0);
+            WideCharToMultiByte(CP_UTF8, 0, w, -1, v.data(), n, nullptr, nullptr);
+        }
+        skrivFil(a[1], w ? v : std::string(1, '\x01'));
+#else
+        const char* v = std::getenv(a[2].c_str());
+        skrivFil(a[1], v ? std::string(v) : std::string(1, '\x01'));
+#endif
+        return kKlar;
+    }
+    if (läge == "--sleep")
+        sov();
+    if (läge == "--tree" && a.size() >= 2) {
+#ifdef _WIN32
+        wchar_t själv[MAX_PATH];
+        GetModuleFileNameW(nullptr, själv, MAX_PATH);
+        std::wstring cmd = L"\"" + std::wstring(själv) + L"\" --sleep";
+        STARTUPINFOW         si{};
+        si.cb = sizeof si;
+        PROCESS_INFORMATION pi{};
+        if (!CreateProcessW(själv, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+                            nullptr, nullptr, &si, &pi))
+            return 3;
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        skrivFil(a[1], std::to_string(pi.dwProcessId));
+#else
+        char  sovArg[] = "--sleep";
+        char* bv[]     = {argv[0], sovArg, nullptr};
+        pid_t pid      = -1;
+        if (posix_spawn(&pid, argv[0], nullptr, nullptr, bv, environ) != 0)
+            return 3;
+        skrivFil(a[1], std::to_string(pid));
+#endif
+        sov();
+    }
+    return 2;
+}
