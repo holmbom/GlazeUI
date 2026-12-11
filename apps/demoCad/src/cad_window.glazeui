@@ -929,7 +929,7 @@ void CadWindow::initializeComponent()
     senasteRubrik.anchorTop = {"oppnaRitning", 24};
 
     senasteLista.name = "senasteLista";
-    senasteLista.setItems({"Planritning_A.dwg", "Fasad_söder.dwg", "Situationsplan.dwg", "Detalj_trappa.dwg"});
+    senasteLista.setItems({"Planritning A", "Fasad söder", "Situationsplan", "Detalj trappa"});
     senasteLista.width = 320;
     senasteLista.height = 120;
     senasteLista.x = 24;
