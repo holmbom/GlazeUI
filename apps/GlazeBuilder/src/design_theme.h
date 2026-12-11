@@ -49,21 +49,32 @@ struct DesignTag {
     std::string        lang;
 };
 
+// Ritningens NAMN ↔ värde ("Glaze", "Slate", "Cad") — EN tabell, delad av
+// designradens `ui=` och fönsteranropen `setWindowUI(glaze::UI::Cad)` i
+// previewn (apply_props). Ett okänt namn är hellre en loggad miss än en
+// gissning.
+bool        uiByName(const std::string& v, glaze::UI& out);
+const char* uiName(glaze::UI u);
+
 // Avkodar designradens TEXT (den som ligger i WindowModel::designLine).
 // Tom rad ⇒ tom tagg. Trasig rad (bld::parseDesignLine == false) ⇒ logg +
 // tom tagg; raden bevaras ändå av writern.
 DesignTag decodeDesignLine(const std::string& designLine);
 
-// Sätter det APP-GLOBALA utseendet ur taggen. ORDNINGEN är bärande:
-// `setUI` återställer tema OCH mått till familjens defaults, så UI först,
-// därefter theme, därefter style. Det är också semantiken för en PARTIELL
-// tagg: bara `ui=Cad` ⇒ Cads defaults, aldrig verktygets
-// egna Slate/Teal på Cads form.
-void applyDesignTag(glaze::AppWindow& w, const DesignTag& tag);
+// Sätter APPENS utseende ur taggen (`glaze::App::setUI` …) — ritbordets: ett
+// fönsters eget utseende står i filens `setWindow*`-anrop och läggs på
+// fönstret ovanpå. ORDNINGEN är bärande: `setUI` återställer tema OCH mått
+// till familjens defaults, så UI först, därefter theme, därefter style. Det
+// är också semantiken för en PARTIELL tagg: bara `ui=Cad` ⇒ Cads defaults,
+// aldrig verktygets egna Slate/Teal på Cads form.
+void applyDesignTag(const DesignTag& tag);
 
-// Kort människoläsbar beskrivning av det som faktiskt gäller efter
-// applyDesignTag — statusradens text i GlazeBuilder.
+// Kort människoläsbar beskrivning av det som faktiskt gäller i `w` efter
+// applyDesignTag och fönstrets egna anrop — statusradens text i GlazeBuilder.
+// `ownAppearance` säger att fönstrets fil bär ett eget utseende
+// (`setWindow*`), som då står före appens i beskrivningen.
 std::string describeDesign(const glaze::AppWindow& w,
-                           const std::string& designLine);
+                           const std::string& designLine,
+                           bool               ownAppearance = false);
 
 } // namespace bld

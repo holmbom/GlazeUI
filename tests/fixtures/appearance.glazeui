@@ -1,0 +1,22 @@
+// GENERERAD av GlazeBuilder — redigera i GlazeBuilder, inte här.
+// glazeui-design: ui=Slate theme=slate(Windows) style=0
+#include "appearance.h"
+
+AppearanceFixture::AppearanceFixture() { initializeComponent(); }
+
+void AppearanceFixture::initializeComponent()
+{
+    setTitle("Eget utseende");
+    setClientSize(360, 200);
+    setWindowUI(glaze::UI::Cad);
+    setWindowTheme(glaze::UI::Slate, "Teal");
+    setWindowStyle(glaze::UI::Cad, "Regular");
+    setWindowThemeMode(glaze::ThemeMode::Dark);
+
+    knapp.name = "knapp";
+    knapp.setText("Knapp");
+    knapp.x = 24;
+    knapp.y = 24;
+
+    root().adopt(knapp);
+}

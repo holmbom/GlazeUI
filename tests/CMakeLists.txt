@@ -64,9 +64,12 @@ target_compile_definitions(roundtrip_gate
 #                `fixtures/titlebar` av samma skäl: namnlistens glyfknapp
 #                (`setGlyphOnly`, `dock`), menyraden i namnlisten och
 #                `topBar.adopt(…)` mot den INBYGGDA namnlisten.
+#                `fixtures/appearance` av samma skäl: fönstrets egna
+#                `setWindowUI`/`setWindowTheme`/`setWindowStyle`/
+#                `setWindowThemeMode`.
 set(CALLS_FIXTURE "")
 glaze_add_window(CALLS_FIXTURE fixtures/calls fixtures/order fixtures/components
-                 fixtures/titlebar)
+                 fixtures/titlebar fixtures/appearance)
 add_executable(calls_fixture fixtures/calls_main.cpp ${CALLS_FIXTURE})
 target_link_libraries(calls_fixture PRIVATE glaze)
 target_include_directories(calls_fixture PRIVATE fixtures)

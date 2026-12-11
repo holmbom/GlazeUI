@@ -35,4 +35,12 @@ std::vector<glaze::Widget*> buildWindowTree(glaze::AppWindow&  win,
                                             const WindowModel& m,
                                             const char*        origin);
 
+// Lägger modellens FÖNSTERUTSEENDE (`setWindowUI`/`setWindowTheme`/
+// `setWindowStyle`/`setWindowThemeMode`, i källordning) på `win` och inget
+// annat — för GlazeBuilder, vars canvas inte är ett eget fönster: editorn tar
+// det redigerade fönstrets utseende på sig själv, ovanpå designradens.
+// `buildWindowTree` kör samma satser i sitt pass. Svarar om filen bär något.
+bool applyAppearanceCalls(glaze::AppWindow& win, const WindowModel& m,
+                          const char* origin);
+
 } // namespace bld

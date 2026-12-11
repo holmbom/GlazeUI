@@ -3,6 +3,7 @@
 
 #include "apply_props.h"
 #include "apply_props_internal.h"
+#include "design_theme.h"   // uiByName — ritningens namn, EN tabell
 
 #include <algorithm>
 #include <cctype>
@@ -5433,6 +5434,89 @@ bool applyWindowCall(glaze::AppWindow& w, const Call& call,
          call.method == "clearScrollbarVisibility") &&
         applySynlighet(w, call))
         return true;
+
+    // FÖNSTRETS EGET UTSEENDE — utförs, så previewn visar fönstret i det
+    // utseende appen ger det: `setWindowUI(glaze::UI::Cad);`,
+    // `setWindowTheme(glaze::UI::Slate, "Teal");`,
+    // `setWindowStyle(glaze::UI::Cad, "Regular");`,
+    // `setWindowThemeMode(glaze::ThemeMode::Dark);` och `std::nullopt` (eller
+    // `{}`) som ärver igen. Ritningen läses med designradens namntabell
+    // (`uiByName`), med eller utan prefix; ett okänt tema- eller stilnamn är
+    // OPAKT — loggat, fönstret orört.
+    if (call.method == "setWindowUI" || call.method == "setWindowTheme" ||
+        call.method == "setWindowStyle" || call.method == "setWindowThemeMode") {
+        const std::vector<std::string> a = detail::callArgs(call.args);
+        const bool ärv = a.size() == 1 && (a[0] == "std::nullopt" || a[0] == "{}");
+        const auto ui  = [](const std::string& v, glaze::UI& ut) {
+            std::string t = v;
+            for (const char* p : {"glaze::UI::", "UI::"})
+                if (t.compare(0, std::strlen(p), p) == 0) {
+                    t = t.substr(std::strlen(p));
+                    break;
+                }
+            return uiByName(t, ut);
+        };
+        glaze::UI   u{};
+        std::string namn;
+        if (call.method == "setWindowUI") {
+            if (ärv) {
+                w.setWindowUI(std::nullopt);
+                return true;
+            }
+            if (a.size() == 1 && ui(a[0], u)) {
+                w.setWindowUI(u);
+                return true;
+            }
+        } else if (call.method == "setWindowThemeMode") {
+            glaze::ThemeMode m{};
+            if (ärv) {
+                w.setWindowThemeMode(std::nullopt);
+                return true;
+            }
+            if (a.size() == 1 &&
+                enumVärde(a[0], {"glaze::ThemeMode::", "ThemeMode::", ""},
+                          {{"System", glaze::ThemeMode::System},
+                           {"Light", glaze::ThemeMode::Light},
+                           {"Dark", glaze::ThemeMode::Dark}},
+                          m)) {
+                w.setWindowThemeMode(m);
+                return true;
+            }
+        } else {
+            const bool tema = call.method == "setWindowTheme";
+            if (ärv) {
+                if (tema)
+                    w.setWindowTheme(std::nullopt);
+                else
+                    w.setWindowStyle(std::nullopt);
+                return true;
+            }
+            if (a.size() == 2 && ui(a[0], u) && parseCppString(a[1], namn) &&
+                (tema ? glaze::findTheme(u, namn) != nullptr
+                      : glaze::findStyle(u, namn) != nullptr)) {
+                if (tema)
+                    w.setWindowTheme(u, namn);
+                else
+                    w.setWindowStyle(u, namn);
+                return true;
+            }
+        }
+        gfx::log("%s: opakt fönsteranrop '%s(%s)' — okänd ritning, okänt namn "
+                 "eller fel form (utförs inte)",
+                 origin, call.method.c_str(), call.args.c_str());
+        return false;
+    }
+    // APPENS UTSEENDE i en fönsterfil utförs INTE: en fönsterfil sätter aldrig
+    // appen (designraden är ritbordets). Raden bevaras opakt.
+    if (call.method == "setUI" || call.method == "setTheme" ||
+        call.method == "setStyle" || call.method == "setThemeMode" ||
+        call.method == "setColorsLight" || call.method == "setColorsDark") {
+        gfx::log("%s: '%s(%s)' sätter APPENS utseende och utförs inte i en "
+                 "fönsterfil — fönstrets eget är setWindowUI/setWindowTheme/"
+                 "setWindowStyle/setWindowThemeMode",
+                 origin, call.method.c_str(), call.args.c_str());
+        return false;
+    }
 
     // EN MEDLEM SOM ARGUMENT — fönstrets standard- och
     // avbrytknapp: `setAcceptButton(okBtn);`. Identifieraren slås upp med

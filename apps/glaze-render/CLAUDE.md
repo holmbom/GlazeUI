@@ -95,13 +95,13 @@ skickar aldrig flaggan. Stdout ska förbli REN — loggar går till stderr.
    namnlist. **Events ignoreras** —
    de ligger som text i modellen, inget kompileras.
 5. **Designtaggen hedras** (DESIGNTEMA): bär `.glazeui` en rad
-   `// glazeui-design: ui=… theme=… style=… lang=…` sätts det APP-GLOBALA
-   utseendet ur den (`bld::applyDesignTag` i
+   `// glazeui-design: ui=… theme=… style=… lang=…` sätts APPENS
+   utseende ur den (`bld::applyDesignTag` i
    [../GlazeBuilder/src/design_theme.h](../GlazeBuilder/src/design_theme.h) —
-   EN sanning delad med GlazeBuilder). **EN gång, före `show()`:**
-   utseende-API:t skriver `App::themeState` (statiskt), så state:t överlever
-   att probe-fönstret rivs, och `show()` laddar fonten ur aktuell Style —
-   inget explicit `reloadFont()` behövs. Taggen är en KOMMENTAR och
+   EN sanning delad med GlazeBuilder). **EN gång, före `show()`:** appens
+   utseende är statiskt, så det överlever att probe-fönstret rivs, och
+   `show()` laddar fonten ur fönstrets stil. Fönstrets egna `setWindow*`
+   (trädbygget) går före appens. Taggen är en KOMMENTAR och
    kompileras aldrig; utan tagg gäller ramverkets defaults precis som förut.
    Avkodningsdiagnoser går till **stderr** — stdout-raden är orörd.
    Två designrader i filen = fail-safe ⇒ exit 1, som skadat stängsel.
@@ -121,7 +121,7 @@ bilden — pixelidentisk per konstruktion.
 
 **Vad garantin BETYDER** (preciserat i DESIGNTEMA): bilden visar "så här ser
 fönstret ut i SITT designtema", inte "så här ser det ut för användaren".
-Utseendet är app-globalt och ljust/mörkt följer betraktarens OS (`ThemeMode`
+Ljust/mörkt följer betraktarens OS om inte fönstret självt väljer läge (`ThemeMode`
 ingår med flit INTE i taggen — läget hör till den som TITTAR, inte till den
 som designar). Det var redan sant före taggen; taggen gör bara valet
 explicit i stället för dolt.

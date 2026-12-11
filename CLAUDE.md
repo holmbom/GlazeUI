@@ -247,15 +247,16 @@ när fönstret är maximerat.
 
 `.glazeui` kan dessutom bära en **designrad** — `// glazeui-design: ui=…
 theme=… style=…` — som INTE kompileras (den är en kommentar) och bara läses
-av verktygen: GlazeBuilder och glaze-render/VS Code-previewn sätter fönstrets
-utseende app-globalt ur den.
+av verktygen: GlazeBuilder och glaze-render/VS Code-previewn sätter APPENS
+utseende ur den.
 **Taggen beskriver RITBORDET, inte drifttillståndet** (APP_API C3): appens
 egna `setUI`/`setTheme` är APPENS val i drift — en app får byta utseende i
 en meny precis som demon gör — så att previewn visar Slate medan appen kör
 Glaze är en normal möjlighet och inte en drift. En grind som mäter
 avvikelsen går inte att bygga: appens setUI står i ANVÄNDARKOD, som aldrig
-parsas, och byggtidsgenerering är förbjuden. Kodgenererad `setUI` är
-uttryckligen FÖRKASTAD (det vore per-fönster-tema bakvägen).
+parsas. Ett nakent `setUI` i en `.glazeui` utförs inte (en fönsterfil sätter
+aldrig appen); FÖNSTRETS eget utseende är `setWindowUI`/`setWindowTheme`/
+`setWindowStyle`/`setWindowThemeMode`, som kompileras och utförs av previewn.
 
 Placeringen är **Dock/Anchors** (WinForms): `dock` (Left/Top/Right/Bottom/
 Fill — dockade barn skär remsor ur förälderns childArea i barnordning, och

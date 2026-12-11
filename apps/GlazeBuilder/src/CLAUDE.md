@@ -254,8 +254,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `glaze::UI`/`Theme`/`Style` (`decodeDesignLine`/`applyDesignTag`/
   `describeDesign`). Kompileras även av glaze-render (`palette.cpp`-
   precedensen — beror på `glaze`, hör inte hemma i rena builder_core).
-  `applyDesignTag` sätter det **APP-GLOBALA** utseendet i ordningen
-  **UI → Theme → Style**; ordningen är bärande eftersom `setUI` återställer
+  `applyDesignTag(tag)` sätter **APPENS** utseende (`glaze::App::…`, inget fönster) i ordningen
+  **UI → Theme → Style**, och `uiByName`/`uiName` är ritningens EN namntabell; ordningen är bärande eftersom `setUI` återställer
   de två andra axlarna till familjens defaults — och det ÄR semantiken för
   en partiell tagg (bara `ui=Cad` ⇒ Cads defaults, aldrig
   verktygets palett på Cads form). Odekodbart värde ⇒ logg + axeln
@@ -289,7 +289,10 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   `setControlBox`/`setMinimizeBox`/`setMaximizeBox`/`setModal`/`setPopup`/`setPopupTakesKeys`/
   `setTransparent`/`setTopmost`/`setShowInTaskbar` (de två sista lagras före
   show — previewns fönster visas aldrig med dem). Ett nakent `hide();` (dold
-  start) bevaras opakt och utförs medvetet inte: ritbordet ska visa fönstret.
+  start) bevaras opakt och utförs medvetet inte: ritbordet ska visa fönstret. FÖNSTRETS EGET UTSEENDE utförs:
+  `setWindowUI(glaze::UI::Cad)`, `setWindowTheme`/`setWindowStyle(UI, "namn")` (okänt namn opakt),
+  `setWindowThemeMode(…)`, `std::nullopt`/`{}` ärver; ett nakent `setUI`/`setTheme`/`setStyle`/`setThemeMode`/
+  `setColors*` sätter APPEN och utförs därför aldrig ur en fönsterfil — loggat och opakt.
   Också `setLocation` (två heltal), `setUseWaitCursor` (en bool) och en
   ENUM-gren med STRIKTA tabeller genom `enumVärde` — `setChrome`, `setStartPosition`,
   `setWindowState`, `setSizeToContent` och `setSizeToContentMode` —
@@ -587,7 +590,8 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   adopt-ordningen, satserna i källordning) och widgeten per modellnod
   tillbaka. Delad av glaze-render och `tests/pixel_gate.cpp` (en kopia i
   grinden hade mätt kopian och inte verktyget). Builderns egen canvas bygger INTE
-  härigenom (den bygger mot en Panel i editorfönstret, se `preview_tree`).
+  härigenom (den bygger mot en Panel i editorfönstret, se `preview_tree`) — men
+  `applyAppearanceCalls` lägger filens `setWindow*` på editorfönstret (`onLoad`).
 - **`palette.h/.cpp`** — `bld::kPalette`/`kPaletteCount`/`paletteByCpp`
   (utbruten ur BuilderWindow — GLAZE_RENDER steg 1): VERKTYGSLÅDANS METADATA,
   C++-klassnamn ↔ verktygslåde-namn + default-storlek. Den SKAPAR inga widgets
@@ -831,24 +835,19 @@ lang=<BCP-47-tagg>   sv · en · nb · fi — RITBORDETS språk (SPRÅKPAKET §5
   radposition. `parseHeader` fångar den INTE: taggen bor i `.glazeui`.
 - **Buildern sätter utseendet i `onLoad`, inte i `openFile()`** —
   `openFile()` körs i konstruktorn och `onLoad` senare, så builderns egna
-  Slate/Teal hade annars skrivit över taggen. Ordningen där är: builderns
-  default först, sedan taggen, och statusraden SIST (konstruktorns egna
-  meddelanden sätts före `onLoad` och skulle annars skriva över den).
+  Slate/Teal hade annars skrivit över taggen. Ordningen: builderns default (appen), taggen (appen),
+  filens `setWindow*` (editorfönstret) och statusraden SIST (konstruktorns egna meddelanden sätts före).
 - **Ritvägen är OFÖRÄNDRAD.** `canvasCtx()` hämtar sin Ctx ur `makeCtx()`,
   så previewn byter utseende utan att en rad i `frame()` rörs — och den
   ritas därmed genom exakt samma kodväg som en riktig app och som
   glaze-render. Priset (uttryckligen accepterat av Erik): hela verktyget
   byter skepnad efter det fönster som redigeras.
 - **Taggen beskriver RITBORDET, inte DRIFTTILLSTÅNDET** (APP_API C3,
-  2026-08-13). Appens egna `setUI`/`setTheme` är appens val i drift och
-  FÅR skilja sig från taggen — previewn visar då ett annat utseende än den
-  körda appen, och det är meningen. En grind som mäter avvikelsen **går
-  inte att bygga**: appens setUI står i ANVÄNDARKOD (`.cpp`/`onLoad`), som
-  aldrig parsas, och byggtidsgenerering är förbjuden — det finns bara två
-  principbrott att välja mellan. Att låta buildern GENERERA `setUI` i
-  `initializeComponent()` är uttryckligen förkastat: det vore
-  per-fönster-tema i runtime, stängt 2026-08-12 ("Ett tema per app!
-  Punkt."), infört bakvägen.
+  2026-08-13). Appens egna `setUI`/`setTheme` är appens val i drift och FÅR skilja sig från taggen — en
+  grind som mäter avvikelsen går inte att bygga (appens setUI står i ANVÄNDARKOD, som aldrig parsas).
+  Ett genererat `setUI` i `initializeComponent()` är förkastat: det hade satt APPEN ur en fönsterfil.
+  FÖNSTRETS eget utseende har en egen form, `setWindowUI`/`setWindowTheme`/`setWindowStyle`/
+  `setWindowThemeMode` — nakna fönsteranrop som kompileras, gäller i drift och utförs av previewn.
 - **`lang=` är RITBORDETS språk, inte driftens** (SPRÅKPAKET §5d): samma
   svar som `setUI` fick i APP_API C3 — en genererad `setLanguage("fi");` i
   `initializeComponent` vore per-fönster-språk bakvägen. Driftvalet är

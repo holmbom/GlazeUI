@@ -419,6 +419,7 @@ void MainWindow::initializeComponent()
 - Komponenterna står SIST i regionen (writerns nodordning: inbyggda, adopt-ordningen, sedan de icke-adopterade) — en annan ordning läses men skrivs om vid nästa spara.
 - `setAcceptButton(okBtn);` pekar på en medlem med NAMN: byter noden namn i GlazeBuilder följer argumentet med, och tas noden bort försvinner raden. Ett namn som inte är en `glaze::Button` i trädet bevaras opakt (loggas, utförs inte). glaze-render och VS Code-previewn utför satsen, så standardknappens accent syns där; GlazeBuilders canvas utför inga fönsteranrop.
 - `onResize` är en event-koppling i båda formerna, `setSizeToContent(glaze::SizeToContent::Height);` ett naket fönsteranrop som previewn utför (glaze-render ritar den anpassade storleken; builderns canvas tar modellens) och `verktyg.setAllowedEdges({glaze::Dock::Top, glaze::Dock::Bottom});` ett metodanrop — ett okänt enumnamn eller en lista med `Fill` är opak.
+- Fönstrets eget utseende är nakna fönsteranrop: `setWindowUI(glaze::UI::Cad);` · `setWindowTheme(glaze::UI::Slate, "Teal");` · `setWindowStyle(glaze::UI::Cad, "Regular");` · `setWindowThemeMode(glaze::ThemeMode::Dark);` — `std::nullopt` ärver, ett okänt namn är opakt, och ett nakent `setUI(…)` (appens) utförs aldrig ur en fönsterfil (`appearance`).
 - `setSizeToContentMode(glaze::SizeToContentMode::GrowOnly);` är ett naket fönsteranrop i samma form (också `SizeToContentMode::GrowOnly` och bart), och `lblNamn.setWidthGroup("form");` en setter med en STRÄNGLITERAL — ett uttryck (`setWidthGroup(grupp)`) kompilerar men är opakt, för previewn kan inte räkna ut det. Luften efter en rad är den RÅA fältraden `rad.bottom = 12;`.
 - Ritytans klipp skrivs som platta anrop: `karta.addClip({{{0, 0}, {100, 0}, {100, 80}}, {}});`, `karta.setLayerClips(1, {…});`, `karta.setClipSpace(glaze::ClipSpace::Screen);` och `karta.setInvalidClip(glaze::InvalidClip::Hide);` — formerna i `canvas-layers`; previewn utför dem.
 
@@ -6218,7 +6219,14 @@ setGradientCorner(glaze::WindowCorner::TopLeft, gfx::Color{150, 205, 255});
 setGradientCorner(glaze::WindowCorner::TopLeftDark, gfx::Color{150, 205, 255}, 0.25f);
 setGradientAccent(glaze::WindowCorner::BottomRight, 0.08f);
 ```
-Appens globala gradient har ingen form i filen. För övrigt ingen sats — `setUI` i genererad kod vore per-fönster-tema bakvägen och är förkastat. Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser (ritbordets utseende, inte appens):
+Fönstrets EGET utseende är nakna fönsteranrop som kompileras, gäller i drift och utförs av previewn — temat och stilen med ritning och NAMN, `std::nullopt` ärver:
+```cpp
+setWindowUI(glaze::UI::Cad);
+setWindowTheme(glaze::UI::Slate, "Teal");
+setWindowStyle(glaze::UI::Cad, "Regular");
+setWindowThemeMode(glaze::ThemeMode::Dark);
+```
+Appens utseende och appens globala gradient har ingen form i filen: ett nakent `setUI(…)`/`setTheme(…)`/`setStyle(…)`/`setThemeMode(…)` i en `.glazeui` sätter APPEN, och previewn utför det därför inte (raden bevaras opakt och loggas). Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser — appens utseende på RITBORDET, inte i drift; fönstrets `setWindow*` läggs ovanpå:
 ```cpp
 // glazeui-design: ui=Cad theme=cad(Graphite) style=0 lang=sv
 ```

@@ -14,6 +14,7 @@
 #include "palette.h"
 #include "preview_tree.h"
 #include "standin_widget.h"
+#include "window_tree.h"
 
 namespace {
 
@@ -630,17 +631,21 @@ BuilderWindow::BuilderWindow(std::string hPath)
     // utan att en enda rad i ritvägen ändras, eftersom canvasCtx() hämtar
     // sin Ctx ur makeCtx().
     onLoad = [this](glaze::Widget*, glaze::EventArgs&) {
-        setUI(glaze::UI::Slate);
-        setTheme(glaze::Theme::slate(glaze::Hue::Teal));
+        glaze::App::setUI(glaze::UI::Slate);
+        glaze::App::setTheme(glaze::Theme::slate(glaze::Hue::Teal));
 
-        bld::applyDesignTag(*this, bld::decodeDesignLine(model_.designLine));
+        bld::applyDesignTag(bld::decodeDesignLine(model_.designLine));
+        // FÖNSTRETS EGET utseende (`setWindowUI` … i filen) ovanpå appens:
+        // canvasen är inget eget fönster, så editorn tar det på sig själv —
+        // samma pris som designradens.
+        const bool eget = bld::applyAppearanceCalls(*this, model_, "GlazeBuilder");
 
         // Statusraden SIST: konstruktorns egna meddelanden ("Öppnade …",
         // fail-safe-diagnosen) sätts före onLoad och skulle annars skriva
         // över den här. Fail-safe-läget behåller sin diagnos.
         if (!failSafe_ && status_)
             status_->setText(status_->text() + " · " +
-                             bld::describeDesign(*this, model_.designLine));
+                             bld::describeDesign(*this, model_.designLine, eget));
     };
 }
 
