@@ -21,6 +21,17 @@ versionen sätts.
 
 ## Nästa
 
+## 0.16.1
+
+- **New** — `Widget::setFlexGrow(vikt)`: vilken widget som helst växer in i Bar-flexens och `StackPanel`s lediga plats, som en `Spacer` (vars `setGrow` är samma vikt); setter-fält och `setProp`-nyckeln `flexGrow`.
+- **New** — Cad: namnlisten och menyfliksfältets flikrad står i `titlebar` som ett ritprograms chrome, utan linje mot innehållet; den valda fliken är en platta i ytans färg (`Bar::ownSurface`).
+- **New** — Cad: flikkontrollens sida står i fönstrets färg utan ram, så dokumentflikarna kan bära hela fönstret.
+- **New** — Cad: dokumentflikarnas sneda streck är svagare och hela vid radens kanter, och ☰ har luft på sidorna.
+- **New** — Cad: egenskapslistans kategoriblock har linjer som fäster vid indraget och blockets högerkant, och bara kategoriraden är mörk.
+- **New** — Menyfliksfältets FLER VERKTYG börjar vid gruppens rubrikrad: knappar små och vänsterställda i följd, andra kontroller en rad, och rubrikraden med ▾ och knappnålen nederst.
+- **New** — Dockningen: över en panel är den övre och nedre tredjedelen ovanför och nedanför, och mitten en flik.
+- **New** — demoCad: filflikarna tar hela ytan under menyfliksfältet, statusraden har förlagans ytor, och Rita, Kommentarer och Block har fler verktyg.
+
 ## 0.16.0
 
 - **New** — Sidopaketet Ipc (`glaze_ipc`, beror bara på Threads): felkoderna, kommandoraden (`splitCommandLine`/`quoteArgument`/`quoteProgramName`, `arguments(argc, argv)` i UTF-8), miljön (`EnvChange`, `applyEnvironment`) och `findProgram`, som aldrig söker i arbetskatalogen.
