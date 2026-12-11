@@ -1805,6 +1805,58 @@ std::string fog(const std::vector<std::string>& v)
 
 using Logg = std::vector<std::string>;
 
+// RC — DEN TÄNDA PALETTEN i ett dolt fönster i Cad: pekaren över panelens
+// INNEHÅLL (där `hovered()` är fältets) tänder rubrikknapparna — stängknappens
+// ruta bär tecknet, flera färger —, och pekaren i huvudytan släcker dem —
+// rutan är enfärgad. SABOTAGE: `buttonsShown` utan `pointerIn_`.
+void fallTandPalett()
+{
+    std::printf("\n=== CADS TÄNDA PALETT (RC) ===\n");
+    Vard               w;
+    const glaze::UI    förraUI = w.ui();
+    const glaze::Style förra   = w.style();
+    w.setOffscreen(true);
+    w.setUI(glaze::UI::Cad);
+    w.show();
+    if (!w.isOpen()) {
+        check(false, "RC: fönstret kunde inte öppnas");
+        return;
+    }
+    w.window().renderFrame();
+    // Färgerna i stängknappens inre halva.
+    const auto färger = [&] {
+        std::vector<std::uint8_t> px;
+        int                       bw = 0, bh = 0;
+        w.window().captureFrame(px, bw, bh);
+        const gfx::Pointf k = w.stängKnapp(w.vänster);
+        const float       h = w.style().dockHeaderH * w.s() / 4.0f;
+        std::vector<std::uint32_t> sett;
+        for (int y = int(k.y - h); y <= int(k.y + h); ++y)
+            for (int x = int(k.x - h); x <= int(k.x + h); ++x) {
+                if (x < 0 || y < 0 || x >= bw || y >= bh)
+                    continue;
+                const std::uint8_t* p = px.data() + (std::size_t(y) * bw + x) * 4u;
+                const std::uint32_t v = std::uint32_t(p[0]) << 16 | std::uint32_t(p[1]) << 8 | p[2];
+                if (std::find(sett.begin(), sett.end(), v) == sett.end())
+                    sett.push_back(v);
+            }
+        return sett.size();
+    };
+    const gfx::Rectf f = w.rekt(w.fält);
+    w.flytta({f.x + f.w / 2.0f, f.y + f.h / 2.0f});
+    w.window().renderFrame();
+    const std::size_t tänd = färger();
+    const gfx::Rectf  m    = w.rekt(w.mitt);
+    w.flytta({m.x + m.w / 2.0f, m.y + m.h / 2.0f});
+    w.window().renderFrame();
+    const std::size_t släckt = färger();
+    check(tänd > 1 && släckt == 1,
+          "RC Cad: pekaren över panelens innehåll tänder knapparna, i huvudytan släcks de",
+          std::to_string(tänd) + " / " + std::to_string(släckt));
+    w.setUI(förraUI);
+    w.setStyle(förra);
+}
+
 void fallMedFonster()
 {
     Vard w;
@@ -6720,6 +6772,7 @@ int main(int argc, char** argv)
     fallBand();
     fallStrangen();
     fallMedFonster();
+    fallTandPalett();      // RC i fönstret
     fallOverlay();
     fallBandFonster();
     fallFlytande();

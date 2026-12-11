@@ -603,7 +603,7 @@ void DockPanel::draw(const Ctx& c)
                              .bodyBefore = sida == HeaderSide::Right,
                              .grip       = gripRect(c, b),
                              .buttonsShown =
-                                 !m.dockButtonsOnHover || hovered() ||
+                                 !m.dockButtonsOnHover || hovered() || pointerIn_ ||
                                  menuOpen_ || pressPart_ != Part::None},
                             text());
 
@@ -726,6 +726,20 @@ void DockPanel::enabledChanged()
 {
     if (!isEnabled())
         closeMenu();
+}
+
+void DockPanel::frameStep()
+{
+    const AppWindow* f = appWindow();
+    if (!f || !f->isOpen() || (!f->style().dockButtonsOnHover && !pointerIn_))
+        return;
+    const std::optional<gfx::Pointf> p = f->mousePosition();
+    const bool inne = p && f->style().dockButtonsOnHover &&
+                      resolve(behaviorCtx()).contains(p->x, p->y);
+    if (inne != pointerIn_) {
+        pointerIn_ = inne;
+        invalidate();
+    }
 }
 
 // Space/Enter fäller ut en hopfälld panel UTAN värd — det enda den gör som

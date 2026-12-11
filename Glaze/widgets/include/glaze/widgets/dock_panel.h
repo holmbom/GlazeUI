@@ -259,6 +259,10 @@ protected:
     // overlay medan den är öppen, och en inaktiverad panel stänger den.
     bool hasOpenPopup() const override { return menu_.isOpen(); }
     void enabledChanged() override;
+    // Pekaren NÅGONSTANS i panelen — också över innehållet, där `hovered()`
+    // är barnets — tänder Cads rubrikknappar (`dockButtonsOnHover`). Frågas
+    // varje bild; ett byte ritar om panelen.
+    void frameStep() override;
 
 private:
     // Rubrikradens DELAR. `Header` är dragytan (titeln och den tomma raden);
@@ -347,6 +351,7 @@ private:
     DockHost*  floatHost_     = nullptr;
     HeaderSide headerSide_    = HeaderSide::Top;
 
+    bool  pointerIn_   = false;        // pekaren någonstans i panelen (`frameStep`)
     Part  hoverPart_   = Part::None;   // mouseMove — läses med `hovered()`
     Part  pressPart_   = Part::None;   // delen trycket tog (mouseDown)
     bool  pressInside_ = false;        // pekaren kvar över den tryckta knappen
