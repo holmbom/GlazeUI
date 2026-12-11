@@ -431,3 +431,11 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   `tab_row.cpp`). *Gör:* demoCad på Retina och på en skärm med skala 1;
   filflikarna och Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda
   kanter jämna utan trappsteg eller glipor, och strecken mellan flikarna raka.
+- [ ] **demoCads hårkors och kommandorad** (ritytans `setCursor(Hidden)`,
+  `onPaintOverlay`; `Panel::setBackground` och `TextInput::setBackground` med
+  alfa över ritytan). *Gör:* demoCad — för pekaren över ritytan, över
+  vyetiketten och kommandoraden och ut ur fönstret; skriv i kommandoraden.
+  *Rätt utfall:* över ritytan syns bara hårkorset (systemets pekare dold) och
+  statusradens koordinater följer; över etiketterna, knapparna och fältet är
+  pekaren tillbaka; utanför fönstret försvinner hårkorset. Kommandoradens
+  mörka del och ljusa fält är halvgenomskinliga mot rutnätet, och texten är mörk.

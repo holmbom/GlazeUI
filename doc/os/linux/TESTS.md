@@ -1618,3 +1618,12 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   `tab_row.cpp`). *Gör:* demoCad i skala 1 och 1,25; filflikarna och
   Modell/Layout-raden. *Rätt utfall:* den valda flikens sneda kanter jämna utan
   trappsteg eller glipor (GL:s y-axel), och strecken mellan flikarna raka.
+- [ ] **demoCads hårkors och kommandorad** (ritytans `setCursor(Hidden)`,
+  `onPaintOverlay`; `Panel::setBackground` och `TextInput::setBackground` med
+  alfa över ritytan). *Gör:* demoCad på Wayland och X11 — för pekaren över
+  ritytan, över vyetiketten och kommandoraden och ut ur fönstret; skriv i
+  kommandoraden. *Rätt utfall:* över ritytan syns bara hårkorset (den dolda
+  pekaren — Waylands tomma yta, X11:s tomma markör) och statusradens
+  koordinater följer; över etiketterna, knapparna och fältet är pekaren
+  tillbaka; utanför fönstret försvinner hårkorset. Kommandoraden är
+  halvgenomskinlig mot rutnätet, och texten är mörk.
