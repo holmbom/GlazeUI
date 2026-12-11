@@ -35,7 +35,8 @@
 // SÄKERHETEN (Ipc/CLAUDE.md): bara den egna användaren i den egna sessionen
 // kommer åt kanalen — Windows: en egen DACL med användarens SID och
 // integritetsnivå, PIPE_REJECT_REMOTE_CLIENTS, namnet bär SID och session,
-// klienten kontrollerar serverns ägare och tillåter bara identifiering; POSIX:
+// klienten kontrollerar serverns ägare och nivå och tillåter bara
+// identifiering; POSIX:
 // en katalog 0700 och en socket 0600 i användarens katalog, aldrig abstract
 // namespace, motpartens uid jämförs. Allt som kommer in är INDATA: formatet
 // valideras (längden före allokering, taket, hello inom 2 s), men innehållet
@@ -47,7 +48,7 @@
 
 namespace glaze::ipc {
 
-using ConnectionId = std::uint64_t;   // återanvänds aldrig inom en Server
+using ConnectionId = std::uint64_t;   // unikt i processen — återanvänds aldrig
 
 constexpr std::size_t kMaxMessageLimit     = std::size_t{64} << 20;   // 64 MiB
 constexpr int         kMaxConnectionsLimit = 30;
@@ -67,7 +68,9 @@ struct MessageArgs {
 };
 struct DisconnectArgs {
     ConnectionId connection = 0;
-    Error        error;   // `code` tom = ordnat slut
+    // `code` tom = ordnat slut; Closed = avbrutet mitt i ett meddelande;
+    // Refused = servern stängde före sin hälsning (full eller nekad).
+    Error        error;
 };
 struct ServerErrorArgs {
     Error error;
@@ -89,17 +92,20 @@ public:
     // AddressInUse (namnet är upptaget — en annan server lyssnar redan) och
     // Permission svaras direkt.
     Result<void> listen(std::string_view name, ChannelOptions options = {});
-    // Sluta lyssna och stäng varje förbindelse. Väntar in I/O-tråden; inga
-    // händelser efteråt. Namnet är ledigt när anropet returnerat.
+    // Sluta lyssna och stäng varje förbindelse (också klientens ände). Väntar
+    // in I/O-tråden; inga händelser efteråt. Namnet är ledigt när anropet
+    // returnerat. Det klienterna inte hunnit läsa kan gå förlorat.
     void stop();
     bool isListening() const;
 
-    // Köa ett meddelande. Overflow = förbindelsens utkö är full eller
-    // meddelandet större än taket; Closed = okänd eller stängd förbindelse.
+    // Köa ett meddelande. Overflow = meddelandet större än `maxMessage`, eller
+    // förbindelsens utkö bär redan 8 MiB; Closed = okänd eller stängd
+    // förbindelse.
     Result<void> send(ConnectionId to, std::string_view data);
     // Stäng en förbindelse — det som redan köats skrivs först.
     void disconnect(ConnectionId connection);
-    // De förbindelser som fått `onConnect` och inte `onDisconnect`.
+    // De förbindelser som hälsat och inte stängts, som I/O-tråden ser dem — en
+    // `onConnect` eller `onDisconnect` kan fortfarande ligga i kön.
     std::vector<ConnectionId> connections() const;
 
     std::function<void(Server&, ConnectArgs&)>     onConnect;
@@ -122,9 +128,9 @@ public:
     Client& operator=(const Client&) = delete;
 
     // Anslut. Blockerar inte: InvalidArgument svaras direkt, utfallet kommer
-    // som `onConnect` eller `onDisconnect` (NotFound, Timeout, Refused,
-    // Permission). `timeout` 0 = ett försök; > 0 = vänta på att servern dyker
-    // upp, med backoff.
+    // som `onConnect` eller `onDisconnect` (NotFound, Timeout, Refused — också
+    // en full server —, Permission). `timeout` 0 = ett försök; > 0 = vänta på
+    // att servern dyker upp, med backoff; `milliseconds::max()` = utan gräns.
     Result<void> connect(std::string_view name,
                          std::chrono::milliseconds timeout = std::chrono::milliseconds::zero(),
                          ChannelOptions options = {});

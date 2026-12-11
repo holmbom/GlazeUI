@@ -8,6 +8,8 @@
 //   --env-to <fil> NAMN      variabelns värde, eller en enda byte 0x01 när den
 //                            saknas, slutkod 7
 //   --sleep                  sover (tills någon dödar den)
+//   --stdout                 skriver en rad till stdout: slutkod 7 när det
+//                            lyckas, 5 när det inte gör det
 //   --tree <pidfil>          startar sig själv med --sleep som BARNBARN i samma
 //                            jobb/grupp, skriver barnbarnets pid och sover
 //   --claim <namn> <N> <fil> [arg…]
@@ -33,6 +35,8 @@
 #include <glaze_ipc/single_instance.h>
 #include <glaze_threads/context.h>
 
+#include "channel_sys.h"   // Ipc/src — setBaseDirectory (POSIX)
+
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -46,7 +50,8 @@ extern char** environ;
 
 namespace {
 
-constexpr int kKlar = 7;
+constexpr int kKlar      = 7;
+constexpr int kStdoutFel = 5;
 
 void skrivFil(const std::string& fil, const std::string& data)
 {
@@ -114,7 +119,24 @@ int main(int argc, char** argv)
     }
     if (läge == "--sleep")
         sov();
+    if (läge == "--stdout") {
+        const char data[] = "ipc_probe\n";
+#ifdef _WIN32
+        DWORD      n = 0;
+        const bool ok = WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), data, sizeof data - 1, &n,
+                                  nullptr) &&
+                        n == sizeof data - 1;
+#else
+        const bool ok = write(1, data, sizeof data - 1) == static_cast<ssize_t>(sizeof data - 1);
+#endif
+        return ok ? kKlar : kStdoutFel;
+    }
     if (läge == "--claim" && a.size() >= 4) {
+#ifndef _WIN32
+        // Grindens egen baskatalog, inte användarens.
+        if (const char* bas = std::getenv("GLAZE_IPC_GATE_BASE"); bas && *bas)
+            glaze::ipc::sys::setBaseDirectory(bas);
+#endif
         const int               väntade = std::atoi(a[2].c_str());
         std::mutex              m;
         std::condition_variable cv;

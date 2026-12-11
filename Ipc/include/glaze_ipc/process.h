@@ -43,8 +43,8 @@
 namespace glaze::ipc {
 
 struct ProcessStartInfo {
-    // En sökväg, eller ett namn som söks i PATH (`findProgram` — aldrig i
-    // arbetskatalogen).
+    // En sökväg (en relativ avser `workingDirectory`), eller ett namn som
+    // söks i PATH (`findProgram` — aldrig i arbetskatalogen).
     std::string program;
     // Ett argument per post, utan programnamnet.
     std::vector<std::string> arguments;
@@ -56,7 +56,8 @@ struct ProcessStartInfo {
 
 struct ExitArgs {
     // Slutkoden. POSIX: 128 + signalen för en dödad process (skalens
-    // konvention). −1 = okänd; `notice` säger varför.
+    // konvention). −1 med en `notice` = okänd, och den säger varför; −1 utan
+    // är programmets egen slutkod.
     int         exitCode = -1;
     std::string notice;
 };

@@ -18,12 +18,6 @@
 #include "glaze_ipc/single_instance.h"
 
 namespace glaze::ipc {
-namespace {
-
-constexpr std::chrono::milliseconds kBackoffStart{10};
-constexpr std::chrono::milliseconds kBackoffMax{200};
-
-} // namespace
 
 struct SingleInstance::Impl {
     Impl(std::string n, threads::Context& c) : name(std::move(n)), runner(c) {}
@@ -47,8 +41,7 @@ Result<Role> SingleInstance::claim(const std::vector<std::string>& arguments,
     if (impl_->runner.running())
         return Role::Primary;
     if (!isValidName(impl_->name))
-        return Error{Code::InvalidArgument, "namnet '" + impl_->name +
-                                                "' följer inte [a-z0-9][a-z0-9._-]{0,31}"};
+        return detail::invalidNameError(impl_->name);
     auto väg = sys::channelPath(impl_->name);
     if (!väg)
         return väg.failure();
@@ -60,8 +53,8 @@ Result<Role> SingleInstance::claim(const std::vector<std::string>& arguments,
     if (ut.size() > ChannelOptions{}.maxMessage)
         return Error{Code::InvalidArgument, "argumenten är för stora för kanalen"};
 
-    const auto slut = detail::Clock::now() + timeout;
-    auto       paus = kBackoffStart;
+    const auto slut = detail::deadlineAfter(timeout);
+    auto       paus = detail::kBackoffStart;
     for (;;) {
         // ---- 1. primär?
         auto lyssnare = sys::openListener(*väg);
@@ -87,13 +80,19 @@ Result<Role> SingleInstance::claim(const std::vector<std::string>& arguments,
         Error fel;
         auto  s = sys::connectOnce(*väg);
         if (s) {
-            auto skrivet = sys::writeAll(**s, ut, slut);
+            // Framme: tidsgränsen gällde att NÅ den första. Kvittensen kommer
+            // från dess I/O-tråd och får hälsningens tid också när tidsgränsen
+            // är kort (0 = ett försök) — annars hade argumenten kunnat komma
+            // fram utan att den här fick veta det.
+            const auto svarsslut =
+                std::max(slut, detail::Clock::now() + detail::kHandshakeTimeout);
+            auto skrivet = sys::writeAll(**s, ut, svarsslut);
             if (!skrivet)
                 return skrivet.failure();
             frame::Reader            läsare(ChannelOptions{}.maxMessage);
             std::vector<std::string> svar;
             for (;;) {
-                auto bit = sys::readSome(**s, slut);
+                auto bit = sys::readSome(**s, svarsslut);
                 if (!bit)
                     return bit.failure().code == Code::Timeout
                                ? Error{Code::Timeout, "den första instansen kvitterade inte"}
@@ -112,14 +111,13 @@ Result<Role> SingleInstance::claim(const std::vector<std::string>& arguments,
         }
         fel = s.failure();
         // ---- 3. igen?
-        const bool igen = (fel.code == Code::NotFound || fel.code == Code::Timeout) &&
-                          detail::Clock::now() + paus < slut;
+        const bool igen = detail::retriesConnect(fel.code) && detail::Clock::now() + paus < slut;
         if (!igen)
             return fel.code == Code::NotFound
                        ? Error{Code::Timeout, "ingen instans blev primär inom tidsgränsen"}
                        : fel;
         std::this_thread::sleep_for(paus);
-        paus = std::min(paus * 2, kBackoffMax);
+        paus = std::min(paus * 2, detail::kBackoffMax);
     }
 }
 

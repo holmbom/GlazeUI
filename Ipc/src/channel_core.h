@@ -22,8 +22,10 @@
 //
 // MOTTRYCKET: inkorgen har taket `kInboxMax` byte — över det läser I/O-tråden
 // inget (`wantsRead`) förrän kontexten tömt den till hälften, och då väcks
-// tråden. Utkön per förbindelse har taket `kOutboxMax` — `queue` svarar
-// Overflow i stället för att växa.
+// tråden; medan läsningen står still löper ingen hälsnings tidsgräns. Utkön
+// per förbindelse har taket `kOutboxMax` — `queue` svarar Overflow i stället
+// för att växa, utom för ett meddelande till en TOM kö, som alltid ryms (det
+// är redan prövat mot `maxMessage`).
 //
 // LEVERANSEN: en händelse åt gången på väg (`pending_`). När I/O-tråden lägger
 // en händelse i en tom inkorg anropas `deliver` (utanför låset); kontexten tar
@@ -37,6 +39,21 @@ constexpr std::size_t kInboxMax   = std::size_t{4} << 20;
 constexpr std::size_t kOutboxMax  = std::size_t{8} << 20;
 constexpr std::size_t kTakeBudget = 64;
 constexpr std::chrono::milliseconds kHandshakeTimeout{2000};
+
+// Klientens och den andra instansens nya försök medan servern inte finns eller
+// är upptagen: pausen dubblas från start till tak.
+constexpr std::chrono::milliseconds kBackoffStart{10};
+constexpr std::chrono::milliseconds kBackoffMax{200};
+inline bool retriesConnect(const std::error_code& c)
+{
+    return c == Code::NotFound || c == Code::Timeout;
+}
+
+// Tidpunkten `timeout` från nu, mättad: `milliseconds::max()` är "aldrig".
+Clock::time_point deadlineAfter(std::chrono::milliseconds timeout);
+
+// Felet för ett namn som inte följer regeln (channel.h).
+Error invalidNameError(std::string_view name);
 
 enum class EventKind { Connect, Message, Disconnect, Arguments, ServerError };
 
@@ -107,7 +124,6 @@ private:
 
     mutable std::mutex           m_;
     std::map<ConnectionId, Conn> conns_;
-    ConnectionId                 nextId_ = 1;
     std::deque<Event>            inbox_;
     std::size_t                  inboxBytes_ = 0;
     std::size_t                  highWater_  = 0;

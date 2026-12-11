@@ -18,15 +18,15 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#ifdef __APPLE__
+#include <sys/event.h>
+#endif
+
 #include "glaze_ipc/detail/os.h"
 #include "process_sys.h"
 
 namespace glaze::ipc::sys {
 namespace {
-
-// Signalerna barnet får i sitt förval — samma lista som terminalens barn.
-constexpr int kSignaler[] = {SIGHUP,  SIGINT,  SIGQUIT, SIGPIPE, SIGCHLD,
-                             SIGTERM, SIGTSTP, SIGTTIN, SIGTTOU};
 
 Code codeOf(int e)
 {
@@ -83,7 +83,7 @@ void ChildDeleter::operator()(Child* c) const
 
 Result<ChildPtr> spawn(const ProcessStartInfo& info)
 {
-    auto program = findProgram(info.program);
+    auto program = findProgram(info.program, info.workingDirectory);
     if (!program)
         return program.failure();
     std::vector<std::string> args;
@@ -130,7 +130,7 @@ Result<ChildPtr> spawn(const ProcessStartInfo& info)
     posix_spawnattr_setsigmask(&attr, &tom);
     sigset_t förval;
     sigemptyset(&förval);
-    for (const int s : kSignaler)
+    for (const int s : detail::kChildDefaultSignals)
         sigaddset(&förval, s);
     posix_spawnattr_setsigdefault(&attr, &förval);
 
@@ -160,8 +160,37 @@ Result<ChildPtr> spawn(const ProcessStartInfo& info)
     return c;
 }
 
+#ifdef __APPLE__
+namespace {
+
+// macOS `waitid` svarar också för ett STOPPAT barn (SIGTTIN, SIGTSTP) trots
+// att bara WEXITED är begärt. Utgången väntas därför ut med kqueue först —
+// NOTE_EXIT skördar inte, så zombien och gruppens id finns kvar. Går
+// bevakningen inte att lägga (barnet redan borta) svarar `waitid` direkt.
+void waitForExitEvent(pid_t pid)
+{
+    const int kq = kqueue();
+    if (kq < 0)
+        return;
+    struct kevent in;
+    EV_SET(&in, static_cast<uintptr_t>(pid), EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0,
+           nullptr);
+    struct kevent ut;
+    int           n;
+    do {
+        n = kevent(kq, &in, 1, &ut, 1, nullptr);
+    } while (n < 0 && errno == EINTR);
+    close(kq);
+}
+
+} // namespace
+#endif
+
 int waitExit(Child& c, std::string& notice)
 {
+#ifdef __APPLE__
+    waitForExitEvent(c.pid);
+#endif
     siginfo_t si{};
     int       r;
     do {

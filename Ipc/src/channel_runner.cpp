@@ -22,6 +22,7 @@ void Runner::start(Mode mode, ChannelOptions options, sys::ListenerPtr listener,
     ++gen_;
     core_->setWake([this] { waker_.wake(); });
     auto lyssnare = std::make_shared<sys::ListenerPtr>(std::move(listener));
+    listener_     = lyssnare;
     worker_.run(
         [this, lyssnare, clientPath = std::move(clientPath), timeout](std::stop_token stop) {
             {
@@ -43,6 +44,10 @@ void Runner::stop()
     worker_.cancel();   // inga mellanbesked efteråt, och loopens token stoppas
     waker_.wake();
     worker_.wait();     // I/O-tråden har lämnat loopen
+    if (listener_) {
+        listener_->reset();   // ett jobb som aldrig började håller den annars
+        listener_.reset();
+    }
     core_.reset();
 }
 
@@ -54,8 +59,10 @@ void Runner::deliver()
     const std::uint64_t       gen = gen_;
     bool                      mer = false;
     std::vector<Event>        händelser = core_->take(mer);
+    // En KOPIA: en handler som startar om sitt objekt byter `dispatch_`.
+    const std::function<void(Event&)> dispatch = dispatch_;
     for (Event& e : händelser) {
-        dispatch_(e);
+        dispatch(e);
         if (liv.expired() || gen != gen_)
             return;   // ägaren revs eller stoppades i handlern
     }

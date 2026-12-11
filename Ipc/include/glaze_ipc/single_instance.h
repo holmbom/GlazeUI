@@ -27,7 +27,9 @@
 //         return win.run();
 //     }
 //
-// `claim` blockerar högst sin tidsgräns och anropas i `main` FÖRE pumpen.
+// `claim` anropas i `main` FÖRE pumpen. Tidsgränsen gäller att bli primär
+// eller nå den primära; när den är nådd väntas kvittensen ut i högst 2 s till,
+// så att argumenten aldrig kommer fram utan att den andra vet det.
 // Den primära kvitterar från sin I/O-tråd efter valideringen — också innan
 // pumpen startat —, och `onArguments` kommer i kontexten när den kör (sätt
 // handlern före `claim`). Den andra ger den primära rätt att ta förgrunden
@@ -54,8 +56,8 @@ public:
 
     // Primary = den här lyssnar nu; Secondary = argumenten är kvitterade av
     // den primära — avsluta. Fel: InvalidArgument (namnet), Timeout (den
-    // primära svarade inte), Refused/Permission (en annan användare, en annan
-    // integritetsnivå).
+    // primära svarade inte), Refused/Permission (en annan användare, eller en
+    // primär på en HÖGRE integritetsnivå — en upphöjd når en vanlig).
     Result<Role> claim(const std::vector<std::string>& arguments,
                        std::chrono::milliseconds timeout = std::chrono::seconds{5});
 

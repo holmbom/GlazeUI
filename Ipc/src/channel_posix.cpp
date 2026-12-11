@@ -20,7 +20,9 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -51,8 +53,14 @@ constexpr mode_t      kFileMode    = 0600;
 constexpr mode_t      kOthersMask  = 077;
 constexpr int         kBacklog     = 16;
 constexpr std::size_t kReadChunk   = 64 * 1024;
-constexpr std::chrono::milliseconds kBackoffStart{10};
-constexpr std::chrono::milliseconds kBackoffMax{200};
+// Hur länge en anslutning som inte blivit klar direkt får ta (en kö som är
+// full) innan försöket räknas som Timeout.
+constexpr std::chrono::milliseconds kConnectWait{250};
+// Paus för lyssnaren när accept saknar resurser (EMFILE …) — annars står
+// lyssnaren läsbar och poll snurrar.
+constexpr std::chrono::milliseconds kAcceptRetry{100};
+using detail::kBackoffMax;
+using detail::kBackoffStart;
 
 #ifdef __linux__
 constexpr int kSendFlags = MSG_NOSIGNAL;
@@ -77,6 +85,9 @@ Code codeOf(int e)
     case ENOENT:
     case ECONNREFUSED:
         return Code::NotFound;
+    case EAGAIN:        // Linux: serverns kö är full
+    case ETIMEDOUT:
+        return Code::Timeout;
     case EACCES:
     case EPERM:
         return Code::Permission;
@@ -200,10 +211,16 @@ bool peer(int fd, uid_t& uid, std::int64_t& pid)
 #endif
 }
 
+// Millisekunderna till `t` för poll: 0 när den passerats, −1 för "aldrig" och
+// annars uppåt avrundat inom int.
 int msUntil(detail::Clock::time_point t)
 {
+    if (t == detail::Clock::time_point::max())
+        return -1;
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t - detail::Clock::now());
-    return ms.count() <= 0 ? 0 : static_cast<int>(ms.count()) + 1;
+    if (ms.count() <= 0)
+        return 0;
+    return static_cast<int>(std::min<long long>(ms.count() + 1, std::numeric_limits<int>::max()));
 }
 
 } // namespace
@@ -344,12 +361,22 @@ Result<Ansluten> connectTo(const std::string& path)
     const int fd = newSocket();
     if (fd < 0)
         return Error{codeOf(errno), errnoText("socket", errno)};
-    int r;
-    do {
-        r = connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a);
-    } while (r != 0 && errno == EINTR);
-    if (r != 0) {
-        const int e = errno;
+    // ICKE-blockerande: en server som slutat ta emot (stoppad, i en debugger)
+    // med full kö hade annars hållit connect — och därmed close() och
+    // destruktorn — utan slut.
+    detail::setNonblock(fd);
+    int r = connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a);
+    int e = r == 0 ? 0 : errno;
+    if (e == EINPROGRESS || e == EINTR) {
+        pollfd    p{fd, POLLOUT, 0};
+        const int klar = poll(&p, 1, static_cast<int>(kConnectWait.count()));
+        socklen_t n    = sizeof e;
+        if (klar <= 0)
+            e = ETIMEDOUT;
+        else if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &n) != 0)
+            e = errno;
+    }
+    if (e != 0) {
         close(fd);
         return Error{codeOf(e), errnoText(("kanalen " + path).c_str(), e)};
     }
@@ -402,7 +429,7 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
     };
 
     if (!listener) {
-        const auto slut = detail::Clock::now() + connectTimeout;
+        const auto slut = detail::deadlineAfter(connectTimeout);
         auto       paus = kBackoffStart;
         for (;;) {
             auto r = connectTo(clientPath);
@@ -410,7 +437,7 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
                 öppna(r->fd, r->pid);
                 break;
             }
-            const bool igen = r.code() == Code::NotFound &&
+            const bool igen = detail::retriesConnect(r.code()) &&
                               detail::Clock::now() + paus < slut && !stop.stop_requested();
             if (!igen) {
                 if (!stop.stop_requested())
@@ -424,7 +451,8 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
         }
     }
 
-    std::vector<char> rbuf(kReadChunk);
+    std::vector<char>                        rbuf(kReadChunk);
+    std::optional<detail::Clock::time_point> acceptPaus;   // lyssnaren vilar till dess
     for (;;) {
         if (stop.stop_requested())
             break;
@@ -437,10 +465,12 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
         if (!listener && conns.empty())
             break;
 
+        if (acceptPaus && detail::Clock::now() >= *acceptPaus)
+            acceptPaus.reset();
         std::vector<pollfd> p;
         p.push_back({waker.impl().fds[0], POLLIN, 0});
         if (listener)
-            p.push_back({listener->fd, POLLIN, 0});
+            p.push_back({listener->fd, static_cast<short>(acceptPaus ? 0 : POLLIN), 0});
         const bool läs = core.wantsRead();
         for (auto& c : conns) {
             if (c->wbuf.empty()) {
@@ -452,8 +482,10 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
                 ev |= POLLOUT;
             p.push_back({c->fd, ev, 0});
         }
-        const auto d = core.nextDeadline();
-        int        r = poll(p.data(), static_cast<nfds_t>(p.size()), d ? msUntil(*d) : -1);
+        auto d = core.nextDeadline();
+        if (acceptPaus && (!d || *acceptPaus < *d))
+            d = acceptPaus;
+        int r = poll(p.data(), static_cast<nfds_t>(p.size()), d ? msUntil(*d) : -1);
         if (r < 0 && errno != EINTR)
             break;
         drain(waker);
@@ -469,8 +501,12 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
                     if (fd >= 0)
                         detail::setCloexec(fd);
 #endif
-                    if (fd < 0)
+                    if (fd < 0) {
+                        if (errno == EMFILE || errno == ENFILE || errno == ENOBUFS ||
+                            errno == ENOMEM)
+                            acceptPaus = detail::Clock::now() + kAcceptRetry;
                         break;
+                    }
                     noSigpipe(fd);
                     uid_t        uid = 0;
                     std::int64_t pid = 0;

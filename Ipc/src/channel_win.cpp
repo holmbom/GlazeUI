@@ -48,8 +48,8 @@ using detail::toWide;
 constexpr DWORD kPipeBuffer = 64 * 1024;
 constexpr DWORD kReadChunk  = 64 * 1024;
 constexpr DWORD kBusyWaitMs = 250;
-constexpr std::chrono::milliseconds kBackoffStart{10};
-constexpr std::chrono::milliseconds kBackoffMax{200};
+using detail::kBackoffMax;
+using detail::kBackoffStart;
 
 // Användarens SID, session och integritetsnivå — en gång per process.
 struct Identity {
@@ -57,8 +57,17 @@ struct Identity {
     std::vector<BYTE> sidBytes;
     DWORD             session = 0;
     std::wstring      integrity;
+    DWORD             integrityRid = 0;
     std::string       error;
 };
+
+// Integritetsnivåns RID — den sista underauktoriteten i nivåns SID.
+DWORD integrityRidOf(PSID s)
+{
+    if (!s || !IsValidSid(s) || *GetSidSubAuthorityCount(s) == 0)
+        return 0;
+    return *GetSidSubAuthority(s, static_cast<DWORD>(*GetSidSubAuthorityCount(s) - 1));
+}
 
 const Identity& identity()
 {
@@ -94,8 +103,11 @@ const Identity& identity()
             ut.sid = text(s);
             ut.sidBytes.assign(static_cast<BYTE*>(s), static_cast<BYTE*>(s) + GetLengthSid(s));
         }
-        if (!il.empty())
-            ut.integrity = text(reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(il.data())->Label.Sid);
+        if (!il.empty()) {
+            PSID s           = reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(il.data())->Label.Sid;
+            ut.integrity    = text(s);
+            ut.integrityRid = integrityRidOf(s);
+        }
         if (!GetTokenInformation(tok, TokenSessionId, &ut.session, sizeof ut.session, &n))
             ut.session = 0;
         CloseHandle(tok);
@@ -178,7 +190,33 @@ bool sameSid(PSID a)
            EqualSid(a, const_cast<BYTE*>(id.sidBytes.data()));
 }
 
-// Klientens kontroll av SERVERN: ägaren är vi, sessionen är vår.
+// Serverns integritetsnivå ur pipens etikett (en pipe utan etikett är medel).
+DWORD serverIntegrityRid(HANDLE h)
+{
+    PACL                 sacl = nullptr;
+    PSECURITY_DESCRIPTOR sd   = nullptr;
+    DWORD                rid  = SECURITY_MANDATORY_MEDIUM_RID;
+    if (GetSecurityInfo(h, SE_KERNEL_OBJECT, LABEL_SECURITY_INFORMATION, nullptr, nullptr,
+                        nullptr, &sacl, &sd) == ERROR_SUCCESS &&
+        sacl) {
+        for (DWORD i = 0; i < sacl->AceCount; ++i) {
+            void* ace = nullptr;
+            if (GetAce(sacl, i, &ace) &&
+                static_cast<ACE_HEADER*>(ace)->AceType == SYSTEM_MANDATORY_LABEL_ACE_TYPE) {
+                rid = integrityRidOf(
+                    reinterpret_cast<PSID>(&static_cast<SYSTEM_MANDATORY_LABEL_ACE*>(ace)->SidStart));
+                break;
+            }
+        }
+    }
+    if (sd)
+        LocalFree(sd);
+    return rid;
+}
+
+// Klientens kontroll av SERVERN: ägaren är vi, sessionen är vår, och nivån är
+// inte lägre än vår (högst medel krävs) — en process på låg nivå hos samma
+// användare som hunnit skapa namnet först får inte våra meddelanden.
 Result<void> verifyServer(HANDLE h)
 {
     PSID                 ägare = nullptr;
@@ -188,8 +226,14 @@ Result<void> verifyServer(HANDLE h)
     const bool  vår = r == ERROR_SUCCESS && sameSid(ägare);
     if (sd)
         LocalFree(sd);
+    const DWORD krav = std::min<DWORD>(identity().integrityRid, SECURITY_MANDATORY_MEDIUM_RID);
+    if (r == ERROR_SUCCESS && serverIntegrityRid(h) < krav)
+        return Error{Code::Refused, "kanalens server har en lägre integritetsnivå än vår"};
     ULONG sess = 0;
-    if (!vår || !GetNamedPipeServerSessionId(h, &sess) || sess != identity().session)
+    if (r != ERROR_SUCCESS || !GetNamedPipeServerSessionId(h, &sess))
+        return Error{Code::Refused,
+                     "servern stängde förbindelsen före hälsningen — den är full eller nekade oss"};
+    if (!vår || sess != identity().session)
         return Error{Code::Refused, "kanalens server är inte vår användare i vår session"};
     return {};
 }
@@ -199,15 +243,26 @@ HANDLE newEvent()
     return CreateEventW(nullptr, TRUE, FALSE, nullptr);
 }
 
+// Millisekunderna till `t` för en väntan: 0 när den passerats, INFINITE för
+// "aldrig" och annars uppåt avrundat inom DWORD.
+DWORD msUntil(detail::Clock::time_point t)
+{
+    if (t == detail::Clock::time_point::max())
+        return INFINITE;
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t - detail::Clock::now());
+    if (ms.count() <= 0)
+        return 0;
+    return static_cast<DWORD>(std::min<long long>(ms.count() + 1, INFINITE - 1));
+}
+
 // Vänta på en överlappad operation till `deadline`; avbryt den vid tidsgränsen.
 bool waitOverlapped(HANDLE h, OVERLAPPED& ov, detail::Clock::time_point deadline, DWORD& n)
 {
-    const auto  kvar = std::chrono::duration_cast<std::chrono::milliseconds>(
-        deadline - detail::Clock::now());
-    const DWORD ms   = kvar.count() <= 0 ? 0 : static_cast<DWORD>(kvar.count());
-    if (WaitForSingleObject(ov.hEvent, ms) != WAIT_OBJECT_0) {
+    if (WaitForSingleObject(ov.hEvent, msUntil(deadline)) != WAIT_OBJECT_0) {
         CancelIoEx(h, &ov);
-        GetOverlappedResult(h, &ov, &n, TRUE);
+        // Blev den klar mellan väntan och avbrottet gäller den.
+        if (GetOverlappedResult(h, &ov, &n, TRUE))
+            return true;
         SetLastError(ERROR_SEM_TIMEOUT);
         return false;
     }
@@ -323,6 +378,9 @@ struct Conn {
     ConnectionId      id = 0;
     OVERLAPPED        rov{}, wov{};
     bool              reading = false, writing = false;
+    // Serverns förbindelser när servern stoppas: klientens ände tvingas
+    // stängd, så att pipe-instansen — och namnet — försvinner med vår.
+    bool              disconnectOnClose = false;
     std::vector<char> rbuf;
     std::string       wbuf;
     Conn()
@@ -340,6 +398,8 @@ struct Conn {
             GetOverlappedResult(h, &rov, &n, TRUE);
         if (writing)
             GetOverlappedResult(h, &wov, &n, TRUE);
+        if (h != INVALID_HANDLE_VALUE && disconnectOnClose)
+            DisconnectNamedPipe(h);
         if (h != INVALID_HANDLE_VALUE)
             CloseHandle(h);
         CloseHandle(rov.hEvent);
@@ -375,7 +435,7 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
 
     // ---- klienten: anslut med backoff till tidsgränsen
     if (!listener) {
-        const auto slut  = detail::Clock::now() + connectTimeout;
+        const auto slut  = detail::deadlineAfter(connectTimeout);
         auto       paus  = kBackoffStart;
         for (;;) {
             auto r = openClient(toWide(clientPath));
@@ -383,7 +443,7 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
                 öppna(r->h, r->pid);
                 break;
             }
-            const bool igen = (r.code() == Code::NotFound || r.code() == Code::Timeout) &&
+            const bool igen = detail::retriesConnect(r.code()) &&
                               detail::Clock::now() + paus < slut && !stop.stop_requested();
             if (!igen) {
                 if (!stop.stop_requested())
@@ -411,33 +471,43 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
         GetNamedPipeClientProcessId(h, &pid);
         öppna(h, static_cast<std::int64_t>(pid));
     };
+    // En instans som VÄNTAR på nästa klient (`connecting`) — en klient som redan
+    // stod på tur tas emot och nästa instans skapas, tills en väntar. Utan en
+    // väntande instans ingår lyssnarens händelse inte i väntan, och servern
+    // vore döv.
     auto börjaVänta = [&]() -> bool {
-        if (listener->pending == INVALID_HANDLE_VALUE) {
-            auto h = createInstance(listener->path, false);
-            if (!h) {
-                core.listenFailed(h.failure());
-                return false;
+        for (;;) {
+            if (listener->pending == INVALID_HANDLE_VALUE) {
+                auto h = createInstance(listener->path, false);
+                if (!h) {
+                    core.listenFailed(h.failure());
+                    return false;
+                }
+                listener->pending = *h;
             }
-            listener->pending = *h;
-        }
-        listener->ov        = OVERLAPPED{};
-        listener->ov.hEvent = listener->event;
-        ResetEvent(listener->event);
-        if (ConnectNamedPipe(listener->pending, &listener->ov)) {
-            acceptera();
-            return true;
-        }
-        const DWORD e = GetLastError();
-        if (e == ERROR_IO_PENDING) {
-            listener->connecting = true;
-        } else if (e == ERROR_PIPE_CONNECTED) {
-            acceptera();
-        } else {
-            // En klient som hann gå (ERROR_NO_DATA) — en ny instans nästa varv.
+            listener->ov        = OVERLAPPED{};
+            listener->ov.hEvent = listener->event;
+            ResetEvent(listener->event);
+            if (ConnectNamedPipe(listener->pending, &listener->ov)) {
+                acceptera();
+                continue;
+            }
+            const DWORD e = GetLastError();
+            if (e == ERROR_IO_PENDING) {
+                listener->connecting = true;
+                return true;
+            }
+            if (e == ERROR_PIPE_CONNECTED) {
+                acceptera();
+                continue;
+            }
             CloseHandle(listener->pending);
             listener->pending = INVALID_HANDLE_VALUE;
+            if (e != ERROR_NO_DATA) {   // NO_DATA: en klient som hann gå
+                core.listenFailed(Error{Code::Failed, systemErrorText("ConnectNamedPipe", e)});
+                return false;
+            }
         }
-        return true;
     };
 
     bool lyssnar = static_cast<bool>(listener);
@@ -505,12 +575,8 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
             if (c->writing)
                 h.push_back(c->wov.hEvent);
         }
-        DWORD ms = INFINITE;
-        if (const auto d = core.nextDeadline()) {
-            const auto kvar = std::chrono::duration_cast<std::chrono::milliseconds>(
-                *d - detail::Clock::now());
-            ms = kvar.count() <= 0 ? 0 : static_cast<DWORD>(kvar.count()) + 1;
-        }
+        const auto  d  = core.nextDeadline();
+        const DWORD ms = d ? msUntil(*d) : INFINITE;
         WaitForMultipleObjects(static_cast<DWORD>(h.size()), h.data(), FALSE, ms);
         ResetEvent(waker.impl().ev);
 
@@ -561,6 +627,8 @@ void runLoop(detail::ChannelCore& core, Waker& waker, ListenerPtr listener,
         }
     }
     // Rivningen: ~Conn väntar ut varje pågående operation innan handtaget stängs.
+    for (auto& c : conns)
+        c->disconnectOnClose = static_cast<bool>(listener);
     conns.clear();
 }
 

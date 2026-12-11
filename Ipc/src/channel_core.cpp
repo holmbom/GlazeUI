@@ -1,10 +1,37 @@
 // Kanalens bokföring — se channel_core.h.
 
 #include <algorithm>
+#include <atomic>
 
 #include "channel_core.h"
 
 namespace glaze::ipc::detail {
+
+namespace {
+
+// Förbindelsernas id, unika i hela processen — så att en Server som stoppas
+// och lyssnar igen aldrig ger ett gammalt id åt en ny förbindelse.
+ConnectionId nextConnectionId()
+{
+    static std::atomic<ConnectionId> nästa{1};
+    return nästa.fetch_add(1, std::memory_order_relaxed);
+}
+
+} // namespace
+
+Clock::time_point deadlineAfter(std::chrono::milliseconds timeout)
+{
+    const Clock::time_point nu = Clock::now();
+    if (timeout >= std::chrono::duration_cast<std::chrono::milliseconds>(Clock::time_point::max() - nu))
+        return Clock::time_point::max();
+    return nu + timeout;
+}
+
+Error invalidNameError(std::string_view name)
+{
+    return Error{Code::InvalidArgument,
+                 "namnet '" + std::string(name) + "' följer inte [a-z0-9][a-z0-9._-]{0,31}"};
+}
 
 ChannelCore::ChannelCore(Mode mode, ChannelOptions options) : mode_(mode), options_(options) {}
 
@@ -34,7 +61,7 @@ void ChannelCore::push(Event e, std::function<void()>& deliverNow)
 ConnectionId ChannelCore::opened(std::int64_t peerPid)
 {
     std::lock_guard<std::mutex> l(m_);
-    const ConnectionId id = nextId_++;
+    const ConnectionId id = nextConnectionId();
     Conn&              c  = conns_.emplace(id, Conn(options_.maxMessage)).first->second;
     c.pid                 = peerPid;
     c.outbox              = frame::hello() + preOutbox_;
@@ -78,6 +105,10 @@ Result<void> ChannelCore::received(ConnectionId id, std::string_view bytes)
         }
         for (std::string& msg : meddelanden) {
             if (mode_ == Mode::SingleInstance) {
+                // En instans lämnar ETT paket; det som kommer efter kvittensen
+                // läses inte.
+                if (c.closing)
+                    break;
                 // Argumenten valideras HÄR, i I/O-tråden, och kvitteras direkt —
                 // också innan kontextens pump har startat.
                 auto a = frame::decodeArguments(msg);
@@ -112,7 +143,7 @@ Result<void> ChannelCore::received(ConnectionId id, std::string_view bytes)
 bool ChannelCore::wantsRead() const
 {
     std::lock_guard<std::mutex> l(m_);
-    return inboxBytes_ < kInboxMax;
+    return !paused_;
 }
 
 bool ChannelCore::takeOutgoing(ConnectionId id, std::string& out)
@@ -135,6 +166,17 @@ void ChannelCore::closed(ConnectionId id, Error error)
         if (it == conns_.end())
             return;
         const bool kändes = it->second.helloSeen;
+        if (!error.code) {
+            // Ett "ordnat slut" som inte var det: servern stängde före sin
+            // hälsning (full eller nekade oss), eller motparten försvann mitt
+            // i ett meddelande.
+            if (mode_ == Mode::Client && !kändes)
+                error = Error{Code::Refused,
+                              "servern stängde förbindelsen före hälsningen — den är full "
+                              "eller nekade oss"};
+            else if (kändes && it->second.reader.buffered() > 0)
+                error = Error{Code::Closed, "förbindelsen bröts mitt i ett meddelande"};
+        }
         conns_.erase(it);
         if (mode_ == Mode::Client)
             clientEnded_ = true;
@@ -156,8 +198,10 @@ std::vector<std::pair<ConnectionId, Error>> ChannelCore::takeClosing(Clock::time
 {
     std::lock_guard<std::mutex>                  l(m_);
     std::vector<std::pair<ConnectionId, Error>> ut;
+    // Medan läsningen står still (inkorgen full) kan ingen hälsning komma fram.
+    const bool läser = !paused_;
     for (auto& [id, c] : conns_) {
-        if (c.deadline && now >= *c.deadline)
+        if (läser && c.deadline && now >= *c.deadline)
             ut.emplace_back(id, Error{Code::Protocol, "motparten skickade inget hello inom " +
                                                           std::to_string(kHandshakeTimeout.count()) +
                                                           " ms"});
@@ -171,6 +215,8 @@ std::optional<Clock::time_point> ChannelCore::nextDeadline() const
 {
     std::lock_guard<std::mutex>     l(m_);
     std::optional<Clock::time_point> ut;
+    if (paused_)
+        return ut;   // inga tidsgränser medan läsningen står still
     for (const auto& [id, c] : conns_)
         if (c.deadline && (!ut || *c.deadline < *ut))
             ut = c.deadline;
@@ -223,6 +269,12 @@ std::vector<Event> ChannelCore::take(bool& more)
         if (paused_ && inboxBytes_ < kInboxMax / 2) {
             paused_ = false;
             wakeNow = wake_;
+            // Den som väntade på sin hälsning medan läsningen stod still får
+            // hela tidsgränsen från nu.
+            const Clock::time_point ny = Clock::now() + kHandshakeTimeout;
+            for (auto& [id, c] : conns_)
+                if (c.deadline && *c.deadline < ny)
+                    c.deadline = ny;
         }
     }
     if (wakeNow)
@@ -245,7 +297,8 @@ Result<void> ChannelCore::queue(ConnectionId id, std::string_view message)
             if (clientEnded_)
                 return Error{Code::Closed, "förbindelsen är stängd"};
             if (conns_.empty()) {
-                if (preOutbox_.size() + message.size() + frame::kLengthSize > kOutboxMax)
+                if (!preOutbox_.empty() &&
+                    preOutbox_.size() + message.size() + frame::kLengthSize > kOutboxMax)
                     return Error{Code::Overflow, "utkön är full"};
                 preOutbox_ += frame::encode(message);
                 return {};
@@ -255,7 +308,8 @@ Result<void> ChannelCore::queue(ConnectionId id, std::string_view message)
         auto it = conns_.find(id);
         if (it == conns_.end() || it->second.closing)
             return Error{Code::Closed, "förbindelsen " + std::to_string(id) + " är stängd"};
-        if (it->second.outbox.size() + message.size() + frame::kLengthSize > kOutboxMax)
+        if (!it->second.outbox.empty() &&
+            it->second.outbox.size() + message.size() + frame::kLengthSize > kOutboxMax)
             return Error{Code::Overflow, "utkön är full"};
         it->second.outbox += frame::encode(message);
         wakeNow = wake_;

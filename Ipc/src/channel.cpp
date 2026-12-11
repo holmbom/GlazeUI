@@ -23,9 +23,7 @@ bool namnTecken(char c, bool först)
 Result<void> giltigt(std::string_view name, const ChannelOptions& o, bool server)
 {
     if (!isValidName(name))
-        return Error{Code::InvalidArgument,
-                     "namnet '" + std::string(name) +
-                         "' följer inte [a-z0-9][a-z0-9._-]{0,31}"};
+        return detail::invalidNameError(name);
     if (o.maxMessage == 0 || o.maxMessage > kMaxMessageLimit)
         return Error{Code::InvalidArgument, "maxMessage ska vara 1 … " +
                                                 std::to_string(kMaxMessageLimit)};

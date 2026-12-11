@@ -52,6 +52,10 @@ private:
     bool                         running_ = false;
     std::function<void(Event&)>  dispatch_;
     std::unique_ptr<ChannelCore> core_;
+    // Lyssnaren tills I/O-tråden tagit den. Ett jobb som stoppas innan det
+    // börjat rivs i pooltråden EFTER `wait`; `stop` släpper lyssnaren själv, så
+    // att namnet är ledigt när den returnerat.
+    std::shared_ptr<sys::ListenerPtr> listener_;
     std::mutex                   m_;
     std::stop_token              token_;
     sys::Waker                   waker_;

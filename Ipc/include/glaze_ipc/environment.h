@@ -32,12 +32,14 @@ EnvList applyEnvironment(EnvList base, const std::vector<EnvChange>& changes);
 // som CreateProcess jämför; POSIX: exakt.
 bool sameEnvironmentName(std::string_view a, std::string_view b);
 
-// Programmet att starta. Ett namn MED katalogdel används som det står (gjort
-// absolut mot arbetskatalogen); ett namn UTAN söks i PATH — ALDRIG i
+// Programmet att starta, som en absolut sökväg. Ett namn MED katalogdel används
+// som det står — ett relativt mot `workingDirectory` (barnets arbetskatalog;
+// tom = den här processens). Ett namn UTAN söks i PATH — ALDRIG i
 // arbetskatalogen eller programmets egen katalog (Windows sökning i
 // CreateProcess gör det, och en fil som ligger där hade kunnat köras i
-// stället). Windows provar namnet och, utan ändelse, namnet + ".exe".
+// stället): bara PATH-poster som är absoluta söks, så en tom post, "." och
+// "bin" hoppas över. Windows provar namnet och, utan ändelse, namnet + ".exe".
 // Saknas det: `Code::NotFound`.
-Result<std::string> findProgram(std::string_view program);
+Result<std::string> findProgram(std::string_view program, std::string_view workingDirectory = {});
 
 } // namespace glaze::ipc

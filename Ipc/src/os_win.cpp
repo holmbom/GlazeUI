@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cwchar>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -80,9 +81,10 @@ Code codeOf(DWORD e)
     switch (e) {
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
-    case ERROR_INVALID_NAME:
-    case ERROR_BAD_EXE_FORMAT:
         return Code::NotFound;
+    case ERROR_INVALID_NAME:
+    case ERROR_BAD_EXE_FORMAT:   // finns, men är inget program för den här datorn
+        return Code::InvalidArgument;
     case ERROR_ACCESS_DENIED:
     case ERROR_ACCESS_DISABLED_BY_POLICY:   // AppLocker, WDAC, programbegränsning
     case ERROR_ELEVATION_REQUIRED:
@@ -115,15 +117,24 @@ Result<SpawnedProcess> spawnInJob(const std::wstring& application,
                                   const std::wstring& commandLine,
                                   const std::wstring& environment,
                                   const std::wstring& workingDirectory, void* attributeList,
-                                  unsigned long extraFlags)
+                                  unsigned long extraFlags, const StdHandles* stdHandles)
 {
     std::vector<wchar_t> cmdBuf(commandLine.begin(), commandLine.end());
     cmdBuf.push_back(L'\0');
+    // Blocket slutar med "\0\0"; den tomma miljön är bara "\0", så ett
+    // avslutande NUL till (det `data()` hade gett) läggs alltid på.
     std::vector<wchar_t> envBuf(environment.begin(), environment.end());
+    if (!envBuf.empty())
+        envBuf.push_back(L'\0');
 
     STARTUPINFOEXW si{};
     si.StartupInfo.cb      = sizeof si;
     si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    if (stdHandles) {
+        si.StartupInfo.hStdInput  = static_cast<HANDLE>(stdHandles->input);
+        si.StartupInfo.hStdOutput = static_cast<HANDLE>(stdHandles->output);
+        si.StartupInfo.hStdError  = static_cast<HANDLE>(stdHandles->error);
+    }
     si.lpAttributeList     = static_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attributeList);
     DWORD flaggor          = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | extraFlags;
     if (attributeList)
@@ -133,7 +144,7 @@ Result<SpawnedProcess> spawnInJob(const std::wstring& application,
     // startar födas utanför.
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(application.empty() ? nullptr : application.c_str(), cmdBuf.data(),
-                        nullptr, nullptr, FALSE, flaggor,
+                        nullptr, nullptr, stdHandles ? TRUE : FALSE, flaggor,
                         envBuf.empty() ? nullptr : envBuf.data(),
                         workingDirectory.empty() ? nullptr : workingDirectory.c_str(),
                         &si.StartupInfo, &pi)) {
@@ -213,11 +224,12 @@ std::wstring fullPath(const std::wstring& p)
 
 } // namespace
 
-Result<std::string> findProgram(std::string_view program)
+Result<std::string> findProgram(std::string_view program, std::string_view workingDirectory)
 {
     if (program.empty())
         return Error{Code::InvalidArgument, "programmet saknar namn"};
     const std::wstring namn = detail::toWide(program);
+    auto absolut = [](const std::wstring& p) { return std::filesystem::path(p).is_absolute(); };
     // Utan ändelse provas också ".exe" — som CreateProcess gör.
     const std::wstring::size_type snedstreck = namn.find_last_of(L"\\/:");
     const bool         ändelse = namn.find(L'.', snedstreck == std::wstring::npos
@@ -231,7 +243,12 @@ Result<std::string> findProgram(std::string_view program)
         return {};
     };
     if (snedstreck != std::wstring::npos) {
-        const std::wstring hittad = prova(fullPath(namn));
+        // Ett relativt namn avser barnets arbetskatalog.
+        const std::wstring bas =
+            workingDirectory.empty() || absolut(namn)
+                ? namn
+                : (std::filesystem::path(detail::toWide(workingDirectory)) / namn).wstring();
+        const std::wstring hittad = prova(fullPath(bas));
         if (hittad.empty())
             return Error{Code::NotFound, "programmet '" + std::string(program) + "' finns inte"};
         return detail::toUtf8(hittad);
@@ -248,8 +265,8 @@ Result<std::string> findProgram(std::string_view program)
         std::wstring dir = path.substr(start, slut - start);
         if (dir.size() >= 2 && dir.front() == L'"' && dir.back() == L'"')
             dir = dir.substr(1, dir.size() - 2);
-        // En tom post och "." är arbetskatalogen — den söks aldrig.
-        if (!dir.empty() && dir != L".") {
+        // Bara en absolut post: en tom, "." och en relativ avser arbetskatalogen.
+        if (!dir.empty() && absolut(dir)) {
             if (dir.back() != L'\\' && dir.back() != L'/')
                 dir += L'\\';
             const std::wstring hittad = prova(dir + namn);

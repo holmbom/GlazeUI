@@ -1672,5 +1672,14 @@ miljön ur Ipc.
 - [ ] **En instans per användare.** *Gör:* två inloggningar för samma användare.
   *Rätt utfall:* en primär för båda (Linux har ingen sessionsidentitet i kanalen).
 - [ ] **Terminalens programuppslag.** *Gör:* demons terminal med `PATH` som har en
-  tom post (`PATH=:/usr/bin`) och ett program med samma namn i arbetskatalogen.
-  *Rätt utfall:* programmet ur `/usr/bin` startar, aldrig det i arbetskatalogen.
+  tom post (`PATH=:bin:/usr/bin`) och ett program med samma namn i
+  arbetskatalogen och i `./bin`. *Rätt utfall:* programmet ur `/usr/bin`
+  startar, aldrig det i arbetskatalogen. Programmet `./skript.sh` med
+  terminalens arbetskatalog satt kör skriptet i DEN katalogen, som förut.
+- [ ] **En server som inte tar emot** (connect icke-blockerande, EAGAIN ⇒
+  Timeout). *Gör:* en Server i en process som stoppas med `kill -STOP`, 20
+  klienter med `connect(n, 2 s)`. *Rätt utfall:* klienterna får `Timeout`
+  inom tidsgränsen och deras `close()` hänger inte.
+- [ ] **accept utan filhandtag** (`kAcceptRetry`). *Gör:* en Server med
+  `ulimit -n` lågt och fler klienter än det ryms. *Rätt utfall:* servern
+  snurrar inte (CPU nära 0 i `top`) och tar emot igen när handtag släpps.

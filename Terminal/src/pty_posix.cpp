@@ -122,8 +122,9 @@ bool Pty::start(const StartInfo& info, std::string& error)
         const char* sh = std::getenv("SHELL");
         program        = sh && *sh ? sh : "/bin/sh";
     }
-    // Programmet i PATH (före fork — barnet får aldrig söka).
-    const auto hittad = ipc::findProgram(program);
+    // Programmet i PATH (före fork — barnet får aldrig söka); ett relativt
+    // program avser terminalens arbetskatalog.
+    const auto hittad = ipc::findProgram(program, info.workingDirectory);
     if (!hittad) {
         error = hittad.error();
         return false;
@@ -195,8 +196,6 @@ bool Pty::start(const StartInfo& info, std::string& error)
     struct sigaction förval{};
     förval.sa_handler = SIG_DFL;
     sigemptyset(&förval.sa_mask);
-    static constexpr int kSignaler[] = {SIGHUP,  SIGINT,  SIGQUIT, SIGPIPE, SIGCHLD,
-                                        SIGTERM, SIGTSTP, SIGTTIN, SIGTTOU};
     const char* const slavC = slav.c_str();
     const char* const cwdC  = cwd.empty() ? nullptr : cwd.c_str();
     const char* const pathC = path.c_str();
@@ -231,7 +230,7 @@ bool Pty::start(const StartInfo& info, std::string& error)
         if (s > 2)
             close(s);
         sigprocmask(SIG_SETMASK, &tom, nullptr);
-        for (const int sig : kSignaler)
+        for (const int sig : ipc::detail::kChildDefaultSignals)
             sigaction(sig, &förval, nullptr);
         if (cwdC && chdir(cwdC) != 0)
             childFail(fel[1], 3);

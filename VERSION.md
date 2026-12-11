@@ -25,7 +25,7 @@ versionen sätts.
 - **New** — `glaze::ipc::Process`: ett program med en argumentlista, arbetskatalog och miljöändringar; `onExit` med slutkoden i kontexten, `kill()` av hela kedjan och `waitForExit`.
 - **New** — `glaze::ipc::Server`/`Client`: en namngiven lokal kanal med meddelanden — named pipes med egen DACL, SID och session på Windows, Unix-socket 0600 i en katalog 0700 på POSIX —, tak, mottryck och händelserna i kontexten.
 - **New** — `glaze::ipc::SingleInstance`: den andra starten lämnar sina argument och sin arbetskatalog till den första och avslutar.
-- **New** — Terminal bygger på Ipc:s processlager; `term::EnvChange` och `glaze_terminal/command_line.h` är oförändrade för appen. POSIX söker programmet utan tomma PATH-poster.
+- **New** — Terminal bygger på Ipc:s processlager; `term::EnvChange` och `glaze_terminal/command_line.h` är oförändrade för appen. POSIX söker programmet bara i absoluta PATH-poster (en tom, "." och en relativ hoppas över), och ett relativt program tolkas mot terminalens arbetskatalog som förut.
 
 ## 0.15.0
 

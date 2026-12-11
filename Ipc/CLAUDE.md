@@ -22,14 +22,16 @@ står i `glaze_runtime_dlls`.
   (Terminalens `term::EnvChange` är samma typ), `EnvList`,
   `currentEnvironment`, `applyEnvironment` (i ordning, den sista vinner),
   `sameEnvironmentName` (Windows skiftlägesokänsligt ordinalt, POSIX exakt) och
-  `findProgram` (ett namn utan katalog söks i PATH, ALDRIG i arbetskatalogen —
-  en tom post och "." hoppas över; Windows provar också ".exe").
+  `findProgram` (ett namn utan katalog söks bara i ABSOLUTA PATH-poster,
+  ALDRIG i arbetskatalogen; ett relativt med katalog avser barnets
+  arbetskatalog; Windows provar också ".exe").
 - **`include/glaze_ipc/detail/os.h`** — INTERN men exporterad, delad med
   Terminal: Windows `toWide`/`toUtf8`/`systemErrorText`/`environmentBlock`
   (sorterad) och `spawnInJob` (suspenderad → jobb med KILL_ON_JOB_CLOSE →
-  resume; tomma standardhandtag; ett jobb som inte går att skapa terminerar den
-  suspenderade); POSIX `errnoText`/`cloexecPipe`/`setCloexec`/`setNonblock`/
-  `environmentStrings`. Implementationerna i **`src/os_win.cpp`** och
+  resume; anroparens standardhandtag eller tomma; ett jobb som inte går att
+  skapa terminerar den suspenderade); POSIX `kChildDefaultSignals` (barnets
+  signaler i förval, också Terminalens), `errnoText`/`cloexecPipe`/
+  `setCloexec`/`setNonblock`/`environmentStrings`. Implementationerna i **`src/os_win.cpp`** och
   **`src/os_posix.cpp`**.
 
 - **`include/glaze_ipc/process.h`** + `src/process.cpp` — `Process`:
@@ -40,12 +42,14 @@ står i `glaze_runtime_dlls`.
   Väntan i en egen `Pool{1}` + `Worker`; medlemsordningen i `Impl` är
   rivningsordningen (workern väntar in väntaren efter att ~Process dödat kedjan,
   sist släpps barnet). **`src/process_sys.h`** är OS-lagret: **`process_win.cpp`**
-  (`findProgram`, .bat/.cmd vägras, citeringen, 32 767 tecken, `spawnInJob` med
+  (`findProgram`, .bat/.cmd vägras, citeringen, 32 767 tecken med NUL,
+  null-enheten som standardhandtag med HANDLE_LIST, `spawnInJob` med
   CREATE_NO_WINDOW, `TerminateJobObject`) och **`process_posix.cpp`**
   (`posix_spawn` med SETPGROUP/SIGMASK/SIGDEF, `/dev/null` på 0–2,
   `addchdir_np` (glibc 2.29, macOS 10.15), `addclosefrom_np` (glibc 2.34) eller
   CLOEXEC_DEFAULT (macOS), `waitid(WNOWAIT)` — zombien skördas först när barnet
-  släpps, så `kill(-pgid)` aldrig träffar ett återanvänt id).
+  släpps, så `kill(-pgid)` aldrig träffar ett återanvänt id; macOS väntar
+  först på kqueue NOTE_EXIT, för där svarar `waitid` också för ett STOPPAT barn).
 
 - **`include/glaze_ipc/channel.h`** + `src/channel.cpp` — `Server`/`Client`
   (`listen` synkront med AddressInUse/Permission direkt; `connect` utan att
@@ -62,11 +66,15 @@ står i `glaze_runtime_dlls`.
 - **`src/frame.h/.cpp`** — ren std: hello (8 byte, GLZI + version 1), ramen
   (u32 LE + data, taket före allokering), argumentpaketet och kvittensen.
 - **`src/channel_core.h/.cpp`** — ren std, ETT lås: förbindelserna, inkorgen
-  (taket `kInboxMax` 4 MiB stannar läsningen, tömning till hälften väcker),
-  utköerna (`kOutboxMax` 8 MiB → Overflow), hello-tidsgränsen (2 s),
-  klientens kö före anslutningen och EN leverans åt gången (`kTakeBudget`
-  64). I läget SingleInstance valideras argumenten och kvitteras I I/O-TRÅDEN
-  (också innan pumpen startat).
+  (taket `kInboxMax` 4 MiB stannar läsningen och hälsningarnas tidsgräns,
+  tömning till hälften väcker), utköerna (`kOutboxMax` 8 MiB → Overflow, men
+  en tom kö tar alltid ett meddelande), hello-tidsgränsen (2 s), klientens kö
+  före anslutningen, id:n unika i processen, ett slut före hälsningen =
+  Refused och mitt i en ram = Closed, och EN leverans åt gången
+  (`kTakeBudget` 64). Där står också det de andra delar: `kBackoffStart`/
+  `kBackoffMax`/`retriesConnect`, `deadlineAfter` (mättad) och namnfelet. I
+  läget SingleInstance valideras ETT paket och kvitteras I I/O-TRÅDEN (också
+  innan pumpen startat).
 - **`src/channel_runner.h/.cpp`** — `detail::Runner`, EN körning delad av
   Server, Client och SingleInstance: kärnan, väckaren, `Pool{1}` + `Worker`
   för I/O-tråden, leveransen som Workerns mellanbesked med körningens token
@@ -79,12 +87,17 @@ står i `glaze_runtime_dlls`.
   WaitForMultipleObjects (64 handtag ⇒ taket 30), SDDL med ägaren, EN
   tillåt-ACE och integritetsetiketten NW, FIRST_PIPE_INSTANCE (ACCESS_DENIED
   och PIPE_BUSY ⇒ AddressInUse), PIPE_REJECT_REMOTE_CLIENTS, klienten med
-  SECURITY_IDENTIFICATION som kontrollerar serverns ägare och session,
-  servern klientens session. **`src/channel_posix.cpp`** — BLIND: katalogen
-  0700 (lstat, ägare, inga rättigheter för andra), socketen 0600, `flock` på
-  `<väg>.lock`, en gammal socket raderas bara under låset, poll, SO_PEERCRED /
-  getpeereid, MSG_NOSIGNAL / SO_NOSIGPIPE, sessionen (macOS SessionGetInfo,
-  Linux 0).
+  SECURITY_IDENTIFICATION som kontrollerar serverns ägare, session och
+  integritetsnivå (inte lägre än klientens, högst medel krävs — en process på
+  låg nivå som kapat namnet får inget),
+  servern klientens session; en ny instans tills en VÄNTAR (annars vore
+  servern döv), och vid `stop` DisconnectNamedPipe så att namnet blir ledigt
+  också när en klient håller sin ände. **`src/channel_posix.cpp`** — BLIND:
+  katalogen 0700 (lstat, ägare, inga rättigheter för andra), socketen 0600,
+  `flock` på `<väg>.lock`, en gammal socket raderas bara under låset, poll,
+  connect icke-blockerande (`kConnectWait`), accept som vilar vid EMFILE
+  (`kAcceptRetry`), SO_PEERCRED / getpeereid, MSG_NOSIGNAL / SO_NOSIGPIPE,
+  sessionen (macOS SessionGetInfo, Linux 0).
 
 ## Säkerheten — svaret om arbetsdatorer
 
@@ -97,7 +110,8 @@ står i `glaze_runtime_dlls`.
 - **Flera användare och terminalservrar**: SID och session i namnet, DACL:en
   och sessionskontrollen på båda sidor — ingen krock, ingen åtkomst.
 - **Upphöjd mot vanlig**: integritetsetiketten gör att en vanlig process inte
-  når en upphöjd (`claim` svarar `Permission`) — med flit.
+  når en upphöjd (`claim` svarar `Permission`) — med flit. En upphöjd når en
+  vanlig (samma ägare, skrivning nedåt).
 
 ## Fallgropar
 
@@ -115,8 +129,8 @@ står i `glaze_runtime_dlls`.
   pumpen kör, men kvittensen går ändå (I/O-tråden).
 - **Med `workerContext` körs händelserna i I/O-tråden** — en handler får då
   inte stoppa eller riva sitt objekt (poolen hade väntat på sig själv).
-- **Oläst data när servern stänger kan gå förlorad på Windows** — ett ordnat
-  slut är ett meddelande i appens protokoll.
+- **Oläst data när servern stoppar kan gå förlorad** — ett ordnat slut är ett
+  meddelande i appens protokoll (och `disconnect`, som skriver det köade först).
 - **Linux delar kanalen mellan sessioner** för samma användare (ingen
   sessionsidentitet utan libsystemd).
 
@@ -126,6 +140,8 @@ står i `glaze_runtime_dlls`.
 blocken och sabotagen i filhuvudet. Länkar bara `glaze_ipc` (beviset för att
 paketet står utan `glaze`) och når de interna headrarna (`Ipc/src`) för den
 råa klienten och kärnan. 77 = något kunde inte köras (ingen process, ingen SMB).
+På POSIX använder grinden och proben en egen kort baskatalog
+(`/tmp/glaze-ipc-gate-<pid>`, till proben genom `GLAZE_IPC_GATE_BASE`).
 
 - **Inget föränderligt statiskt tillstånd i en header** (dll_gate läser
   `Ipc/`); delat läge ger annars en kopia per modul.

@@ -90,14 +90,19 @@ bool isExecutable(const std::string& p)
 
 } // namespace
 
-Result<std::string> findProgram(std::string_view program)
+Result<std::string> findProgram(std::string_view program, std::string_view workingDirectory)
 {
     if (program.empty())
         return Error{Code::InvalidArgument, "programmet saknar namn"};
     const std::string namn(program);
     if (namn.find('/') != std::string::npos) {
+        // Ett relativt namn avser barnets arbetskatalog.
+        const std::filesystem::path bas =
+            workingDirectory.empty() || namn.front() == '/'
+                ? std::filesystem::path(namn)
+                : std::filesystem::path(std::string(workingDirectory)) / namn;
         std::error_code ec;
-        std::string     abs = std::filesystem::absolute(namn, ec).string();
+        std::string     abs = std::filesystem::absolute(bas, ec).string();
         if (ec)
             abs = namn;
         if (!isExecutable(abs))
@@ -112,8 +117,8 @@ Result<std::string> findProgram(std::string_view program)
         if (slut == std::string::npos)
             slut = p.size();
         const std::string dir = p.substr(start, slut - start);
-        // En tom post och "." är arbetskatalogen — den söks aldrig.
-        if (!dir.empty() && dir != ".") {
+        // Bara en absolut post: en tom, "." och en relativ avser arbetskatalogen.
+        if (!dir.empty() && dir.front() == '/') {
             const std::string full = dir + "/" + namn;
             if (isExecutable(full))
                 return full;

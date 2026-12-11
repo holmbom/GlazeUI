@@ -15,7 +15,8 @@
 //      och DECRQM, OSC 0/2 med BEL och ST, OSC 11-frågan, DCS som sväljs,
 //      DEC-linjegrafiken och kittyprotokollets stack
 //   W  teckenbredden (CJK 2, emoji 2, U+0301 0, ASCII 1) och VS16 som breddar
-//   (kommandoraden är processlagrets och prövas i ipc_gate C)
+//   (kommandoraden är processlagrets och prövas i ipc_gate C; C0 här: att
+//   terminalens namn på den, glaze_terminal/command_line.h, är samma funktion)
 //   H  historikringen: taket, de äldsta försvinner, `clearHistory`
 //   S  sessionen med en RIKTIG process (terminal_probe): S1 start, utskrift
 //      och slutkod 7 · S2 storleken når programmet · S3 0x03 som en byte ·
@@ -43,6 +44,7 @@
 #include <thread>
 #include <vector>
 
+#include <glaze_terminal/command_line.h>
 #include <glaze_terminal/screen.h>
 #include <glaze_terminal/session.h>
 #include <glaze_terminal/text_width.h>
@@ -462,6 +464,9 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "-v") == 0)
             g_verbose = true;
     std::printf("terminal_gate — sidopaketet Terminals kärna\n");
+    check(glaze::term::splitCommandLine(glaze::term::quoteArgument("a b")) ==
+              std::vector<std::string>{"a b"},
+          "C0: terminalens kommandorad är processlagrets");
     fallTolken();
     fallBredden();
     fallHistoriken();

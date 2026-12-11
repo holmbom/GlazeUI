@@ -7062,7 +7062,7 @@ Sidopaketet utanför ramverket (`glaze` länkar det aldrig; det beror bara på T
 - `enum class Code { Ok, InvalidArgument, NotFound, AddressInUse, Refused, Closed, Protocol, Timeout, Overflow, Permission, Failed }` — `std::error_code`-kompatibel (`category()`); `Result<T>`/`Error` är trådpaketets (`threads`).
 - `std::vector<std::string> arguments(int argc, char** argv)` — programmets argument utan argv[0] i UTF-8 (Windows ur `GetCommandLineW`: main:s `argv` är i ANSI-teckentabellen och förstör åäö).
 - `std::vector<std::string> splitCommandLine(std::string_view)` · `std::string quoteArgument(std::string_view)` · `std::string quoteProgramName(std::string_view)` — CommandLineToArgvW:s regler (2008-formen).
-- `struct EnvChange { std::string name; std::optional<std::string> value; }` (`nullopt` tar bort) · `using EnvList = std::vector<std::pair<std::string, std::string>>` · `EnvList currentEnvironment()` · `EnvList applyEnvironment(EnvList base, const std::vector<EnvChange>&)` (i ordning, den sista vinner) · `bool sameEnvironmentName(std::string_view, std::string_view)` (Windows skiftlägesokänsligt) · `Result<std::string> findProgram(std::string_view)` (ett namn utan katalog söks i PATH, ALDRIG i arbetskatalogen; Windows provar också `.exe`).
+- `struct EnvChange { std::string name; std::optional<std::string> value; }` (`nullopt` tar bort) · `using EnvList = std::vector<std::pair<std::string, std::string>>` · `EnvList currentEnvironment()` · `EnvList applyEnvironment(EnvList base, const std::vector<EnvChange>&)` (i ordning, den sista vinner) · `bool sameEnvironmentName(std::string_view, std::string_view)` (Windows skiftlägesokänsligt) · `Result<std::string> findProgram(std::string_view program, std::string_view workingDirectory = {})` (en absolut väg; ett namn utan katalog söks bara i ABSOLUTA PATH-poster, ALDRIG i arbetskatalogen; ett relativt med katalog avser `workingDirectory`; Windows provar också `.exe`).
 
 ### Exempel
 ```cpp
@@ -7096,7 +7096,7 @@ Ingen form — paketets objekt är inga widgets eller komponenter utan medlemmar
 WinForms `Process` med .NET:s `ArgumentList`: programmet startas med en ARGUMENTLISTA utan skaltolkning, barnets standardhandtag går till null-enheten, och `onExit` kommer i kontexten EXAKT en gång per start — också efter `kill()` — och aldrig efter objektet. Objektet äger hela kedjan: `kill()` och destruktorn dödar processen och dess barn (jobbobjektet på Windows, processgruppen på POSIX).
 
 ### API
-- `struct ProcessStartInfo { std::string program; std::vector<std::string> arguments; std::string workingDirectory; std::vector<EnvChange> environment; }` — `program` är en sökväg eller ett namn som söks med `findProgram`; tom arbetskatalog = den egna.
+- `struct ProcessStartInfo { std::string program; std::vector<std::string> arguments; std::string workingDirectory; std::vector<EnvChange> environment; }` — `program` är en sökväg (en relativ avser `workingDirectory`) eller ett namn som söks med `findProgram`; tom arbetskatalog = den egna.
 - `Process()` (`threads::defaultContext()`) · `explicit Process(threads::Context&)`
 - `Result<void> start(const ProcessStartInfo&)` — blockerar inte; startfelet direkt (`NotFound`, `Permission` — också gruppolicy —, `InvalidArgument`). En process som kör startas inte om; efter `onExit` får objektet startas igen.
 - `bool isRunning() const` · `int exitCode() const` (−1 före slutet) · `std::int64_t processId() const` · `void kill()` (hela kedjan, hårt)
@@ -7138,14 +7138,14 @@ Ingen form — en `Process` är en medlem utanför regionen, och den startas i e
 **Alias:** ipc-channel, kanal, channel, server, client, klient, listen, connect, send, onmessage, onconnect, ondisconnect, onerror, connectionid, channeloptions, maxmessage, maxconnections, uniquename, isvalidname, named-pipe, unix-socket, meddelande, message, lokal-kanal, pipe, socket
 **Include:** `#include <glaze_ipc/channel.h>` · **CMake:** `glaze_ipc` · **Källa:** [channel.h](Ipc/include/glaze_ipc/channel.h), [channel.cpp](Ipc/src/channel.cpp), [CLAUDE.md](Ipc/CLAUDE.md)
 
-En namngiven LOKAL kanal: en named pipe på Windows, en Unix-socket på macOS och Linux. Ett meddelande är en byteström av känd längd — typer, serialisering och protokoll är appens. Bara den egna användaren i den egna sessionen kommer åt kanalen (Windows: egen DACL med användarens SID och integritetsnivå, fjärrklienter nekas, namnet bär SID och session; POSIX: en katalog 0700 och en socket 0600, motpartens uid jämförs). Formatet valideras (längden före allokering, taket, hälsningen inom 2 s); innehållet är INDATA.
+En namngiven LOKAL kanal: en named pipe på Windows, en Unix-socket på macOS och Linux. Ett meddelande är en byteström av känd längd — typer, serialisering och protokoll är appens. Bara den egna användaren i den egna sessionen kommer åt kanalen (Windows: egen DACL med användarens SID och integritetsnivå, fjärrklienter nekas, namnet bär SID och session, klienten godtar ingen server på lägre integritetsnivå; POSIX: en katalog 0700 och en socket 0600, motpartens uid jämförs). Formatet valideras (längden före allokering, taket, hälsningen inom 2 s); innehållet är INDATA.
 
 ### API
 - `bool isValidName(std::string_view)` — `[a-z0-9][a-z0-9._-]{0,31}` · `Result<std::string> uniqueName(std::string_view prefix)` — prefixet (högst 15 tecken) + `-` + 16 hexsiffror, för en privat kanal till ett hjälpprogram.
 - `struct ChannelOptions { std::size_t maxMessage = 1 MiB; int maxConnections = 8; }` — taken `kMaxMessageLimit` (64 MiB) och `kMaxConnectionsLimit` (30).
-- `Server`: `Result<void> listen(std::string_view name, ChannelOptions = {})` (synkront: `InvalidArgument`, `AddressInUse` — en annan server lyssnar —, `Permission`) · `void stop()` (inga händelser efteråt; namnet är ledigt när den returnerat) · `bool isListening() const` · `Result<void> send(ConnectionId, std::string_view)` (`Overflow`: utkön är full eller meddelandet över taket; `Closed`) · `void disconnect(ConnectionId)` (det köade skrivs först) · `std::vector<ConnectionId> connections() const`
-- `Server`-händelser: `onConnect(Server&, ConnectArgs&)` (`connection`, `peerProcessId`) · `onMessage(Server&, MessageArgs&)` (`connection`, `data`) · `onDisconnect(Server&, DisconnectArgs&)` (`connection`, `error` — tom kod = ordnat slut) · `onError(Server&, ServerErrorArgs&)` (lyssnandet föll)
-- `Client`: `Result<void> connect(std::string_view name, std::chrono::milliseconds timeout = 0, ChannelOptions = {})` (blockerar inte; utfallet i `onConnect` eller `onDisconnect` med `NotFound`/`Timeout`/`Refused`/`Permission`; `timeout` 0 = ett försök, > 0 = vänta på servern med backoff) · `void close()` · `bool isConnected() const` · `Result<void> send(std::string_view)` (köar, också medan anslutningen pågår) · `std::int64_t serverProcessId() const` · händelserna `onConnect`/`onMessage`/`onDisconnect`
+- `Server`: `Result<void> listen(std::string_view name, ChannelOptions = {})` (synkront: `InvalidArgument`, `AddressInUse` — en annan server lyssnar —, `Permission`) · `void stop()` (stänger också klienternas ände; inga händelser efteråt; namnet är ledigt när den returnerat) · `bool isListening() const` · `Result<void> send(ConnectionId, std::string_view)` (`Overflow`: utkön är full eller meddelandet över taket; `Closed`) · `void disconnect(ConnectionId)` (det köade skrivs först) · `std::vector<ConnectionId> connections() const` (som I/O-tråden ser dem — en händelse kan ligga i kön); ett `ConnectionId` är unikt i processen
+- `Server`-händelser: `onConnect(Server&, ConnectArgs&)` (`connection`, `peerProcessId`) · `onMessage(Server&, MessageArgs&)` (`connection`, `data`) · `onDisconnect(Server&, DisconnectArgs&)` (`connection`, `error` — tom kod = ordnat slut, `Closed` = avbrutet mitt i ett meddelande) · `onError(Server&, ServerErrorArgs&)` (lyssnandet föll)
+- `Client`: `Result<void> connect(std::string_view name, std::chrono::milliseconds timeout = 0, ChannelOptions = {})` (blockerar inte; utfallet i `onConnect` eller `onDisconnect` med `NotFound`/`Timeout`/`Refused` (också en full server)/`Permission`; `timeout` 0 = ett försök, > 0 = vänta på servern med backoff, `milliseconds::max()` = utan gräns) · `void close()` · `bool isConnected() const` · `Result<void> send(std::string_view)` (köar, också medan anslutningen pågår) · `std::int64_t serverProcessId() const` · händelserna `onConnect`/`onMessage`/`onDisconnect`
 - Konstruktorerna: `Server()`/`Client()` (`threads::defaultContext()`) · `explicit Server(threads::Context&)`/`Client(threads::Context&)`; destruktorn = `stop()`/`close()`.
 
 ### Exempel
@@ -7173,10 +7173,10 @@ Ingen form — `Server` och `Client` är medlemmar utanför regionen, och kanale
 
 ### Fallgropar
 - Namnet är GEMENER (pipe-namn är skiftlägesokänsliga på Windows) och ska ha ett appeget prefix; `uniqueName` för en privat kanal mellan ett program och dess hjälpprocesser.
-- En upphöjd process når inte en vanlig och tvärtom (integritetsnivån) — `Refused`/`Permission`, med flit.
-- Mottryck: en läsare som inte hinner med stannar läsningen vid 4 MiB i inkorgen; en skrivare som inte töms får `Overflow` vid 8 MiB i utkön.
+- En vanlig process når inte en upphöjd server (integritetsetiketten stoppar skrivning uppåt) — `Permission`, med flit. En upphöjd når en vanlig.
+- Mottryck: en läsare som inte hinner med stannar läsningen vid 4 MiB i inkorgen; en skrivare som inte töms får `Overflow` när utkön redan bär 8 MiB (ett meddelande upp till `maxMessage` går alltid i en tom kö).
 - Oläst data när servern stänger kan gå förlorad på Windows — ett ordnat slut är ett meddelande i appens protokoll.
-- Windows: högst 30 förbindelser per server. Linux delar kanalen mellan inloggningssessioner för samma användare.
+- Högst 30 förbindelser per server (`kMaxConnectionsLimit`, på alla OS). Linux delar kanalen mellan inloggningssessioner för samma användare.
 
 <!-- END:ipc-channel -->
 
@@ -7190,7 +7190,7 @@ Den första som startar blir den PRIMÄRA och lyssnar; en andra lämnar sina arg
 
 ### API
 - `explicit SingleInstance(std::string name)` · `SingleInstance(std::string name, threads::Context&)`
-- `Result<Role> claim(const std::vector<std::string>& arguments, std::chrono::milliseconds timeout = 5 s)` — `Role::Primary` (lyssnar nu) eller `Role::Secondary` (argumenten är kvitterade — avsluta); fel: `InvalidArgument` (namnet), `Timeout` (den primära svarade inte), `Refused`/`Permission` (en annan användare eller integritetsnivå). Blockerar högst sin tidsgräns.
+- `Result<Role> claim(const std::vector<std::string>& arguments, std::chrono::milliseconds timeout = 5 s)` — `Role::Primary` (lyssnar nu) eller `Role::Secondary` (argumenten är kvitterade — avsluta); fel: `InvalidArgument` (namnet), `Timeout` (den primära svarade inte), `Refused`/`Permission` (en annan användare, eller en primär på högre integritetsnivå). Tidsgränsen gäller att bli primär eller nå den primära (0 = ett försök, `milliseconds::max()` = utan gräns); när den är nådd väntas kvittensen ut i högst 2 s till.
 - `std::function<void(SingleInstance&, ArgumentsArgs&)> onArguments` — i den primära, i kontexten, också med en tom lista; `ArgumentsArgs { std::vector<std::string> arguments; std::string workingDirectory; std::int64_t processId; }`.
 
 ### Exempel

@@ -475,8 +475,18 @@ miljön ur Ipc.
   0700, socketen `x.<session>` 0600 och `x.<session>.lock` bredvid; vägen ryms (annars
   `InvalidArgument` med längden i texten). Kanalen finns kvar efter en natt
   (dirhelper rensar `$TMPDIR`, inte cache-katalogen).
-- [ ] **Sessionen.** *Gör:* två inloggade användare med snabbt användarbyte, samma
-  app i båda. *Rätt utfall:* var sin primär; `SessionGetInfo` ger olika namn.
+- [ ] **Sessionen.** *Gör:* SAMMA användare — appen med `SingleInstance` från
+  Terminal.app och samma app genom `ssh localhost`. *Rätt utfall:* var sin
+  primär (två sessioner ger två namn ur `SessionGetInfo`); två starter i samma
+  session ger en primär och en sekundär.
+- [ ] **Ett stoppat barn** (`waitForExitEvent`, kqueue NOTE_EXIT). *Gör:* en
+  `Process` som kör `sleep 30`; `kill -STOP <pid>`, vänta, `kill -CONT <pid>`.
+  *Rätt utfall:* inget `onExit` medan barnet står stoppat; `onExit` med 0 när
+  det sovit klart, och `kill()` under stoppet ger 137.
+- [ ] **En server som inte tar emot** (connect icke-blockerande). *Gör:* en
+  Server i en process som stoppas med `kill -STOP`, 20 klienter med
+  `connect(n, 2 s)`. *Rätt utfall:* klienterna får `Timeout` eller `NotFound`
+  inom tidsgränsen och deras `close()` hänger inte.
 - [ ] **`waitid(WNOWAIT)` och `kill()` av gruppen.** *Gör:* `ipc_gate` P5, P6 och
   P9 (ett träd som dödas, destruktorn mitt i en körning, slutkoden 137). *Rätt utfall:* gröna, och
   inga zombier kvar i `ps -o stat` efter grinden.

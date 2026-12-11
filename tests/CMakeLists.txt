@@ -1725,6 +1725,7 @@ endif()
 # ipc_probe  hjälpprogrammet grinden startar (ingen grind själv).
 add_executable(ipc_probe ipc_probe.cpp)
 target_link_libraries(ipc_probe PRIVATE glaze_ipc)
+target_include_directories(ipc_probe PRIVATE ${CMAKE_SOURCE_DIR}/Ipc/src)
 add_executable(ipc_gate ipc_gate.cpp)
 target_link_libraries(ipc_gate PRIVATE glaze_ipc)
 target_include_directories(ipc_gate PRIVATE ${CMAKE_SOURCE_DIR}/Ipc/src)
