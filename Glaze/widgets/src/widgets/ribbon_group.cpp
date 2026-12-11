@@ -339,16 +339,22 @@ float RibbonGroup::widthAt(const Ctx& c, int level) const
     return std::max(layout(c, level).w + 2.0f * m.ribbonGroupPadX, rubrik);
 }
 
-// NIVÅN UR BREDDEN — den minsta nivå vars kolumner ryms i innehållets bredd
-// (en halv px marginal mot avrundningen). Fliken ger gruppen exakt bredden för
+// NIVÅN UR BREDDEN — den minsta nivå vars bredd (kolumnerna, minst rubriken)
+// ryms i innehållets bredd (en halv px marginal mot avrundningen). Fliken ger gruppen exakt bredden för
 // den nivå den valt, och den tar bara ett steg som gör gruppen smalare, så
 // svaret blir samma nivå. Ryms ingen är gruppen HOPFÄLLD — utom med en satt
 // bredd, som aldrig kollapsar (verktygen står då i sin minsta form).
 int RibbonGroup::levelFor(const Ctx& c, float innerW) const
 {
-    for (int l = 0; l < kLevels; ++l)
-        if (layout(c, l).w <= innerW + 0.5f)
+    // Utan satt bredd räknas nivån med FLIKENS mått — `widthAt`, där rubriken
+    // är ett golv — så en grupp med smala verktyg och en bred rubrik som fliken
+    // gjort till en knapp också läser sig som en knapp.
+    const float luft = 2.0f * c.style->ribbonGroupPadX;
+    for (int l = 0; l < kLevels; ++l) {
+        const float w = width > 0.0f ? layout(c, l).w : widthAt(c, l) - luft;
+        if (w <= innerW + 0.5f)
             return l;
+    }
     return width > 0.0f ? kLevels - 1 : kCollapsed;
 }
 

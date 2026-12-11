@@ -379,6 +379,23 @@ void fallFliken()
     check(!g3->isCollapsed(tc3), "T3 en satt bredd kollapsar aldrig");
     g3->width = 0;
 
+    // T3 — SMALA VERKTYG OCH EN BRED RUBRIK (med startare): nivåerna är
+    // rubrikens bredd, knappen är smalare, och gruppen som fliken gjort till en
+    // knapp läser sig också som en. SABOTAGE: `levelFor` med bara verktygens
+    // bredd — gruppen ritas hel i knappens bredd.
+    glaze::RibbonTab t4("Egenskaper");
+    auto*            g4 = t4.add<glaze::RibbonGroup>("Egenskaper och mer text");
+    g4->setDialogLauncher(true);
+    verktyg(*g4, "A");
+    const float k4 = g4->widthAt(c, glaze::RibbonGroup::kCollapsed);
+    glaze::Ctx  tc4 = c;
+    tc4.area        = {0.0f, 30.0f, k4, 100.0f};
+    check(k4 < g4->widthAt(c, 2) &&
+              t4.levels(c, k4) == std::vector<int>{glaze::RibbonGroup::kCollapsed} &&
+              g4->isCollapsed(tc4),
+          "T3 en bred rubrik: fliken och gruppen är överens om knappen",
+          tal(k4) + " mot " + tal(g4->widthAt(c, 2)));
+
     // Placeringen följer nivåerna: grupperna i rad med nivåns bredd.
     glaze::Ctx tc = c;
     tc.area       = {0.0f, 30.0f, w10 + w21, 100.0f};
