@@ -500,6 +500,23 @@ void fallFaltet()
     b.setMinimized(false);
     check(!b.isFlyoutOpen(), "B5 ett fält som fälls ut stänger utfällningen");
 
+    // B5 — DEN UTFÄLLDA FLIKEN TAS BORT: utfällningen fälls in i stället för
+    // att följa valet till en flik som visas utan att lyftas.
+    // SABOTAGE: `childRemoved` utan `setFlyout(false, …)`.
+    {
+        ProvBand b7;
+        auto*    f1 = b7.add<glaze::RibbonTab>("Start");
+        b7.add<glaze::RibbonTab>("Vy");
+        b7.width = 800;
+        b7.setMinimized(true);
+        b7.setSelectedIndex(0);
+        b7.openFlyout();
+        check(b7.isFlyoutOpen() && f1->isLifted(), "B5 den första fliken är utfälld");
+        const auto borta = b7.releaseOwned(*f1);
+        check(borta && !b7.isFlyoutOpen() && b7.tab(0) && !b7.tab(0)->isLifted(),
+              "B5 den utfällda fliken borttagen: utfällningen fälls in");
+    }
+
     // B6 — MINIMERINGENS FORMER: rubriker och knappar är en rad under
     // flikarna, och grupperna står där som knappar; växlingen stegar genom alla.
     auto* g  = start->add<glaze::RibbonGroup>("Rita");

@@ -368,8 +368,17 @@ void Ribbon::childVisibilityChanged(Widget&)
 
 void Ribbon::childRemoved(Widget& child)
 {
-    if (auto* t = dynamic_cast<RibbonTab*>(&child))
-        t->liftFor(false);   // en lyft flik lämnar inte fältet lyft
+    auto* t = dynamic_cast<RibbonTab*>(&child);
+    if (!t)
+        return;
+    // En lyft flik lämnar inte fältet lyft — och var det den UTFÄLLDA fälls
+    // utfällningen in, i stället för att följa valet till en flik som visas
+    // utan att lyftas.
+    const bool utfälld = t->isLifted();
+    t->liftFor(false);
+    if (utfälld)
+        setFlyout(false, false);
+    syncLift();
 }
 
 bool Ribbon::descendantKeyDown(gfx::Key k, std::uint32_t mods)
