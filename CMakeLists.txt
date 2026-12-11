@@ -114,6 +114,10 @@ add_subdirectory(Glaze)
 # libcurl-dev stoppar konfigureringen med paketnamnet, aldrig tyst.
 option(GLAZE_NETWORKING "Bygg sidopaketet Networking (glaze_net)" ON)
 add_subdirectory(Threads)
+# Ipc — processerna, den lokala kanalen och en instans (glaze_ipc). Ingen
+# växel: inga externa beroenden på något OS, och Terminal bygger på det
+# (processlagret).
+add_subdirectory(Ipc)
 if(GLAZE_NETWORKING)
     add_subdirectory(Networking)
 endif()

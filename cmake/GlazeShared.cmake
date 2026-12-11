@@ -2,7 +2,7 @@
 #
 #   -DGLAZE_SHARED=ON              libglaze (ramverket + gfx) och sidopaketen
 #                                  (glaze_threads, glaze_threads_ui, glaze_net,
-#                                  glaze_terminal, glaze_terminal_ui)
+#                                  glaze_ipc, glaze_terminal, glaze_terminal_ui)
 #                                  som DLL/.so/.dylib — EN instans av ramverket
 #                                  per process, delad av programmet och de
 #                                  DLL:er det laddar i körtid
@@ -81,6 +81,23 @@ function(_glaze_shared_library target output_name)
     endif()
 endfunction()
 
+# glaze_require_same_mode(<target> <paket>) — ett sidopaket som beror på ett
+# annat GlazeUI-mål (`glaze_threads`, `glaze_ipc`) kräver att det är byggt i
+# SAMMA läge: en delad modul ovanpå en statisk hade gett det processvida
+# tillståndet en gång per modul — och blandningen godtas aldrig tyst.
+function(glaze_require_same_mode target package)
+    get_target_property(_typ ${target} TYPE)
+    if(GLAZE_SHARED AND NOT _typ STREQUAL "SHARED_LIBRARY")
+        message(FATAL_ERROR "${package} byggs delat (GLAZE_SHARED=ON), men "
+            "${target} är ${_typ} — bygg det i samma läge "
+            "(samma GLAZE_SHARED för hela GlazeUI).")
+    elseif(NOT GLAZE_SHARED AND NOT _typ STREQUAL "STATIC_LIBRARY")
+        message(FATAL_ERROR "${package} byggs statiskt (GLAZE_SHARED=OFF), men "
+            "${target} är ${_typ} — bygg det i samma läge "
+            "(samma GLAZE_SHARED för hela GlazeUI).")
+    endif()
+endfunction()
+
 # glaze_runtime_dlls(<target>) — GlazeUI:s DLL:er BREDVID PROGRAMMET.
 # Windows hittar en DLL i programmets katalog, och en plugin i en annan
 # katalog får samma modul: laddaren återanvänder en redan laddad modul med
@@ -125,7 +142,7 @@ function(glaze_runtime_dlls target)
     set(_anyDll "")
     set(_libs "")
     foreach(_lib IN ITEMS glaze_impl glaze_threads glaze_threads_ui_impl glaze_net
-                          glaze_terminal glaze_terminal_ui_impl)
+                          glaze_ipc glaze_terminal glaze_terminal_ui_impl)
         if(TARGET ${_lib})
             set(_in "$<IN_LIST:$<TARGET_FILE:${_lib}>,$<TARGET_RUNTIME_DLLS:${target}>>")
             list(APPEND _dlls "$<${_in}:$<TARGET_FILE:${_lib}>>")

@@ -8,7 +8,8 @@ till UI-tråden går genom trådpaketets UI-brygga. Bygger fristående
 libcurl på Linux. I DELAT läge (`GLAZE_SHARED`, TODO 73) är `glaze_net`
 libglaze_net (DLL/.so/.dylib) i samma växel som Threads; CMakeLists
 inkluderar `cmake/GlazeShared.cmake` FÖRE Threads, och en `glaze_threads` som
-redan finns i det andra läget ger `FATAL_ERROR` — blandat godtas aldrig tyst.
+redan finns i det andra läget ger `FATAL_ERROR` (`glaze_require_same_mode`,
+delad med Ipc och Terminal) — blandat godtas aldrig tyst.
 Paketet har inget observerbart processtillstånd (WinHTTP-sessionen och
 `curl_global_init` bor i cpp).
 

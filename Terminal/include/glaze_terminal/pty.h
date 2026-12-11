@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include <glaze_ipc/environment.h>
+
 // PSEUDOTERMINALEN — ett program i OS:ets egen pty:
 // ConPTY på Windows (`CreatePseudoConsole`, uppslaget med GetProcAddress så
 // att Windows före 1809 ger ett läsbart fel i stället för en programfil som
@@ -20,11 +22,9 @@
 
 namespace glaze::term {
 
-// EN miljöändring: ett värde SÄTTER variabeln, `nullopt` TAR BORT den.
-struct EnvChange {
-    std::string                name;
-    std::optional<std::string> value;
-};
+// EN miljöändring: ett värde SÄTTER variabeln, `nullopt` TAR BORT den —
+// processlagrets typ (glaze_ipc/environment.h) under terminalens namn.
+using EnvChange = ipc::EnvChange;
 
 struct StartInfo {
     // Tomt = OS:ets skal: `%ComSpec%` på Windows, `$SHELL` (annars `/bin/sh`)

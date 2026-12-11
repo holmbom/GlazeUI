@@ -37,7 +37,9 @@ vilken källfil som helst.
   glyfknappar.
 - **Sidopaket** (valfria, utanför ramverket): `Threads` (en trådpool vars
   svar postas tillbaka till UI-tråden), `Networking` (TCP, UDP, DNS, ping
-  och HTTP(S) genom OS:ets egen stack) och `Terminal` (en terminal-widget i
+  och HTTP(S) genom OS:ets egen stack), `Ipc` (starta program med en
+  argumentlista, en lokal meddelandekanal mellan program och en enda instans
+  som lämnar sina argument till den första) och `Terminal` (en terminal-widget i
   OS:ets pseudoterminal).
 - **Händelsestyrd rendering:** appen sover på ~0 % CPU tills något ändras,
   och bara den ändrade ytan ritas om.
@@ -104,7 +106,7 @@ Bara biblioteket byggs i ditt projekt, inte apparna och testerna.
 Sidopaketen länkas när du vill ha dem:
 
 ```cmake
-target_link_libraries(myapp PRIVATE glaze glaze_threads_ui glaze_net glaze_terminal_ui)
+target_link_libraries(myapp PRIVATE glaze glaze_threads_ui glaze_net glaze_ipc glaze_terminal_ui)
 ```
 
 Statisk länkning är förval. `set(GLAZE_SHARED ON)` före

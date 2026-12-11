@@ -27,20 +27,8 @@ if(NOT TARGET glaze_threads)
                      ${CMAKE_CURRENT_BINARY_DIR}/Threads)
 endif()
 # Fanns glaze_threads redan (inifrån GlazeUI-roten, eller i en konsument som
-# lagt till Threads själv) måste den vara byggd i SAMMA läge: en delad
-# glaze_net ovanpå en statisk glaze_threads hade gett trådpaketets
-# processvida tillstånd en gång per modul — och blandningen godtas aldrig
-# tyst.
-get_target_property(_glaze_threads_typ glaze_threads TYPE)
-if(GLAZE_SHARED AND NOT _glaze_threads_typ STREQUAL "SHARED_LIBRARY")
-    message(FATAL_ERROR "Networking byggs delat (GLAZE_SHARED=ON), men "
-        "glaze_threads är ${_glaze_threads_typ} — bygg Threads i samma läge "
-        "(samma GLAZE_SHARED för hela GlazeUI).")
-elseif(NOT GLAZE_SHARED AND NOT _glaze_threads_typ STREQUAL "STATIC_LIBRARY")
-    message(FATAL_ERROR "Networking byggs statiskt (GLAZE_SHARED=OFF), men "
-        "glaze_threads är ${_glaze_threads_typ} — bygg Threads i samma läge "
-        "(samma GLAZE_SHARED för hela GlazeUI).")
-endif()
+# lagt till Threads själv) måste den vara byggd i SAMMA läge.
+glaze_require_same_mode(glaze_threads Networking)
 
 add_library(glaze_net ${_glaze_lib_type}
     src/error.cpp       # ren std — felkategorin

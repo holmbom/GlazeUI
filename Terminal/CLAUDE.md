@@ -5,8 +5,10 @@ VT-tolkning är inte GUI, och en app som inte behöver terminalen får den inte
 med sig. Två target, Threads-formen:
 
 - **`glaze_terminal`** — KÄRNAN. Ren std + OS (kernel32 på Windows, libc på
-  POSIX — ingen forkpty, alltså ingen `-lutil`). Bygger fristående
-  (`cmake -S Terminal -B b`), och `tests/terminal_gate` länkar bara den.
+  POSIX — ingen forkpty, alltså ingen `-lutil`) + **`glaze_ipc`** (PUBLIC —
+  processlagret: kommandoraden, miljön, PATH-sökningen och Windows-jobbstarten
+  finns där, en gång). Bygger fristående (`cmake -S Terminal -B b`, drar in Ipc
+  och Threads), och `tests/terminal_gate` länkar bara den.
 - **`glaze_terminal_ui`** — WIDGETEN `glaze::Terminal : Panel`, tangent-
   kodningen och färgschemana. Skapas bara när `glaze` finns. INTERFACE-target
   som i statiskt läge länkar `glaze_terminal_ui_impl` WHOLE_ARCHIVE (widgetens
@@ -52,9 +54,9 @@ formerna). Previewn visar en TOM terminal och startar aldrig en process;
 Kärnan (`include/glaze_terminal/`, namnrymden `glaze::term`, PUBLIK — en app
 kan köra ett program headless och tolka dess färgutskrift):
 
-- **`command_line.h`** + `src/command_line.cpp` — `splitCommandLine`/
-  `quoteArgument`, CommandLineToArgvW:s regler (2008-formen). Windows får
-  argumentsträngen ORDAGRANT; POSIX delar den här, som .NET på Unix.
+- **`command_line.h`** — `splitCommandLine`/`quoteArgument` under terminalens
+  namn: `using` av processlagrets (`glaze_ipc/command_line.h`, reglerna står
+  där). Windows får argumentsträngen ORDAGRANT; POSIX delar den, som .NET på Unix.
 - **`text_width.h`** + `src/text_width.cpp` + **`src/text_width_table.h`** —
   `cellWidth`/`isPictographic` ur Unicode 15.1 (EAW W/F + Emoji_Presentation
   = 2; Mn/Me/Cf + U+1160–U+11FF = 0). Tabellen är GENERERAD EN gång av
@@ -70,9 +72,13 @@ kan köra ett program headless och tolka dess färgutskrift):
   radens överflöd; VS16 breddar, ZWJ/hudton/flagga fogas ihop), lägena, de
   smutsiga raderna och svaren (DSR, DA1/DA2, DECRQM, OSC 10/11/12-frågorna,
   kittyprotokollets fråga). Ingen omflödning vid storleksändring.
-- **`pty.h`** + `src/pty_impl.h` (intern: miljöns sammanslagning) +
-  `src/pty_win.cpp` / `src/pty_posix.cpp` — OS-lagret, blockerande, utan
-  trådar. `StartInfo`, `EnvChange`, `Pty`.
+- **`pty.h`** + `src/pty_impl.h` (intern: terminalens miljöförval,
+  `withTerminalDefaults`) + `src/pty_win.cpp` / `src/pty_posix.cpp` —
+  OS-lagret, blockerande, utan trådar. `StartInfo`, `EnvChange` (=
+  `ipc::EnvChange`), `Pty`. Miljöns sammanslagning, UTF-16, feltexterna,
+  PATH-sökningen (aldrig arbetskatalogen) och Windows-jobbstarten
+  (`ipc::detail::spawnInJob`) är processlagrets; ConPTY, fork-vägen med
+  `TIOCSCTTY` och förvalen är terminalens.
 - **`session.h`** + `src/session.cpp` — `Session`: Pty + läsar-, skrivar- och
   väntartråden, inkorgen med taket, utkorgen med taket, `take` med
   `kTakeBudget`, rivningsordningen.

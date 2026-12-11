@@ -459,3 +459,37 @@ körd bara på Windows; ingen backendkod är ändrad.
   Cad, byt ritning och läge i huvudfönstret. *Rätt utfall:* huvudfönstret
   byter; det andra fönstret står kvar i Cad, med appens läge bara när dess eget
   inte är satt.
+
+## Sidopaketet Ipc (grenen `ipc`, 2026-12-11)
+
+POSIX-delen av `Ipc/` är skriven BLINT: `process_posix.cpp`, `os_posix.cpp`,
+`channel_posix.cpp` och Terminalens `pty_posix.cpp`, som nu tar programmet och
+miljön ur Ipc.
+
+- [ ] **Bygget och grindarna.** *Gör:* den statiska och den delade sviten;
+  `ipc_gate` och `terminal_gate` direkt. *Rätt utfall:* 0 varningar, båda gröna
+  (`ipc_gate` 77 betyder att något inte gick att köra — läs raden).
+- [ ] **Kanalens katalog och `sun_path`.** *Gör:* `ipc_gate` utan dess egen
+  katalog (ett program med `Server::listen("x")`), titta i
+  `getconf DARWIN_USER_CACHE_DIR`. *Rätt utfall:* katalogen `glaze-ipc` med
+  0700, socketen `x.<session>` 0600 och `x.<session>.lock` bredvid; vägen ryms (annars
+  `InvalidArgument` med längden i texten). Kanalen finns kvar efter en natt
+  (dirhelper rensar `$TMPDIR`, inte cache-katalogen).
+- [ ] **Sessionen.** *Gör:* SAMMA användare — appen med `SingleInstance` från
+  Terminal.app och samma app genom `ssh localhost`. *Rätt utfall:* var sin
+  primär (två sessioner ger två namn ur `SessionGetInfo`); två starter i samma
+  session ger en primär och en sekundär.
+- [ ] **Ett stoppat barn** (`waitForExitEvent`, kqueue NOTE_EXIT). *Gör:* en
+  `Process` som kör `sleep 30`; `kill -STOP <pid>`, vänta, `kill -CONT <pid>`.
+  *Rätt utfall:* inget `onExit` medan barnet står stoppat; `onExit` med 0 när
+  det sovit klart, och `kill()` under stoppet ger 137.
+- [ ] **En server som inte tar emot** (connect icke-blockerande). *Gör:* en
+  Server i en process som stoppas med `kill -STOP`, 20 klienter med
+  `connect(n, 2 s)`. *Rätt utfall:* klienterna får `Timeout` eller `NotFound`
+  inom tidsgränsen och deras `close()` hänger inte.
+- [ ] **`waitid(WNOWAIT)` och `kill()` av gruppen.** *Gör:* `ipc_gate` P5, P6 och
+  P9 (ett träd som dödas, destruktorn mitt i en körning, slutkoden 137). *Rätt utfall:* gröna, och
+  inga zombier kvar i `ps -o stat` efter grinden.
+- [ ] **`posix_spawn` med `addchdir_np` och CLOEXEC_DEFAULT** (macOS 10.15+).
+  *Gör:* `ipc_gate` P2–P4. *Rätt utfall:* arbetskatalogen och miljön når
+  barnet, och inga öppna filer ärvs (`lsof -p` på ett sovande barn).

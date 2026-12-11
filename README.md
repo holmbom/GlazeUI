@@ -36,7 +36,9 @@ any other source file.
   state, our own menus, and a title bar that can carry menus and glyph buttons.
 - **Side packages** (optional, outside the framework): `Threads` (a worker
   pool with results posted back to the UI thread), `Networking` (TCP, UDP,
-  DNS, ping and HTTP(S) through the OS's own stack) and `Terminal` (a
+  DNS, ping and HTTP(S) through the OS's own stack), `Ipc` (start programs
+  with an argument list, a local message channel between programs, and a
+  single instance that hands its arguments to the first) and `Terminal` (a
   terminal widget on the OS's pseudoterminal).
 - **Event-driven rendering:** the app sleeps at ~0 % CPU until something
   changes, and only the changed area is redrawn.
@@ -103,7 +105,7 @@ Only the library is built in your project; the apps and tests are not. The
 side packages are linked when you want them:
 
 ```cmake
-target_link_libraries(myapp PRIVATE glaze glaze_threads_ui glaze_net glaze_terminal_ui)
+target_link_libraries(myapp PRIVATE glaze glaze_threads_ui glaze_net glaze_ipc glaze_terminal_ui)
 ```
 
 Static linking is the default. `set(GLAZE_SHARED ON)` before

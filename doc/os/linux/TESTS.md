@@ -1650,3 +1650,36 @@ Delad kod i widget-lagret (`AppWindow::setWindowUI` m.fl., `refreshAppearance`,
   X11 (U11 byter ägarens stil med en popup öppen — för hand går det inte, ett
   klick i huvudfönstret stänger listan först). *Rätt utfall:* grön, och på
   Wayland inget protokollfel när popupen rivs.
+
+## Sidopaketet Ipc (grenen `ipc`, 2026-12-11)
+
+POSIX-delen av `Ipc/` är skriven BLINT: `process_posix.cpp`, `os_posix.cpp`,
+`channel_posix.cpp` och Terminalens `pty_posix.cpp`, som nu tar programmet och
+miljön ur Ipc.
+
+- [ ] **Bygget och grindarna på två glibc.** *Gör:* den statiska och den delade
+  sviten på en distribution med glibc ≥ 2.34 och en med 2.29–2.33;
+  `ipc_gate` och `terminal_gate` direkt. *Rätt utfall:* 0 varningar, gröna
+  (`addclosefrom_np` bara på den nyare; den äldre stänger med CLOEXEC).
+- [ ] **Runtimekatalogen.** *Gör:* en app med `Server::listen("x")`; titta i
+  `$XDG_RUNTIME_DIR/glaze-ipc`. *Rätt utfall:* katalogen 0700, socketen
+  `x.0` 0600 och `x.0.lock` bredvid. Utan `XDG_RUNTIME_DIR`
+  (`env -u XDG_RUNTIME_DIR`): samma under `/tmp/glaze-ipc-<uid>` (0700). En
+  katalog med fel ägare, rättigheter eller en symlänk ger `Permission`.
+- [ ] **En annan användare.** *Gör:* lyssna som en användare, anslut som en annan
+  (`sudo -u`). *Rätt utfall:* anslutningen nekas (`Refused` eller `Permission`),
+  servern ser ingen förbindelse.
+- [ ] **En instans per användare.** *Gör:* två inloggningar för samma användare.
+  *Rätt utfall:* en primär för båda (Linux har ingen sessionsidentitet i kanalen).
+- [ ] **Terminalens programuppslag.** *Gör:* demons terminal med `PATH` som har en
+  tom post (`PATH=:bin:/usr/bin`) och ett program med samma namn i
+  arbetskatalogen och i `./bin`. *Rätt utfall:* programmet ur `/usr/bin`
+  startar, aldrig det i arbetskatalogen. Programmet `./skript.sh` med
+  terminalens arbetskatalog satt kör skriptet i DEN katalogen, som förut.
+- [ ] **En server som inte tar emot** (connect icke-blockerande, EAGAIN ⇒
+  Timeout). *Gör:* en Server i en process som stoppas med `kill -STOP`, 20
+  klienter med `connect(n, 2 s)`. *Rätt utfall:* klienterna får `Timeout`
+  inom tidsgränsen och deras `close()` hänger inte.
+- [ ] **accept utan filhandtag** (`kAcceptRetry`). *Gör:* en Server med
+  `ulimit -n` lågt och fler klienter än det ryms. *Rätt utfall:* servern
+  snurrar inte (CPU nära 0 i `top`) och tar emot igen när handtag släpps.

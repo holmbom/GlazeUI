@@ -1,10 +1,11 @@
-// Kommandoraden — reglerna står i command_line.h.
+// Kommandoraden — reglerna står i command_line.h. Ren std; `arguments` bor
+// i OS-lagret (os_win.cpp, os_posix.cpp).
 
-#include "glaze_terminal/command_line.h"
+#include "glaze_ipc/command_line.h"
 
 #include <cstddef>
 
-namespace glaze::term {
+namespace glaze::ipc {
 
 std::vector<std::string> splitCommandLine(std::string_view s)
 {
@@ -86,4 +87,11 @@ std::string quoteArgument(std::string_view a)
     return ut;
 }
 
-} // namespace glaze::term
+std::string quoteProgramName(std::string_view p)
+{
+    if (!p.empty() && p.find_first_of(" \t") == std::string_view::npos)
+        return std::string(p);
+    return "\"" + std::string(p) + "\"";
+}
+
+} // namespace glaze::ipc

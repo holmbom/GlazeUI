@@ -1685,7 +1685,7 @@ endif()
 
 # terminal_gate     TERMINALENS KÄRNA headless: tolken och
 #                   skärmen mot handskrivet förväntat värde, teckenbredden,
-#                   kommandoraden, historiken och sessionen mot en RIKTIG
+#                   historiken och sessionen mot en RIKTIG
 #                   process (terminal_probe) — storleken, rått läge, taket,
 #                   den delade hämtningen, kill() och miljön. Länkar BARA
 #                   glaze_terminal. 77 = ingen process gick att starta.
@@ -1718,6 +1718,22 @@ if(TARGET glaze_terminal_ui)
     set_tests_properties(terminal_ui_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
 
+# ipc_gate   SIDOPAKETET Ipc headless: kommandoraden, miljön och
+#            programuppslaget, processen mot en RIKTIG process (ipc_probe) —
+#            argumenten, arbetskatalogen, miljön, kill() av kedjan och
+#            destruktorn. Länkar BARA glaze_ipc. 77 = något kunde inte köras.
+# ipc_probe  hjälpprogrammet grinden startar (ingen grind själv).
+add_executable(ipc_probe ipc_probe.cpp)
+target_link_libraries(ipc_probe PRIVATE glaze_ipc)
+target_include_directories(ipc_probe PRIVATE ${CMAKE_SOURCE_DIR}/Ipc/src)
+add_executable(ipc_gate ipc_gate.cpp)
+target_link_libraries(ipc_gate PRIVATE glaze_ipc)
+target_include_directories(ipc_gate PRIVATE ${CMAKE_SOURCE_DIR}/Ipc/src)
+target_compile_definitions(ipc_gate PRIVATE IPC_PROBE="$<TARGET_FILE:ipc_probe>")
+add_dependencies(ipc_gate ipc_probe)
+add_test(NAME ipc_gate COMMAND ipc_gate)
+set_tests_properties(ipc_gate PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+
 # ---- DELAT BIBLIOTEK — EN instans av ramverket
 #      per process. Hela sviten ovan byggs också mot de delade biblioteken
 #      (-DGLAZE_SHARED=ON): auto-exporten gör de interna symbolerna nåbara, och
@@ -1725,7 +1741,7 @@ endif()
 #
 # dll_gate     REGELN i den STATISKA sviten, vid varje commit: inget
 #              föränderligt statiskt tillstånd i en header under Glaze/,
-#              Threads/ eller Networking/ (i delat läge en kopia per modul på
+#              Threads/, Networking/, Terminal/ eller Ipc/ (i delat läge en kopia per modul på
 #              Windows). Del A läser ARKIVEN — COMDAT-datasektionerna med
 #              objdump -h (PE) eller readelf -g (ELF) — och del B HEADRARNA.
 #              Kontrollen är handskriven: tests/fixtures/dll_gate/ och
@@ -1749,7 +1765,7 @@ if(NOT GLAZE_SHARED)
 
     add_executable(dll_gate dll_gate.cpp)
     set(_dll_gate_libs glaze_impl common_gfx glaze_assets glaze_language
-                       glaze_threads builder_preview builder_core)
+                       glaze_threads glaze_ipc builder_preview builder_core)
     foreach(_lib glaze_threads_ui_impl glaze_net glaze_terminal
                  glaze_terminal_ui_impl)
         if(TARGET ${_lib})
@@ -1768,6 +1784,7 @@ if(NOT GLAZE_SHARED)
         --control-headers ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/dll_gate
         --headers ${CMAKE_SOURCE_DIR}/Glaze ${CMAKE_SOURCE_DIR}/Threads
                   ${CMAKE_SOURCE_DIR}/Networking ${CMAKE_SOURCE_DIR}/Terminal
+                  ${CMAKE_SOURCE_DIR}/Ipc
         --libs)
     foreach(_lib IN LISTS _dll_gate_libs)
         list(APPEND _dll_gate_args $<TARGET_FILE:${_lib}>)

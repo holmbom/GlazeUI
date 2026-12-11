@@ -1100,3 +1100,20 @@ pixelfästningen är inte byggda eller sedda här.
   "Externa referenser". *Rätt utfall:* panelen glider fram efter en kort vila
   utan att ta fokus, och fälls in när pekaren lämnar den; en pekare som bara
   passerar fäller ingenting. dock_gate V1–V3 i sviten.
+
+## Sidopaketet Ipc (grenen `ipc`, 2026-12-11)
+
+`ipc_gate` prövar allt det går att pröva på en maskin med en användare; de här
+kräver en annan miljö.
+
+- [ ] **En annan användare och en annan session.** *Gör:* samma app med
+  `SingleInstance` i två inloggade konton (snabbt användarbyte) och i en
+  RDP-session. *Rätt utfall:* var sin primär; ingen når den andras kanal.
+- [ ] **Upphöjd mot vanlig.** *Gör:* starta appen som administratör, sedan
+  vanligt. *Rätt utfall:* den vanliga får `Permission`/`Refused` från `claim`,
+  aldrig en anslutning till den upphöjda.
+- [ ] **Från en annan dator.** *Gör:* öppna `\\<dator>\pipe\glaze-ipc…` från en
+  annan maskin i nätet. *Rätt utfall:* nekas (`PIPE_REJECT_REMOTE_CLIENTS`).
+- [ ] **EDR och gruppolicy.** *Gör:* demons terminal och `ipc_gate` på en
+  arbetsdator med EDR; ett barn som AppLocker blockerar. *Rätt utfall:* inga
+  larm; det blockerade barnet ger `Permission` med systemets text.

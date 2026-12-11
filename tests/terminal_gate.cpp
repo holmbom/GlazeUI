@@ -15,8 +15,8 @@
 //      och DECRQM, OSC 0/2 med BEL och ST, OSC 11-frågan, DCS som sväljs,
 //      DEC-linjegrafiken och kittyprotokollets stack
 //   W  teckenbredden (CJK 2, emoji 2, U+0301 0, ASCII 1) och VS16 som breddar
-//   C  kommandoraden mot Microsofts dokumenterade exempel, och citeringen
-//      tillbaka
+//   (kommandoraden är processlagrets och prövas i ipc_gate C; C0 här: att
+//   terminalens namn på den, glaze_terminal/command_line.h, är samma funktion)
 //   H  historikringen: taket, de äldsta försvinner, `clearHistory`
 //   S  sessionen med en RIKTIG process (terminal_probe): S1 start, utskrift
 //      och slutkod 7 · S2 storleken når programmet · S3 0x03 som en byte ·
@@ -284,37 +284,6 @@ void fallBredden()
           "W: två regionala indikatorer är EN flagga i två celler");
 }
 
-// ================================================================== C
-
-void fallKommandoraden()
-{
-    const struct {
-        const char*              in;
-        std::vector<std::string> ut;
-    } fall[] = {
-        {R"("a b c" d e)", {"a b c", "d", "e"}},
-        {R"("ab\"c" "\\" d)", {"ab\"c", "\\", "d"}},
-        {R"(a\\\b d"e f"g h)", {"a\\\\\\b", "de fg", "h"}},
-        {R"(a\\\"b c d)", {"a\\\"b", "c", "d"}},
-        {R"(a\\\\"b c" d e)", {"a\\\\b c", "d", "e"}},
-        {R"(a"b"" c d)", {"ab\" c d"}},
-        {R"(  "" x  )", {"", "x"}},
-    };
-    for (const auto& f : fall) {
-        const std::vector<std::string> fick = t::splitCommandLine(f.in);
-        std::string                    s;
-        for (const auto& a : fick)
-            s += "[" + a + "]";
-        check(fick == f.ut, std::string("C: ") + f.in, s);
-    }
-    for (const std::string a : {"enkel", "med blanksteg", "", "c\"itat", "slut\\", "a\\\"b",
-                                "C:\\Program Files\\x\\"}) {
-        const std::vector<std::string> åter = t::splitCommandLine(t::quoteArgument(a));
-        check(åter.size() == 1 && åter[0] == a, "C: citeringen tillbaka för " + syns(a),
-              t::quoteArgument(a));
-    }
-}
-
 // ================================================================== H
 
 void fallHistoriken()
@@ -495,9 +464,11 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "-v") == 0)
             g_verbose = true;
     std::printf("terminal_gate — sidopaketet Terminals kärna\n");
+    check(glaze::term::splitCommandLine(glaze::term::quoteArgument("a b")) ==
+              std::vector<std::string>{"a b"},
+          "C0: terminalens kommandorad är processlagrets");
     fallTolken();
     fallBredden();
-    fallKommandoraden();
     fallHistoriken();
     fallSessionen();
     std::printf("\n%s — %d fall, %d fel, %d överhoppade block\n",
