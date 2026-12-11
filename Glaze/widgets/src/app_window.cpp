@@ -610,13 +610,13 @@ void AppWindow::setWindowUI(std::optional<UI> u)
         ownTheme_.reset();
         ownStyle_.reset();
     }
-    refreshAppearance(kAxisUI | kAxisTheme | kAxisStyle);
+    refreshAppearance(kAxisUI | kAxisTheme | kAxisStyle, false);
 }
 
 void AppWindow::setWindowTheme(std::optional<Theme> t)
 {
     ownTheme_ = std::move(t);
-    refreshAppearance(kAxisTheme);
+    refreshAppearance(kAxisTheme, false);
 }
 
 void AppWindow::setWindowTheme(UI u, std::string_view name)
@@ -634,7 +634,7 @@ void AppWindow::setWindowTheme(UI u, std::string_view name)
 void AppWindow::setWindowStyle(std::optional<Style> s)
 {
     ownStyle_ = std::move(s);
-    refreshAppearance(kAxisStyle);
+    refreshAppearance(kAxisStyle, false);
 }
 
 void AppWindow::setWindowStyle(UI u, std::string_view name)
@@ -652,7 +652,7 @@ void AppWindow::setWindowStyle(UI u, std::string_view name)
 void AppWindow::setWindowThemeMode(std::optional<ThemeMode> m)
 {
     ownMode_ = m;
-    refreshAppearance(kAxisMode);
+    refreshAppearance(kAxisMode, false);
 }
 
 unsigned AppWindow::ownAxes() const
@@ -676,18 +676,22 @@ unsigned AppWindow::ownAxes() const
 // själv. Ett öppet fönster laddar om fonten och räknar om innehållsstorleken
 // när måtten kan ha ändrats (Style äger fontstorleken och chromets höjd —
 // fonten först, för måtten mäts mot radhöjden; båda är no-op när inget
-// ändrats), ritas om och får `onAppearanceChanged`. Sedan de ägda som ärver
-// axlarna, över en kopia: en krok får stänga ett ägt fönster.
-void AppWindow::refreshAppearance(unsigned axlar)
+// ändrats), invalideras och får `onAppearanceChanged`. Sedan de ägda som ärver
+// axlarna, över en kopia: en krok får stänga ett ägt fönster, och fönstret
+// självt prövas mot sitt livstecken efter kroken (den får köra en nästlad pump
+// där en handler river fönsterobjektet).
+void AppWindow::refreshAppearance(unsigned axlar, bool inherited)
 {
     detail::bumpHandlerEpoch();
     if (!open_)
         return;
     // En POPUP mättes och placerades i den gamla stilen och ritningen — en
     // meny, en lista och en tooltip hade stått kvar i fel storlek mot sitt
-    // ankare. Den stängs, uppskjutet (pump-svansen), som vid ett skalbyte;
-    // dess ägda stängs med den. Ett tema- eller lägesbyte ritar bara om.
-    if (popup_ && (axlar & (kAxisUI | kAxisStyle))) {
+    // ankare. Den stängs när bytet kommer från ägaren eller appen, uppskjutet
+    // (pump-svansen), som vid ett skalbyte; dess ägda stängs med den. En popup
+    // som själv byter (`setWindowUI` i sin `onLoad`) står kvar. Ett tema- eller
+    // lägesbyte ritar bara om.
+    if (inherited && popup_ && (axlar & (kAxisUI | kAxisStyle))) {
         close();
         return;
     }
@@ -699,13 +703,18 @@ void AppWindow::refreshAppearance(unsigned axlar)
     // Kroken för fönster med explicita mått (dialogerna) — efter fonten, så
     // en omlayout mäter i den nya stilen. Den får stänga fönster; de ägda
     // nedan prövas mot listan som den står efter kroken.
+    const std::weak_ptr<char> liv = lifeToken();
     onAppearanceChanged();
+    if (liv.expired())
+        return;
     const std::vector<AppWindow*> ägda = owned_;
     for (AppWindow* w : ägda) {
+        if (liv.expired())
+            return;
         if (std::find(owned_.begin(), owned_.end(), w) == owned_.end())
             continue;
         if (const unsigned m = axlar & ~w->ownAxes())
-            w->refreshAppearance(m);
+            w->refreshAppearance(m, true);
     }
 }
 
@@ -883,6 +892,7 @@ void AppWindow::showOwned(AppWindow* owner)
     // köra en handler som stänger ägaren. Ett misslyckat init nollar den;
     // registreringen i ägarens `owned_` sker när fönstret är öppet.
     owner_ = (owner && owner->open_) ? owner : nullptr;
+    closedChrome_.reset();   // ett nytt liv mäts i den stil det får nu
 
     // RAMEN som valdes medan fönstret var öppet gäller
     // från den här öppningen — före innehållsstorleken, för namnlisten är
@@ -1293,18 +1303,24 @@ std::optional<gfx::Pointf> AppWindow::startPlacementFor(
 // i stället för att appen kopierar in `barHeight` i sin egen kod.
 float AppWindow::chromeInsetH() const
 {
-    const Style& st = style();
-    float        h  = 0.0f;
+    // Ett STÄNGT fönster räknar i stilen det hade när det stängdes (det har
+    // ingen ägare längre), ett öppet eller aldrig öppnat i sin nuvarande.
+    const Style&         st = style();
+    const ChromeMeasures m  = (!open_ && closedChrome_)
+                                 ? *closedChrome_
+                                 : ChromeMeasures{st.barHeight, st.menuRowH,
+                                                  st.statusBarH};
+    float h = 0.0f;
     if (chrome_ == gfx::Chrome::Custom && topBar.isVisible())
-        h += topBar.height > 0.0f ? topBar.height : st.barHeight;
+        h += topBar.height > 0.0f ? topBar.height : m.bar;
     // MENYRADEN är klientyta men skär ändå en remsa ur innehållsytan —
     // samma axelregel som de andra barerna: satt höjd vinner, annars
     // stilens `menuRowH` (en menyradsrubrik är en menyrad). I namnlisten
     // skär den ingenting.
     if (menuBar.isVisible() && menuBar.parent() != &topBar)
-        h += menuBar.height > 0.0f ? menuBar.height : st.menuRowH;
+        h += menuBar.height > 0.0f ? menuBar.height : m.menu;
     if (statusBar.isVisible())
-        h += statusBar.height > 0.0f ? statusBar.height : st.statusBarH;
+        h += statusBar.height > 0.0f ? statusBar.height : m.status;
     return h;
 }
 

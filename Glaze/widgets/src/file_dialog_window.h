@@ -61,6 +61,9 @@ protected:
     // och filtrens namn (listornas innehåll är strängar) och fillistans
     // typ- och storlekstext (typsuffixet och decimaltecknet är språkets).
     void onLanguageChanged() override;
+    // Utseendebytet: minimimåttet följer den nya stilen (delarna är ankrade
+    // och följer av sig själva; storleken är användarens).
+    void onAppearanceChanged() override;
 
 private:
     void navigate(const std::filesystem::path& p,

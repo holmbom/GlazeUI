@@ -862,6 +862,13 @@ bool FileDialogWindow::event(const gfx::Event& e)
     return false;
 }
 
+void FileDialogWindow::onAppearanceChanged()
+{
+    const Style& m = style();
+    setMinimumContentSize(static_cast<int>(std::ceil(m.fileDlgMinW)),
+                          static_cast<int>(std::ceil(m.fileDlgMinH)));
+}
+
 void FileDialogWindow::onLanguageChanged()
 {
     fillPlaces();

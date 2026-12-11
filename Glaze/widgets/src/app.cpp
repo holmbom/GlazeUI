@@ -128,11 +128,10 @@ App::ThemeState& App::themeState()
     return s;
 }
 
-// Utseendebyte = rita om ALLA öppna fönster (nästa repaint resolvar om —
-// händelsestyrt, ingen polling). Stilen och temat ändras PÅ PLATS i
-// `themeState()` (adressen i en `Ctx` är densamma före och efter), så epoken
-// stegas här: mätcachens miljö kan inte se skillnaden själv. Epoken är appens
-// och når också ett träd utan fönster; fönstrens `invalidate()` ritar om.
+// Rita om ALLA öppna fönster (nästa repaint resolvar om — händelsestyrt,
+// ingen polling): appens gradient och språkbytet. Epoken stegas, för det som
+// ändrats på plats syns inte i mätcachens nycklar; den är appens och når
+// också ett träd utan fönster. Utseendet går genom `appearanceChanged`.
 void App::invalidateAll()
 {
     detail::bumpHandlerEpoch();
@@ -225,17 +224,19 @@ void App::appearanceChanged(unsigned axlar)
     detail::bumpHandlerEpoch();
     if (!instance_)
         return;
+    // Också ett fönster som VÄNTAR på stängning: dess `onClose` kan visa en
+    // dialog (en nästlad pump) eller veta stängningen, och det ritas tills det
+    // är stängt.
     std::vector<AppWindow*> rötter;
     for (AppWindow* w : instance_->windows_)
-        if (w->open_ && !w->pendingClose_ && !w->owner_)
+        if (w->open_ && !w->owner_)
             rötter.push_back(w);
     for (AppWindow* w : rötter) {
         const auto& lista = instance_->windows_;
-        if (std::find(lista.begin(), lista.end(), w) == lista.end() || !w->open_ ||
-            w->pendingClose_)
+        if (std::find(lista.begin(), lista.end(), w) == lista.end() || !w->open_)
             continue;
         if (const unsigned m = axlar & ~w->ownAxes())
-            w->refreshAppearance(m);
+            w->refreshAppearance(m, true);
     }
 }
 
@@ -1113,6 +1114,13 @@ void App::executeClose(AppWindow* w)
     // plats och läge, som aldrig gällde.
     w->closedGeometry_ = w->firstShowPending_ ? w->requestedGeometry()
                                               : w->liveGeometry();
+    // …och chromets mått i den stil fönstret ärvde, medan ägaren ännu är satt
+    // (`chromeInsetH()` efter stängningen räknar med dem).
+    {
+        const Style& st   = w->style();
+        w->closedChrome_ = AppWindow::ChromeMeasures{st.barHeight, st.menuRowH,
+                                                     st.statusBarH};
+    }
     if (w->closedGeometry_->state != gfx::WindowState::Normal &&
         w->closedGeometry_->width > 0 && w->closedGeometry_->height > 0) {
         w->initW_ = w->closedGeometry_->width;

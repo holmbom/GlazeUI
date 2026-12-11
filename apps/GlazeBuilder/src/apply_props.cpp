@@ -5239,6 +5239,12 @@ bool detail::parseColor(const std::string& v, gfx::Color& ut)
     return parseColorLiteral(v, ut);
 }
 
+bool isWindowAppearanceCall(const std::string& method)
+{
+    return method == "setWindowUI" || method == "setWindowTheme" ||
+           method == "setWindowStyle" || method == "setWindowThemeMode";
+}
+
 bool applyWindowCall(glaze::AppWindow& w, const Call& call,
                      const char* origin)
 {
@@ -5443,10 +5449,9 @@ bool applyWindowCall(glaze::AppWindow& w, const Call& call,
     // `{}`) som ärver igen. Ritningen läses med designradens namntabell
     // (`uiByName`), med eller utan prefix; ett okänt tema- eller stilnamn är
     // OPAKT — loggat, fönstret orört.
-    if (call.method == "setWindowUI" || call.method == "setWindowTheme" ||
-        call.method == "setWindowStyle" || call.method == "setWindowThemeMode") {
+    if (isWindowAppearanceCall(call.method)) {
         const std::vector<std::string> a = detail::callArgs(call.args);
-        const bool ärv = a.size() == 1 && (a[0] == "std::nullopt" || a[0] == "{}");
+        const bool ärv = a.size() == 1 && (a[0] == "std::nullopt" || tommaKlamrar(a[0]));
         const auto ui  = [](const std::string& v, glaze::UI& ut) {
             std::string t = v;
             for (const char* p : {"glaze::UI::", "UI::"})

@@ -975,9 +975,10 @@ protected:
     // redan med det nya). Samma kontrakt som `onLanguageChanged`: tom som
     // förval, för ett fönster med ren dock/anchors-layout mäts om vid nästa
     // ritning ändå; ett fönster som mätt EN gång och satt EXPLICITA mått kör
-    // om sin mätning. Körs efter att fonten laddats om och fönstret ritats
-    // om, före de ägda fönstren; aldrig för ett stängt fönster eller en popup
-    // som stängs av bytet. Får öppna och stänga fönster.
+    // om sin mätning. Körs efter att fonten laddats om och fönstret
+    // invaliderats (det ritas vid nästa bild), före de ägda fönstren; aldrig
+    // för ett stängt fönster eller en popup som stängs av bytet. Får öppna och
+    // stänga fönster.
     virtual void onAppearanceChanged() {}
 
     // Bygger ritkontexten och resolvar aktivt tema OCH aktiv stil — det
@@ -1847,7 +1848,17 @@ private:
         kAxisMode  = 8u,
     };
     unsigned ownAxes() const;
-    void     refreshAppearance(unsigned axlar);
+    // `inherited`: bytet kom från ägaren eller appen. Bara då stängs en popup —
+    // en popup som själv väljer utseende (en egen palett i `onLoad`) står kvar.
+    void     refreshAppearance(unsigned axlar, bool inherited);
+    // Chromets STILMÅTT när fönstret STÄNGDES, i den stil det då ärvde — ett
+    // stängt fönster har ingen ägare, och `chromeInsetH()` efter stängningen
+    // (kortet, dockningens återöppning) ska räkna i samma stil. Synligheten
+    // läses som vanligt. Nollas när fönstret öppnas igen.
+    struct ChromeMeasures {
+        float bar = 0.0f, menu = 0.0f, status = 0.0f;
+    };
+    std::optional<ChromeMeasures> closedChrome_;
 
     // Den osynliga ROT-panelen: äger fönstrets widget-träd.
     // Ritas/resolvar ALDRIG själv — barnen får innehållsytan direkt.

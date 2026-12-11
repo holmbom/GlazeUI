@@ -975,8 +975,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `contrast` i det FÖRSTA anonyma blocket. **`standardPalette()`** —
   färgväljarens förval: färger, men INTE en temaroll (innehåll, lika i varje tema).
   **Ritning/tema/mått/läge per fönster**: `makeCtx` resolvar ur fönstrets läsare per repaint (eget → ägarens →
-  appens `App::themeState`), ett byte går EN väg (`refreshAppearance`), och ett fönster läser aldrig
-  `App::themeState` direkt — då tappar det sitt eget och ägarens.
+  appens `App::themeState`), ett byte går EN väg (`refreshAppearance`), och ett fönster läser utseendet aldrig
+  ur `App::themeState` direkt — då tappar det sitt eget och ägarens (gradienten, som inte ärvs, gör det).
 
 ## Lokala konventioner & fallgropar
 

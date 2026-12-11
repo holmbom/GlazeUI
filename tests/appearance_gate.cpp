@@ -41,6 +41,10 @@
 //      meddelanderutan i ägarens ritning
 //   U13 det flytande dockningsfönstret ärver värdens fönster och mäts i dess
 //      stil (`dockDefaultSize`)
+//   U18 ett fönster vars `onClose` körs (det väntar på stängning) ritas om
+//       när appens läge byts i handlern
+//   (U5 och U11 har fall här också: ägarbytet och det stängda ägda fönstrets
+//   chrome; appens stilbyte och popupens eget val)
 //
 // SABOTAGEN den ska fälla: läsarna som läser appens (U2, U5), `owner_` satt
 // efter mätningen i `showOwned` (U9), `refreshAppearance` utan epoken (U10),
@@ -48,8 +52,10 @@
 // stil (U15), `setWindowUI` utan familjens tema och stil (U3), filväljaren och
 // det flytande fönstret mätta i appens stil (U12, U13), `windowBackgroundAt`
 // som jämför med appens mörka variant (U14), popupen som står kvar efter ett
-// stilbyte eller stängs av ett temabyte (U11), kroken före fontomladdningen
-// eller för varje fönster (U17).
+// stilbyte eller stängs av ett temabyte (U11), en popup som stängs av sitt
+// eget val (U11), kroken före fontomladdningen eller för varje fönster (U17),
+// rundan som hoppar över ett fönster som väntar på stängning (U18), chromet
+// för ett stängt fönster ur appens stil (U5).
 //
 // MÄTER INTE: Metal och Linux (doc/os), `.glazeui`-formen (preview_gate,
 // roundtrip_gate).
@@ -365,27 +371,31 @@ int fallFönster(Kedja& k)
           tal(knappFöre) + " → " + tal(höjd(k.W.knapp)));
     k.W.setWindowStyle(std::nullopt);
 
-    // ---- U14 fönstrets eget läge
-    k.R.setWindowThemeMode(glaze::ThemeMode::Dark);
+    // ---- U14 fönstrets eget läge — på O, som har ett EGET tema: dess mörka
+    // variant är en annan än appens.
+    k.O.setWindowThemeMode(glaze::ThemeMode::Dark);
     glaze::WindowGradient g;
     const gfx::Color grön{0, 255, 0, 255};
     g.bottomLeftDark = glaze::tint(grön);
-    k.R.setWindowGradient(g);
-    const glaze::Ctx c = k.R.ctx();
-    check(c.theme == &k.R.theme().dark, "U14 Ctx bär fönstrets mörka variant");
-    const gfx::Sizef sz = k.R.clientSize();
+    k.O.setWindowGradient(g);
+    const glaze::Ctx c = k.O.ctx();
+    check(c.theme == &k.O.theme().dark && c.theme != &glaze::App::theme().dark,
+          "U14 Ctx bär fönstrets mörka variant, inte appens");
+    const gfx::Sizef sz = k.O.clientSize();
     const gfx::Color hörn =
-        k.R.windowBackgroundAt(c, 0.0f, sz.h * c.scale);
+        k.O.windowBackgroundAt(c, 0.0f, sz.h * c.scale);
     check(hörn.r <= 1 && hörn.g >= 254 && hörn.b <= 1,
           "U14 gradientens mörka hörn i fönstrets mörka läge", text(hörn));
-    k.R.setWindowGradient(std::nullopt);
-    k.R.setWindowThemeMode(std::nullopt);
+    k.O.setWindowGradient(std::nullopt);
+    k.O.setWindowThemeMode(std::nullopt);
 
     // ---- U15 kantluften
     glaze::Style hög = slate;
     hög.barHeight    = slate.barHeight + 8.0f;
     k.W.setWindowStyle(hög);
     k.W.window().renderFrame();
+    check(k.W.chrome() == gfx::Chrome::Custom && !k.W.topBar.children().empty(),
+          "U15 (riggen) fönstret har en egen namnlist");
     if (k.W.chrome() == gfx::Chrome::Custom &&
         !k.W.topBar.children().empty()) {
 #ifdef __APPLE__
@@ -421,7 +431,7 @@ int fallFönster(Kedja& k)
     check(r.r == rb.r && r.g == rb.g && r.b == rb.b,
           "U16 R ritas med Slates bakgrund", text(r) + " väntat " + text(rb));
 
-    // ---- U17 kroken
+    // ---- U17 kroken — mäter en etikett, så fonten måste vara omladdad
     struct Krok final : Fönster {
         int   n = 0;
         float h = 0.0f;
@@ -429,17 +439,19 @@ int fallFönster(Kedja& k)
         void onAppearanceChanged() override
         {
             ++n;
-            h = style().controlH;
+            h = etikett.actualSize().h;
         }
     } krok;
     öppna(krok, &k.O);
-    const int n0 = krok.n;
-    glaze::Style tät = cad;
-    tät.controlH     = cad.controlH + 6.0f;
-    k.O.setWindowStyle(tät);
-    check(krok.n == n0 + 1 && nära(krok.h, tät.controlH),
-          "U17 onAppearanceChanged i det ägda, med den nya stilen redan läsbar",
-          std::to_string(krok.n - n0) + " anrop, " + tal(krok.h));
+    const int   n0     = krok.n;
+    const float hFöre  = höjd(krok.etikett);
+    glaze::Style större = cad;
+    större.uiFontSize   = cad.uiFontSize * 2.0f;
+    k.O.setWindowStyle(större);
+    check(krok.n == n0 + 1 && krok.h > hFöre + 4.0f,
+          "U17 onAppearanceChanged i det ägda, med den nya fonten redan mätbar",
+          std::to_string(krok.n - n0) + " anrop, " + tal(hFöre) + " → " +
+              tal(krok.h));
     glaze::App::setTheme(*glaze::findTheme(glaze::UI::Slate, "Teal"));
     check(krok.n == n0 + 1, "U17 inget anrop när bytet inte når fönstret");
     återställApp();
@@ -568,11 +580,34 @@ void fallPump(Kedja& k)
             });
         });
     });
+    // …appens stilbyte stänger en popup i ett ÄRVANDE fönster, och en popup
+    // som själv väljer ritning står kvar.
+    auto pop2 = std::make_shared<Popup>();
+    auto pop3 = std::make_shared<Popup>();
+    steg.lista.push_back([&, pop2, pop3] {
+        öppna(*pop2, &k.R);
+        pop2->setWindowUI(glaze::UI::Glaze);
+        vänta([] { return false; }, 2, [&, pop2, pop3](bool) {
+            check(pop2->isOpen(), "U11 en popups eget setWindowUI stänger den inte");
+            pop2->close();
+            vänta([pop2] { return !pop2->isOpen(); }, 20, [&, pop3](bool) {
+                öppna(*pop3, &k.R);
+                glaze::App::setStyle(glaze::defaultStyle(glaze::UI::Slate));
+                vänta([pop3] { return !pop3->isOpen(); }, 20, [&](bool ok) {
+                    check(ok, "U11 appens stilbyte stänger popupen i ett ärvande fönster");
+                    steg.nästa();
+                });
+            });
+        });
+    });
 
     // ---- U5 ägarbyte: P stängs och öppnas över R
     steg.lista.push_back([&] {
         k.P.close();
         vänta([&] { return !k.P.isOpen(); }, 20, [&](bool) {
+            check(nära(k.P.contentSize().h, 200.0f, 1.0f),
+                  "U5 ett stängt ägt fönster räknar sitt chrome i stilen det hade",
+                  tal(k.P.contentSize().h));
             k.P.show(k.R);
             check(k.P.owner() == &k.R && k.P.ui() == glaze::UI::Slate &&
                       &k.P.style() == &glaze::App::style(),
@@ -581,10 +616,35 @@ void fallPump(Kedja& k)
         });
     });
 
+    // ---- U18 ett fönster som VÄNTAR på stängning ritas om vid appens byte
+    // (dess `onClose` kan visa en dialog eller veta stängningen)
+    Fönster       vetar("U18");
+    std::uint64_t före = 0, efter = 0;
+    bool          körd = false;
+    steg.lista.push_back([&] {
+        öppna(vetar);
+        vetar.onClose = [&](glaze::Widget*, glaze::CloseArgs& e) {
+            körd  = true;
+            före  = vetar.märke.stämpel();
+            glaze::App::setThemeMode(glaze::ThemeMode::Dark);
+            efter = vetar.märke.stämpel();
+            e.cancel = true;
+        };
+        vetar.close();
+        vänta([&] { return körd; }, 20, [&](bool ok) {
+            check(ok && efter > före,
+                  "U18 appens byte ritar om ett fönster som väntar på stängning");
+            återställApp();
+            vetar.onClose = nullptr;
+            steg.nästa();
+        });
+    });
+
     steg.lista.push_back([&] {
         k.O.close();
         k.R.close();
         k.W.close();
+        vetar.close();
         v.close();
     });
 

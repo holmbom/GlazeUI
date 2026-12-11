@@ -114,12 +114,9 @@ bool applyAppearanceCalls(glaze::AppWindow& win, const WindowModel& m,
 {
     bool bär = false;
     for (const Stmt& s : m.stmts)
-        if (s.kind == Stmt::Kind::WindowCall &&
-            (s.name == "setWindowUI" || s.name == "setWindowTheme" ||
-             s.name == "setWindowStyle" || s.name == "setWindowThemeMode")) {
+        if (s.kind == Stmt::Kind::WindowCall && isWindowAppearanceCall(s.name) &&
+            applyWindowCall(win, Call{s.name, s.value}, origin))
             bär = true;
-            applyWindowCall(win, Call{s.name, s.value}, origin);
-        }
     return bär;
 }
 
