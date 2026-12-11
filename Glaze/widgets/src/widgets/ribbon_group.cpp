@@ -317,6 +317,45 @@ RibbonGroup::Utlägg RibbonGroup::layout(const Ctx& c, int level) const
     return u;
 }
 
+// FLER VERKTYG: vänsterställda rader. En verktygsknapp i Small-form står
+// bredvid den förra så länge den ryms (luckan `toolGap`, verktygsfältets);
+// en annan kontroll tar en egen rad över hela bredden.
+RibbonGroup::Utlägg RibbonGroup::slideLayout(const Ctx& c, float bredd) const
+{
+    const auto& m   = *c.style;
+    const float rad = m.ribbonRowH;
+    Utlägg      u;
+    float       x = 0.0f, y = 0.0f;
+    bool        påRad = false;   // en rad med knappar är påbörjad
+    for (const Widget* ch : children()) {
+        if (!ch->isVisible() || !inSlide(ch))
+            continue;
+        if (dynamic_cast<const ToolButton*>(ch)) {
+            const gfx::Sizef e = itemExtent(c, *ch, RibbonSize::Small);
+            if (påRad && x + e.w > bredd) {
+                y += rad;
+                x = 0.0f;
+            }
+            u.platser.push_back({ch, {x, y, e.w, rad}, RibbonSize::Small});
+            x += e.w + m.toolGap;
+            påRad = true;
+            continue;
+        }
+        if (påRad) {
+            y += rad;
+            x     = 0.0f;
+            påRad = false;
+        }
+        u.platser.push_back({ch, {0.0f, y, bredd, rad}, RibbonSize::Medium});
+        y += rad;
+    }
+    if (påRad)
+        y += rad;
+    u.w = bredd;
+    u.h = y;
+    return u;
+}
+
 // Gruppens yttre bredd: kolumnerna och luften, minst rubriken (och startaren).
 // AXELREGELN: en SATT bredd vinner på varje nivå — gruppen kollapsar då inte,
 // och verktygen ritas i den största form som ryms i den.
@@ -413,18 +452,15 @@ gfx::Rectf RibbonGroup::boxLocal(const Ctx& c, const gfx::Rectf& r) const
     return open_ ? flyoutLocal(c, r) : gfx::Rectf{};
 }
 
-// FLER VERKTYGS utfällning under ramen: luften, en rad per verktyg och
-// knappnålens remsa (rubrikradens höjd) nederst.
+// FLER VERKTYGS utfällning: från ramens rubrikrad och nedåt — luften,
+// verktygens rader och rubrikraden (med knappnålen) nederst.
 gfx::Rectf RibbonGroup::slideLocal(const Ctx& c, const gfx::Rectf& r) const
 {
-    const auto&      m = *c.style;
-    const gfx::Rectf g = boxLocal(c, r);
-    int              n = 0;
-    for (const Widget* ch : children())
-        if (ch->isVisible() && inSlide(ch))
-            ++n;
-    return gfx::Rectf{g.x, g.y + g.h, g.w,
-                      2.0f * m.ribbonGroupPadY + float(n) * m.ribbonRowH +
+    const auto&      m     = *c.style;
+    const gfx::Rectf g     = boxLocal(c, r);
+    const float      bredd = std::max(0.0f, g.w - 2.0f * m.ribbonGroupPadX);
+    return gfx::Rectf{g.x, g.y + g.h - m.ribbonTitleH, g.w,
+                      2.0f * m.ribbonGroupPadY + slideLayout(c, bredd).h +
                           m.ribbonTitleH};
 }
 
@@ -433,12 +469,17 @@ bool RibbonGroup::slideShown(const Ctx& c) const
     return hasExpander() && (expOpen_ || expPinned_) && boxLocal(c, resolve(c)).w > 0.0f;
 }
 
-// ▾: rubrikraden utom startarens kvadrat.
-gfx::Rectf RibbonGroup::moreRect(const Ctx& c, const gfx::Rectf& box) const
+// ▾: rubrikraden utom startarens kvadrat — och i utfällningens rad utom
+// knappnålens.
+gfx::Rectf RibbonGroup::moreRect(const Ctx& c, const gfx::Rectf& box, bool nål) const
 {
     gfx::Rectf t = titleRect(c, box);
     if (launcher_)
         t.w = std::max(0.0f, t.w - t.h);
+    if (nål) {
+        t.x += t.h;
+        t.w = std::max(0.0f, t.w - t.h);
+    }
     return t;
 }
 
@@ -456,8 +497,12 @@ bool RibbonGroup::moreAt(const Ctx& c, float mx, float my) const
         return false;
     const gfx::Rectf r   = resolve(c);
     const gfx::Rectf box = boxLocal(c, r);
-    return box.w > 0.0f &&
-           moreRect(c, box).contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
+    if (box.w <= 0.0f)
+        return false;
+    // Utfälld står rubrikraden nederst i utfällningen.
+    const bool       ute = slideShown(c);
+    const gfx::Rectf t   = moreRect(c, ute ? slideLocal(c, r) : box, ute);
+    return t.contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
 bool RibbonGroup::pinAt(const Ctx& c, float mx, float my) const
@@ -471,8 +516,9 @@ bool RibbonGroup::pinAt(const Ctx& c, float mx, float my) const
 
 RibbonSize RibbonGroup::itemSizeFor(const Widget& item, const Ctx& c) const
 {
-    if (inSlide(&item))
-        return RibbonSize::Medium;   // utfällningens rader
+    if (inSlide(&item))   // utfällningens rader: knappar små, annat en rad
+        return dynamic_cast<const ToolButton*>(&item) ? RibbonSize::Small
+                                                      : RibbonSize::Medium;
     return effectiveSize(item, levelFor(c, c.area.w / c.scale));
 }
 
@@ -514,6 +560,8 @@ bool RibbonGroup::launcherAt(const Ctx& c, float mx, float my) const
             return false;
         b = flyoutLocal(c, r);
     }
+    if (slideShown(c))
+        b = slideLocal(c, r);   // rubrikraden står nederst i utfällningen
     return launcherRect(c, b).contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
@@ -577,20 +625,20 @@ gfx::Rectf RibbonGroup::clipRect(const Ctx& c) const
 gfx::Rectf RibbonGroup::placeChild(const Widget& child, const Ctx& c) const
 {
     if (inSlide(&child)) {
-        // FLER VERKTYG: en rad var under gruppens ram, lika breda som raderna i
-        // den — bara medan utfällningen är ute och ramen finns.
+        // FLER VERKTYG: utfällningens rader, från ramens rubrikrad och nedåt,
+        // lika breda som raderna i ramen — bara medan utfällningen är ute och
+        // ramen finns.
         const auto& m = *c.style;
         if (!(expOpen_ || expPinned_) || c.area.w <= 0.0f || !child.isVisible())
             return gfx::Rectf{c.area.x, c.area.y, 0.0f, 0.0f};
-        const float botten = c.area.y + c.area.h + (m.ribbonGroupPadY + m.ribbonTitleH) * c.scale;
-        float       y      = botten + m.ribbonGroupPadY * c.scale;
-        for (const Widget* ch : children()) {
-            if (!ch->isVisible() || !inSlide(ch))
-                continue;
-            if (ch == &child)
-                return gfx::Rectf{c.area.x, y, c.area.w, m.ribbonRowH * c.scale};
-            y += m.ribbonRowH * c.scale;
-        }
+        // Rubrikraden börjar en luft under ramens tre rader; raderna en luft in.
+        const float  y0 = c.area.y + c.area.h + 2.0f * m.ribbonGroupPadY * c.scale;
+        const Utlägg u  = slideLayout(c, c.area.w / c.scale);
+        for (const Plats& p : u.platser)
+            if (p.item == &child)
+                return gfx::Rectf{c.area.x + p.r.x * c.scale, y0 + p.r.y * c.scale,
+                                  p.r.w * c.scale, p.r.h * c.scale};
+        return gfx::Rectf{c.area.x, c.area.y, 0.0f, 0.0f};
     }
     const int nivå = levelFor(c, c.area.w / c.scale);
     if (nivå == kCollapsed)
@@ -691,26 +739,31 @@ void RibbonGroup::draw(const Ctx& c)
         const gfx::Rectf f = flyoutLocal(c, c.box);
         Ribbon::drawSurface(c, f, på);
         Draw::frame(c, f, 0.0f, Pen{linje, m.borderWidth});
-        drawTitleRow(c, f);
+        drawTitleRow(c, f, false);
         drawSlide(c, linje);
         return;
     }
 
-    drawTitleRow(c, b);
+    drawTitleRow(c, b, false);
     Draw::line(c, lx, b.y + m.ribbonGroupPadY, lx, b.y + b.h - m.ribbonGroupPadY,
                Pen{linje, m.borderWidth});
     drawSlide(c, linje);
 }
 
 // RUBRIKRADEN i ramen `box`: rubriken (med ▾ efter sig när gruppen har fler
-// verktyg — raden är då en knapp med flikradens platta) och startaren.
-void RibbonGroup::drawTitleRow(const Ctx& c, const gfx::Rectf& box) const
+// verktyg — raden är då en knapp med flikradens platta) och startaren. I
+// utfällningens rad (`nål`) står knappnålen först och rubriken utan pil.
+void RibbonGroup::drawTitleRow(const Ctx& c, const gfx::Rectf& box, bool nål) const
 {
     const auto&      m   = *c.style;
     const auto&      col = c.theme->colors;
     const bool       på  = isEnabled();
-    const gfx::Rectf t   = moreRect(c, box);
-    if (hasExpander()) {
+    const gfx::Rectf t   = moreRect(c, box, nål);
+    if (hasExpander() && nål) {
+        tabrow::drawButtonPlate(c, Draw::inset(t, m.ribbonGroupPadY),
+                                hovered() && hotMore_, false, på);
+        Draw::textElided(c, t, text(), col.textDim, Align::Center);
+    } else if (hasExpander()) {
         const bool ute = expOpen_ || expPinned_;
         tabrow::drawButtonPlate(c, Draw::inset(t, m.ribbonGroupPadY),
                                 hovered() && hotMore_, ute, på);
@@ -731,8 +784,9 @@ void RibbonGroup::drawTitleRow(const Ctx& c, const gfx::Rectf& box) const
         drawLauncher(c, launcherRect(c, box));
 }
 
-// FLER VERKTYG: fältets yta med en ram under ramen, verktygen (barnen) i
-// raderna, och knappnålen nederst till vänster — fäst eller inte.
+// FLER VERKTYG: fältets yta med en ram från ramens rubrikrad och nedåt,
+// verktygen (barnen) i raderna, och nederst rubrikraden med knappnålen till
+// vänster — fäst eller inte.
 void RibbonGroup::drawSlide(const Ctx& c, gfx::Color linje) const
 {
     if (!slideShown(c))
@@ -742,6 +796,7 @@ void RibbonGroup::drawSlide(const Ctx& c, gfx::Color linje) const
     const gfx::Rectf s  = slideLocal(c, c.box);
     Ribbon::drawSurface(c, s, på);
     Draw::frame(c, s, 0.0f, Pen{linje, m.borderWidth});
+    drawTitleRow(c, s, true);
     const gfx::Rectf k = pinRect(c, s);
     tabrow::drawButtonPlate(c, k, hovered() && hotPin_, false, på);
     Draw::icon(c, k, expPinned_ ? Icon::Pinned : Icon::Unpinned,

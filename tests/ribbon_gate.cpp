@@ -32,9 +32,11 @@
 //          under sig (lyft), verktyget träffas, ett tryck till fäller in.
 //   G6     TEXT PÅ TVÅ RADER: den stora formen bryter vid `\n` och mäts efter
 //          den bredaste raden; Medium läser `\n` som ett blanksteg.
-//   G5/U6  FLER VERKTYG (▾): verktygen från startbarnet räknas inte i gruppen,
-//          står utfällda som Medium-rader under den (klippet når dem), ▾ i
-//          rubrikraden fäller ut och in, knappnålen fäster.
+//   G5/U6  FLER VERKTYG (▾): verktygen från startbarnet räknas inte i gruppen;
+//          utfällda börjar de vid ramens rubrikrad, knapparna små och
+//          vänsterställda bredvid varandra (klippet når dem), ▾ står i
+//          utfällningens rubrikrad nederst och fäller ut och in, knappnålen
+//          till vänster i den fäster.
 //
 // SABOTAGE: en kollaps från vänster (T2), en grupp som läser nivån ur ett
 // sparat tillstånd i stället för bredden (G2), ett minimerat fält som behåller
@@ -230,7 +232,9 @@ void fallGruppen()
     g.width = 0;
 
     // G5 — FLER VERKTYG: verktygen från startbarnet står inte i gruppen;
-    // utfällda står de som Medium-rader under gruppen, lika breda som raderna.
+    // utfällda börjar de en luft in i ramens rubrikrad, som knappar i
+    // Small-form vänsterställda i följd — bredvid den förra eller först på
+    // nästa rad.
     {
         ProvGrupp gm("Ändra");
         auto*     m1 = verktyg(gm, "Flytta");
@@ -249,11 +253,15 @@ void fallGruppen()
         gm.openExpander();
         const gfx::Rectf rg = wm.resolve(c);
         const gfx::Rectf r2 = plats(gm, *m2, c), r3 = plats(gm, *m3, c);
-        check(r2.y >= rg.y + rg.h && nära(r2.h, st.ribbonRowH) &&
-                  nära(r3.y, r2.y + st.ribbonRowH),
-              "G5 utfällt: en rad per verktyg under gruppen", rekt(r2) + rekt(r3));
-        check(gm.itemSizeFor(*m3, c) == glaze::RibbonSize::Medium,
-              "G5 i utfällningen är ett Large-verktyg en Medium-rad");
+        const bool bredvid  = nära(r3.y, r2.y) && nära(r3.x, r2.x + r2.w + st.toolGap);
+        const bool nästaRad = nära(r3.y, r2.y + st.ribbonRowH) && nära(r3.x, r2.x);
+        check(nära(r2.y, rg.y + rg.h - st.ribbonTitleH + st.ribbonGroupPadY) &&
+                  nära(r2.h, st.ribbonRowH) && (bredvid || nästaRad),
+              "G5 utfällt: från rubrikraden, vänsterställda i följd",
+              rekt(rg) + rekt(r2) + rekt(r3));
+        check(gm.itemSizeFor(*m2, c) == glaze::RibbonSize::Small &&
+                  gm.itemSizeFor(*m3, c) == glaze::RibbonSize::Small,
+              "G5 i utfällningen är en knapp liten, också ett Large-verktyg");
         check(wm.clipRect(c).y + wm.clipRect(c).h >= r3.y + r3.h - 0.5f,
               "G5 klippet når utfällningens rader", rekt(wm.clipRect(c)));
         gm.setExpanderPinned(true);
@@ -748,8 +756,9 @@ void fallUtfallningen()
     somFull(w, ta(w), "U5");
 
     // U6 — FLER VERKTYG: fältet brett igen; rubrikradens ▾ fäller ut verktygen
-    // från startbarnet under gruppen, ovanpå ytan; knappnålen fäster, och ▾
-    // fäller in också en fäst utfällning.
+    // från startbarnet under gruppens rader, ovanpå ytan; utfällningens
+    // rubrikrad nederst bär ▾ och knappnålen — nålen fäster, och ▾ fäller in
+    // också en fäst utfällning.
     w.band.dock = glaze::Dock::Top;
     w.band.width = 0;
     w.rita.setExpanderStart(*w.rita.children()[3]);
@@ -765,8 +774,8 @@ void fallUtfallningen()
     check(w.rita.isExpanderOpen() && w.rita.isLifted(), "U6 ▾ fäller ut fler verktyg");
     glaze::Widget&   mer = *w.rita.children()[3];
     const gfx::Rectf rm  = mer.resolve(mer.behaviorCtx());
-    check(rm.w > 0.0f && rm.y >= rg6.y + rg6.h - 0.5f,
-          "U6 verktygen står i rader under gruppen", rekt(rm));
+    check(rm.w > 0.0f && rm.y >= rg6.y + rg6.h - st.ribbonTitleH * s - 0.5f,
+          "U6 verktygen står i rader under gruppens rader", rekt(rm));
     const int före6 = w.yta.tryck;
     w.klicka({rm.x + rm.w / 2.0f, rm.y + rm.h / 2.0f});
     check(w.yta.tryck == före6, "U6 en rad i utfällningen tar trycket från ytan");
@@ -776,7 +785,8 @@ void fallUtfallningen()
                           rsl.y + rsl.h - st.ribbonTitleH * s / 2.0f};
     w.klicka(nål);
     check(w.rita.isExpanderPinned(), "U6 knappnålen fäster utfällningen");
-    w.klicka(rubrik);
+    // Utfälld står ▾ i utfällningens rubrikrad, till höger om nålen.
+    w.klicka({rsl.x + rsl.w / 2.0f, rsl.y + rsl.h - st.ribbonTitleH * s / 2.0f});
     w.window().renderFrame();
     check(!w.rita.isExpanderOpen() && !w.rita.isLifted(),
           "U6 ▾ fäller in också en fäst utfällning");

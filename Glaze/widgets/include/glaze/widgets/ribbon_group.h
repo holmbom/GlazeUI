@@ -49,14 +49,17 @@
 // infälld visar gruppen inga barn (`showsChildren`), så Tab går inte in.
 //
 // FLER VERKTYG (`▾`): med `setExpanderStart(barn)` står verktygen från det
-// barnet och framåt i barnordning INTE i gruppen utan i en utfällning under
-// den, som rader i Medium-form lika breda som gruppen. Rubrikraden (utom
-// startaren) får en ▾ och är knappen: ett tryck fäller ut eller in. En
-// KNAPPNÅL nederst till vänster i utfällningen fäster den
+// barnet och framåt i barnordning INTE i gruppen utan i en utfällning som
+// börjar där gruppens rubrikrad står och fortsätter nedåt, lika bred som
+// gruppen. Verktygen står VÄNSTERSTÄLLDA i rader: en verktygsknapp i Small-form
+// (bara bilden) bredvid nästa så länge den ryms, en annan kontroll (en rad med
+// en bild och en vallista) ensam över hela raden. Rubrikraden (utom startaren)
+// får en ▾ och är knappen: ett tryck fäller ut eller in. Utfälld är rubriken
+// utfällningens SISTA rad, med en KNAPPNÅL till vänster som fäster den
 // (`setExpanderPinned`): fäst står den kvar så länge gruppen syns, annars
 // fälls den in av lämna-prövningen och Escape. Utfälld är gruppen lyft. I den
 // hopfällda gruppen hänger ▾ i utfällningens rubrikrad, och fler verktyg
-// fälls ut under den.
+// fälls ut därifrån.
 
 namespace glaze {
 
@@ -173,7 +176,7 @@ private:
     // Knappens innehåll: bilden över rubriken.
     Content    buttonContent(const Ctx& c) const;
     void       drawLauncher(const Ctx& c, const gfx::Rectf& k) const;
-    void       drawTitleRow(const Ctx& c, const gfx::Rectf& box) const;
+    void       drawTitleRow(const Ctx& c, const gfx::Rectf& box, bool nål) const;
     void       drawSlide(const Ctx& c, gfx::Color linje) const;
     ImageSource shownImage() const;
     void       setOpen(bool on);
@@ -187,7 +190,9 @@ private:
     bool       slideShown(const Ctx& c) const;
     gfx::Rectf boxLocal(const Ctx& c, const gfx::Rectf& r) const;
     gfx::Rectf slideLocal(const Ctx& c, const gfx::Rectf& r) const;
-    gfx::Rectf moreRect(const Ctx& c, const gfx::Rectf& box) const;
+    // ▾-knappen i ramens rubrikrad; `nål` = utfällningens rad, där knappnålen
+    // står först.
+    gfx::Rectf moreRect(const Ctx& c, const gfx::Rectf& box, bool nål) const;
     gfx::Rectf pinRect(const Ctx& c, const gfx::Rectf& slide) const;
     bool       moreAt(const Ctx& c, float mx, float my) const;
     bool       pinAt(const Ctx& c, float mx, float my) const;
@@ -203,8 +208,11 @@ private:
     struct Utlägg {
         std::vector<Plats> platser;
         float              w = 0.0f;
+        float              h = 0.0f;   // utfällningens rader
     };
     Utlägg     layout(const Ctx& c, int level) const;
+    // Fler verktygs rader i en innerbredd, relativt radernas övre vänstra hörn.
+    Utlägg     slideLayout(const Ctx& c, float bredd) const;
     int        levelFor(const Ctx& c, float innerW) const;
     RibbonSize effectiveSize(const Widget& item, int level) const;
     gfx::Sizef itemExtent(const Ctx& c, const Widget& item, RibbonSize s) const;

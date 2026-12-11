@@ -948,8 +948,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   knappar under flikarna, där varje grupp fäller ut sig själv; knappen växlar och en ▾ bredvid öppnar formmenyn.
   Kollapsens sista steg gör en grupp till en KNAPP (`RibbonGroup::kCollapsed`, bilden `setImg`, förval det första
   verktygets) som fäller ut gruppen under sig, lyft, utan glidning; högst en åt gången i fliken. FLER VERKTYG:
-  `setExpanderStart(barn)` flyttar verktygen från barnet till en utfällning under gruppen (Medium-rader), rubrikradens ▾
-  fäller ut och in, och knappnålen (`setExpanderPinned`, setter-fält) fäster den. Reglerna i headerna.
+  `setExpanderStart(barn)` flyttar verktygen till en utfällning från rubrikraden (knappar Small i följd, annat en rad);
+  ▾ fäller ut och in, utfälld i rubrikraden nederst bredvid knappnålen (`setExpanderPinned`). Reglerna i headerna.
 - **`status_bar.h`** — `StatusBar : Bar`, statusraden: Dock=Bottom i
   INNEHÅLLSYTAN, inga default-barn. Ett publikt VÄRDE-FÄLT på `AppWindow` —
   `window.statusBar` — skapat med fönstret, adopterat i konstruktorn och DOLT

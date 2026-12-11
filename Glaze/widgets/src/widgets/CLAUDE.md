@@ -916,8 +916,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `kCollapsed`. Den HOPFÄLLDA gruppen: `isCollapsed(c)` läses ur gruppens egen innerbredd (aldrig ur `childArea`),
   `childArea` är tom inne och utfällningens innerrekt ute (`flyoutLocal`, klämd mot flikens högerkant), så verktygen
   läser nivå 0 där; `setOpen` lyfter gruppen och fäller in syskonen, `leaveCheck`/`frameStep` fäller in. FLER VERKTYG:
-  `inSlide` (startbarnet och framåt) hoppas över i `layout`, placeras som rader under ramen (`boxLocal` — gruppen eller
-  den hopfällda utfällningen) och läser alltid Medium; `slideLocal`, `moreRect`, `pinRect` är EN geometri för ritning,
+  `inSlide` (startbarnet och framåt) hoppas över i `layout` och placeras av `slideLayout` från ramens rubrikrad (knappar
+  Small i följd, annat en rad); `slideLocal`, `moreRect` (utfälld i rubrikraden nederst), `pinRect` är EN geometri för ritning,
   träff och klipp (`clipRect` når raderna); `syncLift` lyfter för båda utfällningarna. Gruppen: `layout(c, nivå)` är EN sanning för
   placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
   Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).
