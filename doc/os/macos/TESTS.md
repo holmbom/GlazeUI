@@ -439,3 +439,23 @@ Delad kod i widget-lagret, körd bara på Windows; ingen backendkod är ändrad.
   statusradens koordinater följer; över etiketterna, knapparna och fältet är
   pekaren tillbaka; utanför fönstret försvinner hårkorset. Kommandoradens
   mörka del och ljusa fält är halvgenomskinliga mot rutnätet, och texten är mörk.
+
+## Utseendet per fönster, ärvt som förval (grenen `utseende-per-fonster`, 2026-12-11)
+
+Delad kod i widget-lagret (`AppWindow::setWindowUI` m.fl., `refreshAppearance`),
+körd bara på Windows; ingen backendkod är ändrad.
+
+- [ ] **Ett fönster i en annan ritning än appen.** *Gör:* demo — Arkiv ▸ Nytt
+  fönster, välj "Cad" i "Fönstrets utseende"; öppna där Om…, Visa
+  meddelanderutan, Fritt fönster och en vallista, och håll pekaren över en
+  knapp. *Rätt utfall:* det andra fönstret, dialogerna, meddelanderutan, det
+  fria fönstret, listans popup och tooltipen ritas i Cad med Graphite, i rätt
+  storlek från första bilden; huvudfönstret står kvar i appens utseende. "Ärvt"
+  tar tillbaka huvudfönstrets.
+- [ ] **Stilbyte med en öppen popup.** *Gör:* `appearance_gate` (U11 byter
+  ägarens stil med en popup öppen — för hand går det inte, ett klick i
+  huvudfönstret stänger listan först). *Rätt utfall:* grön.
+- [ ] **Appens byte når bara de som ärver.** *Gör:* demo — det andra fönstret i
+  Cad, byt ritning och läge i huvudfönstret. *Rätt utfall:* huvudfönstret
+  byter; det andra fönstret står kvar i Cad, med appens läge bara när dess eget
+  inte är satt.

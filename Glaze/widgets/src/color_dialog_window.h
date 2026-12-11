@@ -37,8 +37,9 @@ public:
 
 protected:
     // Språkbytet: etiketterna är `TrText`, men måtten är frusna (de mättes
-    // i `onLoad`) — meddelanderutans krok.
+    // i `onLoad`) — meddelanderutans krok. Ett utseendebyte likaså.
     void onLanguageChanged() override;
+    void onAppearanceChanged() override;
 
 private:
     void layoutAndSize();

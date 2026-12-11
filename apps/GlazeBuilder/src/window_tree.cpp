@@ -109,4 +109,15 @@ std::vector<glaze::Widget*> buildWindowTree(glaze::AppWindow&  win,
     return byNode;
 }
 
+bool applyAppearanceCalls(glaze::AppWindow& win, const WindowModel& m,
+                          const char* origin)
+{
+    bool bär = false;
+    for (const Stmt& s : m.stmts)
+        if (s.kind == Stmt::Kind::WindowCall && isWindowAppearanceCall(s.name) &&
+            applyWindowCall(win, Call{s.name, s.value}, origin))
+            bär = true;
+    return bär;
+}
+
 } // namespace bld

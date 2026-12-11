@@ -978,7 +978,8 @@ bool MenuPresentation::openLevel(const std::vector<int>& path,
     raw->rows()->setRows(snapshotOf(*v));
     raw->onClose = [this, raw](Widget*, CloseArgs&) { windowClosed(raw); };
 
-    // MÅTTEN räknas ur VÄRDENS Ctx (font, stil och skala är app-globala),
+    // MÅTTEN räknas ur VÄRDENS Ctx (menyfönstret ärver värdfönstrets
+    // utseende genom ägarkedjan, och skalan är appens),
     // och de räknas FÖRE `show()` — en xdg-popup får sin storlek vid
     // mappningen och kan inte växa efteråt.
     const Ctx c = host_->behaviorCtx();

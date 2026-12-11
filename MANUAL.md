@@ -417,8 +417,9 @@ void MainWindow::initializeComponent()
 - Fönstrets INBYGGDA medlemmar `topBar`, `menuBar`, `statusBar` och `appIcon` deklareras aldrig i regionen och adopteras aldrig — de bär bara satser (`appIcon.setLarge(true);`, `appIcon.addItem({}, "Nytt");`). `{}` är en laglig stig (programmenyns rot) och en laglig bild (`appIcon.setIcon({})` = förvalet).
 - Ett nakent `hide();` kompilerar och ger DOLD START i appen, men previewn utför det medvetet inte — ritbordet ska visa fönstret, och dold start hör hemma i `main`.
 - Komponenterna står SIST i regionen (writerns nodordning: inbyggda, adopt-ordningen, sedan de icke-adopterade) — en annan ordning läses men skrivs om vid nästa spara.
-- `setAcceptButton(okBtn);` pekar på en medlem med NAMN: byter noden namn i GlazeBuilder följer argumentet med, och tas noden bort försvinner raden. Ett namn som inte är en `glaze::Button` i trädet bevaras opakt (loggas, utförs inte). glaze-render och VS Code-previewn utför satsen, så standardknappens accent syns där; GlazeBuilders canvas utför inga fönsteranrop.
+- `setAcceptButton(okBtn);` pekar på en medlem med NAMN: byter noden namn i GlazeBuilder följer argumentet med, och tas noden bort försvinner raden. Ett namn som inte är en `glaze::Button` i trädet bevaras opakt (loggas, utförs inte). glaze-render och VS Code-previewn utför satsen, så standardknappens accent syns där; GlazeBuilders canvas utför inga fönsteranrop utom fönstrets eget utseende (`setWindowUI` …, som editorfönstret tar på sig).
 - `onResize` är en event-koppling i båda formerna, `setSizeToContent(glaze::SizeToContent::Height);` ett naket fönsteranrop som previewn utför (glaze-render ritar den anpassade storleken; builderns canvas tar modellens) och `verktyg.setAllowedEdges({glaze::Dock::Top, glaze::Dock::Bottom});` ett metodanrop — ett okänt enumnamn eller en lista med `Fill` är opak.
+- Fönstrets eget utseende är nakna fönsteranrop: `setWindowUI(glaze::UI::Cad);` · `setWindowTheme(glaze::UI::Slate, "Teal");` · `setWindowStyle(glaze::UI::Cad, "Regular");` · `setWindowThemeMode(glaze::ThemeMode::Dark);` — `std::nullopt` ärver, ett okänt namn är opakt, och ett nakent `setUI(…)` (appens) utförs aldrig ur en fönsterfil (`appearance`).
 - `setSizeToContentMode(glaze::SizeToContentMode::GrowOnly);` är ett naket fönsteranrop i samma form (också `SizeToContentMode::GrowOnly` och bart), och `lblNamn.setWidthGroup("form");` en setter med en STRÄNGLITERAL — ett uttryck (`setWidthGroup(grupp)`) kompilerar men är opakt, för previewn kan inte räkna ut det. Luften efter en rad är den RÅA fältraden `rad.bottom = 12;`.
 - Ritytans klipp skrivs som platta anrop: `karta.addClip({{{0, 0}, {100, 0}, {100, 80}}, {}});`, `karta.setLayerClips(1, {…});`, `karta.setClipSpace(glaze::ClipSpace::Screen);` och `karta.setInvalidClip(glaze::InvalidClip::Hide);` — formerna i `canvas-layers`; previewn utför dem.
 
@@ -468,6 +469,7 @@ De hårda reglerna i `CLAUDE.md` är skrivna för den som utvecklar ramverket; h
 - `void setPostBudget(int ms);` · `int postBudget() const;` — hur länge svansen högst kör appens postade funktioner per varv, förval 4 ms; 0 = obegränsat (allt som låg i kön när varvet började), ett negativt tal loggas och ändrar inget. Varvets första funktion körs alltid, och det som inte hann körs i nästa varv — efter en ritning och FÖRE allt som postats sedan. En skur av trådarnas svar fördelas så över bildrutorna i stället för att frysa en. Ramverkets egna poster för nästa bild (ritytans tick, kamerans händelse, `onResize`) går i en egen kö som körs först och inte räknas. App-global, från UI-tråden.
 - `const std::vector<AppWindow*>& windows() const` · `std::size_t windowCount() const` · `AppWindow* find(const std::string& title) const;` — de öppna fönstren (icke-ägande pekare).
 - `float userScale() const;` · `void setUserScale(float s);` — appens zoom ovanpå OS-skalan, 0.5–2.0, app-global; ALLT växer. Appen äger lagringen.
+- APPENS UTSEENDE, statiska: `App::setUI`/`setTheme`/`setColorsLight`/`setColorsDark`/`setStyle`/`setThemeMode` och läsarna `App::ui()`/`theme()`/`style()`/`themeMode()` — det ett fönster utan eget val och utan en ägare med eget val ritas med (`appearance`).
 - `void setDisplayCalibration(const std::string& id, float pxPerMm);` — appens mätning av en skärm (`AppWindow::display().id`) i fysiska px per mm; 0 tar bort. Ritytans mm följer.
 - `void setCanvasMemoryBudget(std::size_t bytes);` (förval 1 GiB — FÖRVALET PER RITYTA för allt ritytan håller, på GPU:n och CPU:n; `Canvas::setMemoryBudget` sätter en rityta egen, och det är också taket för fönstrets bilder utanför ritytorna) · `void setCanvasUploadBudget(std::size_t bytes);` (förval 16 MiB per fönster och frame) — ritytans budgetar (`canvas`, `canvas-images`).
 - `void setWheelInvert(InputDevice d, bool vertical, bool horizontal);` · `bool wheelInverted(InputDevice d, bool horizontal) const;` — rullningens riktning i HELA APPEN, för musens hjul och för styrplattan var för sig, lodrätt och i sidled: förvalet varje widget ärver när varken den eller en förfader satt något (`input`). Relativ mot OS:et. `Keyboard` loggas.
@@ -541,11 +543,12 @@ Basklassen varje fönster ärver. Konstruktorn skapar inget OS-fönster (tvåfas
 - `void setSizeToContent(SizeToContent s);` (`Manual`, `Width`, `Height`, `WidthAndHeight`) · `void setSizeToContentMode(SizeToContentMode m);` (`GrowAndShrink` = låst, förvalet · `GrowOnly` = innehållet som minsta storlek) — se fallgroparna.
 - `void setModal(bool on)` · `void setPopup(bool on)` (utan fokus, stängs vid klick utanför) · `void setPopupTakesKeys(bool on);` + `bool popupTakesKeys() const;` (en popup som TAR TANGENTBORDET — en sökruta, en kommandopalett; före `show()`, se fallgroparna) · `void setTransparent(bool on)` (per-pixel-alfa, inget chrome) · `void setTopmost(bool on);` + `bool topmost() const;` · `void setShowInTaskbar(bool on);` + `bool showInTaskbar() const;` (false = ingen knapp i aktivitetsfältet — attribut, före `show()`; `tray-icon`) · `void setControlBox(bool on);` (och `setMinimizeBox`/`setMaximizeBox`) · `void minimize();` `maximize();` `restore();` · ctorns `gfx::Chrome`: `Custom` (förval, vår namnlist — fältet `topBar`), `Native` (OS:ets), `None` — eller `setChrome(c)` före `show()`
 - Ramen, startplatsen, läget och geometrin: `setChrome` · `setStartPosition` · `setLocation` · `setWindowState`/`windowState()` · `WindowGeometry geometry() const` (`window-placement`) · väntepekaren `setUseWaitCursor(bool)` (`cursors`) · en timer som hör till APPEN är `glaze::Timer` (`timer`)
+- Fönstrets EGET utseende, ärvt av de ägda: `setWindowUI` · `setWindowTheme` · `setWindowStyle` · `setWindowThemeMode` (`std::nullopt` ärver); läsarna `ui()`/`theme()`/`style()`/`themeMode()` svarar med det som gäller — eget, ägarens, appens (`appearance`).
 - `StatusBar statusBar;` · `MenuBar menuBar;` — publika fält, dolda tills `show()`. `template <class T, class... Args> T* add(Args&&... args)` · `Widget& root()` · `template <class T = Widget> T* find(const std::string& name)`
 - `void invalidate()` (full omritning) · `void setAnimating(bool on)` (vsync-takt tills du stänger av) · `gfx::Window& window()` → `startTimer(std::uint32_t id, std::uint32_t ms)`/`stopTimer(std::uint32_t id)`, ticken som `gfx::EventType::Timer` i `event()`
 - `std::uint32_t modifierKeys() const` · `std::optional<gfx::Pointf> mousePosition() const` (pekarens senast kända position i klientytan, fysiska px; tom när den lämnat fönstret) · `bool isKeyHeld(gfx::Key k) const;` · `const gfx::DisplayMetrics& display() const` · `std::vector<Widget*> focusOrder();` · `void clearFocus();` (ingen widget har tangentbordet — WinForms `ActiveControl = null`; nästa Tab börjar på första stoppet)
 - `void commitEdits();` — committa det som redigeras i den fokuserade widgetens kedja, SYNKRONT (`events`). Också en commit som en handler i kedjan gjorde asynkron (den flyttade fokus, och kompositen ovanför committade i sin fokusförlust) är levererad när den återvänder, och fönstret ritas om bara om någon handler körde. Spara-handlern i en verktygsknapp, ett menyval eller en accelerator börjar här: `spara.onClick = [this] { commitEdits(); skrivFil(); };`
-- Protected krokar: `virtual void frame(const Ctx&)` (egen ritning under widgetarna, deterministisk) · `virtual bool event(const gfx::Event&)` (råa events; true = ätet + full omritning) · `virtual void overlay(const Ctx&)` · `virtual void onLanguageChanged()` · `virtual bool acceleratorFallback(gfx::Key k, std::uint32_t mods)` (en tangent ingen widget och ingen av fönstrets egna genvägar tog, före Tab — ett ägt verktygsfönster låter ägarens meny svara; true = tagen) · `virtual void ownerVisibilityChanged(bool shown)` (ägaren `hide()`:ades eller visades igen — ett verktygsfönster som ska följa sin ägare döljer och visar sig här)
+- Protected krokar: `virtual void frame(const Ctx&)` (egen ritning under widgetarna, deterministisk) · `virtual bool event(const gfx::Event&)` (råa events; true = ätet + full omritning) · `virtual void overlay(const Ctx&)` · `virtual void onLanguageChanged()` · `virtual void onAppearanceChanged()` (fönstrets ritning, tema, stil eller läge byttes — eget, ägarens eller appens; kör om en mätning som satt explicita mått, som dialogerna gör) · `virtual bool acceleratorFallback(gfx::Key k, std::uint32_t mods)` (en tangent ingen widget och ingen av fönstrets egna genvägar tog, före Tab — ett ägt verktygsfönster låter ägarens meny svara; true = tagen) · `virtual void ownerVisibilityChanged(bool shown)` (ägaren `hide()`:ades eller visades igen — ett verktygsfönster som ska följa sin ägare döljer och visar sig här)
 
 ### Exempel
 ```cpp
@@ -6159,38 +6162,45 @@ scen.onTick = [this](glaze::Widget* s, glaze::TickArgs& e) { scenTick(s, e); };
 
 <!-- END:canvas-first-person -->
 
-<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode dark-mode mörkt-läge palett colors färger slate cad graphite hue designrad -->
+<!-- BEGIN:appearance | appearance utseende theme tema style stil ui setui settheme setstyle setthememode setwindowui setwindowtheme setwindowstyle setwindowthememode per-fönster ärvt arv findtheme findstyle dark-mode mörkt-läge palett colors färger slate cad graphite hue designrad -->
 ## Utseendet — UI, Theme, Style och läget (`appearance`)
 
-**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, dark-mode, mörkt-läge, palett, colors, färger, slate, cad, graphite, hue, designrad
+**Alias:** appearance, utseende, theme, tema, style, stil, ui, setui, settheme, setstyle, setthememode, setwindowui, setwindowtheme, setwindowstyle, setwindowthememode, per-fönster, ärvt, arv, findtheme, findstyle, dark-mode, mörkt-läge, palett, colors, färger, slate, cad, graphite, hue, designrad
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [style.h](Glaze/widgets/include/glaze/style.h), [theme.h](Glaze/widgets/include/glaze/theme.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [CLAUDE.md](CLAUDE.md) (hård regel 3)
 
-Utseendet är tre oberoende axlar plus läget, och det är APP-GLOBALT: en setter på vilket fönster som helst ritar om alla öppna fönster. **UI** väljer ritningen (formen), **Theme** paletten (alla färger, en ljus och en mörk variant), **Style** måtten i logiska px (även UI-fontens storlek), **ThemeMode** System/Light/Dark. Varje UI äger sina egna teman och styles — uppslaget går alltid via UI:t.
+Utseendet är tre oberoende axlar plus läget. **UI** väljer ritningen (formen), **Theme** paletten (alla färger, en ljus och en mörk variant), **Style** måtten i logiska px (även UI-fontens storlek), **ThemeMode** System/Light/Dark. Varje UI äger sina egna teman och styles — uppslaget går alltid via UI:t.
+
+Varje axel slås upp i en KEDJA: fönstrets EGET val, annars ÄGARENS (det ägaren själv ritas med), annars APPENS. Utan egna val ser alltså alla fönster ut som appen, och ett Cad-fönster i ett Slate-program är ett fönster med `setWindowUI(glaze::UI::Cad)` — dess menyer, listor, tooltips, dialoger och ägda fönster ärver det. Ett byte ritar om de fönster som ärver axeln, inga andra.
 
 ### API
-- `enum class UI { Glaze, Slate, Cad };` · `void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `UI ui() const;`
-- `void setTheme(const Theme& t);` · `const Theme& theme() const;` · `void setColorsLight(const Theme::Colors& c);` · `void setColorsDark(const Theme::Colors& c);`
-- `void setStyle(const Style& s);` · `const Style& style() const;` · `void setThemeMode(ThemeMode m);` · `enum class ThemeMode { System, Light, Dark };`
-- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` — Slate: "Windows" + nio hues, Glaze: "Lavender", Cad: "Graphite". Index 0 = förval.
+- `enum class UI { Glaze, Slate, Cad };` · `enum class ThemeMode { System, Light, Dark };`
+- APPENS utseende, STATISKA på `glaze::App` (går före första fönstret och skapar inte App): `static void setUI(UI u);` (ÅTERSTÄLLER tema och stil till familjens förval) · `static UI ui();` · `static void setTheme(const Theme& t);` · `static const Theme& theme();` · `static void setColorsLight(const Theme::Colors& c);` · `static void setColorsDark(const Theme::Colors& c);` · `static void setStyle(const Style& s);` · `static const Style& style();` · `static void setThemeMode(ThemeMode m);` · `static ThemeMode themeMode();`. `AppWindow::setUI`/`setTheme`/`setColorsLight`/`setColorsDark`/`setStyle`/`setThemeMode` är SAMMA sättare (appens), vilket fönster de än kallas på.
+- FÖNSTRETS läsare svarar med det som GÄLLER för fönstret: `UI ui() const;` · `const Theme& theme() const;` · `const Style& style() const;` · `ThemeMode themeMode() const;`.
+- FÖNSTRETS EGNA val, före och efter `show()`, `std::nullopt` ärver igen: `void setWindowUI(std::optional<UI> u);` (ÅTERSTÄLLER fönstrets tema och stil till familjens förval; `std::nullopt` släpper alla tre) · `void setWindowTheme(std::optional<Theme> t);` · `void setWindowTheme(UI u, std::string_view name);` · `void setWindowStyle(std::optional<Style> s);` · `void setWindowStyle(UI u, std::string_view name);` · `void setWindowThemeMode(std::optional<ThemeMode> m);` — den platta formen slår upp temat eller stilen med NAMN i ritningens familj, och ett okänt namn loggas och ändrar ingenting.
+- `int themeCount(UI u);` · `const Theme& themeAt(UI u, int index);` · `const Theme& defaultTheme(UI u);` · `const Theme* findTheme(UI u, std::string_view name);` (nullptr okänt) — Slate: "Windows" + nio hues, Glaze: "Lavender", Cad: "Graphite". Index 0 = förval.
 - FÖNSTRETS GRADIENT, av som förval: `struct WindowGradient { Corner topLeft, topRight, bottomRight, bottomLeft, topLeftDark, topRightDark, bottomRightDark, bottomLeftDark; bool active() const; };` · `WindowGradient::Corner tint(gfx::Color c, float strength = 1.0f);` · `WindowGradient::Corner tintAccent(float strength);` — färgen och styrkan (0–1) mot temats `windowBg`, och ett hörn som inte är satt är bakgrunden. Ljust och mörkt läge har var sin uppsättning. `App::setWindowGradient(const WindowGradient& g)` gäller alla fönster, `AppWindow::setWindowGradient(std::optional<WindowGradient> g)` ett fönster: en egen går före appens, också en tom som stänger av, och `std::nullopt` följer appens igen. Den platta formen: `setGradientCorner(WindowCorner w, gfx::Color c, float strength = 1.0f)` · `setGradientAccent(WindowCorner w, float strength)`, med `enum class WindowCorner { TopLeft, TopRight, BottomRight, BottomLeft, TopLeftDark, TopRightDark, BottomRightDark, BottomLeftDark }`.
-- `int styleCount(UI u);` · `const Style& styleAt(UI u, int index);` · `const Style& defaultStyle(UI u);` — i dag en per UI, alla heter "Regular".
+- `int styleCount(UI u);` · `const Style& styleAt(UI u, int index);` · `const Style& defaultStyle(UI u);` · `const Style* findStyle(UI u, std::string_view name);` — i dag en per UI, alla heter "Regular".
 - `static const Theme& slate(Hue h);` · `static const Theme& graphite();` · `enum class Hue { Neutral, Red, Orange, Amber, Green, Teal, Blue, Indigo, Violet };` — kulörerna är Slates.
 
 ### Exempel
 ```cpp
-void pickAppearance(glaze::AppWindow& win)
+void pickAppearance(glaze::AppWindow& win, glaze::AppWindow& ritfönster)
 {
-    win.setUI(glaze::UI::Slate);                           // ritningen — återställer tema + stil
-    win.setTheme(glaze::Theme::slate(glaze::Hue::Teal));   // en av Slates tio paletter
-    win.setStyle(glaze::styleAt(win.ui(), 0));             // måtten ("Regular")
-    win.setThemeMode(glaze::ThemeMode::Dark);              // läget: System/Light/Dark
+    glaze::App::setUI(glaze::UI::Slate);                           // appen — återställer tema + stil
+    glaze::App::setTheme(glaze::Theme::slate(glaze::Hue::Teal));   // en av Slates tio paletter
+    glaze::App::setStyle(glaze::styleAt(glaze::App::ui(), 0));     // måtten ("Regular")
+    glaze::App::setThemeMode(glaze::ThemeMode::Dark);              // läget: System/Light/Dark
 
     for (int i = 0; i < glaze::themeCount(win.ui()); ++i)  // underlag för en väljare
         gfx::log("tema %d: %s", i, glaze::themeAt(win.ui(), i).name.c_str());
 
-    glaze::Theme::Colors c = win.theme().light.colors;     // egen accent i ljust läge
+    glaze::Theme::Colors c = glaze::App::theme().light.colors;     // egen accent i ljust läge
     c.accent = gfx::Color{0x33, 0x66, 0xFF, 255};
-    win.setColorsLight(c);
+    glaze::App::setColorsLight(c);
+
+    ritfönster.setWindowUI(glaze::UI::Cad);                // ETT fönster i Cad — dess dialoger ärver
+    ritfönster.setWindowThemeMode(glaze::ThemeMode::Light);
+    ritfönster.setWindowUI(std::nullopt);                  // …och tillbaka till appens
 
     glaze::WindowGradient g;                               // ljust: blått hörn mot vitt
     g.topLeft     = glaze::tint(gfx::Color{150, 205, 255});
@@ -6209,14 +6219,24 @@ setGradientCorner(glaze::WindowCorner::TopLeft, gfx::Color{150, 205, 255});
 setGradientCorner(glaze::WindowCorner::TopLeftDark, gfx::Color{150, 205, 255}, 0.25f);
 setGradientAccent(glaze::WindowCorner::BottomRight, 0.08f);
 ```
-Appens globala gradient har ingen form i filen. För övrigt ingen sats — `setUI` i genererad kod vore per-fönster-tema bakvägen och är förkastat. Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser (ritbordets utseende, inte appens):
+Fönstrets EGET utseende är nakna fönsteranrop som kompileras, gäller i drift och utförs av previewn — temat och stilen med ritning och NAMN, `std::nullopt` ärver:
+```cpp
+setWindowUI(glaze::UI::Cad);
+setWindowTheme(glaze::UI::Slate, "Teal");
+setWindowStyle(glaze::UI::Cad, "Regular");
+setWindowThemeMode(glaze::ThemeMode::Dark);
+```
+Appens utseende och appens globala gradient har ingen form i filen: ett nakent `setUI(…)`/`setTheme(…)`/`setStyle(…)`/`setThemeMode(…)` i en `.glazeui` sätter APPEN, och previewn utför det därför inte (raden bevaras opakt och loggas). Filen kan bära en DESIGNRAD, en kommentar som bara GlazeBuilder, glaze-render och VS Code läser — appens utseende på RITBORDET, inte i drift; fönstrets `setWindow*` läggs ovanpå:
 ```cpp
 // glazeui-design: ui=Cad theme=cad(Graphite) style=0 lang=sv
 ```
 Nycklar: `ui=Glaze|Slate|Cad`, `theme=<familj>(<Namn>)`, `style=<index>`, `lang=sv|en|nb|fi`. Inga blanksteg i värdena, högst en designrad per fil.
 
 ### Fallgropar
-- Ordningen: `setUI` först, sedan `setTheme`/`setStyle` — `setUI` skriver över de två andra.
+- Ordningen: `setUI` först, sedan `setTheme`/`setStyle` — `setUI` skriver över de två andra. Samma för fönstrets `setWindowUI`.
+- `w.setTheme(t)` sätter APPENS tema, medan `w.theme()` svarar med fönstrets — de skiljer sig när fönstret eller dess ägare har ett eget. Fönstrets eget är `setWindowTheme`.
+- Ett ägt fönster ärver från sin ägare först när det ÖPPNAS (`show(ägare)`, `run(ägare)`): mät och lägg ut sådant som beror på stilen i `onLoad`, inte i konstruktorn. Referensen `style()`/`theme()` svarar med gäller till nästa sättare — kopiera det som ska behållas.
+- Gradienten, programikonen, systemfältets ikon och rullningens riktning ärvs inte från ägaren.
 - Förvalet är `UI::Glaze` med "Lavender" och läget `System`, som följer OS:ets ljus/mörkt även i drift.
 - Namn får sammanfalla mellan UI:n och betyda olika saker ("Regular" finns tre gånger) — identifiera ett tema med UI + namn, och jämför `Style::name` med `std::string_view` (det är en `const char*`).
 - Egna färger i en app: ändra rollerna i `Theme::Colors` (`setColorsLight`/`setColorsDark`), aldrig hårdkodade färger i en widget. De inbyggda paletterna är kontrastgrindade; dina egna är det inte.

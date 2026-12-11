@@ -128,11 +128,10 @@ App::ThemeState& App::themeState()
     return s;
 }
 
-// Utseendebyte = rita om ALLA öppna fönster (nästa repaint resolvar om —
-// händelsestyrt, ingen polling). Stilen och temat ändras PÅ PLATS i
-// `themeState()` (adressen i en `Ctx` är densamma före och efter), så epoken
-// stegas här: mätcachens miljö kan inte se skillnaden själv. Epoken är appens
-// och når också ett träd utan fönster; fönstrens `invalidate()` ritar om.
+// Rita om ALLA öppna fönster (nästa repaint resolvar om — händelsestyrt,
+// ingen polling): appens gradient och språkbytet. Epoken stegas, för det som
+// ändrats på plats syns inte i mätcachens nycklar; den är appens och når
+// också ett träd utan fönster. Utseendet går genom `appearanceChanged`.
 void App::invalidateAll()
 {
     detail::bumpHandlerEpoch();
@@ -153,18 +152,92 @@ const WindowGradient& App::windowGradient() const
     return themeState().gradient;
 }
 
-// Byte av UI/Style kan ändra UI-fontens storlek — då måste varje ÖPPET
-// fönster rastrera om sin font innan nästa repaint, annars mäts de nya
-// måtten mot gamla radhöjden. Ordningen är säker: font_ byts ut medan ingen
-// frame pågår (settrarna körs ur en handler, ritningen sker efteråt) och
-// atlas-texturen hör till samma renderer som den nya fonten.
-void App::reloadFontsAll()
+// APPENS UTSEENDE. Sättarna skriver `themeState()` och ritar om det som ärver
+// axeln. `setUI` återställer tema och stil till familjens förval — en
+// Glaze-palett ritad med Cads mått är ingen design; den som vill blanda gör
+// det uttryckligen efteråt.
+void App::setUI(UI u)
 {
+    ThemeState& ts = themeState();
+    ts.ui          = u;
+    ts.theme       = defaultTheme(u);
+    ts.style       = defaultStyle(u);
+    appearanceChanged(AppWindow::kAxisUI | AppWindow::kAxisTheme | AppWindow::kAxisStyle);
+}
+
+UI App::ui()
+{
+    return themeState().ui;
+}
+
+void App::setTheme(const Theme& t)
+{
+    themeState().theme = t;
+    appearanceChanged(AppWindow::kAxisTheme);
+}
+
+const Theme& App::theme()
+{
+    return themeState().theme;
+}
+
+void App::setColorsLight(const Theme::Colors& c)
+{
+    themeState().theme.light.colors = c;
+    appearanceChanged(AppWindow::kAxisTheme);
+}
+
+void App::setColorsDark(const Theme::Colors& c)
+{
+    themeState().theme.dark.colors = c;
+    appearanceChanged(AppWindow::kAxisTheme);
+}
+
+void App::setStyle(const Style& s)
+{
+    themeState().style = s;   // KOPIA — se ThemeState i app.h
+    appearanceChanged(AppWindow::kAxisStyle);
+}
+
+const Style& App::style()
+{
+    return themeState().style;
+}
+
+void App::setThemeMode(ThemeMode m)
+{
+    themeState().mode = m;
+    appearanceChanged(AppWindow::kAxisMode);
+}
+
+ThemeMode App::themeMode()
+{
+    return themeState().mode;
+}
+
+// Rundan börjar i de ÄGARLÖSA fönstren och går genom ägarkedjan
+// (`AppWindow::refreshAppearance`) — ett ägt fönster ärver sin ägares
+// utseende, och har ägaren eget val på en axel når appens byte inte dit.
+// Ögonblicksbild först: en fönsterkrok får stänga och öppna fönster.
+void App::appearanceChanged(unsigned axlar)
+{
+    detail::bumpHandlerEpoch();
     if (!instance_)
         return;
+    // Också ett fönster som VÄNTAR på stängning: dess `onClose` kan visa en
+    // dialog (en nästlad pump) eller veta stängningen, och det ritas tills det
+    // är stängt.
+    std::vector<AppWindow*> rötter;
     for (AppWindow* w : instance_->windows_)
-        if (w->open_ && !w->pendingClose_)
-            w->reloadFont();   // no-op när storleken är oförändrad
+        if (w->open_ && !w->owner_)
+            rötter.push_back(w);
+    for (AppWindow* w : rötter) {
+        const auto& lista = instance_->windows_;
+        if (std::find(lista.begin(), lista.end(), w) == lista.end() || !w->open_)
+            continue;
+        if (const unsigned m = axlar & ~w->ownAxes())
+            w->refreshAppearance(m, true);
+    }
 }
 
 // SPRÅKBYTET. Kontraktet och skälen står vid
@@ -215,24 +288,9 @@ void App::languageChangedAll()
                 w->onLanguageChanged();
         }
 
-    // 5. Omritning. INTE `reloadFontsAll` (fonten är oförändrad) och INTE
-    //    `applyContentSizeAll` (chromets höjd är stilmått, inte text).
+    // 5. Omritning. Ingen fontomladdning (fonten är oförändrad) och ingen
+    //    omräknad innehållsstorlek (chromets höjd är stilmått, inte text).
     invalidateAll();
-}
-
-// Chromets höjd är STILMÅTT (`barHeight`, `statusBarH`), så ett byte av
-// UI/Style flyttar innehållsytan. Varje fönster som bett om en
-// innehållsstorlek räknas om — annars gällde löftet bara fram till första
-// stilbytet. Skild funktion från reloadFontsAll: fonten måste laddas om
-// FÖRE omräkningen (måtten mäts mot radhöjden), och två steg i rätt
-// ordning är tydligare än ett steg med en dold ordning i sig.
-void App::applyContentSizeAll()
-{
-    if (!instance_)
-        return;
-    for (AppWindow* w : instance_->windows_)
-        if (w->open_ && !w->pendingClose_)
-            w->applyContentSize();   // no-op utan begärd innehållsstorlek
 }
 
 App::App()
@@ -1056,6 +1114,13 @@ void App::executeClose(AppWindow* w)
     // plats och läge, som aldrig gällde.
     w->closedGeometry_ = w->firstShowPending_ ? w->requestedGeometry()
                                               : w->liveGeometry();
+    // …och chromets mått i den stil fönstret ärvde, medan ägaren ännu är satt
+    // (`chromeInsetH()` efter stängningen räknar med dem).
+    {
+        const Style& st   = w->style();
+        w->closedChrome_ = AppWindow::ChromeMeasures{st.barHeight, st.menuRowH,
+                                                     st.statusBarH};
+    }
     if (w->closedGeometry_->state != gfx::WindowState::Normal &&
         w->closedGeometry_->width > 0 && w->closedGeometry_->height > 0) {
         w->initW_ = w->closedGeometry_->width;

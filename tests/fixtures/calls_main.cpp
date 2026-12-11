@@ -14,6 +14,7 @@
 #include "components.h"   // komponenterna, samma skäl
 #include "order.h"   // satsordningens fixtur, samma skäl
 #include "titlebar.h"   // namnlistens fixtur, samma skäl
+#include "appearance.h"   // fönstrets eget utseende, samma skäl
 
 int main()
 {

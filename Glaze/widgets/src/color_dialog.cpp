@@ -171,6 +171,11 @@ void ColorDialogWindow::onLanguageChanged()
     layoutAndSize();
 }
 
+void ColorDialogWindow::onAppearanceChanged()
+{
+    layoutAndSize();
+}
+
 // LAYOUTEN — ytan överst (dess egen luft står kvar; den placeras så att
 // innehållet står `msgPad` från kanten), förhandsrutan och knapparna i en rad
 // under, knapparna högerställda med KUMULATIVA `right` (dialogernas

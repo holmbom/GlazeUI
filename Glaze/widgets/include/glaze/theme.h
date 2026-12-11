@@ -3,6 +3,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 #include <gfx/color.h>
 
@@ -316,6 +317,9 @@ public:
 int          themeCount(UI u);
 const Theme& themeAt(UI u, int index);   // klampas till giltigt index
 const Theme& defaultTheme(UI u);         // = themeAt(u, 0)
+// Familjens tema med NAMNET (`Theme::name`, "Teal"), nullptr när det saknas —
+// den platta formen av ett tema i `.glazeui` (`setWindowTheme(UI, namn)`).
+const Theme* findTheme(UI u, std::string_view name);
 
 // ------------------------------------------------ färgväljarens palett
 //

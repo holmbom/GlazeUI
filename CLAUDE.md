@@ -247,15 +247,16 @@ när fönstret är maximerat.
 
 `.glazeui` kan dessutom bära en **designrad** — `// glazeui-design: ui=…
 theme=… style=…` — som INTE kompileras (den är en kommentar) och bara läses
-av verktygen: GlazeBuilder och glaze-render/VS Code-previewn sätter fönstrets
-utseende app-globalt ur den.
+av verktygen: GlazeBuilder och glaze-render/VS Code-previewn sätter APPENS
+utseende ur den.
 **Taggen beskriver RITBORDET, inte drifttillståndet** (APP_API C3): appens
 egna `setUI`/`setTheme` är APPENS val i drift — en app får byta utseende i
 en meny precis som demon gör — så att previewn visar Slate medan appen kör
 Glaze är en normal möjlighet och inte en drift. En grind som mäter
 avvikelsen går inte att bygga: appens setUI står i ANVÄNDARKOD, som aldrig
-parsas, och byggtidsgenerering är förbjuden. Kodgenererad `setUI` är
-uttryckligen FÖRKASTAD (det vore per-fönster-tema bakvägen).
+parsas. Ett nakent `setUI` i en `.glazeui` utförs inte (en fönsterfil sätter
+aldrig appen); FÖNSTRETS eget utseende är `setWindowUI`/`setWindowTheme`/
+`setWindowStyle`/`setWindowThemeMode`, som kompileras och utförs av previewn.
 
 Placeringen är **Dock/Anchors** (WinForms): `dock` (Left/Top/Right/Bottom/
 Fill — dockade barn skär remsor ur förälderns childArea i barnordning, och
@@ -513,6 +514,10 @@ aldrig CMakeLists; "nytt fönster" påminner i statusraden.
   är den platta formen i `.glazeui`. Den ritas i full och partiell väg (`drawWindowGradient`), hela ytans
   gradient under renderarens klipp, så omritning inte ger skarvar. En remsa i fönstrets färg ritas med
   `Widget::fillWindowSurface` (Bar: `fillBody`), som släpper igenom gradienten; paneler med ram behåller sin yta.
+- **UTSEENDET PER FÖNSTER, ÄRVT**: varje axel (ritning, tema, stil, läge) är fönstrets EGET (`setWindowUI`/
+  `setWindowTheme`/`setWindowStyle`/`setWindowThemeMode`, `std::nullopt` ärver), annars ÄGARENS, annars APPENS
+  (statiska `glaze::App::setUI` …; `AppWindow::setUI` m.fl. är samma). Läsarna svarar med det som gäller, menyer,
+  popuper, tooltips och dialoger ärver sin ägare, och ett byte ritar om bara dem som ärver axeln. Gradienten ärvs inte.
 - **ICKE-VISUELLA MEDLEMMAR I `.glazeui`** (FONSTER_OCH_TIMER): en
   `glaze::Component` (Timer, TrayIcon, egna) står i regionen som en medlem
   som ALDRIG adopteras, med settrar, anrop och kopplingar vars sender är

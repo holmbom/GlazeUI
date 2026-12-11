@@ -8,10 +8,8 @@
 #include <vector>
 
 namespace bld {
-namespace {
 
-// "Slate" → UI. Namnen är enumets egna — ett okänt namn är hellre en
-// loggad miss än en gissning.
+// "Slate" → UI. Namnen är enumets egna.
 bool uiByName(const std::string& v, glaze::UI& out)
 {
     if (v == "Glaze")        { out = glaze::UI::Glaze;        return true; }
@@ -30,6 +28,8 @@ const char* uiName(glaze::UI u)
     }
 }
 
+namespace {
+
 // "slate" → UI::Slate — FAMILJEN i temavärdet `familj(Namn)`. Skild från
 // `ui=`: temats namnrymd hör till sin egen familj, och taggen får därför
 // (medvetet) bära ett Slate-tema på Cads form. Namnrymden hålls
@@ -42,7 +42,7 @@ bool familyByName(const std::string& v, glaze::UI& out)
     return false;
 }
 
-// "slate(Teal)" → Theme. Uppslaget går via themeAt(ui, i) — EN sanning,
+// "slate(Teal)" → Theme. Uppslaget är ramverkets `findTheme` — EN sanning,
 // samma lista som defaultTheme och demons dropdown läser.
 const glaze::Theme* themeByValue(const std::string& v)
 {
@@ -52,13 +52,7 @@ const glaze::Theme* themeByValue(const std::string& v)
     glaze::UI fam = glaze::UI::Slate;
     if (!familyByName(v.substr(0, par), fam))
         return nullptr;
-    const std::string namn = v.substr(par + 1, v.size() - par - 2);
-    for (int i = 0; i < glaze::themeCount(fam); ++i) {
-        const glaze::Theme& t = glaze::themeAt(fam, i);
-        if (t.name == namn)
-            return &t;
-    }
-    return nullptr;
+    return glaze::findTheme(fam, v.substr(par + 1, v.size() - par - 2));
 }
 
 // Hela värdet måste vara ett heltal — "0x" hade annars tyst blivit 0.
@@ -138,21 +132,22 @@ DesignTag decodeDesignLine(const std::string& designLine)
     return tag;
 }
 
-void applyDesignTag(glaze::AppWindow& w, const DesignTag& tag)
+void applyDesignTag(const DesignTag& tag)
 {
     // UI FÖRST — setUI återställer theme och style till familjens defaults.
     if (tag.hasUI)
-        w.setUI(tag.ui);
+        glaze::App::setUI(tag.ui);
     if (tag.hasTheme)
-        w.setTheme(*tag.theme);
+        glaze::App::setTheme(*tag.theme);
     if (tag.hasStyle) {
         // styleAt klampar tyst till 0. En tyst klampning döljer gammal eller
         // skadad metadata, så vi loggar INNAN vi låter den ske.
-        const int n = glaze::styleCount(w.ui());
+        const glaze::UI u = glaze::App::ui();
+        const int       n = glaze::styleCount(u);
         if (tag.styleIndex < 0 || tag.styleIndex >= n)
             gfx::log("designtagg: style=%d utanför 0..%d för %s — klampas",
-                     tag.styleIndex, n - 1, uiName(w.ui()));
-        w.setStyle(glaze::styleAt(w.ui(), tag.styleIndex));
+                     tag.styleIndex, n - 1, uiName(u));
+        glaze::App::setStyle(glaze::styleAt(u, tag.styleIndex));
     }
     // SPRÅKET SIST i kedjan: det är APP-GLOBALT som de
     // tre andra axlarna, och `setLanguage` loggar själv vid okänd tagg
@@ -163,13 +158,15 @@ void applyDesignTag(glaze::AppWindow& w, const DesignTag& tag)
 }
 
 std::string describeDesign(const glaze::AppWindow& w,
-                           const std::string& designLine)
+                           const std::string& designLine, bool ownAppearance)
 {
     // Temats FAMILJ skrivs inte ut: taggen får bära ett tema ur en annan
     // familj än `ui`, och en påhittad familjeetikett hade ljugit om vilket
     // uppslag som faktiskt gjordes. Namnet + UI:t är vad som gäller.
     const std::string vad = std::string(uiName(w.ui())) + " / " +
                             w.theme().name + " / " + w.style().name;
+    if (ownAppearance)
+        return "fönstrets eget utseende " + vad;
     return designLine.empty() ? "utan designtagg — verktygets " + vad
                               : "designtema " + vad;
 }

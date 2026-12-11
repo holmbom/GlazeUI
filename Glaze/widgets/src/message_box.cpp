@@ -126,6 +126,12 @@ public:
         layoutAndSize();
     }
 
+    // UTSEENDEBYTET av samma skäl: måtten mättes i den gamla stilen.
+    void onAppearanceChanged() override
+    {
+        layoutAndSize();
+    }
+
 private:
     // LAYOUTEN. Allt i LOGISKA px ur `c.style`; talen finns inte här.
     void layoutAndSize()

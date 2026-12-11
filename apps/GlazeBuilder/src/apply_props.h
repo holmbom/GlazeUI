@@ -66,13 +66,19 @@ bool parseLength(const std::string& v, glaze::Length& ut);
 // i en STRIKT tabell, kvalificerade eller bara. Dessutom gränserna och
 // den låsta storleken i innehållsmått (`setMinimumContentSize`/
 // `setMaximumContentSize`/`setFixedContentSize`, två heltal) och
-// `setPopupTakesKeys` (en bool).
+// `setPopupTakesKeys` (en bool), och fönstrets eget utseende
+// (`isWindowAppearanceCall`). Appens utseende (`setUI` …) utförs aldrig.
 //
 // Samma kontrakt som `applyCall`: KÄNT namn utförs, OKÄNT loggas och
 // bevaras opakt — ALDRIG fail-safe. Anropen körs i KÄLLORDNING, för
 // ordningen bär semantik ("den som sätts sist gäller").
 //
 // Returnerar true om anropet kändes igen och utfördes.
+// Är fönsteranropet ett av fönstrets EGNA utseende (`setWindowUI`,
+// `setWindowTheme`, `setWindowStyle`, `setWindowThemeMode`)? EN lista, delad
+// med `applyAppearanceCalls` (window_tree).
+bool isWindowAppearanceCall(const std::string& method);
+
 bool applyWindowCall(glaze::AppWindow& w, const Call& call,
                      const char* origin);
 

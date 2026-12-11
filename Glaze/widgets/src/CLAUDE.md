@@ -87,8 +87,10 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `Widget::languageChanged()` över hela trädet (det en widget härleder ur
   språket och lagrar) och SEDAN `AppWindow::onLanguageChanged()`, så en
   omlayout mäter de nya texterna — med OMPRÖVAT fönsterfilter före VARJE
-  anrop (kroken får öppna/stänga fönster) → `invalidateAll()`. INTE
-  `reloadFontsAll`, INTE `applyContentSizeAll` (chromets höjd är stilmått).
+  anrop (kroken får öppna/stänga fönster) → `invalidateAll()`. Ingen
+  fontomladdning och ingen omräknad innehållsstorlek (chromets höjd är stilmått).
+  **APPENS UTSEENDE**: de statiska sättarna kör `appearanceChanged(axlar)` — epoken (värdena ändras PÅ PLATS),
+  sedan de öppna ÄGARLÖSA fönstrens `refreshAppearance(axlar & ~ownAxes())`, som går vidare genom de ägda.
 - **`widget.cpp`** — PEKAREN: `setProp("cursor")` (prefixen
   `gfx::PointerShape::` undantagna i `lang_gate`), `setCursor`/`resetCursor`
   och `refreshPointer` (också ur `setEnabled`/`setVisible`; `detach` EFTER
@@ -648,7 +650,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `fitDue()` efter framen, också den. **Innehållsytan och
   storleksgränserna** (kontraktet i rot-CLAUDE.md): `chromeInsetH()` är
   chromets höjd (TopBar bara vid Custom och synlig), `applyContentSize()`
-  anropas från `showOwned`, `App::applyContentSizeAll` och
+  anropas från `showOwned`, `refreshAppearance` och
   `contentInsetsChanged`, och `showOwned` kopierar de EFFEKTIVA gränserna
   (`effMinW()` …, här i cpp:n — låsta, eller golvade i `GrowOnly`) till `WindowDesc`.
   GRÄNSER I INNEHÅLLSMÅTT (REQ8 21): `minInContent_`/`maxInContent_` bredvid måtten, `appMinH`/`appMaxH` lägger
@@ -658,7 +660,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   popupens Escape stänger sist före Tab. Färg- och datumväljarens popuper är vanliga `AppWindow` med attributet.
   `setClientSize` bor i cpp:n och går genom anpassningen. Fonten skapas via
   `reloadFont()` i `showOwned()`, laddas om vid `WindowDisplayScaleChanged`
-  OCH vid byte av UI/Style (`App::reloadFontsAll`); storleken `uiFontSize ×
+  OCH vid byte av UI/Style (`refreshAppearance`); storleken `uiFontSize ×
   uiScale()` jämförs mot `fontPx_` (oförändrad ⇒ no-op, så ett färgbyte aldrig
   river en atlas). **ROLLFONTERNA** (`headingFont_`) skapas EAGER i samma
   svep — mängden är SLUTEN, och fontskapande är dyrt — och måste rivas i SAMMA
@@ -669,7 +671,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `inDockFlow_ = false`, ankare topp+vänster, på Mac topp+höger);
   **`isChromeRoot(w)`** — fallgropen i rot-CLAUDE.md; namnlistens motvikt är det interna
   `CaptionBalance : Spacer` med `contentSize = max(kantluft + kluster,
-  reservedWidth(Title))`; `pushHitRegions` ger ikonen `HitRole::Client` före
+  reservedWidth(Title))` och kantluften `CaptionEdgeGap : Spacer`, båda ur den aktiva stilen; `pushHitRegions` ger ikonen `HitRole::Client` före
   barens Caption; acceleratorerna frågar `appIcon.tryShortcut` EFTER
   menyraden; `applyWindowIcon` körs efter `win_->init` i `showOwned`, aldrig
   för en popup eller ett offscreen-fönster (glaze-render, grindarna).
@@ -860,8 +862,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   ingen för YesNo/AbortRetryIgnore). Knappraden och låsningen är
   `dialog_layout.h`s, och mätningen sker i **`onLoad`** (den kräver fonten,
   som skapas i `showOwned`). **`ButtonSpec::text` är ett ID**, och
-  `onLanguageChanged()` kör om `layoutAndSize()` — rutan sätter EXPLICITA
-  bredder en gång, så `invalidateAll()` ritar om men layoutar INTE om.
+  `onLanguageChanged()` och `onAppearanceChanged()` (också färg- och inmatningsrutan och utskriftens förlopp)
+  kör om `layoutAndSize()` — rutan sätter EXPLICITA bredder en gång, och en omritning layoutar INTE om.
   **Tabellen** (`message_box_table.h`) är den enda REN STD-delen och grindas
   headless av `msgbox_gate` — knapparna per uppsättning, deras resultat och
   avbryt-ekvivalenten på ETT ställe. **Badgen** (`status_badge.h`, egen
@@ -972,11 +974,9 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   `on*` väljs med `onAccent`s mätning; därför står `hsl`/`luminance`/
   `contrast` i det FÖRSTA anonyma blocket. **`standardPalette()`** —
   färgväljarens förval: färger, men INTE en temaroll (innehåll, lika i varje tema).
-  **Ritning/tema/mått/läge är APP-GLOBALT**
-  (`App::themeState` — fyra fält): setters skriver det delade state:t och
-  kör `App::invalidateAll()` (+ `App::reloadFontsAll()` när måtten rörs),
-  `makeCtx` resolvar ur det per repaint (och bär `ui` i `Ctx::ui`,
-  måtten i `Ctx::style`). Lägg aldrig tillbaka per-fönster-tema.
+  **Ritning/tema/mått/läge per fönster**: `makeCtx` resolvar ur fönstrets läsare per repaint (eget → ägarens →
+  appens `App::themeState`), ett byte går EN väg (`refreshAppearance`), och ett fönster läser utseendet aldrig
+  ur `App::themeState` direkt — då tappar det sitt eget och ägarens (gradienten, som inte ärvs, gör det).
 
 ## Lokala konventioner & fallgropar
 

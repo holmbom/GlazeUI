@@ -1412,9 +1412,7 @@ void fallDesignSprak()
     check(t.hasLang && t.lang == "fi", "designtagg: lang= avkodas", t.lang);
 
     // `applyDesignTag` sätter det APP-GLOBALA språket sist i kedjan.
-    // Fönstret behövs inte för just den axeln, men signaturen kräver ett.
-    glaze::AppWindow w("preview_gate", 100, 100);
-    bld::applyDesignTag(w, t);
+    bld::applyDesignTag(t);
     check(glaze::language() == "fi", "designtagg: lang appliceras",
           glaze::language());
 
@@ -1422,7 +1420,7 @@ void fallDesignSprak()
     bld::DesignTag u = bld::decodeDesignLine("lang=klingon");
     check(u.hasLang && u.lang == "klingon",
           "designtagg: avkodningen validerar INTE taggen — butiken gör det");
-    bld::applyDesignTag(w, u);
+    bld::applyDesignTag(u);
     check(glaze::language() == "fi",
           "designtagg: okänt språk lämnar axeln OSATT (oförändrat)",
           glaze::language());
@@ -2099,6 +2097,73 @@ void fallFonsterRam()
     check(bld::applyCall(*b, {"resetCursor", ""}, "preview_gate") &&
               !b->cursor().has_value(),
           "ram: resetCursor() utförs");
+}
+
+// ==================================================== FÖNSTRETS UTSEENDE
+//
+// Designraden sätter APPENS utseende (`applyDesignTag`), fönstrets egna
+// `setWindowUI`/`setWindowTheme`/`setWindowStyle`/`setWindowThemeMode` läggs
+// på fönstret i trädbygget och går före appens. Ett nakent `setUI` i en
+// fönsterfil är opakt — en fönsterfil sätter aldrig appen.
+// SABOTAGE: en gren som saknas (opak rad, appens utseende i fönstret),
+// `setUI` som utförs (appen blir Glaze), ett okänt namn som ändrar.
+void fallUtseende()
+{
+    const std::string sökväg =
+        std::string(GLAZE_TEST_ROOT) + "/tests/fixtures/appearance.h";
+    bld::ReadResult r = bld::readWindow(sökväg);
+    check(r.ok, "utseende: fixturen läses", r.error);
+    if (!r.ok)
+        return;
+    bld::applyDesignTag(bld::decodeDesignLine(r.model.designLine));
+    check(glaze::App::ui() == glaze::UI::Slate &&
+              glaze::App::theme().name == "Windows",
+          "utseende: designraden sätter appens utseende");
+
+    glaze::AppWindow w("preview_gate", 360, 200);
+    bld::buildWindowTree(w, r.model, "preview_gate");
+    check(w.ui() == glaze::UI::Cad, "utseende: setWindowUI(glaze::UI::Cad) utförs");
+    check(w.theme().name == "Teal",
+          "utseende: setWindowTheme(glaze::UI::Slate, \"Teal\") utförs",
+          w.theme().name);
+    check(w.style().controlH == glaze::defaultStyle(glaze::UI::Cad).controlH,
+          "utseende: setWindowStyle(glaze::UI::Cad, \"Regular\") utförs");
+    check(w.themeMode() == glaze::ThemeMode::Dark,
+          "utseende: setWindowThemeMode(glaze::ThemeMode::Dark) utförs");
+    check(glaze::App::ui() == glaze::UI::Slate &&
+              glaze::App::themeMode() != glaze::ThemeMode::Dark,
+          "utseende: fönstrets anrop rör inte appen");
+
+    glaze::AppWindow b("preview_gate", 100, 100);
+    check(bld::applyAppearanceCalls(b, r.model, "preview_gate") &&
+              b.ui() == glaze::UI::Cad && b.theme().name == "Teal",
+          "utseende: applyAppearanceCalls lägger bara utseendet på fönstret");
+
+    // De andra formerna och de opaka.
+    auto anrop = [&](const char* m, const char* a) {
+        return bld::applyWindowCall(w, {m, a}, "preview_gate");
+    };
+    check(anrop("setWindowUI", "Slate") && w.ui() == glaze::UI::Slate,
+          "utseende: setWindowUI med bart namn (using enum)");
+    check(anrop("setWindowTheme", "std::nullopt") &&
+              &w.theme() == &glaze::App::theme(),
+          "utseende: setWindowTheme(std::nullopt) ärver igen");
+    check(anrop("setWindowThemeMode", "{}") &&
+              w.themeMode() == glaze::App::themeMode(),
+          "utseende: setWindowThemeMode({}) ärver igen");
+    check(!anrop("setWindowTheme", "glaze::UI::Slate, \"Finns inte\"") &&
+              &w.theme() == &glaze::App::theme(),
+          "utseende: ett okänt temanamn är opakt");
+    check(!anrop("setWindowStyle", "glaze::UI::Cad") ,
+          "utseende: setWindowStyle utan namn är opakt");
+    check(!anrop("setWindowUI", "glaze::UI::Okänd") && w.ui() == glaze::UI::Slate,
+          "utseende: en okänd ritning är opak");
+    check(!anrop("setUI", "glaze::UI::Glaze") && glaze::App::ui() == glaze::UI::Slate,
+          "utseende: ett nakent setUI sätter inte appen ur en fönsterfil");
+    check(!anrop("setThemeMode", "glaze::ThemeMode::Dark") &&
+              glaze::App::themeMode() != glaze::ThemeMode::Dark,
+          "utseende: ett nakent setThemeMode sätter inte appen");
+    glaze::App::setUI(glaze::UI::Glaze);
 }
 
 // ==================================================== NAMNLISTEN
@@ -9780,6 +9845,7 @@ int main(int argc, char** argv)
     fallRadioEnval();
     fallFonsterRam();
     fallNamnlist();
+    fallUtseende();
     fallSetterMatris();
     fallVerktygsfalt();
     fallGruppram();

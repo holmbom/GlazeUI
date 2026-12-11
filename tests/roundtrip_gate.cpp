@@ -224,6 +224,7 @@ int main()
                           "tests/fixtures/calls.h",
                           "tests/fixtures/components.h",
                           "tests/fixtures/titlebar.h",
+                          "tests/fixtures/appearance.h",
                           "tests/fixtures/terminal.h"})
         sparPolicy(root() + f);
 
@@ -241,6 +242,8 @@ int main()
                           // Namnlisten — glyfknappen, menyraden och den
                           // inbyggda `topBar`.
                           "tests/fixtures/titlebar.h",
+                          // Fönstrets eget utseende — fyra nakna anrop.
+                          "tests/fixtures/appearance.h",
                           // Sidopaketets widget i regionen.
                           "tests/fixtures/terminal.h"})
         byteIdentisk(root() + f);

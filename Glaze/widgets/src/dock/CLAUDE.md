@@ -116,10 +116,10 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
     skärmposition (annars, på Wayland, syns namnlisten som flytthandtag),
     ingen min/max-knapp, ingen knapp i aktivitetsfältet. `open(ägare)` —
     PANELEN: innehållsytan och platsen ur `floatingBounds` genom 78:s API i
-    LOGISKA px, gränserna ur panelens min/max plus det UPPMÄTTA chromet;
-    FÄLTET: den FASTA storleken (`fitToolBar` — rubriken plus fältet
-    liggande, aldrig smalare än stängknappen och dess luft; min == max ur
-    den uppmätta klientytan) och platsen ur `floatingPosition`. Okänd plats:
+    LOGISKA px, gränserna ur panelens min/max i innehållsmått, allt mätt i
+    ÄGARENS stil (fönstret ärver den); FÄLTET: den FASTA storleken
+    (`fitToolBar` — rubriken plus fältet liggande, aldrig smalare än
+    stängknappen och dess luft; `setFixedContentSize`) och platsen ur `floatingPosition`. Okänd plats:
     mitt över ägaren; ett fönster som stängts med ägaren öppnas där det stod
     (kortet); DOLT när ägaren är dold eller objektet stängt. `onClose`
     lägger vetot och stänger OBJEKTET (panelen stängs, fältet döljs) — utom
@@ -144,8 +144,8 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
        passade, i `floatsNeedSync` vid varje ritning av värden och fönstret.
     3. `syncVisible` passar fönstret FÖRE det visas — det dolda fönstret har
        inte ritats.
-    `fitToolBar` lyfter gränserna (0, 0) före innehållsytan och sätter min ==
-    max efter — en fast storlek hade annars hållit kvar den gamla.
+    `fitToolBar` sätter en fast INNEHÅLLSYTA: gränserna går till OS:et före
+    storleken, så den gamla fasta storleken inte håller kvar fönstret.
   - AKTIVERINGEN (DOCKNING_DRAG L6): `setUp` sätter AppWindows interna
     attribut som vän — en panels fönster `showInactive_` (den FÖRSTA
     visningen stjäl inte fokus: lossningen mitt i ett drag, och en dold start
@@ -413,7 +413,7 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
   en ovillkorlig `invalidate()` i synken (rubriken, fönstret) hade snurrat
   pumpen (regel 1). `itemChanged` ritar om rubriken bara när titeln byttes,
   och `fitToolBar` gör ingenting när måttet är det passade.
-- **Fältets fasta storlek byts genom att gränserna LYFTS** (`fitToolBar`):
-  ett öppet fönster blir alltså storleksändringsbart ett ögonblick och fast
-  igen — på Windows betyder det att stilen (och storleksramen) slås av och
-  på, och backenden måste bevara klientytans plats och storlek över bytet.
+- **Fältets fasta storlek byts med de NYA gränserna först** (`fitToolBar` →
+  `setFixedContentSize`): fönstret är fast hela vägen, och storleken som
+  sätts efter gränserna är just den de tillåter. Chromet (namnlisten på
+  Wayland) räknas in när gränserna används, i den stil fönstret då har.

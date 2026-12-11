@@ -171,6 +171,26 @@ public:
     const WindowGradient& windowGradient() const;
     void  setUserScale(float s);
 
+    // APPENS UTSEENDE — det ett fönster utan eget val, och utan en ägare med
+    // eget val, ritas med (ett fönsters eget: `AppWindow::setWindowUI` m.fl.).
+    // STATISKA: de kan sättas före första fönstret utan att App skapas
+    // (`glaze::App::setUI(…)`), och `glaze::app().setUI(…)` gör samma sak.
+    // `AppWindow::setUI` m.fl. är samma sättare. `setUI` återställer tema och
+    // stil till familjens förval; varje sättare ritar om de fönster som ärver
+    // axeln, och en ny stil eller ritning laddar om deras font, räknar om
+    // deras mått och stänger deras öppna popuper. Stilen och temat lagras som
+    // VÄRDEN (ThemeState nedan).
+    static void         setUI(UI u);
+    static UI           ui();
+    static void         setTheme(const Theme& t);
+    static const Theme& theme();
+    static void         setColorsLight(const Theme::Colors& c);
+    static void         setColorsDark(const Theme::Colors& c);
+    static void         setStyle(const Style& s);
+    static const Style& style();
+    static void         setThemeMode(ThemeMode m);
+    static ThemeMode    themeMode();
+
     // SKÄRMKALIBRERINGEN — appens egen mätning av en
     // skärm, i FYSISKA px per mm, för skärmens id (`AppWindow::display().id`):
     // demons linjalprov drar en linje tills den mäter 100 mm och sätter
@@ -345,9 +365,9 @@ public:
     //      OMPRÖVAT `open_ && !pendingClose_` före VARJE anrop: kroken är
     //      en generell virtuell yta och en override får i princip öppna
     //      eller stänga fönster, alltså mutera `windows_` mitt i loopen.
-    //   5. `invalidateAll()`. INTE `reloadFontsAll` (fonten är
-    //      oförändrad) och INTE `applyContentSizeAll` (chromets höjd är
-    //      stilmått, inte text).
+    //   5. `invalidateAll()`. Ingen fontomladdning (fonten är
+    //      oförändrad) och ingen omräknad innehållsstorlek (chromets höjd
+    //      är stilmått, inte text).
     static void languageChangedAll();
 
 private:
@@ -377,14 +397,13 @@ private:
     // delar stäng-listan.
     void pumpUntilClosed(AppWindow& w);
 
-    // Utseendet (ritning + tema + mått + läge) är APP-GLOBALT: ETT state som ALLA
-    // fönster ritar ur, så ett byte (temaBtn, setThemeMode, OS-byte i
-    // System-läget) slår igenom i varje öppet fönster — precis som main.
-    // Statiskt (inte per App-instans) så fönsterobjekt kan konstrueras och
-    // sättas upp innan App finns; AppWindows utseende-API läser/skriver
-    // hit och invalidaterar alla öppna fönster via invalidateAll().
+    // APPENS utseende (ritning + tema + mått + läge) — den sista nivån i en
+    // kedja om tre: fönstrets eget, ägarens, appens. Ett fönster utan eget val
+    // och utan en ägare med eget val ritas ur det här. Statiskt (inte per
+    // App-instans) så fönsterobjekt kan konstrueras och sättas upp innan App
+    // finns; sättarna ovan skriver hit och kör `appearanceChanged`.
     // TRE OBEROENDE AXLAR + läget. Att välja `ui` sätter de två andra till
-    // familjens defaults (AppWindow::setUI); inom familjen kan man sedan
+    // familjens defaults (`setUI`); inom familjen kan man sedan
     // byta fritt — en UI kan ha flera teman och flera storlekar.
     //
     // **Theme och Style HÖR TILL sitt UI**. Det uttrycks
@@ -417,20 +436,12 @@ private:
     static ThemeState& themeState();
     static void        invalidateAll();
 
-    // Måtten (Style) äger UI-fontens storlek, så ett byte av UI/Style måste
-    // ladda om fonten i VARJE öppet fönster — annars ritas de nya måtten med
-    // gamla fontens radhöjd och alla autostorlekar blir fel. No-op per
-    // fönster när storleken är oförändrad (AppWindow::reloadFont jämför), så
-    // ett rent färgbyte kostar ingenting.
-    static void        reloadFontsAll();
-
-    // …och samma byte kan ändra CHROMETS höjd (`barHeight`/`statusBarH` är
-    // stilmått), så varje fönster som bett om en INNEHÅLLSSTORLEK
-    // (`AppWindow::setContentSize`) måste räknas om. Utan det
-    // hade löftet "appen slipper känna ramverkets tal" bara gällt fram till
-    // första stilbytet: talen hade frusits vid `show()`. No-op per fönster
-    // utan begärd innehållsstorlek.
-    static void        applyContentSizeAll();
+    // APPENS UTSEENDE ÄNDRAT på `axlar` (AppWindow::Axis): epoken stegas
+    // (stilen och temat ändras PÅ PLATS — mätcachen ser inte adressbytet), och
+    // varje öppet ÄGARLÖST fönster tar `refreshAppearance` med de axlar det
+    // inte har eget val på — vidare genom sina ägda. En ny stil laddar om
+    // fonten och räknar om innehållsstorleken där (chromets höjd är stilmått).
+    static void        appearanceChanged(unsigned axlar);
 
     void dispatch(const gfx::Event& e);
 

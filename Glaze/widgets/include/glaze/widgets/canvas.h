@@ -302,7 +302,7 @@ struct HitResult {
 // Toleranserna är på SKÄRMEN (px eller mm; i världsenheter vid träffen).
 // `tolerance` är ANROPETS — 2D-formerna, etiketterna och linjerna i
 // rymden prövas med den, och hörnen, kanterna och punkterna när deras egen
-// är 0; 0 där är stilens `canvasHitTolerance` (app-global — en karta vill ha
+// är 0; 0 där är stilens `canvasHitTolerance` (stilens, inte ritytans — en karta vill ha
 // större fångst än en modellvy). En tolerans i världsenheter räknas för
 // 2D-formerna om vid pekaren (ovanför horisonten blir den 0), i rymden vid
 // träffen.

@@ -458,7 +458,8 @@ void DockFloatWindow::open(AppWindow& ägare,
 {
     if (isOpen() || life_.expired())
         return;
-    const Style& st     = style();
+    // Ägarens stil — fönstret ärver den när det öppnas, men mäts redan här.
+    const Style& st     = ägare.style();
     gfx::Rectf   r{};
     bool         harPos = false;
     if (panel_) {
@@ -523,9 +524,8 @@ void DockFloatWindow::open(AppWindow& ägare,
                      host_.name.c_str(), item()->name.c_str());
         }
     }
-    // PANELENS GRÄNSER — innehållsytans begäran är redan upplöst
-    // (`setContentSize`), så chromet går att mäta före öppningen. (Fältets
-    // fasta gränser satte `fitToolBar`.)
+    // PANELENS GRÄNSER, i innehållsmått. (Fältets fasta gränser satte
+    // `fitToolBar`.)
     if (panel_)
         applyLimits();
     // DOLT när ägaren är dold eller objektet stängt (dold start — `onLoad`
@@ -541,14 +541,14 @@ void DockFloatWindow::applyLimits()
     const DockPanel* p = panel();
     if (!p)
         return;
-    const gfx::Sizef chrome{clientSize().w - contentSize().w,
-                            clientSize().h - contentSize().h};
+    // I INNEHÅLLSMÅTT: chromet räknas in när gränserna används, i den stil
+    // fönstret då har (ägarens, som det ärver).
     const gfx::Sizef mn = p->minimumSize();
     const gfx::Sizef mx = p->maximumSize();
-    setMinimumSize(mn.w > 0.0f ? heltal(mn.w + chrome.w) : 0,
-                   mn.h > 0.0f ? heltal(mn.h + chrome.h) : 0);
-    setMaximumSize(mx.w > 0.0f ? heltal(mx.w + chrome.w) : 0,
-                   mx.h > 0.0f ? heltal(mx.h + chrome.h) : 0);
+    setMinimumContentSize(mn.w > 0.0f ? heltal(mn.w) : 0,
+                          mn.h > 0.0f ? heltal(mn.h) : 0);
+    setMaximumContentSize(mx.w > 0.0f ? heltal(mx.w) : 0,
+                          mx.h > 0.0f ? heltal(mx.h) : 0);
 }
 
 bool DockFloatWindow::wantedBarSize(gfx::Sizef& ut) const
@@ -576,11 +576,11 @@ bool DockFloatWindow::fitWanted() const
            (!fitKnown_ || s.w != fitted_.w || s.h != fitted_.h);
 }
 
-// Gränserna LYFTS först: en fast storlek (min == max) hade annars hållit kvar
-// den gamla medan innehållsytan sätts. Sedan innehållsytan, och sist min ==
-// max ur den uppmätta klientytan (chromet räknat — namnlisten på Wayland).
-// Det som jämförs nästa gång är det ÖNSKADE måttet, inte det avrundade, så en
-// halv pixel aldrig passar om fönstret i en slinga.
+// En FAST innehållsyta: gränserna och storleken i innehållsmått, chromet
+// (namnlisten på Wayland) räknat när de används — i den stil fönstret då har —
+// och gränserna sänds före storleken, så en gammal fast storlek inte håller
+// kvar den. Det som jämförs nästa gång är det ÖNSKADE måttet, inte det
+// avrundade, så en halv pixel aldrig passar om fönstret i en slinga.
 void DockFloatWindow::fitToolBar()
 {
     gfx::Sizef s{};
@@ -589,13 +589,7 @@ void DockFloatWindow::fitToolBar()
         return;
     fitted_   = s;
     fitKnown_ = true;
-    setMinimumSize(0, 0);
-    setMaximumSize(0, 0);
-    setContentSize(std::max(1, heltal(s.w)), std::max(1, heltal(s.h)));
-    const int b = heltal(clientSize().w);
-    const int h = heltal(clientSize().h);
-    setMinimumSize(b, h);
-    setMaximumSize(b, h);
+    setFixedContentSize(std::max(1, heltal(s.w)), std::max(1, heltal(s.h)));
 }
 
 void DockFloatWindow::itemChanged()

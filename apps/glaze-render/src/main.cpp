@@ -210,12 +210,13 @@ int main(int argc, char** argv)
     // fullDamage_, renderFrame ritar trädet till retained-RT:n.
     RenderWindow win(r.model);
     win.setOffscreen(true);
-    // Utseendet sätts EN gång och FÖRE show(): utseende-API:t skriver
-    // App::themeState (app-globalt, statiskt) och show() laddar fonten ur
-    // aktuell Style — inget explicit reloadFont() behövs. Probe-fönstret
-    // ovan läser bara uiScale, som varken UI, Theme eller Style påverkar,
-    // så det räcker att sätta det här.
-    bld::applyDesignTag(win, design);
+    // APPENS utseende ur designraden sätts EN gång och FÖRE show(): det är
+    // statiskt, och show() laddar fonten ur fönstrets stil — inget explicit
+    // reloadFont() behövs. Fönstrets egna `setWindow*` lade trädbygget
+    // (RenderWindows konstruktor) på fönstret, och de går före appens.
+    // Probe-fönstret ovan läser bara uiScale, som varken UI, Theme eller
+    // Style påverkar, så det räcker att sätta det här.
+    bld::applyDesignTag(design);
     win.show();
     if (!win.isOpen()) {
         std::fprintf(stderr, "glaze-render: fönstret kunde inte skapas\n");

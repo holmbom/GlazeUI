@@ -139,8 +139,8 @@ GATE_EXPORT const void* gate_app()
     return &glaze::app();
 }
 
-// Utseendet bor i `App::themeState()`, som är privat; ett fönsters `theme()`
-// är en referens rakt in i det.
+// Appens utseende: ett ägarlöst fönster utan eget tema svarar `theme()` med en
+// referens rakt in i appens (`glaze::App::theme()`).
 GATE_EXPORT const void* gate_theme()
 {
     glaze::AppWindow fönster;

@@ -141,6 +141,10 @@ inline constexpr std::uint32_t SvarPrefix = 1114;
 inline constexpr std::uint32_t SvarAbort = 1115;
 // "None — KONTRAKTSBROTT"
 inline constexpr std::uint32_t SvarKontraktsbrott = 1116;
+// "Fönstrets utseende"
+inline constexpr std::uint32_t UtseendeLbl = 1117;
+// "Ärvt (appens)"
+inline constexpr std::uint32_t UtseendeArvt = 1118;
 // "Om demon"
 inline constexpr std::uint32_t OmTitel = 1120;
 // "GlazeUI-demo"
