@@ -159,6 +159,7 @@ protected:
     bool       mouseUp(const Ctx& c, float mx, float my) override;
     void       mouseMove(const Ctx& c, float mx, float my) override;
     void       childRemoved(Widget& child) override;
+    void       childAdded(Widget& child) override;
     // Escape inifrån utfällningen fäller in den.
     bool       descendantKeyDown(gfx::Key k, std::uint32_t mods) override;
     // En utfällning som inte längre hör till en hopfälld, synlig grupp fälls in.

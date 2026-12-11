@@ -262,6 +262,30 @@ void fallGruppen()
         check(!gm.isExpanderOpen() && plats(gm, *m2, c).w == 0.0f,
               "G5 infälld: knappnålen släpper och raderna försvinner");
     }
+    // G5 — KNAPPNÅLEN FÖRE STARTBARNET (`.glazeui`s ordning: settern,
+    // trädbygget, startbarnet) och före adoptionen: gruppen lyfts när
+    // utfällningen finns. SABOTAGE: `setExpanderStart`/`childAdded` utan
+    // `syncLift` — gruppen står kvar olyft och utfällningen klipps bort.
+    {
+        ProvGrupp gf("Fäst");
+        gf.setExpanderPinned(true);
+        verktyg(gf, "A");
+        auto* b = verktyg(gf, "B");
+        gf.setExpanderStart(*b);
+        check(gf.isLifted() && gf.isExpanderOpen(),
+              "G5 en knappnål satt före startbarnet lyfter gruppen");
+        ProvGrupp         ga("Fäst");
+        glaze::ToolButton sen;
+        sen.setText("C");
+        ga.setExpanderPinned(true);
+        ga.setExpanderStart(sen);
+        check(!ga.isLifted(), "G5 startbarnet utan adoption: ingen utfällning");
+        ga.adopt(sen);
+        check(ga.isLifted(), "G5 adoptionen av startbarnet lyfter den fästa gruppen");
+        ga.unadopt(sen);
+        check(!ga.isLifted() && !ga.isExpanderPinned(),
+              "G5 startbarnet borttaget: knappnålen släpper och gruppen sänks");
+    }
 
     // G6 — TEXT PÅ TVÅ RADER: i den stora formen bryter `\n` raden, och
     // bredden är den bredaste raden; i Medium är `\n` ett blanksteg.

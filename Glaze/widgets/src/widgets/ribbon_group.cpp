@@ -60,6 +60,10 @@ void RibbonGroup::setExpanderStart(Widget& start)
     if (expStart_ == &start)
         return;
     expStart_ = &start;
+    // En knappnål satt FÖRE startbarnet (`.glazeui`s ordning: settrarna,
+    // trädbygget, sedan startbarnet) lyfter gruppen först nu.
+    syncLift();
+    syncLeave();
     invalidate();
     relayoutSiblings();   // gruppens bredd följer verktygen som står kvar
 }
@@ -229,6 +233,17 @@ void RibbonGroup::childRemoved(Widget& child)
         expOpen_   = false;
         expPinned_ = false;
         syncLift();
+        syncLeave();
+    }
+}
+
+// Startbarnet satt FÖRE `adopt`: utfällningen finns från och med nu, så en
+// redan satt knappnål lyfter gruppen.
+void RibbonGroup::childAdded(Widget& child)
+{
+    if (&child == expStart_) {
+        syncLift();
+        syncLeave();
     }
 }
 
@@ -905,6 +920,7 @@ void RibbonGroup::leaveCheck()
     if (expOpen_ && !expPinned_) {
         expOpen_ = false;
         syncLift();
+        syncLeave();   // `setOpen` nedan återvänder direkt när gruppen inte är ute
         invalidate();
     }
     setOpen(false);   // också prövningens timer
