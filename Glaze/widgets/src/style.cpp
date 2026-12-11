@@ -813,7 +813,7 @@ constexpr Style kCadRegular = [] {
 
     // ---- Egenskapslistans KATEGORIBLOCK, som ett ritprograms palett: varje
     // kategori ett eget block med luft emellan, blocken in från kanten med
-    // Cads golv, och en remsa före namnen som visar vilket block raden hör till.
+    // Cads golv, och ett indrag före namnen där blockets linjer fäster.
     m.gridCategoryGap = 4.0f;    // = gapS i Cad
     m.gridBlockInset  = 4.0f;    // = Cads golv (UI_GUIDELINES)
     m.gridRowIndent   = 14.0f;   // = tableCategoryIndent: en kategoris rader står

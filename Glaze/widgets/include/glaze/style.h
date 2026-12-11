@@ -890,7 +890,7 @@ struct Style {
     // ---- PropertyGrids KATEGORIBLOCK — 0 = inga block (Slate, Glaze).
     float gridCategoryGap;   // luckan före varje kategori som inte står först
     float gridBlockInset;    // raderna in från griddens innerkant, runt om
-    float gridRowIndent;     // en remsa i `panelHeader` före namnkolumnen
+    float gridRowIndent;     // indraget före namnkolumnen, linjerna fästa vid det
 
     // ---- DOKUMENTFLIKARNA (liggande TabControl och TabStrip) — 0/false = den
     // vanliga flikformen (Slate, Glaze).

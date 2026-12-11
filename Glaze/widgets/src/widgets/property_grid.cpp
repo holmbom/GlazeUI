@@ -41,6 +41,12 @@ valuecell::NumberSpec numberSpec(const PropertyGrid::Row& r)
                                  r.suffix, r.allowEmpty, r.emptyText};
 }
 
+// Står kategorierna som fristående BLOCK på ytan (Cad)?
+bool categoryBlocks(const Style& m)
+{
+    return m.gridBlockInset > 0.0f || m.gridCategoryGap > 0.0f;
+}
+
 } // namespace
 
 // ------------------------------------------------------------- editorn
@@ -774,11 +780,9 @@ void PropertyGrid::drawRow(const Ctx& c, int i, const gfx::Rectf& r) const
         valuecell::drawCategoryRow(c, r, rd.name, ImageSource{},
                                    rd.expanded && isEnabled(), på, 0.0f);
     } else {
-        // Indragets remsa före namnet (Cads kategoriblock) i rubrikradens färg,
-        // så blocket läses som ETT under sin kategori; 0 bred i Slate och Glaze.
+        // Indraget före namnet (Cads kategoriblock) fylls inte: det står i
+        // radernas yta, och bara kategoriraden är mörk.
         const float nx = nameX(c, r);
-        if (nx > r.x)
-            Draw::rect(c, {r.x, r.y, nx - r.x, r.h}, 0.0f, col.panelHeader);
         gfx::Color namn = på ? col.text : col.textDim;
         if (i == active_) {
             switch (c.ui) {
@@ -810,9 +814,23 @@ void PropertyGrid::drawRow(const Ctx& c, int i, const gfx::Rectf& r) const
         drawCell(c, i, r);
         Draw::line(c, nx + nw, r.y, nx + nw, r.y + r.h,
                    Pen{col.border, 0.0f});   // kolumnskiljaren
+        // Med ett indrag (Cads kategoriblock) börjar radlinjen vid namnet, och
+        // en lodrät linje längs indragets kant knyter raderna till
+        // kategoriraden ovanför. Ett fristående block sluts av en lodrät linje
+        // längs högerkanten, upp till kategoriraden.
+        if (nx > r.x)
+            Draw::line(c, nx, r.y, nx, r.y + r.h, Pen{col.border, 0.0f});
+        if (categoryBlocks(m)) {
+            const Pen   kant{col.border, 0.0f};
+            const float x = r.x + r.w - Draw::penWidth(c, kant);   // innanför blocket
+            Draw::line(c, x, r.y, x, r.y + r.h, kant);
+        }
+        Draw::line(c, nx, r.y + r.h, r.x + r.w, r.y + r.h,
+                   Pen{col.border, 0.0f});   // radlinjen
+        return;
     }
     Draw::line(c, r.x, r.y + r.h, r.x + r.w, r.y + r.h,
-               Pen{col.border, 0.0f});   // radlinjen
+               Pen{col.border, 0.0f});   // kategoriradens linje
 }
 
 // VÄRDECELLENS innehåll per slag. Ett fel fyller cellen med `errorSurface` och
@@ -896,7 +914,7 @@ void PropertyGrid::draw(const Ctx& c)
     // `gridCategoryGap`) står blocken fritt på ytan utan ram runt gridden.
     // INAKTIV: värdekolumnen på `fieldReadOnly`, som ett inaktivt fält — annars
     // såg en inaktiv grid aktiv ut (texten dämpas i `drawRow`/`drawCell`).
-    const bool block = m.gridBlockInset > 0.0f || m.gridCategoryGap > 0.0f;
+    const bool block = categoryBlocks(m);
     switch (c.ui) {
     case UI::Cad:
         Draw::rect(c, b, m.panelRadius, col.windowBg);
