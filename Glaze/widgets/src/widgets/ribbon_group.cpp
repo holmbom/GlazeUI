@@ -44,6 +44,17 @@ RibbonMinimizeForm kompakt(const Widget& g)
     return b && b->isCompact() ? b->minimizeForm() : RibbonMinimizeForm::Tabs;
 }
 
+// En utfällning som fälldes in med fokus i sina verktyg: fokus går till
+// närmaste fokuserbara förfader (fältet), aldrig kvar i en bortklippt yta.
+void fokusUppåt(Widget& g)
+{
+    for (Widget* p = g.parent(); p; p = p->parent())
+        if (p->focusable()) {
+            p->focus();
+            return;
+        }
+}
+
 } // namespace
 
 // ---------------------------------------------------------- tillståndet
@@ -108,11 +119,7 @@ void RibbonGroup::closeExpander()
     syncLift();
     syncLeave();
     if (fokusInne)
-        for (Widget* p = parent(); p; p = p->parent())
-            if (p->focusable()) {
-                p->focus();
-                break;
-            }
+        fokusUppåt(*this);
     invalidate();
 }
 
@@ -523,33 +530,21 @@ gfx::Rectf RibbonGroup::childArea(const Ctx& c) const
     return Draw::project(c, r, innerRect(c, Draw::bounds(c, r)));
 }
 
-namespace {
-
-gfx::Rectf förena(const gfx::Rectf& a, const gfx::Rectf& b)
-{
-    const float x0 = std::min(a.x, b.x), y0 = std::min(a.y, b.y);
-    const float x1 = std::max(a.x + a.w, b.x + b.w);
-    const float y1 = std::max(a.y + a.h, b.y + b.h);
-    return gfx::Rectf{x0, y0, x1 - x0, y1 - y0};
-}
-
-} // namespace
-
 gfx::Rectf RibbonGroup::liftedRect(const Ctx& c) const
 {
     const gfx::Rectf r = resolve(c);
     gfx::Rectf       u = r;
     if (open_ && isCollapsed(c))
-        u = förena(u, Draw::project(c, r, flyoutLocal(c, r)));
+        u = u.united(Draw::project(c, r, flyoutLocal(c, r)));
     if (slideShown(c))
-        u = förena(u, Draw::project(c, r, slideLocal(c, r)));
+        u = u.united(Draw::project(c, r, slideLocal(c, r)));
     return u;
 }
 
 gfx::Rectf RibbonGroup::paintBounds(const Ctx& c) const
 {
     const gfx::Rectf p = Widget::paintBounds(c);
-    return isLifted() ? förena(p, liftedRect(c)) : p;
+    return isLifted() ? p.united(liftedRect(c)) : p;
 }
 
 // Hopfälld och inne visar gruppen inga barn — Tab går inte in. Svaret
@@ -574,7 +569,7 @@ gfx::Rectf RibbonGroup::clipRect(const Ctx& c) const
     const gfx::Rectf rader{s.x + m.ribbonGroupPadX, s.y + m.ribbonGroupPadY,
                            std::max(0.0f, s.w - 2.0f * m.ribbonGroupPadX),
                            std::max(0.0f, s.h - 2.0f * m.ribbonGroupPadY - m.ribbonTitleH)};
-    return förena(inne, Draw::project(c, r, rader));
+    return inne.united(Draw::project(c, r, rader));
 }
 
 // `c` är VERKTYGETS Ctx: `c.area` är gruppens innehållsyta (fysisk), och
@@ -880,12 +875,8 @@ void RibbonGroup::setOpen(bool on)
     const bool fokusInne = !on && detail::holdsFocus(*this);
     open_                = on;
     syncLift();
-    if (fokusInne)   // fokus i verktygen går till närmaste fokuserbara förfader
-        for (Widget* p = parent(); p; p = p->parent())
-            if (p->focusable()) {
-                p->focus();
-                break;
-            }
+    if (fokusInne)
+        fokusUppåt(*this);
     syncLeave();
     invalidate();
 }

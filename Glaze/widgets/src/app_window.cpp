@@ -69,16 +69,6 @@ gfx::Rectf snapOut(const gfx::Rectf& r)
     return gfx::Rectf{x1, y1, x2 - x1, y2 - y1};
 }
 
-// Omslutande union — flytt/resize skadar både gammal och ny yta.
-gfx::Rectf unionRect(const gfx::Rectf& a, const gfx::Rectf& b)
-{
-    const float x1 = std::min(a.x, b.x);
-    const float y1 = std::min(a.y, b.y);
-    const float x2 = std::max(a.x + a.w, b.x + b.w);
-    const float y2 = std::max(a.y + a.h, b.y + b.h);
-    return gfx::Rectf{x1, y1, x2 - x1, y2 - y1};
-}
-
 gfx::Rectf intersectRect(const gfx::Rectf& a, const gfx::Rectf& b)
 {
     const float x1 = std::max(a.x, b.x);
@@ -2603,7 +2593,7 @@ void AppWindow::drawTreePartial(Widget& w, const Ctx& c, const gfx::Rectf& dmg)
     noteSize(w, wc.box, c.scale);   // före överlappsprovet, som i drawTree
 
     // En LYFT widget ritar sin yta i hela den lyfta ytan (`liftedRect`).
-    const gfx::Rectf pb    = w.lifted_ ? unionRect(w.paintBounds(c), w.liftedRect(c))
+    const gfx::Rectf pb    = w.lifted_ ? w.paintBounds(c).united(w.liftedRect(c))
                                        : w.paintBounds(c);
     const bool       egen  = overlaps(pb, dmg);
     const bool       ritas = egen && hasArea(wc.box);   // se hasArea
@@ -2797,7 +2787,7 @@ void AppWindow::collectDamage(Widget& w, const Ctx& c,
         }
         if (w.isVisible()) {
             const gfx::Rectf pb = w.paintBounds(c);
-            dmg = has ? unionRect(dmg, pb) : pb;
+            dmg = has ? dmg.united(pb) : pb;
             has = true;
         } else {
             w.hasLastRect_ = false;   // ritas inte längre — bara städas
@@ -3205,7 +3195,7 @@ void AppWindow::collectLiftedDamage(const Ctx& c, const Ctx& cch,
             gfx::Rectf dmg{};
             bool       has = false;
             const auto lägg = [&](const gfx::Rectf& r) {
-                dmg = has ? unionRect(dmg, r) : r;
+                dmg = has ? dmg.united(r) : r;
                 has = true;
             };
             if (l->hasLastRect_)

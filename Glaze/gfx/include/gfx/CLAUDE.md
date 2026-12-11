@@ -18,7 +18,8 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
 
 - **`color.h`** — `gfx::Color` (RGBA, 8 bitar/kanal), constexpr-vänlig POD
   med defaultad kanalvis `==`; `glaze::theme::` bygger på den.
-- **`geometry.h`** — `Pointf`, `Sizef`, `Rectf` (+ `Rectf::contains(x, y)`). Fysiska px.
+- **`geometry.h`** — `Pointf`, `Sizef`, `Rectf` (+ `Rectf::contains(x, y)` och `Rectf::united(o)`, den omslutande
+  rektangeln av två — skadans union). Fysiska px.
 - **RITYTANS SCEN (CANVAS_2D etapp 1, 2026-10-09; 3D sedan CANVAS_3D)** —
   sju headers bredvid UI-pipelinen. Innehållet
   laddas upp EN gång; panorering, zoom, vridning och tilt är en ny matris.
