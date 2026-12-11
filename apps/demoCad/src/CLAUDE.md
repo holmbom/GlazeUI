@@ -48,10 +48,13 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   `TabStrip` med ☰ och `+`), koordinaterna till höger bredvid MODELL och
   lägesknapparna som glyfknappar (påslaget läge = en blå glyf).
   RITYTANS HUD är appens `onPaintOverlay` (`ritaHud`): hårkorset vid pekaren —
-  ritytans pekare är dold (`setCursor(Hidden)`) och overlayn ritas om vid varje
-  rörelse —, UCS-ikonen i nedre vänstra hörnet och vykuben med kompassen och
-  WCS-plattan uppe till höger, bara bilden. Pekarens världspunkt står i
-  statusradens koordinater, i mm.
+  ritytans pekare är dold (`setCursor(Hidden)`), overlayn ritas om vid varje
+  rörelse och korset KLIPPS kring kommandoraden (`Painter::save(Polygon)` med
+  raden som hål, mätt där den står) —, UCS-ikonen i nedre vänstra hörnet och
+  vykuben med kompassen uppe till höger, bara bilden; under kuben WCS ▾, en
+  verktygsknapp med meny (`wcsKnapp`, placerad i `.glazeui` under kubens mitt —
+  kubens mått står i `.cpp`). Pekarens världspunkt står i statusradens
+  koordinater, i mm.
   EGENSKAPSPALETTEN har urvalsraden överst (en `Panel` med genomskinlig yta: urvalslistan och tre
   glyfknappar ankrade från höger) och kategorierna Allmänt, 3D-visualisering, Utskriftsstil, Vy och Övrigt.
   `.cpp` bär `onLoad`: `setUI(Cad)` och mörkt läge — APPENS val i drift, för designraden

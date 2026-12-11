@@ -1058,6 +1058,16 @@ void CadWindow::initializeComponent()
     vyMin.anchors = {false, true, false, false};
     vyMin.anchorRight = {"vyMax", 0};
 
+    wcsKnapp.name = "wcsKnapp";
+    wcsKnapp.setText("WCS");
+    wcsKnapp.setToolTip("Koordinatsystem");
+    wcsKnapp.addItem({}, "WCS");
+    wcsKnapp.addItem({}, "Ny UCS…");
+    wcsKnapp.addItem({}, "Namngivna UCS…");
+    wcsKnapp.y = 150;
+    wcsKnapp.anchors = {false, true, true, false};
+    wcsKnapp.right = 40;
+
     kommandoPanel.name = "kommandoPanel";
     kommandoPanel.setBackground(gfx::Color{42, 48, 59, 235});
     kommandoPanel.x = 240;
@@ -1286,6 +1296,7 @@ void CadWindow::initializeComponent()
     rityta.adopt(vyStang);
     rityta.adopt(vyMax);
     rityta.adopt(vyMin);
+    rityta.adopt(wcsKnapp);
     rityta.adopt(kommandoPanel);
     kommandoPanel.adopt(kmdGrepp);
     kommandoPanel.adopt(kmdStang);

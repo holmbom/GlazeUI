@@ -284,8 +284,9 @@ constexpr double     kUcsBokstav = 9.0;
 constexpr float      kUcsText    = 13.0f;
 constexpr gfx::Color kUcsFärg{228, 229, 230, 255};
 // Vykuben uppe till höger: mitten mätt från ritytans högra och övre kant,
-// kompassens ring (mittlinjens radie och bredd), bokstäverna utanpå ringen,
-// översidan med sin inre ruta, och WCS-plattan under.
+// kompassens ring (mittlinjens radie och bredd), bokstäverna utanpå ringen och
+// översidan med sin inre ruta. WCS-knappen under den är en widget
+// (`wcsKnapp`), placerad i `.glazeui` under kubens mitt.
 constexpr double     kKubHöger      = 66.0;
 constexpr double     kKubTopp       = 90.0;
 constexpr double     kRingRadie     = 40.0;
@@ -295,16 +296,11 @@ constexpr float      kBokstavText   = 16.0f;
 constexpr double     kSida          = 46.0;
 constexpr double     kSidaInre      = 34.0;
 constexpr float      kSidaText      = 12.0f;
-constexpr double     kWcsUnder      = 78.0;
-constexpr double     kWcsBredd      = 40.0;
-constexpr double     kWcsHöjd       = 14.0;
-constexpr float      kWcsText       = 10.0f;
 constexpr gfx::Color kRingFärg{78, 83, 88, 255};
 constexpr gfx::Color kBokstavFärg{174, 176, 178, 255};
 constexpr gfx::Color kSidaFärg{170, 172, 175, 255};
 constexpr gfx::Color kSidaInreFärg{150, 154, 160, 255};
 constexpr gfx::Color kSidaTextFärg{95, 100, 108, 255};
-constexpr gfx::Color kWcsFärg{114, 118, 123, 255};
 constexpr gfx::Color kGenomskinlig{0, 0, 0, 0};
 // Koordinaterna i statusraden: ritningens enhet är meter, och de visas i mm
 // som måtten.
@@ -403,14 +399,22 @@ void CadWindow::ritaHud(glaze::Painter& p)
     p.fillRect({k.x - kSida / 2, k.y - kSida / 2, kSida, kSida}, kSidaFärg);
     p.fillRect({k.x - kSidaInre / 2, k.y - kSidaInre / 2, kSidaInre, kSidaInre}, kSidaInreFärg);
     p.drawText(k, "OVAN", hudText(kSidaText, kSidaTextFärg, true));
-    const glaze::Point w{k.x, k.y + kWcsUnder};
-    p.fillRect({w.x - kWcsBredd / 2, w.y - kWcsHöjd / 2, kWcsBredd, kWcsHöjd}, kWcsFärg);
-    p.drawText(w, "WCS ▾", hudText(kWcsText, kBokstavFärg, false));
 
-    // HÅRKORSET: armarna och väljarrutan, bara när pekaren är över ytan.
+    // HÅRKORSET: armarna och väljarrutan, bara när pekaren är över ytan —
+    // och KLIPPT kring kommandoraden, som ligger över ritytan (ett hål i
+    // ytan, raden mätt där den står).
     if (!pekare_)
         return;
-    const glaze::Point  m = *pekare_;
+    glaze::Polygon klipp{{{0, 0}, {yta.w, 0}, {yta.w, yta.h}, {0, yta.h}}, {}};
+    if (kommandoPanel.isVisible())
+        if (const auto f = kommandoPanel.toWindow({0.0, 0.0}))
+            if (const auto r = rityta.fromWindow(*f)) {
+                const gfx::Sizef s = kommandoPanel.actualSize();
+                klipp.holes.push_back(
+                    {{r->x, r->y}, {r->x + s.w, r->y}, {r->x + s.w, r->y + s.h}, {r->x, r->y + s.h}});
+            }
+    const auto          klippt = p.save(klipp);
+    const glaze::Point  m      = *pekare_;
     const glaze::Stroke kors{.paint = kKorsFärg};
     p.drawLine({m.x - kKorsArm, m.y}, {m.x - kVäljarSida / 2, m.y}, kors);
     p.drawLine({m.x + kVäljarSida / 2, m.y}, {m.x + kKorsArm, m.y}, kors);

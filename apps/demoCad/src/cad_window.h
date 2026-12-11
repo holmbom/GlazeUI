@@ -198,6 +198,7 @@ private:
     glaze::ToolButton vyStang;
     glaze::ToolButton vyMax;
     glaze::ToolButton vyMin;
+    glaze::ToolButton wcsKnapp;
     glaze::Panel kommandoPanel;
     glaze::ToolButton kmdGrepp;
     glaze::ToolButton kmdStang;
