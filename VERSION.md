@@ -21,6 +21,16 @@ versionen sätts.
 
 ## Nästa
 
+## 0.15.0
+
+- **New** — Utseendet per fönster: `AppWindow::setWindowUI`/`setWindowTheme`/`setWindowStyle`/`setWindowThemeMode` (`std::nullopt` ärver; temat och stilen också med ritning + namn). Varje axel slås upp eget → ägarens → appens, så menyer, listor, tooltips, dialoger och flytande paneler följer sitt fönster, och ett byte ritar om bara dem som ärver det.
+- **New** — Appens utseende som statiska `glaze::App::setUI`/`setTheme`/`setStyle`/`setThemeMode`/`setColorsLight`/`setColorsDark` med läsare. `AppWindow::setUI` m.fl. är oförändrade (appens); fönstrets läsare `ui()`/`theme()`/`style()`/`themeMode()` svarar med det som gäller för fönstret.
+- **New** — `glaze::findTheme(UI, namn)` och `glaze::findStyle(UI, namn)`.
+- **New** — `AppWindow::onAppearanceChanged()`: kroken när fönstrets utseende byts; meddelanderutan, färg- och inmatningsrutan, filväljaren och utskriftens förlopp mäter om sig.
+- **New** — `.glazeui`: fönstrets egna `setWindow*` är nakna fönsteranrop som previewn utför; designraden är appens utseende på ritbordet, och ett nakent `setUI` i en fönsterfil utförs inte. GlazeBuilder tar filens `setWindow*` på sig.
+- **Fix** — Ett byte av stil eller ritning stänger de popuper det gäller (de var mätta i den gamla stilen).
+- **Fix** — Ett ägt fönster mäts i sin ägares stil redan vid öppningen, och filväljaren och de flytande dockningsfönstren likaså; namnlistens kantluft följer den aktiva stilen.
+
 ## 0.14.0
 
 - **New** — `apps/demoCad` nästan som ett ritprograms standardgränssnitt: egenskapspaletten med urvalsraden, kategorierna, färg- och linjelistorna med sina bilder och färgdialogen; namnlistens snabbåtkomstfält och titeln i mitten; menyfliksfältets Start-flik med tio grupper; ritytan med axlarna, hårkorset, UCS-ikonen och vykuben; kommandoraden över ritytan och Modell/Layout-flikarna i statusraden.
