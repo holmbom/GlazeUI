@@ -715,8 +715,9 @@ struct Style {
     float toolArrowW;       // rullgardinspilens yta på en verktygsknapp
     float toolArrowGlyph;   // pilens tecken — bredden, centrerad (`toolArrowGlyphH`)
     float dockDropShare;    // ett rubrikdrag över en panel: den ANDEL (0–1)
-                            // av cellens sida som HÖGST är en sidozon
-                            // (`dockDropZone` är räckvidden) — mitten är en
+                            // av cellens höjd som är den övre och nedre zonen,
+                            // och som HÖGST av bredden är en sidozon
+                            // (`dockDropZone` är dess räckvidd) — mitten är en
                             // flik. Ett BETEENDEMÅTT, `treeDropEdge`s syskon
 
     // ---- FÄRGVÄLJAREN, DATUMVÄLJAREN OCH STATUSRADEN — ETT block:
