@@ -3888,6 +3888,10 @@ void AppWindow::forgetWidgets()
     drag_ = DragSession{};
     toolTipCancel(false);
     tip_ = ToolTipState{};
+    // De lyftas lista kan peka in i ett delträd som släppts utan vandring
+    // (`severChild`) — den byggs om vid nästa fråga.
+    liftedCache_.clear();
+    ++liftGen_;
     invalidate();
 }
 
