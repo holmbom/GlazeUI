@@ -1424,6 +1424,9 @@ constexpr SetterFieldSpec kSetterFields[] = {
     // tooltipen: `w.setCursor(gfx::PointerShape::Hand);` på varje glaze-typ.
     // `resetCursor()` är en Call.
     {"glaze::Widget",        "cursor",        true},
+    // FLEX-VIKTEN — basens (`w.setFlexGrow(1);`), en andel av radens lediga
+    // plats i en Bar eller StackPanel.
+    {"glaze::Widget",        "flexGrow",      true},
 };
 
 // Fältnamnet finns NÅGONSTANS i tabellen — previewns generösa väg.

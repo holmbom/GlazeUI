@@ -16,7 +16,7 @@ namespace glaze {
 
 class Spacer : public Widget {
 public:
-    explicit Spacer(float g = 1.0f) : grow_(g) {}
+    explicit Spacer(float g = 1.0f) { setFlexGrow(g); }
 
     // TILLSTÅNDET är PRIVAT och byts via SETTRAR:
     // settern är den som INVALIDERAR, och utan den syns en tilldelning
@@ -26,17 +26,10 @@ public:
     // se kontraktet i widget.h.
 
     // Andel av barens lediga utrymme (delas med övriga växande barn efter
-    // vikt); 0 = bara den fasta bredden (width, logiska px).
-    void setGrow(float g)
-    {
-        if (grow_ == g)
-            return;
-        grow_ = g;
-        invalidate();
-    }
-    float grow() const { return grow_; }
-
-    float flexGrow() const override { return grow_; }
+    // vikt); 0 = bara den fasta bredden (width, logiska px). Samma vikt som
+    // basens `setFlexGrow` — två namn på ett tillstånd.
+    void setGrow(float g) { setFlexGrow(g); }
+    float grow() const { return flexGrow(); }
 
     // setProp-egenskaper: grow; resten (width m.fl.) tar basen.
     bool setProp(const std::string& key, const std::string& value) override;
@@ -44,9 +37,6 @@ public:
 protected:
     gfx::Sizef contentSize(const Ctx& c) const override;
     void draw(const Ctx&) override {}   // ingen ritning — luckan är pixlarna
-
-private:
-    float grow_ = 1.0f;
 };
 
 } // namespace glaze
