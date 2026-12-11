@@ -200,10 +200,20 @@ gfx::Color glyphColor(const Ctx& c, bool het, bool på)
 
 // ---------------------------------------------------------------- knapparna
 
-gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical)
+namespace {
+
+// ☰-knappens längd längs raden: en kvadrat, i en liggande rad en lutning till.
+float listLängd(const Ctx& c, const gfx::Rectf& b, bool vertical)
+{
+    return vertical ? b.w : b.h + c.style->tabSlant;
+}
+
+} // namespace
+
+gfx::Rectf tabArea(const Ctx& c, const gfx::Rectf& b, bool list, bool add, bool vertical)
 {
     const float tjock = vertical ? b.w : b.h;
-    const float före  = list ? tjock : 0.0f;
+    const float före  = list ? listLängd(c, b, vertical) : 0.0f;
     const float efter = add ? tjock : 0.0f;
     if (vertical)
         return gfx::Rectf{b.x, b.y + före, b.w,
@@ -211,12 +221,13 @@ gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical)
     return gfx::Rectf{b.x + före, b.y, std::max(0.0f, b.w - före - efter), b.h};
 }
 
-gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical)
+gfx::Rectf listRect(const Ctx& c, const gfx::Rectf& b, bool list, bool vertical)
 {
     if (!list)
         return gfx::Rectf{};
     const float tjock = vertical ? b.w : b.h;
-    return gfx::Rectf{b.x, b.y, tjock, tjock};
+    return vertical ? gfx::Rectf{b.x, b.y, tjock, tjock}
+                    : gfx::Rectf{b.x, b.y, listLängd(c, b, vertical), tjock};
 }
 
 gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
@@ -226,7 +237,7 @@ gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
     if (!add)
         return gfx::Rectf{};
     // Utan flikar börjar `+` där flikarnas yta börjar — efter ☰.
-    const gfx::Rectf yta = tabArea(b, list, add, vertical);
+    const gfx::Rectf yta = tabArea(c, b, list, add, vertical);
     if (vertical) {
         const float efter = tabs.empty() ? yta.y
                                          : tabs.back().y + tabs.back().h +
@@ -278,7 +289,9 @@ void drawListButton(const Ctx& c, const gfx::Rectf& r, bool het, bool nere,
 //           med kontur.
 //   CAD     ingen flikform — flikarna är rubriker i en rad, den valda bär
 //           accentstrecket (`tabMarkerW`) mot innehållet och texten i
-//           `accent`; hover `buttonHover`.
+//           `accent`; hover `buttonHover`. Med `raisedSelected`
+//           (menyfliksfältet) är den valda en platta i `windowBg` med texten
+//           i `text`, utan streck.
 //
 //   inaktiv  all text `textDim`, ingen hover, kanterna i `border` och Cads
 //            streck i `textDim`. Stängknappen syns på den valda fliken och den
@@ -397,12 +410,20 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
                     Pen{glyphColor(c, på && het, på), m.borderWidth});
     };
 
-    Draw::clip(c, s);
+    // En sned flik och strecket före den första lutar en halv lutning UT ur
+    // flikarnas yta — klippet tar med den, annars kapas strecket på mitten.
+    // Aldrig utanför widgeten: där ligger grannarnas pixlar.
+    const float      utanför = slantedRow(c, st.document) ? m.tabSlant / 2.0f : 0.0f;
+    const gfx::Rectf hel     = c.bounds();
+    const float      klippX0 = std::max(s.x - utanför, hel.x);
+    const float      klippX1 = std::min(s.x + s.w + utanför, hel.x + hel.w);
+    Draw::clip(c, {klippX0, s.y, std::max(0.0f, klippX1 - klippX0), s.h});
     // CADS DOKUMENTFLIKAR — parallellogram kant i kant på radens yta
     // (`drawRowSurface`, widgetens): den valda en sned yta i fönstrets färg med
     // fet rubrik i `text`, de andra rubriker i `textDim` skilda med ett snett
-    // streck, den tända en sned platta i `buttonHover`. En flik når en halv
-    // lutning in i grannarna, så två ytor möts längs samma sneda linje.
+    // streck i `panel` (svagt mot raden — det delar, det drar inte blicken),
+    // den tända en sned platta i `buttonHover`. En flik når en halv lutning in
+    // i grannarna, så två ytor möts längs samma sneda linje.
     if (slantedRow(c, st.document)) {
         const float sl   = m.tabSlant;
         auto        sned = [&](const gfx::Rectf& t) {
@@ -410,7 +431,7 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
         };
         auto streck = [&](float x, const gfx::Rectf& t) {
             Draw::line(c, x - sl / 2.0f, t.y + t.h, x + sl / 2.0f, t.y,
-                       Pen{på ? col.textDim : col.border, m.borderWidth});
+                       Pen{på ? col.panel : col.border, m.borderWidth});
         };
         for (int i = 0; i < n; ++i) {
             const gfx::Rectf& t = tabs[std::size_t(i)];
@@ -444,15 +465,18 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
     switch (c.ui) {
     case UI::Cad:
         for (int i = 0; i < n; ++i) {
-            const gfx::Rectf& t = tabs[std::size_t(i)];
+            const gfx::Rectf& t    = tabs[std::size_t(i)];
+            const bool        vald = i == st.selected;
             if (tänd(i))
                 Draw::rect(c, t, 0.0f, col.buttonHover);
-            if (i == st.selected)
+            if (vald && st.raisedSelected)
+                Draw::rect(c, t, 0.0f, col.windowBg);
+            else if (vald)
                 Draw::rect(c, streck(t), 0.0f, på ? col.accent : col.textDim);
-            rubrik(i, !på ? col.textDim
-                      : i == st.selected || innehåll[std::size_t(i)].accent
-                          ? col.accent
-                          : col.text);
+            rubrik(i, !på                                    ? col.textDim
+                      : innehåll[std::size_t(i)].accent      ? col.accent
+                      : vald && !st.raisedSelected           ? col.accent
+                                                             : col.text);
             stäng(i);
         }
         break;

@@ -1794,11 +1794,15 @@ public:
     // dock/anchors-vägen som vanligt. `resolve()` frågar den här.
     virtual bool placesChild(const Widget&) const { return placesChildren(); }
 
-    // Flex-vikt (Bar-flexen): hur stor andel av barens LEDIGA utrymme
-    // barnet suger upp utöver sin mätta bredd. 0 = ingen tillväxt
-    // (default); Spacer överrider med sin grow-vikt. Flera växande barn
-    // delar luckan efter vikt.
-    virtual float flexGrow() const { return 0.0f; }
+    // Flex-vikt (Bar-flexen och StackPanel): hur stor andel av radens LEDIGA
+    // utrymme barnet suger upp utöver sin mätta längd. 0 = ingen tillväxt
+    // (förval); flera växande barn delar luckan efter vikt. Vilken widget som
+    // helst får en vikt med `setFlexGrow` (en flikremsa som tar raden fram till
+    // nästa barn); Spacers grow-vikt är samma vikt.
+    virtual float flexGrow() const { return flexGrow_; }
+    // Negativt eller oändligt ⇒ `gfx::log` + orört. Ett setter-fält
+    // (`flikar.setFlexGrow(1);`), `setProp`-nyckeln `flexGrow`; syskonen läggs om.
+    void setFlexGrow(float weight);
 
     // Begär omritning av ENBART den här widgeten (per-widget-damage:
     // unionen av senast ritade ytan och den nya). Anropas när widgetens
@@ -3095,6 +3099,7 @@ private:
     // PEKARENS FORM — satt av appen, tom = `cursorAt`.
     // Fönstret läser den (friend) i `AppWindow::updateCursor`.
     std::optional<gfx::PointerShape> cursor_;
+    float                            flexGrow_ = 0.0f;   // setFlexGrow
     // RULLNINGENS RIKTNING — fyra bitpar, ett per (mus/
     // styrplatta × lodrätt/sidled): "satt" och "vänd". 0 = allt ärvs.
     std::uint8_t wheelInvert_ = 0;

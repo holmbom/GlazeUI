@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -125,6 +126,14 @@ bool Widget::setProp(const std::string& key, const std::string& value)
         setToolTip(value);
         return true;
     }
+    if (key == "flexGrow") {
+        float v = 0.0f;
+        if (!propparse::parseNumber(value, v))
+            gfx::log("Widget(%s): flexGrow '%s' är inget tal", name.c_str(), value.c_str());
+        else
+            setFlexGrow(v);
+        return true;
+    }
     if (key == "toolTipDescription") {
         setToolTipDescription(value);
         return true;
@@ -190,6 +199,20 @@ void Widget::resetCursor()
 {
     cursor_.reset();
     refreshPointer();
+}
+
+void Widget::setFlexGrow(float weight)
+{
+    if (!(weight >= 0.0f) || !std::isfinite(weight)) {
+        gfx::log("Widget(%s): setFlexGrow(%g) — en vikt är ett ändligt tal, 0 eller större", name.c_str(),
+                 double(weight));
+        return;
+    }
+    if (flexGrow_ == weight)
+        return;
+    flexGrow_ = weight;
+    invalidate();
+    relayoutSiblings();   // raden delar om sin lediga plats
 }
 
 void Widget::refreshPointer()

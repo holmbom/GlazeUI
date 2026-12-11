@@ -707,7 +707,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   builder bevarar visserligen raden opakt (regel 4), men den NYA måste
   kunna den. Drag-and-drop-paret (post 21) står som `{nullptr, "allowDrag"/
   "allowDrop", Bool}` — basens egenskaper, alltså varje typ, och Bool och
-  inte Raw eftersom värdet bara kan vara `true`/`false`. Tooltipen
+  inte Raw eftersom värdet bara kan vara `true`/`false`; flexvikten `{nullptr, "flexGrow", Number}`. Tooltipen
   (post 14) står som `{nullptr, "toolTip", Text}` (den rika: `toolTipDescription` Text, `toolTipImage` Raw) — samma textrad som
   `text`, så ett tr-värde visas UPPLÖST och skrivskyddat med id:t bredvid,
   precis som en översatt `text`. Pekaren (FONSTER_OCH_TIMER) står som

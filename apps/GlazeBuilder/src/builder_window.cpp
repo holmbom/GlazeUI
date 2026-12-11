@@ -118,6 +118,9 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
      "Arrow;IBeam;Hand;ResizeWE;ResizeNS;NotAllowed;Crosshair;Move;ClosedHand;"
      "Hidden;Wait",
      "gfx::PointerShape::"},
+    // FLEX-VIKTEN — basens, alla typer: en andel av radens lediga plats i en
+    // Bar eller StackPanel (0 = växer inte).
+    {nullptr, "flexGrow", FieldKind::Number, "", ""},
     // Widget-specifika
     {"glaze::Label",     "text",    FieldKind::Text, "", ""},
     {"glaze::Label",     "role",    FieldKind::Enum,

@@ -25,18 +25,21 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   Kommentarer, Lager, Block, Egenskaper med dialogstartare, Grupper, Verktyg,
   Urklipp och Vy — stora, mellanstora och små verktyg som i förlagan, texter på
   två rader (`"Lager-\negenskaper"`), FLER VERKTYG under gruppens ▾
-  (`setExpanderStart`) och Egenskapers tre rullgardiner för färg,
+  (`setExpanderStart` — Rita och Block små knappar i följd, Kommentarer fyra
+  stilrader med ikon och rullgardin i en vågrät `StackPanel`) och Egenskapers tre rullgardiner för färg,
   linjetjocklek och linjetyp; de andra flikarna tomma; den kontextuella
   Textredigerare dold tills en text redigeras; ritverktygen har RIKA tooltips —
   rubrik och beskrivning, Linje också en bild). Fönstret är 1680 brett, så
-  Start-flikens grupper står okollapsade. Dockningsytan `vard` (Egenskaper till
+  Start-flikens grupper står okollapsade. Filflikarna `filflikar` (☰ och `+`) tar
+  hela ytan under menyfliksfältet; på ritningssidan dockningsytan `vard`, med en
+  luft ovanför statusraden (`bottom`) (Egenskaper till
   vänster med kategorier, "Externa referenser" onålad vid vänsterkanten (ett
   stående handtag med titeln vriden, som fälls ut vid vila), Lager över
   Verktygspaletter till höger — med rubriken som stående remsa när den flyter
   (`setHeaderSide`) — paletten har stående flikar i ytterkanten (en
   `TabStrip` med `Alignment::Right`) och är en rullande `StackPanel` med fyra
   `Expander`-avsnitt (Rita, Ändra, Kommentarer och ett fällt Block), vart och
-  ett med en vågrät stapel ikonknappar), filflikarna med startsidan och ritningen (ritytan med
+  ett med en vågrät stapel ikonknappar), ritytan i huvudytan (med
   rutnät och huvudlinjer var femte i förlagans färger, X- och Y-axeln i lager 0,
   planlösningen som former i fem lager, vyetiketten som tre etiketter
   `[-]`/`[Ovan]`/`[2D-trådram]` som öppnar var sin meny, visningsfönstrets tre
@@ -45,7 +48,7 @@ appens ikon. Inga andra programs namn, logotyper eller ikoner.
   inställningarna, de senaste kommandona och historiken ▲ som glyfknappar med
   menyer, och fältet ljust med mörk text (`TextInput::setBackground`/`setColor`/
   `setPlaceholderColor`)) och statusraden — Modell/Layout-flikarna först (en
-  `TabStrip` med ☰ och `+`), koordinaterna till höger bredvid MODELL och
+  `TabStrip` med ☰ och `+` som växer fram till koordinaterna, `setFlexGrow`), koordinaterna till höger bredvid MODELL och
   lägesknapparna som glyfknappar (påslaget läge = en blå glyf).
   RITYTANS HUD är appens `onPaintOverlay` (`ritaHud`): hårkorset vid pekaren —
   ritytans pekare är dold (`setCursor(Hidden)`), overlayn ritas om vid varje

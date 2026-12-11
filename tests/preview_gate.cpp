@@ -2571,6 +2571,8 @@ const Vantad kVantadMatris[] = {
     // PEKAREN: basens — VARJE inbyggd WIDGET,
     // aldrig en komponent.
     {"glaze::Widget",        "cursor",        true},
+    // FLEX-VIKTEN: basens, som pekaren.
+    {"glaze::Widget",        "flexGrow",      true},
     // ETIKETT- OCH KNAPPFÄLT (skrivna OBEROENDE av
     // produktionstabellen): elva exakta. Knapparnas `color` står INTE här —
     // `setColor(std::optional)` är en anropssats (fallReq3).

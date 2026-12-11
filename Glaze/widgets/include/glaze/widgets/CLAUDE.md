@@ -756,7 +756,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   aldrig); en INAKTIV grid visas infälld och dämpad (`enabledChanged`,
   `expanded` orört). I Cad står varje kategori som ett BLOCK (stilens `gridCategoryGap`,
   `gridBlockInset`, `gridRowIndent` — 0 i Slate och Glaze): luft före kategorin, blocken in
-  från kanten och en remsa före namnen; kategoriraden fet med pilen till höger.
+  från kanten, linjerna fästa vid indraget och blockets högerkant; kategoriraden fet med pilen till höger.
   HÖJDEN ur de synliga raderna och luckorna (staplade gridar). Skriven
   gräns: gridden är inget tabbstopp. **KOLUMNERNA** (0 namnet, 1 värdet) har tabellernas lägen:
   `setColumnWidth`/`setColumnSizing` (förval namnet Manual med `gridNameW`, värdet Autosize; AutoMin
@@ -824,13 +824,13 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   visar sitt överflöd på eget sätt, och en remsa hade tagit barnens och
   greppets tryck (scrollbar_gate G). Privat `innerEdge()`
   ritar alla tre familjernas hårlinje mot INNEHÅLLET (`dock` avgör sidan;
-  ingen när den virtuella `drawsInnerEdge()` svarar false) i rollen `frame`,
-  och `isVertical()` är VIRTUELL; privat `fillBody()` ritar YTAN och rundar
+  ingen när `drawsInnerEdge()` svarar false eller baren har EGEN yta) i rollen `frame`,
+  och `isVertical()` är VIRTUELL; privat `fillBody()` ritar YTAN (`ownSurface`, annars `windowBg`) och rundar
   de ÖVRE hörnen enligt `topRadius()` (TopBar överrider, så namnlisten följer
   ett rundat fönsterhörn). `setProp`: height. **`innerEdgeInsets(c)`**
   (virtuell, PROGRAMIKON B3) är hårlinjens luckor — `{0, 0}` för en vanlig
   bar; TopBar överrider.
-- **`spacer.h`** — `Spacer`: grow-vikt-barnet (default 1) som passivt
+- **`spacer.h`** — `Spacer`: grow-vikt-barnet (default 1; basens `flexGrow`) som passivt
   sväljer barens lediga utrymme; `grow = 0` = FAST mellanrum, `width` eller
   utan satt mått stilens `spacerW` (`Bar::addGap`); tom `draw()`. `setProp`: grow.
 - **`caption_button.h`** — `CaptionButton`: fönsterknapparna min/max/close.
@@ -845,7 +845,7 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `drawGlyphs(pen, restoreFill)` (TECKNET, delat; `restoreFill` = det BAKOM knappen).
   INTE fokuserbar. `setProp`: kind/shape (`"style"` = äldre alias).
 - **`top_bar.h`** — `TopBar : Bar`, den RIKTIGA namnlisten: värdefältet
-  `AppWindow::topBar`, standardbarnen byggda vid `Chrome::Custom`. Bär menyer och
+  `AppWindow::topBar`, standardbarnen byggda vid `Chrome::Custom`; i Cad egen yta `titlebar`. Bär menyer och
   glyfer med `addStart`/`addEnd` (sidan är barnets `dock`), `setShowTitle` och `setCenterTitle` (titeln mitt i
   fönstret när den ryms där, annars mitt i luckan; av som förval);
   namngivna pekare `titleLabel`/
@@ -948,8 +948,8 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   knappar under flikarna, där varje grupp fäller ut sig själv; knappen växlar och en ▾ bredvid öppnar formmenyn.
   Kollapsens sista steg gör en grupp till en KNAPP (`RibbonGroup::kCollapsed`, bilden `setImg`, förval det första
   verktygets) som fäller ut gruppen under sig, lyft, utan glidning; högst en åt gången i fliken. FLER VERKTYG:
-  `setExpanderStart(barn)` flyttar verktygen från barnet till en utfällning under gruppen (Medium-rader), rubrikradens ▾
-  fäller ut och in, och knappnålen (`setExpanderPinned`, setter-fält) fäster den. Reglerna i headerna.
+  `setExpanderStart(barn)` flyttar verktygen till en utfällning från rubrikraden (knappar Small i följd, annat en rad);
+  ▾ fäller ut och in, utfälld i rubrikraden nederst bredvid knappnålen (`setExpanderPinned`). Reglerna i headerna.
 - **`status_bar.h`** — `StatusBar : Bar`, statusraden: Dock=Bottom i
   INNEHÅLLSYTAN, inga default-barn. Ett publikt VÄRDE-FÄLT på `AppWindow` —
   `window.statusBar` — skapat med fönstret, adopterat i konstruktorn och DOLT

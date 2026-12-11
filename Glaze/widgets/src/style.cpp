@@ -379,8 +379,8 @@ constexpr Style kSlateRegular{
     /* toolArrowW      */ 14.0f,  // pilens tecken (7) med luft på var sida
     /* toolArrowGlyph  */ 7.0f,   // ett snäpp under dockGlyph (8): pilen
                                   // står bredvid en ikon och ska inte ta över
-    /* dockDropShare   */ 0.33f,  // en tredjedel: en liten cell har
-                                  // alltid en mitt att släppa en flik i
+    /* dockDropShare   */ 0.33f,  // en tredjedel: ovanför, en flik, nedanför
+                                  // lika stora — och en cell har alltid en mitt
 
     // ---- Färgrutan, datumet och statuspanelen. SIST i tabellen, precis som fälten.
     /* colorCheckerCell */ 5.0f,   // färgrutan (inset 4 i ett ~27 px fält)
@@ -813,7 +813,7 @@ constexpr Style kCadRegular = [] {
 
     // ---- Egenskapslistans KATEGORIBLOCK, som ett ritprograms palett: varje
     // kategori ett eget block med luft emellan, blocken in från kanten med
-    // Cads golv, och en remsa före namnen som visar vilket block raden hör till.
+    // Cads golv, och ett indrag före namnen där blockets linjer fäster.
     m.gridCategoryGap = 4.0f;    // = gapS i Cad
     m.gridBlockInset  = 4.0f;    // = Cads golv (UI_GUIDELINES)
     m.gridRowIndent   = 14.0f;   // = tableCategoryIndent: en kategoris rader står

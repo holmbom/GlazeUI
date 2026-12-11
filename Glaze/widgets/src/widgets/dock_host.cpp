@@ -1652,8 +1652,10 @@ DockHost::Drop DockHost::dropAt(const Ctx& hc, const DockPanel& dragged,
     const float        ly = Draw::localY(hc, r, y);
     const auto&        m  = *hc.style;
 
-    // ÖVER EN PANEL: en sidozon inom `dockDropZone` från cellens kant (som
-    // mest andelen `dockDropShare` av sidan), annars en flik.
+    // ÖVER EN PANEL: den övre och nedre zonen är var sin andel `dockDropShare`
+    // av cellens höjd (en tredjedel: ovanför · en flik över hela · nedanför),
+    // så man slipper dra ända till kanten; sidozonerna inom `dockDropZone` från
+    // kanten (som mest samma andel av bredden). Annars en flik.
     for (const DockGeometry::Cell& cell : g.cells) {
         const gfx::Rectf& k = cell.rect;
         if (!k.contains(lx, ly))
@@ -1661,7 +1663,7 @@ DockHost::Drop DockHost::dropAt(const Ctx& hc, const DockPanel& dragged,
         if (cell.shown == &dragged)
             return Drop{};   // över panelen själv — en ryckning dockar inget
         const float zx = std::min(m.dockDropZone, k.w * m.dockDropShare);
-        const float zy = std::min(m.dockDropZone, k.h * m.dockDropShare);
+        const float zy = k.h * m.dockDropShare;
         const std::pair<float, Dock> avstånd[] = {
             {zx - (lx - k.x), Dock::Left},
             {zx - (k.x + k.w - lx), Dock::Right},

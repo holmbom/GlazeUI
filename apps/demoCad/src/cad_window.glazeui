@@ -110,8 +110,11 @@ void CadWindow::initializeComponent()
     layoutFlikar.setShowAddButton(true);
     layoutFlikar.setShowListButton(true);
     layoutFlikar.setAlignment(glaze::TabStrip::Alignment::Bottom);
+    layoutFlikar.setFlexGrow(1);
 
-    statusFyll.name = "statusFyll";
+    statusLuft.name = "statusLuft";
+    statusLuft.setGrow(0);
+    statusLuft.width = 24;
 
     koordinater.name = "koordinater";
     koordinater.setText("1250.0000, 800.0000, 0.0000");
@@ -254,15 +257,58 @@ void CadWindow::initializeComponent()
     spline.setImg(glaze::stockIcon(glaze::StockIcon::Spline, 16, glaze::IconStyle::Auto));
     spline.setToolTip("Spline");
 
+    konstruktionslinje.name = "konstruktionslinje";
+    konstruktionslinje.setText("Konstruktionslinje");
+    konstruktionslinje.setImg(glaze::stockIcon(glaze::StockIcon::Line, 16, glaze::IconStyle::Auto));
+    konstruktionslinje.setToolTip("Konstruktionslinje");
+
+    straale.name = "straale";
+    straale.setText("Stråle");
+    straale.setImg(glaze::stockIcon(glaze::StockIcon::ArrowUpRight, 16, glaze::IconStyle::Auto));
+    straale.setToolTip("Stråle");
+
     punkt.name = "punkt";
     punkt.setText("Punkt");
     punkt.setImg(glaze::stockIcon(glaze::StockIcon::Point, 16, glaze::IconStyle::Auto));
     punkt.setToolTip("Punkt");
 
+    dela.name = "dela";
+    dela.setText("Dela");
+    dela.setImg(glaze::stockIcon(glaze::StockIcon::SnapMidpoint, 16, glaze::IconStyle::Auto));
+    dela.setToolTip("Dela");
+
+    region.name = "region";
+    region.setText("Region");
+    region.setImg(glaze::stockIcon(glaze::StockIcon::Area, 16, glaze::IconStyle::Auto));
+    region.setToolTip("Region");
+
+    grans.name = "grans";
+    grans.setText("Gräns");
+    grans.setImg(glaze::stockIcon(glaze::StockIcon::Shape, 16, glaze::IconStyle::Auto));
+    grans.setToolTip("Gräns");
+
+    maskering.name = "maskering";
+    maskering.setText("Maskering");
+    maskering.setImg(glaze::stockIcon(glaze::StockIcon::Eraser, 16, glaze::IconStyle::Auto));
+    maskering.setToolTip("Maskering");
+
+    spiral.name = "spiral";
+    spiral.setText("Spiral");
+    spiral.setImg(glaze::stockIcon(glaze::StockIcon::RotateClockwise, 16, glaze::IconStyle::Auto));
+    spiral.setToolTip("Spiral");
+
+    ring.name = "ring";
+    ring.setText("Ring");
+    ring.setImg(glaze::stockIcon(glaze::StockIcon::Torus, 16, glaze::IconStyle::Auto));
+    ring.setToolTip("Ring");
+
     revisionsmoln.name = "revisionsmoln";
     revisionsmoln.setText("Revisionsmoln");
     revisionsmoln.setImg(glaze::stockIcon(glaze::StockIcon::RevisionCloud, 16, glaze::IconStyle::Auto));
     revisionsmoln.setToolTip("Revisionsmoln");
+    revisionsmoln.addItem({}, "Rektangulärt");
+    revisionsmoln.addItem({}, "Polygonalt");
+    revisionsmoln.addItem({}, "Frihand");
 
     andraGrupp.name = "andraGrupp";
     andraGrupp.setText("Ändra");
@@ -408,15 +454,65 @@ void CadWindow::initializeComponent()
     tabell.setImg(glaze::stockIcon(glaze::StockIcon::Table, 16, glaze::IconStyle::Auto));
     tabell.setToolTip("Tabell");
 
-    mittmarkering.name = "mittmarkering";
-    mittmarkering.setText("Mittmarkering");
-    mittmarkering.setImg(glaze::stockIcon(glaze::StockIcon::SnapCenter, 16, glaze::IconStyle::Auto));
-    mittmarkering.setToolTip("Mittmarkering");
+    textstilRad.name = "textstilRad";
+    textstilRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    textstilRad.setSpacing(glaze::Gap::XS);
+    textstilRad.setBackground(gfx::Color{0, 0, 0, 0});
 
-    textstil.name = "textstil";
-    textstil.setText("Textstil");
-    textstil.setImg(glaze::stockIcon(glaze::StockIcon::Font, 16, glaze::IconStyle::Auto));
-    textstil.setToolTip("Textstil");
+    textstilIkon.name = "textstilIkon";
+    textstilIkon.setImg(glaze::stockIcon(glaze::StockIcon::Font, 16, glaze::IconStyle::Auto));
+    textstilIkon.setToolTip("Textstil");
+    textstilIkon.setGlyphOnly(true);
+
+    textstilVal.name = "textstilVal";
+    textstilVal.setItems({"Standard", "Annotativ"});
+    textstilVal.setSelectedIndex(0);
+    textstilVal.setFlexGrow(1);
+
+    mattstilRad.name = "mattstilRad";
+    mattstilRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    mattstilRad.setSpacing(glaze::Gap::XS);
+    mattstilRad.setBackground(gfx::Color{0, 0, 0, 0});
+
+    mattstilIkon.name = "mattstilIkon";
+    mattstilIkon.setImg(glaze::stockIcon(glaze::StockIcon::Dimension, 16, glaze::IconStyle::Auto));
+    mattstilIkon.setToolTip("Måttstil");
+    mattstilIkon.setGlyphOnly(true);
+
+    mattstilVal.name = "mattstilVal";
+    mattstilVal.setItems({"Standard", "Annotativ"});
+    mattstilVal.setSelectedIndex(0);
+    mattstilVal.setFlexGrow(1);
+
+    hanvisningsstilRad.name = "hanvisningsstilRad";
+    hanvisningsstilRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    hanvisningsstilRad.setSpacing(glaze::Gap::XS);
+    hanvisningsstilRad.setBackground(gfx::Color{0, 0, 0, 0});
+
+    hanvisningsstilIkon.name = "hanvisningsstilIkon";
+    hanvisningsstilIkon.setImg(glaze::drawnIcon("Hänvisning", 16, glaze::IconStyle::Auto));
+    hanvisningsstilIkon.setToolTip("Hänvisningsstil");
+    hanvisningsstilIkon.setGlyphOnly(true);
+
+    hanvisningsstilVal.name = "hanvisningsstilVal";
+    hanvisningsstilVal.setItems({"Standard", "Annotativ"});
+    hanvisningsstilVal.setSelectedIndex(0);
+    hanvisningsstilVal.setFlexGrow(1);
+
+    tabellstilRad.name = "tabellstilRad";
+    tabellstilRad.setOrientation(glaze::StackPanel::Orientation::Horizontal);
+    tabellstilRad.setSpacing(glaze::Gap::XS);
+    tabellstilRad.setBackground(gfx::Color{0, 0, 0, 0});
+
+    tabellstilIkon.name = "tabellstilIkon";
+    tabellstilIkon.setImg(glaze::stockIcon(glaze::StockIcon::Table, 16, glaze::IconStyle::Auto));
+    tabellstilIkon.setToolTip("Tabellstil");
+    tabellstilIkon.setGlyphOnly(true);
+
+    tabellstilVal.name = "tabellstilVal";
+    tabellstilVal.setItems({"Standard"});
+    tabellstilVal.setSelectedIndex(0);
+    tabellstilVal.setFlexGrow(1);
 
     lagerGrupp.name = "lagerGrupp";
     lagerGrupp.setText("Lager");
@@ -498,6 +594,33 @@ void CadWindow::initializeComponent()
     definieraAttribut.setText("Definiera attribut");
     definieraAttribut.setImg(glaze::stockIcon(glaze::StockIcon::Tag, 16, glaze::IconStyle::Auto));
     definieraAttribut.setToolTip("Definiera attribut");
+
+    hanteraAttribut.name = "hanteraAttribut";
+    hanteraAttribut.setText("Hantera attribut");
+    hanteraAttribut.setImg(glaze::stockIcon(glaze::StockIcon::Settings, 16, glaze::IconStyle::Auto));
+    hanteraAttribut.setToolTip("Hantera attribut");
+
+    synkAttribut.name = "synkAttribut";
+    synkAttribut.setText("Synkronisera attribut");
+    synkAttribut.setImg(glaze::stockIcon(glaze::StockIcon::Sync, 16, glaze::IconStyle::Auto));
+    synkAttribut.setToolTip("Synkronisera attribut");
+
+    blockredigerare.name = "blockredigerare";
+    blockredigerare.setText("Blockredigerare");
+    blockredigerare.setImg(glaze::stockIcon(glaze::StockIcon::Edit, 16, glaze::IconStyle::Auto));
+    blockredigerare.setToolTip("Blockredigerare");
+    blockredigerare.addItem({}, "Redigera block");
+    blockredigerare.addItem({}, "Referens på plats");
+
+    skrivBlock.name = "skrivBlock";
+    skrivBlock.setText("Skriv block");
+    skrivBlock.setImg(glaze::stockIcon(glaze::StockIcon::Save, 16, glaze::IconStyle::Auto));
+    skrivBlock.setToolTip("Skriv block till fil");
+
+    basPunkt.name = "basPunkt";
+    basPunkt.setText("Baspunkt");
+    basPunkt.setImg(glaze::stockIcon(glaze::StockIcon::Crosshair, 16, glaze::IconStyle::Auto));
+    basPunkt.setToolTip("Sätt baspunkt");
 
     egenskapGrupp.name = "egenskapGrupp";
     egenskapGrupp.setText("Egenskaper");
@@ -657,8 +780,56 @@ void CadWindow::initializeComponent()
     textFlik.setContextual(true);
     textFlik.hide();
 
+    filflikar.name = "filflikar";
+    filflikar.setSelectedIndex(1);
+    filflikar.setClosable(true);
+    filflikar.setShowAddButton(true);
+    filflikar.setShowListButton(true);
+    filflikar.dock = glaze::Dock::Fill;
+
+    startSida.name = "startSida";
+    startSida.setText("Start");
+
+    startRubrik.name = "startRubrik";
+    startRubrik.setText("Kom igång");
+    startRubrik.setRole(glaze::Label::Role::Heading);
+    startRubrik.x = 24;
+    startRubrik.y = 24;
+
+    startText.name = "startText";
+    startText.setText("Skapa en ny ritning eller öppna en befintlig.");
+    startText.setRole(glaze::Label::Role::Dim);
+    startText.x = 24;
+    startText.anchorTop = {"startRubrik", 4};
+
+    nyRitning.name = "nyRitning";
+    nyRitning.setText("Ny ritning");
+    nyRitning.x = 24;
+    nyRitning.anchorTop = {"startText", 16};
+
+    oppnaRitning.name = "oppnaRitning";
+    oppnaRitning.setText("Öppna ritning…");
+    oppnaRitning.x = 24;
+    oppnaRitning.anchorTop = {"nyRitning", 8};
+
+    senasteRubrik.name = "senasteRubrik";
+    senasteRubrik.setText("Senaste dokument");
+    senasteRubrik.x = 24;
+    senasteRubrik.anchorTop = {"oppnaRitning", 24};
+
+    senasteLista.name = "senasteLista";
+    senasteLista.setItems({"Planritning A", "Fasad söder", "Situationsplan", "Detalj trappa"});
+    senasteLista.width = 320;
+    senasteLista.height = 120;
+    senasteLista.x = 24;
+    senasteLista.anchorTop = {"senasteRubrik", 8};
+
+    ritningSida.name = "ritningSida";
+    ritningSida.setText("Ritning1*");
+
     vard.name = "vard";
-    vard.dock = glaze::Dock::Fill;
+    vard.anchors = {true, true, true, true};
+    vard.bottom = 4;
 
     egenskaper.name = "egenskaper";
     egenskaper.setText("EGENSKAPER");
@@ -910,51 +1081,6 @@ void CadWindow::initializeComponent()
 
     dokument.name = "dokument";
 
-    filflikar.name = "filflikar";
-    filflikar.setSelectedIndex(1);
-    filflikar.setClosable(true);
-    filflikar.dock = glaze::Dock::Fill;
-
-    startSida.name = "startSida";
-    startSida.setText("Start");
-
-    startRubrik.name = "startRubrik";
-    startRubrik.setText("Kom igång");
-    startRubrik.setRole(glaze::Label::Role::Heading);
-    startRubrik.x = 24;
-    startRubrik.y = 24;
-
-    startText.name = "startText";
-    startText.setText("Skapa en ny ritning eller öppna en befintlig.");
-    startText.setRole(glaze::Label::Role::Dim);
-    startText.x = 24;
-    startText.anchorTop = {"startRubrik", 4};
-
-    nyRitning.name = "nyRitning";
-    nyRitning.setText("Ny ritning");
-    nyRitning.x = 24;
-    nyRitning.anchorTop = {"startText", 16};
-
-    oppnaRitning.name = "oppnaRitning";
-    oppnaRitning.setText("Öppna ritning…");
-    oppnaRitning.x = 24;
-    oppnaRitning.anchorTop = {"nyRitning", 8};
-
-    senasteRubrik.name = "senasteRubrik";
-    senasteRubrik.setText("Senaste dokument");
-    senasteRubrik.x = 24;
-    senasteRubrik.anchorTop = {"oppnaRitning", 24};
-
-    senasteLista.name = "senasteLista";
-    senasteLista.setItems({"Planritning A", "Fasad söder", "Situationsplan", "Detalj trappa"});
-    senasteLista.width = 320;
-    senasteLista.height = 120;
-    senasteLista.x = 24;
-    senasteLista.anchorTop = {"senasteRubrik", 8};
-
-    ritningSida.name = "ritningSida";
-    ritningSida.setText("Ritning1*");
-
     rityta.name = "rityta";
     rityta.setBackground(gfx::Color{33, 40, 48, 255});
     rityta.setFlat(true);
@@ -1140,7 +1266,7 @@ void CadWindow::initializeComponent()
     topBar.adopt(sokKnapp);
     topBar.adopt(hjalpKnapp);
     statusBar.adopt(layoutFlikar);
-    statusBar.adopt(statusFyll);
+    statusBar.adopt(statusLuft);
     statusBar.adopt(koordinater);
     statusBar.adopt(modellKnapp);
     statusBar.adopt(rutnatKnapp);
@@ -1163,7 +1289,15 @@ void CadWindow::initializeComponent()
     ritaGrupp.adopt(ellips);
     ritaGrupp.adopt(skraffering);
     ritaGrupp.adopt(spline);
+    ritaGrupp.adopt(konstruktionslinje);
+    ritaGrupp.adopt(straale);
     ritaGrupp.adopt(punkt);
+    ritaGrupp.adopt(dela);
+    ritaGrupp.adopt(region);
+    ritaGrupp.adopt(grans);
+    ritaGrupp.adopt(maskering);
+    ritaGrupp.adopt(spiral);
+    ritaGrupp.adopt(ring);
     ritaGrupp.adopt(revisionsmoln);
     startFlik.adopt(andraGrupp);
     andraGrupp.adopt(flytta);
@@ -1186,8 +1320,18 @@ void CadWindow::initializeComponent()
     kommentarGrupp.adopt(linjart);
     kommentarGrupp.adopt(hanvisning);
     kommentarGrupp.adopt(tabell);
-    kommentarGrupp.adopt(mittmarkering);
-    kommentarGrupp.adopt(textstil);
+    kommentarGrupp.adopt(textstilRad);
+    textstilRad.adopt(textstilIkon);
+    textstilRad.adopt(textstilVal);
+    kommentarGrupp.adopt(mattstilRad);
+    mattstilRad.adopt(mattstilIkon);
+    mattstilRad.adopt(mattstilVal);
+    kommentarGrupp.adopt(hanvisningsstilRad);
+    hanvisningsstilRad.adopt(hanvisningsstilIkon);
+    hanvisningsstilRad.adopt(hanvisningsstilVal);
+    kommentarGrupp.adopt(tabellstilRad);
+    tabellstilRad.adopt(tabellstilIkon);
+    tabellstilRad.adopt(tabellstilVal);
     startFlik.adopt(lagerGrupp);
     lagerGrupp.adopt(lagerKnapp);
     lagerGrupp.adopt(lagerVal);
@@ -1203,6 +1347,11 @@ void CadWindow::initializeComponent()
     blockGrupp.adopt(redigeraBlock);
     blockGrupp.adopt(redigeraAttribut);
     blockGrupp.adopt(definieraAttribut);
+    blockGrupp.adopt(hanteraAttribut);
+    blockGrupp.adopt(synkAttribut);
+    blockGrupp.adopt(blockredigerare);
+    blockGrupp.adopt(skrivBlock);
+    blockGrupp.adopt(basPunkt);
     startFlik.adopt(egenskapGrupp);
     egenskapGrupp.adopt(matchaEgenskaper);
     egenskapGrupp.adopt(fargIkon);
@@ -1237,7 +1386,16 @@ void CadWindow::initializeComponent()
     menyband.adopt(utdataFlik);
     menyband.adopt(samarbetaFlik);
     menyband.adopt(textFlik);
-    root().adopt(vard);
+    root().adopt(filflikar);
+    filflikar.adopt(startSida);
+    startSida.adopt(startRubrik);
+    startSida.adopt(startText);
+    startSida.adopt(nyRitning);
+    startSida.adopt(oppnaRitning);
+    startSida.adopt(senasteRubrik);
+    startSida.adopt(senasteLista);
+    filflikar.adopt(ritningSida);
+    ritningSida.adopt(vard);
     vard.adopt(egenskaper);
     egenskaper.adopt(urvalsRad);
     urvalsRad.adopt(urvalByt);
@@ -1280,16 +1438,7 @@ void CadWindow::initializeComponent()
     blockRad.adopt(palBlock);
     blockRad.adopt(palInfoga);
     vard.adopt(dokument);
-    dokument.adopt(filflikar);
-    filflikar.adopt(startSida);
-    startSida.adopt(startRubrik);
-    startSida.adopt(startText);
-    startSida.adopt(nyRitning);
-    startSida.adopt(oppnaRitning);
-    startSida.adopt(senasteRubrik);
-    startSida.adopt(senasteLista);
-    filflikar.adopt(ritningSida);
-    ritningSida.adopt(rityta);
+    dokument.adopt(rityta);
     rityta.adopt(vyMinus);
     rityta.adopt(vyRiktning);
     rityta.adopt(vyStil);
@@ -1321,7 +1470,7 @@ void CadWindow::initializeComponent()
 
     kommentarGrupp.setItemSize(textKnapp, glaze::RibbonSize::Large);
     kommentarGrupp.setItemSize(mattKnapp, glaze::RibbonSize::Large);
-    kommentarGrupp.setExpanderStart(mittmarkering);
+    kommentarGrupp.setExpanderStart(textstilRad);
 
     lagerGrupp.setItemSize(lagerKnapp, glaze::RibbonSize::Large);
     lagerGrupp.setExpanderStart(lagerAv);

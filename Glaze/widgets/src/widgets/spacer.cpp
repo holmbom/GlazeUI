@@ -22,7 +22,7 @@ gfx::Sizef Spacer::contentSize(const Ctx& c) const
     switch (c.ui) {
     case UI::Slate:
     default:
-        if (grow_ > 0.0f)
+        if (flexGrow() > 0.0f)
             return gfx::Sizef{width, height};
         return gfx::Sizef{width > 0.0f ? width : c.style->spacerW,
                           height > 0.0f ? height : c.style->spacerW};

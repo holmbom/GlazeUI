@@ -258,7 +258,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   dereferenserad efter borttagningen) avgör om indexet följer sidan. `selectFromUser` har DataGridens
   ordning — tillståndet, omritningen, handlern SIST. **RITNINGEN**: ramen här (Slate/Glaze ÖPPEN under den
   valda fliken med `Draw::frameGap` — luckan är flikens INSIDA, mellan dess sidlinjer, så hörnen sluts; Cad
-  en hel hårlinje), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
+  ingen ram, sidan i `windowBg`), flikarna i flikraden (`tabrow::drawTabs` — formen per familj, rubrikerna, ✕). Ingen
   fokusring. `TabPage::draw` ritar bara Panels ram med `border`. **`setPages`** prövar ALLA sidor
   (`subtreeHasOpenPopup` + `menuPresentationHostedIn`) FÖRE mutationen, släpper dem med `unadopt` och skriver
   tillbaka det LAGRADE valet före `syncPages`. Grind: `tests/tab_gate.cpp`.
@@ -690,7 +690,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   **KATEGORIBLOCKEN** (Cad): `rebuildVisible` räknar luckorna (`gaps_`), och
   `rowTop`/`rowsHeight` är EN sanning för raderna, scrollen, höjden, editorns plats
   och `contentExtent`; en rad är blockets bredd och `nameX` namnets början efter
-  remsan. Cads yta är `windowBg` (paletten), utan ram när blocken står fritt.
+  indraget (`categoryBlocks`: linjen upp vid indraget och blockets högerkant). Cads yta är `windowBg`, utan ram.
   **STYCKEFORMEN** `addRow(Row)`/`setRow(i, Row)`/
   `setRowEnabled`/`setExpanded` — index utanför ⇒ `gfx::log` + no-op;
   `setProp` har inga egna nycklar och lämnar allt till `Panel::setProp`.
@@ -738,15 +738,14 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vägen står bit-identisk. **REN RAD** (REQ8 25, `plain_`): `draw()` återvänder före `switch` och `crossSpan` ger barnet sitt mätta tvärmått centrerat i baren (utan eget mått hela baren) — i båda riktningarna. **LUCKAN MELLAN BARNEN** (`childGap`, post 11)
   läggs bara mellan två SYNLIGA barn och räknas in i pass 1:s fasta summa, så
   en Spacer slutar exakt vid innerkanten (`toolbar_gate` har ett handräknat
-  Bar-facit). Ritningen är EN rad: ytan i **`windowBg`** via **`fillBody()`**,
+  Bar-facit). Ritningen är EN rad: ytan via **`fillBody()`** — barens **`ownSurface`** (namnlisten i Cad), annars **`windowBg`** —,
   som rundar de ÖVRE hörnen enligt `topRadius()` (0 för en vanlig bar,
   fönstrets radie för TopBar; den nedre halvan fylls fyrkantigt igen —
   `Draw::rect` har en radie per FYRKANT), och defaulthöjden är `barHeight`.
   **Alla tre** ritar **`innerEdge()`** — hårlinjen mot INNEHÅLLET (`dock`
-  avgör sidan; ingen när `drawsInnerEdge()` svarar false) — i rollen
-  **`frame`**: en FÖNSTER-linje, inte KONTROLLENS `border`. **ALLA TRE
-  fyller `windowBg`** (CaptionButton kräver en fylld bar). Riktningen är den
-  VIRTUELLA `isVertical()`. Spacer är bara grow-vikten — tom `draw()`.
+  avgör sidan; ingen när `drawsInnerEdge()` svarar false eller baren har egen yta) — i rollen
+  **`frame`**: en FÖNSTER-linje, inte KONTROLLENS `border`. **ALLA TRE fyller** (CaptionButton kräver en fylld
+  bar). Riktningen är den VIRTUELLA `isVertical()`. Spacer är bara grow-vikten (basens `flexGrow`) — tom `draw()`.
 - **`caption_button.cpp`** — kind/shape/restoreGlyph + setProp (alla tre
   nycklarna har en gren — settertabellen och previewn kräver det); klicket är
   basens `clicked()` → onClick. **`drawCapsule` ligger FÖRE `switch (c.ui)`**
@@ -767,8 +766,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   hårlinje `border` · Cad ingen platta, bara en hårlinjeruta vid
   hover) ritas av respektive gren, glyfen av den gemensamma metoden.
   `restoreFill` är det som ligger BAKOM knappen och som återställ-glyfens
-  främre ruta fylls med — `titlebar` i Slate/Glaze, **`windowBg` i
-  Cad** vars bar är fylld i just den. Får den fel värde blir det en
+  främre ruta fylls med — `titlebar` i Slate/Glaze, i **Cad barens egen
+  yta** (`barensYta` → `Bar::ownSurface`), annars `windowBg`. Får den fel värde blir det en
   färgplätt mitt i namnlisten; bar.cpp och den här filen är ETT paket.
   TRAFIKLJUSEN ritas likadant i alla tre — de speglar en macOS-KONVENTION,
   och en gul ring betyder inte "minimera".
@@ -903,7 +902,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   (`fokusmål`). `childFocusChanged` invaliderar fältet; `enabledChanged` för vidare till knappen.
 - **`ribbon.cpp`** / **`ribbon_tab.cpp`** / **`ribbon_group.cpp`** — MENYFLIKSFÄLTET. Fältet: flikraden genom
   `tabrow::drawTabs` (de synliga flikarna, kontextuella i `accent`), innehållets yta (`drawSurface` — `panel`, i Cad
-  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze, minimeringsknappen och den stora
+  `windowBg`), linjen under raden ÖPPEN under den valda fliken i Slate/Glaze (Cad: raden i `titlebar` utan
+  linje, den valda fliken en platta — `State::raisedSelected`), minimeringsknappen och den stora
   programikonens plats (`appIcon.rowBeside() == this`). UTFÄLLNINGEN i det minimerade fältet: `setFlyout(öppen, glid)`
   är EN väg (trycket, Escape, `openFlyout`/`closeFlyout`, minimeringen), `syncLift` lyfter den valda fliken medan den är
   ute eller på väg (`RibbonTab::liftFor`, friend), `flyoutCheck` är lämna-prövningen (`overlay_watch.h`: pekaren
@@ -916,8 +916,8 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   `kCollapsed`. Den HOPFÄLLDA gruppen: `isCollapsed(c)` läses ur gruppens egen innerbredd (aldrig ur `childArea`),
   `childArea` är tom inne och utfällningens innerrekt ute (`flyoutLocal`, klämd mot flikens högerkant), så verktygen
   läser nivå 0 där; `setOpen` lyfter gruppen och fäller in syskonen, `leaveCheck`/`frameStep` fäller in. FLER VERKTYG:
-  `inSlide` (startbarnet och framåt) hoppas över i `layout`, placeras som rader under ramen (`boxLocal` — gruppen eller
-  den hopfällda utfällningen) och läser alltid Medium; `slideLocal`, `moreRect`, `pinRect` är EN geometri för ritning,
+  `inSlide` (startbarnet och framåt) hoppas över i `layout` och placeras av `slideLayout` från ramens rubrikrad (knappar
+  Small i följd, annat en rad); `slideLocal`, `moreRect` (utfälld i rubrikraden nederst), `pinRect` är EN geometri för ritning,
   träff och klipp (`clipRect` når raderna); `syncLift` lyfter för båda utfällningarna. Gruppen: `layout(c, nivå)` är EN sanning för
   placeringen, `widthAt` och formen, och nivån läses ur bredden — inget sparas mellan placeringen och ritningen.
   Grind: `ribbon_gate`; galleriets grupp 31 har satta gruppbredder (nivåmätningen).

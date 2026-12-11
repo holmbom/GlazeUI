@@ -325,7 +325,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     sanning för ritning, hit-test och damage — samt flex-paret `placesChildren()`/
     `placeChild()` (+ `placesChild(barn)`, REQ8 14: per barn — ritytans förankrade) (en container som PLACERAR sina barn själv — Bar;
     `resolve()` frågar föräldern först, barnets dock/anchors ignoreras då)
-    och `flexGrow()` (Spacers grow-vikt; 0 = växer inte).
+    och `flexGrow()` (`setFlexGrow` på varje widget, Spacers grow är samma vikt; 0 = växer inte).
     **Egenskaper:** `setProp(key, value) → bool` (nyckel/värde-text —
     builderns modell-/preview-väg; basen tar size/pos/dock/anchor/right/
     bottom/visible/enabled; subklass overridar + anropar basen sist;
