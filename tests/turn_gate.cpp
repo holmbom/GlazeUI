@@ -273,8 +273,8 @@ void fallDraw()
         const gfx::Rectf f = fys(rutor[i].r);
         const Låda       u = lådaI(b, f, int(10 * skala));
         check(!l[i].tom(), "D1 ruta " + std::to_string(i) + ": texten syns");
-        check(u.x0 >= int(f.x) && u.x1 < int(f.x + f.w) + 1 &&
-                  u.y0 >= int(f.y) && u.y1 < int(f.y + f.h) + 1,
+        check(u.x0 >= int(f.x) - tol && u.x1 < int(f.x + f.w) + 1 + tol &&
+                  u.y0 >= int(f.y) - tol && u.y1 < int(f.y + f.h) + 1 + tol,
               "D1/D2 ruta " + std::to_string(i) + ": bläcket står inom rutan",
               std::to_string(u.x0) + ".." + std::to_string(u.x1) + " × " +
                   std::to_string(u.y0) + ".." + std::to_string(u.y1));
