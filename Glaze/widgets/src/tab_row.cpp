@@ -4,6 +4,7 @@
 
 #include "tab_row.h"
 
+#include "glaze/app_window.h"
 #include "glaze/stock_icon.h"
 
 #include "row_icon.h"
@@ -495,6 +496,51 @@ void drawTabs(const Ctx& c, const gfx::Rectf& s,
         break;
     }
     Draw::endClip(c);
+}
+
+void openListMenu(Widget& ägare, Menu& meny, bool& öppen,
+                  const std::vector<ListEntry>& flikar, int vald,
+                  const std::function<void(int)>& välj, const gfx::Rectf& ankare,
+                  const std::function<bool()>& lever)
+{
+    const AppWindow* f = ägare.appWindow();
+    if (öppen || !ägare.isEnabled() || flikar.empty() || !f || !f->isOpen())
+        return;
+    meny.items.clear();
+    for (int i = 0; i < int(flikar.size()); ++i) {
+        MenuItem& post = meny.addRadio(flikar[std::size_t(i)].text, i == vald);
+        post.icon      = flikar[std::size_t(i)].img;
+        post.onClick   = [välj, i] { välj(i); };
+    }
+    öppen = true;   // FÖRE öppningen — en gammal kedja stängs synkront
+    meny.popupAtRect(ägare, ankare);
+    if (!lever())
+        return;   // öppningen stängde andra popuper, och en handler rev ägaren
+    if (!meny.isOpen())
+        öppen = false;
+    ägare.invalidate();
+}
+
+void closeListMenu(Widget& ägare, Menu& meny, bool& öppen)
+{
+    if (!öppen)
+        return;
+    meny.close();   // uppskjutet
+    öppen = false;
+    ägare.invalidate();
+}
+
+// Kedjan stängd (ett val, Escape, ett klick utanför): flaggan släcks bara när
+// INGEN kedja lever (verktygsknappens regel — en gammal kedja som rivs när en
+// ny öppnas får inte släcka den nya).
+void bevakaListMenu(Widget& ägare, Menu& meny, bool& öppen)
+{
+    meny.onChainClosed = [&ägare, &meny, &öppen] {
+        if (öppen && !meny.isOpen()) {
+            öppen = false;
+            ägare.invalidate();
+        }
+    };
 }
 
 } // namespace glaze::tabrow

@@ -1,8 +1,10 @@
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "glaze/draw.h"
+#include "glaze/menu.h"
 
 // FLIKRADEN (INTERN) — delad av `TabControl` och `TabStrip`, `sash.h`s
 // prejudikat: geometrin och ritningen av en rad flikar EN gång, så att
@@ -110,6 +112,23 @@ gfx::Color glyphColor(const Ctx& c, bool het, bool på);
 gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical);
 // ☰ först i raden — tom utan `list`.
 gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical);
+// ☰-MENYN, delad av TabControl och TabStrip: en radiopost per flik (den valda
+// ikryssad, flikens bild som postens ikon), öppnad under ☰ (`ankare`, FYSISKA
+// px i fönstret) i menyradens toggle-ordning. `öppen` är ägarens flagga — satt
+// FÖRE öppningen, för en gammal kedja stängs synkront. `lever` är ägarens
+// vakt (`HandlerGuard`), frågad efter öppningen, som kan ha stängt andra
+// popuper och därmed kört en handler. `bevaka` kopplar kedjans stängning
+// till flaggan (konstruktorn).
+struct ListEntry {
+    TrText      text;
+    ImageSource img;
+};
+void openListMenu(Widget& ägare, Menu& meny, bool& öppen,
+                  const std::vector<ListEntry>& flikar, int vald,
+                  const std::function<void(int)>& välj, const gfx::Rectf& ankare,
+                  const std::function<bool()>& lever);
+void closeListMenu(Widget& ägare, Menu& meny, bool& öppen);
+void bevakaListMenu(Widget& ägare, Menu& meny, bool& öppen);
 // `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför `b` —
 // när flikarna fyller raden står den i radens slut, och utan flikar efter ☰
 // (`list`). Tom utan `add`.

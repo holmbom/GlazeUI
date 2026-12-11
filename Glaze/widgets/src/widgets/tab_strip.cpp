@@ -21,17 +21,10 @@ namespace glaze {
 // Registrerar typnamnet i widget-registret — hela widgeten bor här.
 GLAZE_REGISTER_WIDGET("tabstrip", TabStrip)
 
-// Flikmenyn stängdes (ett val, Escape, ett klick utanför) — ☰ släpps. Bara när
-// INGEN kedja lever (verktygsknappens regel: en gammal kedja som rivs när en ny
-// öppnas får inte släcka den nya).
+// Flikmenyns stängning släpper ☰ (flikradens `bevakaListMenu`).
 TabStrip::TabStrip()
 {
-    listMenu_.onChainClosed = [this] {
-        if (listOpen_ && !listMenu_.isOpen()) {
-            listOpen_ = false;
-            invalidate();
-        }
-    };
+    tabrow::bevakaListMenu(*this, listMenu_, listOpen_);
 }
 
 namespace {
@@ -480,36 +473,21 @@ bool TabStrip::keyDown(gfx::Key k, std::uint32_t mods)
 // egen vakt).
 void TabStrip::openListMenu(const Ctx& c)
 {
-    if (listOpen_ || !isEnabled() || tabs_.empty() || !appWindow() ||
-        !appWindow()->isOpen())
-        return;
-    listMenu_.items.clear();
-    const int sel = selectedIndex();
-    for (int i = 0; i < tabCount(); ++i) {
-        MenuItem& post = listMenu_.addRadio(tabs_[std::size_t(i)].text, i == sel);
-        post.icon      = tabs_[std::size_t(i)].img;
-        post.onClick   = [this, i] { selectFromUser(i); };
-    }
+    std::vector<tabrow::ListEntry> poster;
+    for (const Tab& t : tabs_)
+        poster.push_back({t.text, t.img});
     const gfx::Rectf   r = resolve(c);
     const HandlerGuard vakt(*this);
-    listOpen_ = true;   // FÖRE öppningen — en gammal kedja stängs synkront
-    listMenu_.popupAtRect(
-        *this,
-        Draw::project(c, r, tabrow::listRect(Draw::bounds(c, r), true, vertical())));
-    if (!vakt.ok())
-        return;   // öppningen stängde andra popuper, och en handler rev oss
-    if (!listMenu_.isOpen())
-        listOpen_ = false;
-    invalidate();
+    tabrow::openListMenu(
+        *this, listMenu_, listOpen_, poster, selectedIndex(),
+        [this](int i) { selectFromUser(i); },
+        Draw::project(c, r, tabrow::listRect(Draw::bounds(c, r), true, vertical())),
+        [&vakt] { return vakt.ok(); });
 }
 
 void TabStrip::closeListMenu()
 {
-    if (!listOpen_)
-        return;
-    listMenu_.close();   // uppskjutet
-    listOpen_ = false;
-    invalidate();
+    tabrow::closeListMenu(*this, listMenu_, listOpen_);
 }
 
 // TRYCKET — ☰ öppnar flikmenyn (och stänger en öppen: menyradens toggle), på

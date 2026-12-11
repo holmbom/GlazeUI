@@ -58,16 +58,10 @@ bool liggerUnder(const Widget& w, const Widget& förfader)
 // Registrerar typnamnet i widget-registret — hela widgeten bor här.
 GLAZE_REGISTER_WIDGET("tabcontrol", TabControl)
 
-// Flikmenyn stängdes — ☰ släpps, bara när INGEN kedja lever (verktygsknappens
-// regel).
+// Flikmenyns stängning släpper ☰ (flikradens `bevakaListMenu`).
 TabControl::TabControl()
 {
-    listMenu_.onChainClosed = [this] {
-        if (listOpen_ && !listMenu_.isOpen()) {
-            listOpen_ = false;
-            invalidate();
-        }
-    };
+    tabrow::bevakaListMenu(*this, listMenu_, listOpen_);
 }
 
 // ---------------------------------------------------------------- sidorna
@@ -678,34 +672,21 @@ bool TabControl::mouseUp(const Ctx& c, float mx, float my)
 // markerad, och ett val är ett användarbyte.
 void TabControl::openListMenu(const Ctx& c)
 {
-    if (listOpen_ || !isEnabled() || pageCount() == 0 || !appWindow() ||
-        !appWindow()->isOpen())
-        return;
-    listMenu_.items.clear();
-    const int sel = selectedIndex();
+    std::vector<tabrow::ListEntry> poster;
     for (int i = 0; i < pageCount(); ++i)
-        listMenu_.addRadio(page(i)->textToken(), i == sel).onClick =
-            [this, i] { selectFromUser(i, false); };
+        poster.push_back({page(i)->textToken(), {}});
     const gfx::Rectf   r = resolve(c);
     const HandlerGuard vakt(*this);
-    listOpen_ = true;   // FÖRE öppningen — en gammal kedja stängs synkront
-    listMenu_.popupAtRect(
-        *this, Draw::project(c, r, tabrow::listRect(stripRect(c, Draw::bounds(c, r)),
-                                                    true, false)));
-    if (!vakt.ok())
-        return;
-    if (!listMenu_.isOpen())
-        listOpen_ = false;
-    invalidate();
+    tabrow::openListMenu(
+        *this, listMenu_, listOpen_, poster, selectedIndex(),
+        [this](int i) { selectFromUser(i, false); },
+        Draw::project(c, r, tabrow::listRect(stripRect(c, Draw::bounds(c, r)), true, false)),
+        [&vakt] { return vakt.ok(); });
 }
 
 void TabControl::closeListMenu()
 {
-    if (!listOpen_)
-        return;
-    listMenu_.close();   // uppskjutet
-    listOpen_ = false;
-    invalidate();
+    tabrow::closeListMenu(*this, listMenu_, listOpen_);
 }
 
 // Hovern tänder en flik, en stängknapp och knapparna, och ritar om bara

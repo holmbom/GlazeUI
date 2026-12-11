@@ -201,7 +201,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   per familj med SIDAN mot innehållet (`Side` Below/Above/Right/Left — de två sista stående, rubriken vriden) och
   knapparnas platta — så de två aldrig ritar eller krymper olika. Radens KNAPPAR bor också här: ☰ först
   (`listRect`, `drawListButton` — ramverkets menyikon), `+` efter den sista fliken (`addRect`, `drawAddButton`)
-  och flikarnas del av raden (`tabArea`). CADS DOKUMENTFLIKAR (`State::document`, liggande TabControl och
+  och flikarnas del av raden (`tabArea`; utan flikar står `+` efter ☰), och ☰-MENYN (`openListMenu`/`closeListMenu`/
+`bevakaListMenu` — ägarens vakt in som en livsfråga, `HandlerGuard` är skyddad). CADS DOKUMENTFLIKAR (`State::document`, liggande TabControl och
   TabStrip, inte menyfliksfältet): med stilens `tabSlant` får varje flik lutningen till sin bredd och ritas som
   ett parallellogram kant i kant (`Draw::slanted`, den valda i `windowBg` med fet rubrik — alla mäts feta med
   `tabSelectedBold` — skarvarna sneda streck), och widgeten fyller raden med `drawRowSurface` (`titlebar`) i
