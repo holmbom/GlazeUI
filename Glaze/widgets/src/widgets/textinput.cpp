@@ -504,12 +504,14 @@ void TextInput::draw(const Ctx& c)
     case UI::Cad:
     case UI::Slate:
     default: {
-        const textfield::Selection sel = textfield::drawSurface(
-            c, b, isEnabled(), hovered(), readOnly_);
-        // APPENS YTA (`setBackground`) — samma i alla tre: den täcker
-        // familjens yta och kant, och markeringen behåller familjens färgpar.
+        // APPENS YTA (`setBackground`) — samma i alla tre: i STÄLLET för
+        // familjens yta och kant, så alfan blandas med det som står under
+        // fältet; markeringen behåller familjens färgpar.
         if (background_)
             Draw::rect(c, b, c.style->cornerRadius, *background_);
+        const textfield::Selection sel =
+            background_ ? textfield::selectionColors(c)
+                        : textfield::drawSurface(c, b, isEnabled(), hovered(), readOnly_);
         drawContent(c, sel.fill, sel.text);
         break;
     }
