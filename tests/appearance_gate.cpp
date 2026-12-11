@@ -33,6 +33,8 @@
 //   U15 namnlistens kantluft följer fönstrets egen stil
 //   U16 i bild: bakgrunden är fönstrets `windowBg` — Cads hos O, Slates hos R
 // GENOM PUMPEN (ett dolt fönster som körs):
+//   U11 en popup över O står kvar när O:s tema byts och stängs när O:s stil
+//       byts (den mättes i den gamla stilen)
 //   U12 dialogerna ärver ägaren: filväljarens mått i ägarens stil, och
 //      meddelanderutan i ägarens ritning
 //   U13 det flytande dockningsfönstret ärver värdens fönster och mäts i dess
@@ -43,7 +45,8 @@
 // rundan som ritar om alla fönster (U8), kantluften som ett fast tal ur appens
 // stil (U15), `setWindowUI` utan familjens tema och stil (U3), filväljaren och
 // det flytande fönstret mätta i appens stil (U12, U13), `windowBackgroundAt`
-// som jämför med appens mörka variant (U14).
+// som jämför med appens mörka variant (U14), popupen som står kvar efter ett
+// stilbyte eller stängs av ett temabyte (U11).
 //
 // MÄTER INTE: Metal och Linux (doc/os), `.glazeui`-formen (preview_gate,
 // roundtrip_gate).
@@ -518,6 +521,25 @@ void fallPump(Kedja& k)
         glaze::messageBox(k.O, "appearance_gate", "U12");
         check(sett, "U12 (riggen) meddelanderutan öppnades över O");
         steg.nästa();
+    });
+
+    // ---- U11 popuperna: ett temabyte ritar bara om, ett stilbyte stänger
+    struct Popup final : glaze::AppWindow {
+        Popup() : glaze::AppWindow("U11", 120, 80) { setPopup(true); }
+    };
+    auto pop = std::make_shared<Popup>();
+    steg.lista.push_back([&, pop] {
+        öppna(*pop, &k.O);
+        k.O.setWindowTheme(glaze::UI::Slate, "Teal");
+        vänta([] { return false; }, 2, [&, pop](bool) {
+            check(pop->isOpen(), "U11 ägarens temabyte lämnar popupen öppen");
+            k.O.setWindowStyle(glaze::defaultStyle(glaze::UI::Slate));
+            vänta([pop] { return !pop->isOpen(); }, 20, [&](bool ok) {
+                check(ok, "U11 ägarens stilbyte stänger popupen");
+                k.O.setWindowUI(glaze::UI::Cad);
+                steg.nästa();
+            });
+        });
     });
 
     // ---- U5 ägarbyte: P stängs och öppnas över R

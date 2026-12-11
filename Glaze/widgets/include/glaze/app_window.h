@@ -823,7 +823,8 @@ public:
     // och de ägda fönster (menyer, listor, tooltips, dialoger med fönstret
     // som ägare) som inte har ett eget. `std::nullopt` ärver igen. Får sättas
     // före och efter `show()`; ett öppet fönster ritas om, och ett byte av
-    // ritning eller stil laddar om fönstrets font och räknar om dess mått.
+    // ritning eller stil laddar om fönstrets font, räknar om dess mått och
+    // stänger de popuper (menyer, listor, tooltips) som ärver bytet.
     // `setWindowUI(u)` återställer fönstrets tema och stil till familjens
     // förval, och `setWindowUI(std::nullopt)` släpper alla tre (läget är en
     // egen axel). Den platta formen med UI och NAMN (`Theme::name`,

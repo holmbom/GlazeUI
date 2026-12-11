@@ -683,6 +683,14 @@ void AppWindow::refreshAppearance(unsigned axlar)
     detail::bumpHandlerEpoch();
     if (!open_)
         return;
+    // En POPUP mättes och placerades i den gamla stilen och ritningen — en
+    // meny, en lista och en tooltip hade stått kvar i fel storlek mot sitt
+    // ankare. Den stängs, uppskjutet (pump-svansen), som vid ett skalbyte;
+    // dess ägda stängs med den. Ett tema- eller lägesbyte ritar bara om.
+    if (popup_ && (axlar & (kAxisUI | kAxisStyle))) {
+        close();
+        return;
+    }
     if (axlar & (kAxisUI | kAxisStyle)) {
         reloadFont();
         applyContentSize();

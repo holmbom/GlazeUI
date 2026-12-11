@@ -177,8 +177,9 @@ public:
     // (`glaze::App::setUI(…)`), och `glaze::app().setUI(…)` gör samma sak.
     // `AppWindow::setUI` m.fl. är samma sättare. `setUI` återställer tema och
     // stil till familjens förval; varje sättare ritar om de fönster som ärver
-    // axeln, och en ny stil laddar om deras font och räknar om deras mått.
-    // Stilen och temat lagras som VÄRDEN (ThemeState nedan).
+    // axeln, och en ny stil eller ritning laddar om deras font, räknar om
+    // deras mått och stänger deras öppna popuper. Stilen och temat lagras som
+    // VÄRDEN (ThemeState nedan).
     static void         setUI(UI u);
     static UI           ui();
     static void         setTheme(const Theme& t);
