@@ -317,7 +317,8 @@ void Ribbon::flyoutCheck()
     setFlyout(false, true);
 }
 
-// Pekaren GEOMETRISKT över flikraden eller den utfällda fliken — `hovered()`
+// Pekaren GEOMETRISKT över flikraden, den utfällda fliken eller en utfälld
+// grupp i den — `hovered()`
 // svarar inte över ett inaktiverat verktyg.
 bool Ribbon::pointerOverFlyout() const
 {
@@ -329,7 +330,16 @@ bool Ribbon::pointerOverFlyout() const
     if (resolve(behaviorCtx()).contains(p->x, p->y))
         return true;
     const RibbonTab* t = tab(selectedIndex());
-    return t && t->resolve(t->behaviorCtx()).contains(p->x, p->y);
+    if (!t)
+        return false;
+    if (t->resolve(t->behaviorCtx()).contains(p->x, p->y))
+        return true;
+    // En utfälld grupp i fliken (den hopfällda gruppens utfällning, fler
+    // verktyg) hänger UNDER fliken — dess lyfta yta räknas också.
+    for (const Widget* ch : t->children())
+        if (ch->isLifted() && ch->liftedRect(ch->behaviorCtx()).contains(p->x, p->y))
+            return true;
+    return false;
 }
 
 void Ribbon::frameStep()
