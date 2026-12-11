@@ -394,7 +394,7 @@ bool TabControl::addAt(const Ctx& c, float mx, float my) const
         return false;
     const gfx::Rectf r = resolve(c);
     const gfx::Rectf b = Draw::bounds(c, r);
-    return tabrow::addRect(c, stripRect(c, b), tabRects(c, b), true, false)
+    return tabrow::addRect(c, stripRect(c, b), tabRects(c, b), listButton_, true, false)
         .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
@@ -520,7 +520,7 @@ void TabControl::draw(const Ctx& c)
     st.document   = true;
     tabrow::drawTabs(c, rowRect(c, b), tabs, innehåll, st);
     if (addButton_)
-        tabrow::drawAddButton(c, tabrow::addRect(c, s, tabs, true, false),
+        tabrow::drawAddButton(c, tabrow::addRect(c, s, tabs, listButton_, true, false),
                               hovered() && hoverAdd_,
                               pressed() && pressAdd_ && pressStill_, på);
     if (listButton_)

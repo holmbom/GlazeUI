@@ -219,18 +219,21 @@ gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical)
 }
 
 gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
-                   const std::vector<gfx::Rectf>& tabs, bool add, bool vertical)
+                   const std::vector<gfx::Rectf>& tabs, bool list, bool add,
+                   bool vertical)
 {
     if (!add)
         return gfx::Rectf{};
+    // Utan flikar börjar `+` där flikarnas yta börjar — efter ☰.
+    const gfx::Rectf yta = tabArea(b, list, add, vertical);
     if (vertical) {
-        const float efter = tabs.empty() ? b.y
+        const float efter = tabs.empty() ? yta.y
                                          : tabs.back().y + tabs.back().h +
                                                c.style->tabGap;
         const float y     = std::min(efter, b.y + b.h - b.w);
         return gfx::Rectf{b.x, y, b.w, b.w};
     }
-    const float efter = tabs.empty() ? b.x
+    const float efter = tabs.empty() ? yta.x
                                      : tabs.back().x + tabs.back().w +
                                            c.style->tabGap;
     const float x     = std::min(efter, b.x + b.w - b.h);

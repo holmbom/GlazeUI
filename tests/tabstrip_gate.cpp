@@ -494,6 +494,19 @@ void fallAllaFlikar()
     check(tip == alla, "T8 ☰ har tooltipen \"Alla flikar\"", tip.str());
     check(t.setProp("showListButton", "false") && !t.showsListButton(),
           "T8 setProp: showListButton");
+
+    // UTAN FLIKAR står `+` efter ☰ och tar trycket (en remsa där alla
+    // dokument stängts måste kunna skapa ett nytt).
+    // SABOTAGE: `addRect` utan ☰-flaggan — `+` hamnar på ☰ och nås aldrig.
+    ProvRemsa tom;
+    tom.width = 400;
+    tom.setShowListButton(true);
+    tom.setShowAddButton(true);
+    int nya   = 0;
+    tom.onAdd = [&] { ++nya; };
+    tom.mouseDown(c, 42, 14);   // ☰ 0..28, `+` 28..56
+    check(tom.mouseUp(c, 42, 14) && nya == 1,
+          "T8 utan flikar: `+` står efter ☰ och fyrar onAdd");
 }
 
 } // namespace

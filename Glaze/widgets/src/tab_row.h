@@ -111,9 +111,11 @@ gfx::Rectf tabArea(const gfx::Rectf& b, bool list, bool add, bool vertical);
 // ☰ först i raden — tom utan `list`.
 gfx::Rectf listRect(const gfx::Rectf& b, bool list, bool vertical);
 // `+` direkt efter den sista fliken (efter flikluckan), aldrig utanför `b` —
-// när flikarna fyller raden står den i radens slut. Tom utan `add`.
+// när flikarna fyller raden står den i radens slut, och utan flikar efter ☰
+// (`list`). Tom utan `add`.
 gfx::Rectf addRect(const Ctx& c, const gfx::Rectf& b,
-                   const std::vector<gfx::Rectf>& tabs, bool add, bool vertical);
+                   const std::vector<gfx::Rectf>& tabs, bool list, bool add,
+                   bool vertical);
 // Knapparna: plattan (`drawButtonPlate`, i kvadraten minus `tabCloseInset`) och
 // tecknet — `+` i stängknappens storlek, ☰ ramverkets menyikon.
 void drawAddButton(const Ctx& c, const gfx::Rectf& k, bool het, bool nere,

@@ -276,7 +276,7 @@ bool TabStrip::addAt(const Ctx& c, float mx, float my) const
         return false;
     const gfx::Rectf r = resolve(c);
     const gfx::Rectf b = Draw::bounds(c, r);
-    return tabrow::addRect(c, b, tabRects(c, b), addButton_, vertical())
+    return tabrow::addRect(c, b, tabRects(c, b), listButton_, addButton_, vertical())
         .contains(Draw::localX(c, r, mx), Draw::localY(c, r, my));
 }
 
@@ -404,7 +404,7 @@ void TabStrip::draw(const Ctx& c)
 
     if (addButton_)
         tabrow::drawAddButton(c,
-                              tabrow::addRect(c, b, tabs, true, vertical()),
+                              tabrow::addRect(c, b, tabs, listButton_, true, vertical()),
                               hovered() && hoverAdd_,
                               pressed() && pressAdd_ && pressStill_, på);
     if (listButton_)
