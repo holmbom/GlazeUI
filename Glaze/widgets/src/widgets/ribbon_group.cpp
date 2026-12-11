@@ -933,9 +933,12 @@ void RibbonGroup::frameStep()
     if (open_ && (!syns || !isCollapsed(behaviorCtx())))
         setOpen(false);
     if (expOpen_ && !expPinned_ && !syns) {
-        expOpen_ = false;
+        const bool fokusInne = detail::holdsFocus(*this);
+        expOpen_             = false;
         syncLift();
         syncLeave();
+        if (fokusInne)   // som den hopfällda gruppens infällning
+            fokusUppåt(*this);
         invalidate();
     }
 }
