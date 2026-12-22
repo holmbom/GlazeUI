@@ -754,6 +754,22 @@ WaylandWindow* WaylandDisplay::windowFor(wl_surface* s) const
     return it == surfaces_.end() ? nullptr : it->second;
 }
 
+WaylandWindow* WaylandDisplay::windowById(WindowId id) const
+{
+    for (const auto& [yta, w] : surfaces_)
+        if (w->id() == id)
+            return w;
+    return nullptr;
+}
+
+void WaylandDisplay::restoreParents(WaylandWindow* w)
+{
+    w->applyParent();
+    for (const auto& [yta, barn] : surfaces_)
+        if (barn->ownerId_ == w->id())
+            barn->applyParent();
+}
+
 // ---------------------------------------------------------------- seat
 
 void WaylandDisplay::seatCapabilities(std::uint32_t caps)
@@ -864,6 +880,12 @@ void WaylandDisplay::seatCapabilities(std::uint32_t caps)
                 if (button == BTN_LEFT)        mb = MouseButton::Left;
                 else if (button == BTN_MIDDLE) mb = MouseButton::Middle;
                 else if (button == BTN_RIGHT)  mb = MouseButton::Right;
+                // Sidoknapparna: de flesta möss säger SIDE/EXTRA, några
+                // BACK/FORWARD.
+                else if (button == BTN_SIDE || button == BTN_BACK)
+                    mb = MouseButton::Back;
+                else if (button == BTN_EXTRA || button == BTN_FORWARD)
+                    mb = MouseButton::Forward;
                 // Knappens bit i de LEVERERADE trycken — släppet tar
                 // bort den också utan fönster under pekaren.
                 const std::uint8_t bit =

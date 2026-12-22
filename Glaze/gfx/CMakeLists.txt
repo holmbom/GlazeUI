@@ -196,6 +196,7 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
         src/backend_linux/x11_window.cpp
         src/backend_linux/x11_drop.cpp        # släppmålet (XDND)
         src/backend_linux/linux_tray.cpp      # systemfältet — kommenterad dummy
+        src/backend_linux/linux_trash.cpp     # papperskorgen (freedesktop)
         src/backend_linux/linux_timer.cpp     # appens timer + timerfd-källan
         src/backend_linux/linux_print.cpp     # utskriften — läsbar degradering
         src/backend_linux/linux_gpu.cpp       # grafikkorten och valet i init

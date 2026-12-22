@@ -263,8 +263,8 @@ bool WaylandWindow::init(const WindowDesc& desc)
         if (desc.owner) {
             auto* owner = static_cast<WaylandWindow*>(
                 unwrapWindow(desc.owner));
-            if (owner && owner->toplevel_)
-                xdg_toplevel_set_parent(toplevel_, owner->toplevel_);
+            ownerId_ = owner ? owner->id() : 0;
+            applyParent();
         }
         // desc.noActivate/toolWindow: ingen protokollväg för toplevels —
         // dokumenterad no-op (xdg_popup är den naturliga formen).
@@ -342,6 +342,7 @@ bool WaylandWindow::init(const WindowDesc& desc)
     // …och den första visningen behöver ingen ny configure-runda: ytan är
     // konfigurerad, och ingen buffert har kommittats (`setVisible`).
     firstMapPending_ = hidden_;
+    mapPending_      = true;
     registerLinuxWindow(this);
     measureDisplay(false);   // skärmens mm — enter mäter om när den kommer
     if (!hidden_) {
@@ -542,10 +543,18 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
     // storlek kommer i SAMMA configure — vi ser båda innan beslutet.
     const bool restoreFlank = maximized_ && !pendingMaximized_;
 
-    const int lw = restoreFlank ? surfaceUnitsFromLogical(descW_)
-                                : (pendingW_ > 0 ? pendingW_ : logicalW_);
-    const int lh = restoreFlank ? surfaceUnitsFromLogical(descH_)
-                                : (pendingH_ > 0 ? pendingH_ : logicalH_);
+    // ÅTER-VISNINGEN likaså, av ett annat skäl (`remapping_`) — utom i ett
+    // läge där kompositören äger storleken.
+    const bool åter = remapping_;
+    const bool egenStorlek =
+        restoreFlank || (åter && !pendingMaximized_ &&
+                         !pendingFullscreen_ && !pendingTiled_);
+    remapping_ = false;
+
+    const int lw = egenStorlek ? surfaceUnitsFromLogical(descW_)
+                               : (pendingW_ > 0 ? pendingW_ : logicalW_);
+    const int lh = egenStorlek ? surfaceUnitsFromLogical(descH_)
+                               : (pendingH_ > 0 ? pendingH_ : logicalH_);
     pendingW_ = pendingH_ = 0;
     // LÄGET FÖRE STORLEKEN (E2L): storleksmarginalen hör till läget — ingen
     // marginal maximerat, i helskärm eller tiled — och läge och storlek kommer
@@ -571,13 +580,15 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         // ändå köras — kompositören äger ytan när den är maximerad — det
         // är bara den lagrade logiska storleken som ska stå kvar. Och inte
         // när bara marginalen bytte: klientytan är densamma.
-        if (storlekBytt && !pendingMaximized_ && !restoreFlank) {
+        if (storlekBytt && !pendingMaximized_ && !egenStorlek) {
             const double p = static_cast<double>(textScaleFactor()) *
                              userScale();
             descW_ = std::max(1, static_cast<int>(std::lround(lw / p)));
             descH_ = std::max(1, static_cast<int>(std::lround(lh / p)));
         }
-        applySize(lw, lh, !first);
+        // Den första configuren säger ingen något nytt — utom vid en
+        // åter-visning, där appen minns storleken från före `hide()`.
+        applySize(lw, lh, !first || åter);
     }
 
     if (maxBytt) {
@@ -879,6 +890,8 @@ void WaylandWindow::raise()
     // tagit tangentbordet. Dokumenterad degradering.
     if (noActivate_)
         return;
+    if (activateWithToken())   // klicket på systemfältets ikon
+        return;
     // Activation kan nekas av kompositören (kräver färsk serial) — bästa
     // försök, precis som fasaden dokumenterar.
     auto* token = xdg_activation_v1_get_activation_token(
@@ -894,6 +907,20 @@ void WaylandWindow::raise()
                                          req);
     xdg_activation_token_v1_commit(token);
     display_->flushDisplay();
+}
+
+// Fönstret som visas av ett klick på systemfältets ikon: skrivbordet gav
+// klickets token, och med det får fönstret fokus. false = inget token.
+bool WaylandWindow::activateWithToken()
+{
+    if (!display_->activation())
+        return false;
+    const std::string token = takeActivationToken();
+    if (token.empty())
+        return false;
+    xdg_activation_v1_activate(display_->activation(), token.c_str(), surface_);
+    display_->flushDisplay();
+    return true;
 }
 
 void WaylandWindow::minimize()
@@ -973,6 +1000,12 @@ WindowPlacement WaylandWindow::placement() const
 
 void WaylandWindow::maximize()
 {
+    // DOLT efter en visning: begäran hade gått förlorad med omappningen —
+    // läget följer med åter-visningen (`resendState`).
+    if (toplevel_ && !visible_ && !firstMapPending_) {
+        maximized_ = true;
+        return;
+    }
     if (toplevel_ && !maximized_) {
         xdg_toplevel_set_maximized(toplevel_);
         if (firstMapPending_)
@@ -984,6 +1017,10 @@ void WaylandWindow::restore()
 {
     if (!toplevel_)
         return;
+    if (!visible_ && !firstMapPending_) {   // dolt — som i `maximize`
+        maximized_ = false;
+        return;
+    }
     const bool var = maximized_;
     xdg_toplevel_unset_maximized(toplevel_);
     if (firstMapPending_ && var)
@@ -1193,12 +1230,60 @@ void WaylandWindow::setTitle(const std::string& t)
         xdg_toplevel_set_title(toplevel_, title_.c_str());
 }
 
+// ALLT TOPLEVELN BÄR, en gång till — xdg-shell: en omappad toplevel "returns to
+// the state it had right after xdg_surface.get_toplevel". Utan det blev fönstret
+// okänt för skrivbordet efter hide() + show(): ingen ikon och inget appnamn i
+// Alt+Tab. Körs före den nya initiala committen, med `configured_` false, så
+// ingen av sättarna committar själv.
+void WaylandWindow::resendState()
+{
+    if (!toplevel_)
+        return;
+    xdg_toplevel_set_title(toplevel_, title_.c_str());
+    xdg_toplevel_set_app_id(toplevel_, appId().c_str());
+    applyIcon();
+    applySizeLimits(false);
+    if (maximized_)
+        xdg_toplevel_set_maximized(toplevel_);
+    applyParent();
+    xdg_surface_set_window_geometry(xdgSurface_, marginSurf_, marginSurf_,
+                                    logicalW_, logicalH_);
+}
+
+void WaylandWindow::applyParent()
+{
+    WaylandWindow* owner =
+        ownerId_ != 0 ? display_->windowById(ownerId_) : nullptr;
+    if (toplevel_ && owner && owner->toplevel_ && owner->visible_)
+        xdg_toplevel_set_parent(toplevel_, owner->toplevel_);
+}
+
+void WaylandWindow::renderFrame()
+{
+    LinuxWindow::renderFrame();
+    if (mapPending_ && canRender() && shouldSwap()) {
+        mapPending_ = false;
+        display_->restoreParents(this);
+        if (toplevel_ && !noActivate_)
+            activateWithToken();
+    }
+}
+
 void WaylandWindow::setVisible(bool on)
 {
     if (!surface_ || visible_ == on)
         return;
     visible_ = on;
     if (!on) {
+        // GÖMT INNAN DET RITATS: ingen buffert har kommittats, så ytan är inte
+        // mappad och en null-buffert är ingen omappning — GNOME svarar inte
+        // på nästa initiala commit, och åter-visningen stod still hela
+        // tidsgränsen. Ytan är redan konfigurerad och väntar på sin första
+        // buffert, precis som en som skapats dold.
+        if (mapPending_ && configured_) {
+            firstMapPending_ = true;
+            return;
+        }
         // NULL-buffer + commit = unmap (xdg-shells dölj-väg).
         wl_surface_attach(surface_, nullptr, 0, 0);
         wl_surface_commit(surface_);
@@ -1216,6 +1301,7 @@ void WaylandWindow::setVisible(bool on)
     if (firstMapPending_ && configured_) {
         firstMapPending_ = false;
         hidden_          = false;
+        mapPending_      = true;
         Event e;
         e.type     = EventType::WindowShown;
         e.windowId = windowId_;
@@ -1228,7 +1314,10 @@ void WaylandWindow::setVisible(bool on)
     firstMapPending_ = false;
     hidden_          = false;
     configured_      = false;
+    remapping_       = true;
+    mapPending_      = true;
     applyStartState();
+    resendState();
     wl_surface_commit(surface_);
     if (!waitConfigured()) {
         // INGEN NY CONFIGURE — men ytan HAR konfigurerats och ackats förut

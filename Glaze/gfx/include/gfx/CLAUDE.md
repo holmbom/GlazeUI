@@ -377,7 +377,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
     FÖRSTA ankare, och de följande bär sitt ankare chunk-lokalt (också i z).
     `buildText` laddar upp via atlasen — UI-tråden. Grindar: geom_gate (fält,
     layout, delarna S5, mätningen S6) och scene_pixel_gate D8–D9 (pixlar).
-- **`events.h`** — `EventType`/`MouseButton`/`Key`/`kModCtrl|Shift|Alt|Cmd`
+- **`events.h`** — `EventType`/`MouseButton` (sidoknapparna `Back`/`Forward` är KOMMANDON till `event()`-kroken, aldrig en widgets)/`Key`/`kModCtrl|Shift|Alt|Cmd`
   (Cmd = Command/Win-tangenten/Super — egen bit så Cmd/Ctrl kan skiljas) +
   `WindowId` (uint32, 0 = ogiltigt — backends stämplar `Event::windowId`;
   `glaze::App` routar på det via `Window::id()`) + `struct Event`.
@@ -933,7 +933,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   förval true. Begäran lagras i `src/platform.cpp`; backenden gör sin del i `applyShowInDock` (`src/icon_util.h`)),
   **`knownPlaces()`** (post 18, 2026-10-08 — filväljarens vänsterkolumn:
   `std::vector<Place>` med `PlaceKind` Home/Desktop/Documents/Downloads/
-  Pictures/Volume, UTF-8-sökvägen och för volymer en `label`. Det ENDA
+  Pictures/Cloud (OneDrive, en per konto)/Volume, UTF-8-sökvägen och för moln och volymer en `label`. Det ENDA
   OS-specifika i filväljaren — katalogläsningen är ren `std::filesystem` i
   widget-lagret. KONTRAKTET står i headern: fast ordning, varje användarmapp
   FINNS och är inte hemmet självt, volymerna är de OS:et rapporterar redo, en
@@ -959,7 +959,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   `WindowIcon`s ramar (rak alfa, `programFirst` = programfilens ikon vinner
   där den finns), tooltipen i UTF-8 (Windows kapar vid 127 UTF-16-enheter,
   på en teckengräns) och macOS mallbild. **`trayAvailable()`** — Windows och
-  macOS true, Linux false, samma svar före som efter init. **`setTrayIcon(id,
+  macOS true; Linux färskt, när någon väktare finns på bussen. SKRIVBORDETS MENY (bara Linux, `trayMenuNative()`): `TrayMenuItem`, `setTrayMenuSource` (hämtas när den visas, ingen användarkod), `trayMenuChanged` och `TrayAction::MenuItem` med `Event::trayItem`. **`setTrayIcon(id,
   d)`** lägger till ELLER uppdaterar: true = registrerat, också när skalet
   inte kan ta emot ikonen än (Windows lägger till den vid `TaskbarCreated`);
   false = VÄGRAT och inte registrerat — fel id, ingen bild, inget fält —

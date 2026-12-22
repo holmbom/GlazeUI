@@ -37,6 +37,16 @@ namespace gfx {
 std::unique_ptr<TimerSource> TimerSource::make(WindowId wid, std::uint64_t id,
                                                std::uint32_t ms)
 {
+    Event e;
+    e.type     = EventType::Timer;
+    e.windowId = wid;
+    e.timerId  = id;
+    return make(e, ms);
+}
+
+std::unique_ptr<TimerSource> TimerSource::make(const Event& tick,
+                                               std::uint32_t ms)
+{
     if (ms < 1)
         ms = 1;   // it_value 0 avväpnar timerfd — då kom aldrig en tick
     const int fd = ::timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
@@ -56,16 +66,12 @@ std::unique_ptr<TimerSource> TimerSource::make(WindowId wid, std::uint64_t id,
 
     auto t         = std::make_unique<TimerSource>();
     t->src.fd      = fd;
-    t->src.onReady = [fd, wid, id] {
+    t->src.onReady = [fd, tick] {
         std::uint64_t n = 0;
         // Dränera räknaren; koalescera missade ticks till ETT event.
         while (::read(fd, &n, sizeof n) > 0) {
         }
-        Event e;
-        e.type     = EventType::Timer;
-        e.windowId = wid;
-        e.timerId  = id;
-        pushEvent(e);
+        pushEvent(tick);
     };
     if (!addPollSource(&t->src)) {
         ::close(fd);   // `t->fd` är fortfarande -1 — destruktorn rör inget

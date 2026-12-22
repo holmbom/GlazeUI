@@ -196,6 +196,16 @@ struct TrayState {
     gfx::Pointf     klick{};
     bool            harKlick    = false;
 
+    // SKRIVBORDETS MENY (Linux, `gfx::trayMenuNative`): posterna som de
+    // lämnades ut och stigen bakom varje id. Ett id återanvänds aldrig: ändras
+    // menyn får varje post ett nytt, så ett val ur en meny skrivbordet ännu
+    // visar kan aldrig träffa en ANNAN post.
+    std::vector<gfx::TrayMenuItem>           nativ;
+    std::map<std::int32_t, std::vector<int>> nativStig;
+    std::int32_t                             nativNästa = 1;
+    const std::vector<gfx::TrayMenuItem>&    nativMeny(const TrayIcon& t);
+    void                                     menyÄndrad(const TrayIcon& t);
+
     TrayLiv  liv() const { return TrayLiv{id, gen}; }
     TrayBild bild(const TrayIcon& t) const;
 
@@ -218,6 +228,7 @@ struct TrayState {
     static void            dispatch(const gfx::Event& e, AppWindow* modalTop);
     static void            languageChanged();
     static std::uint32_t   idOf(const TrayIcon& t) { return t.state_->id; }
+    static std::vector<gfx::TrayMenuItem> menuItems(gfx::TrayId id);
 };
 
 // ------------------------------------------------------------- registret
@@ -311,13 +322,15 @@ TrayBild TrayState::bild(const TrayIcon& t) const
 // SYNKNINGEN — den enda vägen som lägger ikonen i OS:ets fält eller
 // uppdaterar den (att ta bort den är `hide()`s), och varje ändring av det
 // ikonen visar slutar här: bilderna, animationen, tooltipen, mallflaggan,
-// synligheten och språket. Ikonen läggs om bara när den är synlig,
-// plattformen har ett fält och innehållet skiljer sig från det som skickades
+// synligheten och språket. Ikonen läggs om bara när den är synlig
+// och innehållet skiljer sig från det som skickades
 // sist — hela innehållet på en gång, och `anim.shown` blir backendens svar.
 // Sist följer tidskällan modellen.
 void TrayState::sync(TrayIcon& t)
 {
-    if (t.visible_ && id != 0 && gfx::trayAvailable()) {
+    // Backenden avgör: utan fält svarar den false, och på Linux registreras
+    // ikonen också när skrivbordet inte visar några ÄN (`gfx::setTrayIcon`).
+    if (t.visible_ && id != 0) {
         TrayInnehåll nu{bild(t), t.toolTip_.str(), t.template_};
         if (!skickat || *skickat != nu) {
             gfx::TrayIconDesc d;
@@ -490,6 +503,69 @@ void TrayState::releaseHost()
     }
 }
 
+// ------------------------------------------------- skrivbordets meny (Linux)
+
+namespace {
+
+// Posterna som skrivbordet får dem, utan id.
+std::vector<gfx::TrayMenuItem> nativaPoster(const std::vector<MenuItem>& v)
+{
+    using Toggle = gfx::TrayMenuItem::Toggle;
+    std::vector<gfx::TrayMenuItem> ut;
+    for (const MenuItem& i : v) {
+        gfx::TrayMenuItem n;
+        n.text      = i.text.str();
+        n.enabled   = i.enabled;
+        n.separator = i.separator;
+        n.toggle    = i.radio       ? Toggle::Radio
+                      : i.checkable ? Toggle::Check
+                                    : Toggle::None;
+        n.checked   = i.checked;
+        n.submenu   = nativaPoster(i.submenu);
+        ut.push_back(std::move(n));
+    }
+    return ut;
+}
+
+std::vector<gfx::TrayMenuItem> utanId(std::vector<gfx::TrayMenuItem> v)
+{
+    for (gfx::TrayMenuItem& i : v) {
+        i.id      = 0;
+        i.submenu = utanId(std::move(i.submenu));
+    }
+    return v;
+}
+
+} // namespace
+
+const std::vector<gfx::TrayMenuItem>& TrayState::nativMeny(const TrayIcon& t)
+{
+    std::vector<gfx::TrayMenuItem> ny = nativaPoster(t.menu_.items);
+    if (ny == utanId(nativ))
+        return nativ;
+    nativStig.clear();
+    std::vector<int> stig;
+    const auto numrera = [&](const auto& själv,
+                             std::vector<gfx::TrayMenuItem>& v) -> void {
+        for (std::size_t i = 0; i < v.size(); ++i) {
+            stig.push_back(static_cast<int>(i));
+            v[i].id            = nativNästa++;
+            nativStig[v[i].id] = stig;
+            själv(själv, v[i].submenu);
+            stig.pop_back();
+        }
+    };
+    numrera(numrera, ny);
+    nativ = std::move(ny);
+    return nativ;
+}
+
+void TrayState::menyÄndrad(const TrayIcon& t)
+{
+    if (t.visible_)
+        gfx::trayMenuChanged(id);
+}
+
 // ------------------------------------------------------------ dispatchen
 
 void TrayState::dispatch(const gfx::Event& e, AppWindow* modalTop)
@@ -551,6 +627,16 @@ void TrayState::dispatch(const gfx::Event& e, AppWindow* modalTop)
             t.onContextMenu(&t, a);
         }
         break;
+    case gfx::TrayAction::MenuItem: {
+        const auto stig = s.nativStig.find(e.trayItem);
+        if (stig == s.nativStig.end())
+            return;   // en post ur en meny som inte finns längre
+        // SAMMA väg som ett klick i vår egen meny (`Menu::activatePath`).
+        // Handlern får en värds rot som sender, som där.
+        const std::vector<int> väg2 = stig->second;
+        t.menu_.activatePath(väg2, &takeHost()->root());
+        break;
+    }
     case gfx::TrayAction::Enter:
     case gfx::TrayAction::Leave:
         // Routningen släppte bara fram det som ÄNDRADE hovern.
@@ -568,7 +654,11 @@ void TrayState::dispatch(const gfx::Event& e, AppWindow* modalTop)
         return;
     // Menyn EFTER handlern, som fick bygga och tända posterna — och bara om
     // den har poster (`openMenu` prövar).
-    if (väg.openMenu)
+    // Där skrivbordet visar menyn är den redan öppen, och den får det handlern
+    // (eller posten) ändrade.
+    if (gfx::trayMenuNative())
+        s.menyÄndrad(t);
+    else if (väg.openMenu)
         t.openMenu();
 }
 
@@ -579,8 +669,19 @@ void TrayState::dispatch(const gfx::Event& e, AppWindow* modalTop)
 // inte i fältet).
 void TrayState::languageChanged()
 {
-    for (const auto& kv : registret().poster)
+    for (const auto& kv : registret().poster) {
         kv.second.ikon->state_->sync(*kv.second.ikon);
+        kv.second.ikon->state_->menyÄndrad(*kv.second.ikon);
+    }
+}
+
+std::vector<gfx::TrayMenuItem> TrayState::menuItems(gfx::TrayId id)
+{
+    const auto& p  = registret().poster;
+    const auto  it = p.find(id);
+    if (it == p.end())
+        return {};
+    return it->second.ikon->state_->nativMeny(*it->second.ikon);
 }
 
 } // namespace detail
@@ -662,12 +763,14 @@ void TrayIcon::show()
         static bool loggat = false;
         if (!loggat) {
             loggat = true;
-            gfx::log("TrayIcon(%s): plattformen har inget systemfält — "
-                     "ikonen visas inte (isSupported())",
+            gfx::log("TrayIcon(%s): inget systemfält just nu — ikonen syns "
+                     "inte (isSupported())",
                      name.c_str());
         }
-        return;
     }
+    // Källan till skrivbordets meny — först här: inget gfx-anrop före
+    // `show()` (punkt 1 överst). Ingen användarkod körs i den.
+    gfx::setTrayMenuSource(&detail::trayMenuItems);
     state_->sync(*this);
 }
 
@@ -797,30 +900,35 @@ void TrayIcon::addItem(const MenuPath& path, TrText text)
 {
     detail::addMenuItem(detail::descendMenu(menu_.items, path, 0, kVem), kVem,
                         path, std::move(text), std::string());
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::addCheck(const MenuPath& path, TrText text, bool checked)
 {
     detail::addMenuCheck(detail::descendMenu(menu_.items, path, 0, kVem), kVem,
                          path, std::move(text), checked);
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::addRadio(const MenuPath& path, TrText text, bool checked)
 {
     detail::addMenuRadio(detail::descendMenu(menu_.items, path, 0, kVem), kVem,
                          path, std::move(text), checked);
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::addSeparator(const MenuPath& path)
 {
     detail::addMenuSeparator(detail::descendMenu(menu_.items, path, 0, kVem),
                              kVem, path);
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::addSubmenu(const MenuPath& path, TrText text)
 {
     detail::addMenuSubmenu(detail::descendMenu(menu_.items, path, 0, kVem),
                            kVem, path, std::move(text));
+    state_->menyÄndrad(*this);
 }
 
 MenuItem* TrayIcon::itemAtPath(const MenuPath& path)
@@ -833,16 +941,19 @@ MenuItem* TrayIcon::itemAtPath(const MenuPath& path)
 void TrayIcon::setItemIcon(const MenuPath& path, ImageSource icon)
 {
     detail::setMenuItemIcon(itemAtPath(path), kVem, path, std::move(icon));
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::setItemEnabled(const MenuPath& path, bool on)
 {
     detail::setMenuItemEnabled(itemAtPath(path), kVem, path, on);
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::setItemChecked(const MenuPath& path, bool on)
 {
     detail::setMenuItemChecked(itemAtPath(path), kVem, path, on);
+    state_->menyÄndrad(*this);
 }
 
 void TrayIcon::logMissingPath(const char* fn, const MenuPath& path)
@@ -859,6 +970,16 @@ void TrayIcon::openMenu()
 {
     if (!visible_ || menu_.items.empty() || !isSupported())
         return;
+    if (gfx::trayMenuNative()) {
+        static bool loggat = false;
+        if (!loggat) {
+            loggat = true;
+            gfx::log("TrayIcon(%s): openMenu — menyn är skrivbordets här och "
+                     "öppnas bara av användaren",
+                     name.c_str());
+        }
+        return;
+    }
     state_->openMenu(*this);
 }
 
@@ -885,6 +1006,11 @@ void trayDispatch(const gfx::Event& e, AppWindow* modalTop)
 void trayLanguageChanged()
 {
     TrayState::languageChanged();
+}
+
+std::vector<gfx::TrayMenuItem> trayMenuItems(std::uint32_t id)
+{
+    return TrayState::menuItems(id);
 }
 
 std::uint32_t trayIdOf(const TrayIcon& t)

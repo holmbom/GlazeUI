@@ -193,6 +193,33 @@ inline constexpr std::uint32_t QuitAppPrefix = 83;   // "Avsluta "
 // FLIKRADENS ☰ — knappens tooltip; menyn listar flikarna.
 inline constexpr std::uint32_t AllTabs       = 84;   // "Alla flikar"
 
+// ------------------------------- FILVÄLJARENS NYA MAPP OCH FAVORITER
+// `FileNewFolder` är knappen, menyposten, inmatningsrutans titel OCH det
+// föreslagna namnet på disken. De fyra felen är hela meningar i en
+// meddelanderuta; efter dem frågas namnet igen.
+inline constexpr std::uint32_t FileNewFolder        = 85;   // "Ny mapp"
+inline constexpr std::uint32_t FileNewFolderPrompt  = 86;   // "Mappens namn:"
+inline constexpr std::uint32_t FileErrNameTaken     = 87;
+inline constexpr std::uint32_t FileErrNameInvalid   = 88;
+inline constexpr std::uint32_t FileErrCreateAccess  = 89;
+inline constexpr std::uint32_t FileErrCreateFailed  = 90;
+// FAVORITERNA i platslistan: rubriken, raden som står där medan listan är
+// tom, och snabbmenyns två poster.
+inline constexpr std::uint32_t FileFavorites        = 91;   // "Favoriter"
+inline constexpr std::uint32_t FileFavoritesHint    = 92;   // "Dra en mapp hit"
+inline constexpr std::uint32_t FileFavoriteAdd      = 93;
+inline constexpr std::uint32_t FileFavoriteRemove   = 94;
+// BYT NAMN och RADERA (F2 och Del, och snabbmenyn). Raderingen är en flytt
+// till papperskorgen, och frågan säger det; namnet står på raden ovanför,
+// som i överskrivningsfrågan.
+inline constexpr std::uint32_t FileRename           = 95;   // "Byt namn"
+inline constexpr std::uint32_t FileRenamePrompt     = 96;   // "Nytt namn:"
+inline constexpr std::uint32_t FileErrRenameAccess  = 97;
+inline constexpr std::uint32_t FileErrRenameFailed  = 98;
+inline constexpr std::uint32_t FileDelete           = 99;   // "Radera"
+inline constexpr std::uint32_t FileDeleteQuestion   = 100;
+inline constexpr std::uint32_t FileErrDeleteFailed  = 101;
+
 // ----------------------------------- DOCKNINGEN
 // Blocket 160–199 är dockningens.
 //

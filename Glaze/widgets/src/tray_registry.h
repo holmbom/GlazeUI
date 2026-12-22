@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 
 #include <gfx/events.h>
+#include <gfx/tray.h>
 
 // INTERN header — ingår inte i publika API:t.
 //
@@ -39,5 +41,9 @@ void trayLanguageChanged();
 // Ikonens id i registret (0 = inget). För grinden (tests/tray_gate.cpp):
 // id:na ska vara de lägsta lediga, och ett id frigörs när ikonen förstörs.
 std::uint32_t trayIdOf(const TrayIcon& t);
+
+// Ikonens meny som skrivbordet får den (`gfx::setTrayMenuSource`, Linux) —
+// tom för ett okänt id.
+std::vector<gfx::TrayMenuItem> trayMenuItems(std::uint32_t id);
 
 } // namespace glaze::detail

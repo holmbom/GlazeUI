@@ -150,7 +150,15 @@ enum class EventType {
 // Window::id(). Jämför aldrig mot något annat än id() — talet är backendens.
 using WindowId = std::uint32_t;
 
-enum class MouseButton { None, Left, Middle, Right };
+// SIDOKNAPPARNA `Back` och `Forward` (musens bakåt och framåt) är KOMMANDON
+// som en tangent och inga pekartryck: de når fönstrets `event()`-krok, men
+// aldrig en widget — varken `mouseDown`-krokarna, `onMouseDown` eller
+// snabbmenyn. Den som bläddrar i en historik (filväljaren) tar trycket där.
+//   Windows  WM_XBUTTONDOWN/UP, XBUTTON1 = Back, XBUTTON2 = Forward
+//   macOS    otherMouseDown/Up, buttonNumber 3 = Back, 4 = Forward
+//   X11      knapp 8 = Back, 9 = Forward
+//   Wayland  BTN_SIDE/BTN_BACK = Back, BTN_EXTRA/BTN_FORWARD = Forward
+enum class MouseButton { None, Left, Middle, Right, Back, Forward };
 
 // KONTRAKTET — läs det innan du binder
 // en genväg, för det finns tre rimliga svar och bara ETT gäller här:
@@ -393,6 +401,11 @@ enum class GesturePhase : std::uint8_t {
 //                upp till 100 ms sent
 //   Tick         ikonens timer (`gfx::setTrayTimer`)
 //
+// LINUX (StatusNotifierItem): Click är skrivbordets "aktivera" — vänsterklick i
+// KDE, DUBBELKLICK i GNOME:s tillägg, där ett vanligt klick öppnar menyn.
+// ContextMenu säger att skrivbordet öppnade menyn. DoubleClick, Enter och
+// Leave finns inte i protokollet.
+//
 // Backenden behöver inte hålla hovertillståndet: Enter två gånger eller
 // Leave utan Enter är tillåtet, och mottagaren (glaze::TrayIcon) släpper
 // dubbletterna.
@@ -403,6 +416,8 @@ enum class TrayAction : std::uint8_t {
     Enter,
     Leave,
     Tick,
+    MenuItem,   // en post i menyn SKRIVBORDET visar valdes (`Event::trayItem`
+                // — bara där `gfx::trayMenuNative()`, alltså Linux)
 };
 
 // Event köas per värde i backendernas event-köer — håll
@@ -430,6 +445,7 @@ struct Event {
     // Tray: ikonens id (`gfx::TrayId` ur gfx/tray.h) och vad som hände.
     std::uint32_t trayId     = 0;
     TrayAction    trayAction = TrayAction::Click;
+    std::int32_t  trayItem   = 0;   // MenuItem: `gfx::TrayMenuItem::id`
     // DragEnter/DragOver/DragLeave/Drop: besökets id ur backenden och maskens
     // kDrop*-bitar (gfx/drop.h).
     std::uint32_t dropId      = 0;

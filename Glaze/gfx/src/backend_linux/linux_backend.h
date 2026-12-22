@@ -99,6 +99,8 @@ struct TimerSource {
 
     static std::unique_ptr<TimerSource> make(WindowId wid, std::uint64_t id,
                                              std::uint32_t ms);
+    // …och med ett annat event per tick (systemfältets animation).
+    static std::unique_ptr<TimerSource> make(const Event& tick, std::uint32_t ms);
     TimerSource() = default;
     ~TimerSource();
     TimerSource(const TimerSource&)            = delete;
@@ -108,6 +110,16 @@ struct TimerSource {
 // APPENS TIMER (linux_timer.cpp) — `gfx::shutdown()` tar
 // varje källa ur epollen och stänger den. Idempotent.
 void appTimerShutdown();
+
+// SYSTEMFÄLTET (linux_tray.cpp) — `gfx::shutdown()` stänger varje ikons
+// bussförbindelse, och skrivbordet tar då bort ikonen. Idempotent.
+void trayShutdown();
+
+// AKTIVERINGSTOKENET skrivbordet gav med ett klick på ikonen: utan det får
+// fönstret som klicket visar inte fokus på Wayland. Gäller några sekunder och
+// en gång — `takeActivationToken` tömmer det.
+void        setActivationToken(std::string token);
+std::string takeActivationToken();
 
 // Portalens text-skalningsfaktor (1.0 tills D-Bus svarat). Ingår i
 // uiScale på Wayland (monitorskala × textskalning); X11:s Xft.dpi bär

@@ -25,7 +25,8 @@
 //                 hemmet först, varje användarmapp finns och är en katalog,
 //                 minst en volym, och volymen som bär hemmet finns bland dem
 //                 (K1–K3). På Linux dessutom XDG-filen på riktigt, i ett eget
-//                 `$XDG_CONFIG_HOME` (K5). `gfx::isHiddenFile` (K4): på
+//                 `$XDG_CONFIG_HOME` (K5), och OneDrive-mapparna i en egen
+//                 hemkatalog (K6). `gfx::isHiddenFile` (K4): på
 //                 Windows ett riktigt HIDDEN-attribut på en åäö-fil, och att
 //                 listningen då döljer den.
 //   MED FÖNSTER   dialogen DOLD (`setOffscreen`) i en subklass som når
@@ -44,7 +45,9 @@
 //                 inställningarna med en gång och kvar efter Avbryt,
 //                 egenskapen IN kryssar rutan, flervalet med en dold fil, den
 //                 dolda mappen i mappläget, och på Windows en fil med ett
-//                 RIKTIGT HIDDEN-attribut.
+//                 RIKTIGT HIDDEN-attribut. HISTORIKEN med musens sidoknappar
+//                 (W20), NY MAPP i alla tre lägena (W21, modellen i H11) och
+//                 FAVORITERNA med drag, klick och snabbmeny (W22).
 //
 // SABOTAGEN den fäller (ett i taget):
 //   * mapparna inte först i `listFolder` (H6)
@@ -91,6 +94,9 @@
 //   * Windows "ingen behörighet": libstdc++ svarar EINVAL för en mapp man
 //     inte får lista, så den meningen visas bara på Linux/macOS (H7 mäter
 //     att Windows då säger "kunde inte läsas" och aldrig "finns inte").
+//   * OneDrive på Windows (registret) och macOS (CloudStorage), och att ett
+//     DRAG FRÅN ETT ANNAT PROGRAM når favoriterna: lasten och vägen är dragets
+//     egna (dnd_gate), handlern är densamma som W22 kör. Rader i doc/os/.
 //   * en RIKTIG nätverksresurs: UNC-formen mäts bara lexikalt (H8) — en
 //     resurs att lista finns inte på varje maskin. Prövad för hand mot
 //     \\localhost\C$ (listning, förälder, närmaste befintliga).
@@ -104,6 +110,10 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+#ifndef _WIN32
+#include <unistd.h>   // geteuid — H11
+#endif
 
 #include <gfx/platform.h>
 
@@ -619,9 +629,10 @@ void fallPlatserna()
                 allaFinns = false;
                 fel       = x.path;
             }
-            if (!x.label.empty()) {
+            // Molnmappen heter som kontot; användarmapparna namnges av dialogen.
+            if (x.label.empty() == (x.kind == gfx::PlaceKind::Cloud)) {
                 allaFinns = false;
-                fel       = "etikett på en användarmapp: " + x.label;
+                fel       = "etikett på fel sorts plats: " + x.path;
             }
         } else {
             volym = true;
@@ -634,8 +645,8 @@ void fallPlatserna()
                 hemmetsVolym = fs::is_directory(s, ec);
         }
     }
-    check(allaFinns, "K2: varje användarmapp finns, är absolut och saknar "
-                     "etikett", fel);
+    check(allaFinns, "K2: varje användarmapp finns och är absolut; bara "
+                     "molnmapparna har en etikett", fel);
     check(volym, "K3: minst en volym");
 #ifndef __APPLE__
     check(hemmetsVolym, "K3: volymen som bär hemmet finns bland volymerna",
@@ -696,7 +707,183 @@ void fallXdg(const Trad& t)
     std::error_code ec;
     fs::remove_all(bas, ec);
 }
+
+// ONEDRIVE på Linux: varje mapp `~/OneDrive*` är ett konto, i namnordning
+// efter användarmapparna och före volymerna. En fil med namnet är ingen plats.
+void fallOneDrive(const Trad& t)
+{
+    const fs::path    hem = t.rot / u8("k6");
+    const std::string h   = fd::utf8FromPath(hem);
+    fs::create_directories(hem / u8("OneDrive - Företag"));
+    fs::create_directories(hem / u8("OneDrive"));
+    fs::create_directories(hem / u8("Annat"));
+    fil(hem / u8("OneDrive.txt"), 1);
+    const char*       gammal = std::getenv("HOME");
+    const std::string spar   = gammal ? gammal : "";
+    ::setenv("HOME", h.c_str(), 1);
+    const std::vector<gfx::Place> p = gfx::knownPlaces();
+    if (gammal)
+        ::setenv("HOME", spar.c_str(), 1);
+    else
+        ::unsetenv("HOME");
+    std::vector<std::string> moln;
+    bool                     volym = false, ordning = true;
+    for (const gfx::Place& x : p) {
+        volym = volym || x.kind == gfx::PlaceKind::Volume;
+        if (x.kind == gfx::PlaceKind::Cloud) {
+            moln.push_back(x.label + "=" + x.path);
+            ordning = ordning && !volym;
+        }
+    }
+    check(moln == std::vector<std::string>{
+                      "OneDrive=" + h + "/OneDrive",
+                      "OneDrive - Företag=" + h + "/OneDrive - Företag"} &&
+              ordning,
+          "K6: OneDrive — en plats per konto, före volymerna, aldrig filen",
+          lista(moln));
+    std::error_code ec;
+    fs::remove_all(hem, ec);
+}
 #endif
+
+#if !defined(_WIN32) && !defined(__APPLE__)
+// PAPPERSKORGEN på Linux (`gfx::moveToTrash`) i en EGEN `$XDG_DATA_HOME` i
+// grindens träd — användarens riktiga korg rörs aldrig.
+struct EgenKorg {
+    std::string spar;
+    bool        fanns;
+    fs::path    korg;
+    explicit EgenKorg(const Trad& t) : korg(t.rot / u8(".korg"))
+    {
+        const char* g = std::getenv("XDG_DATA_HOME");
+        fanns         = g != nullptr;
+        spar          = g ? g : "";
+        ::setenv("XDG_DATA_HOME", fd::utf8FromPath(korg).c_str(), 1);
+    }
+    ~EgenKorg()
+    {
+        if (fanns)
+            ::setenv("XDG_DATA_HOME", spar.c_str(), 1);
+        else
+            ::unsetenv("XDG_DATA_HOME");
+        std::error_code ec;
+        fs::remove_all(korg, ec);
+    }
+    std::string info(const std::string& namn) const
+    {
+        std::ifstream f(korg / "Trash" / "info" / u8(namn + ".trashinfo"));
+        return {std::istreambuf_iterator<char>(f), {}};
+    }
+    bool har(const std::string& namn) const
+    {
+        return fs::exists(fs::symlink_status(korg / "Trash" / "files" / u8(namn)));
+    }
+};
+
+void fallPapperskorgen(const Trad& t)
+{
+    const EgenKorg k(t);
+    const fs::path bas = t.rot / u8("k7");
+    fs::create_directories(bas / u8("Bort å") / u8("inre"));
+    fil(bas / u8("kvar.txt"), 3);
+    check(gfx::moveToTrash(fd::utf8FromPath(bas / u8("Bort å"))) &&
+              !fs::exists(bas / u8("Bort å")) &&
+              fs::is_directory(k.korg / "Trash" / "files" / u8("Bort å") / u8("inre")),
+          "K7: mappen flyttas till korgen med innehållet");
+    check(k.info("Bort å").rfind("[Trash Info]\nPath=" + fd::utf8FromPath(bas) +
+                                     "/Bort%20%C3%A5\nDeletionDate=20",
+                                 0) == 0,
+          "K7: infofilen — absolut sökväg, procentkodad", k.info("Bort å"));
+    fs::create_directories(bas / u8("Bort å"));
+    check(gfx::moveToTrash(fd::utf8FromPath(bas / u8("Bort å"))) && k.har("Bort å") &&
+              k.har("Bort å.2") && !k.info("Bort å.2").empty(),
+          "K7: samma namn igen får ett eget i korgen");
+    fs::create_directory_symlink(bas, bas / u8("länk"));
+    check(gfx::moveToTrash(fd::utf8FromPath(bas / u8("länk"))) && k.har("länk") &&
+              fs::exists(bas / u8("kvar.txt")),
+          "K7: en länk flyttas själv, inte det den pekar på");
+    check(!gfx::moveToTrash(fd::utf8FromPath(bas / u8("saknas"))) &&
+              !gfx::moveToTrash("") && k.info("saknas").empty(),
+          "K7: det som inte finns svarar false och lämnar inget efter sig");
+    if (::geteuid() != 0) {
+        fs::create_directories(bas / u8("låst") / u8("x"));
+        fs::permissions(bas / u8("låst"), fs::perms::owner_read | fs::perms::owner_exec);
+        check(!gfx::moveToTrash(fd::utf8FromPath(bas / u8("låst") / u8("x"))) &&
+                  fs::exists(bas / u8("låst") / u8("x")) && k.info("x").empty(),
+              "K7: utan behörighet står posten kvar, utan infofil");
+        fs::permissions(bas / u8("låst"), fs::perms::owner_all);
+    }
+    std::error_code ec;
+    fs::remove_all(bas, ec);
+}
+#endif
+
+// NY MAPP i modellen: namnet som det blir på disken, det första lediga namnet
+// och skapandet med sina fel.
+void fallNyMapp(const Trad& t)
+{
+    check(fd::folderNameFrom("  Ny å  ", false) == "Ny å" &&
+              fd::folderNameFrom("a:b. ", false) == "a:b." &&
+              fd::folderNameFrom("", false).empty() &&
+              fd::folderNameFrom("   ", false).empty() &&
+              fd::folderNameFrom(".", false).empty() &&
+              fd::folderNameFrom("..", false).empty() &&
+              fd::folderNameFrom("a/b", false).empty(),
+          "H11: mappnamnet, POSIX — bara '/' och de tomma namnen är förbjudna");
+    bool alla = true;
+    for (const char* n : {"D:x", "a\\b", "a/b", "a*", "a?", "a\"b", "<a", "a>",
+                          "a|b", "a\tb", "...", ". ."})
+        alla = alla && fd::folderNameFrom(n, true).empty();
+    check(alla && fd::folderNameFrom("rapport. .", true) == "rapport" &&
+              fd::folderNameFrom("v1.2", true) == "v1.2",
+          "H11: mappnamnet, Windows — reserverade tecken nekas, avslutande "
+          "punkter och blanksteg stryks");
+
+    const fs::path bas = t.rot / u8("h11");
+    fs::create_directories(bas);
+    check(fd::freeFolderName(bas, "Ny mapp") == "Ny mapp" &&
+              fd::createFolder(bas, "Ny mapp") == fd::CreateError::None &&
+              fs::is_directory(bas / u8("Ny mapp")),
+          "H11: mappen skapas");
+    fil(bas / u8("Ny mapp (2)"), 1);
+    check(fd::freeFolderName(bas, "Ny mapp") == "Ny mapp (3)",
+          "H11: första lediga namnet hoppar över både mappen och filen",
+          fd::freeFolderName(bas, "Ny mapp"));
+    check(fd::createFolder(bas, "Ny mapp") == fd::CreateError::Exists &&
+              fd::createFolder(bas, "Ny mapp (2)") == fd::CreateError::Exists,
+          "H11: ett upptaget namn — en mapp eller en fil — är Exists");
+    check(fd::createFolder(bas / u8("saknas"), "x") == fd::CreateError::Failed,
+          "H11: en förälder som inte finns skapas aldrig");
+    // NAMNBYTET: skriver aldrig över, och sökvägarna in i mappen följer med.
+    fs::create_directories(bas / u8("Gammal") / u8("inre"));
+    check(fd::renameEntry(bas, "Gammal", "Ny mapp (2)") ==
+                  fd::CreateError::Exists &&
+              fs::is_regular_file(bas / u8("Ny mapp (2)")) &&
+              fs::is_directory(bas / u8("Gammal")),
+          "H12: ett namnbyte till ett upptaget namn är Exists, och båda står kvar");
+    check(fd::renameEntry(bas, "Gammal", "Gammal") == fd::CreateError::None &&
+              fd::renameEntry(bas, "Gammal", "Färsk å") == fd::CreateError::None &&
+              fs::is_directory(bas / u8("Färsk å") / u8("inre")) &&
+              !fs::exists(bas / u8("Gammal")),
+          "H12: mappen byter namn med innehållet");
+    check(fd::renameEntry(bas, "saknas", "x") == fd::CreateError::Failed,
+          "H12: en post som inte finns är Failed");
+    const fs::path g = bas / u8("a"), n = bas / u8("b");
+    check(fd::rebased(g, g, n) == n && fd::rebased(g / "x" / "y", g, n) == n / "x" / "y" &&
+              fd::rebased(bas / u8("ab"), g, n) == bas / u8("ab") &&
+              fd::rebased(bas, g, n) == bas,
+          "H12: rebased flyttar mappen och det inuti, aldrig en granne");
+#ifndef _WIN32
+    if (::geteuid() != 0) {   // root får skriva överallt
+        fs::permissions(bas, fs::perms::owner_read | fs::perms::owner_exec);
+        check(fd::createFolder(bas, "nej") == fd::CreateError::NoAccess,
+              "H11: utan skrivrätt är det NoAccess");
+        fs::permissions(bas, fs::perms::owner_all);
+    }
+#endif
+    std::error_code ec;
+    fs::remove_all(bas, ec);
+}
 
 // `gfx::isHiddenFile` — det OS:et döljer utöver punktnamnen.
 void fallDolda(const Trad& t)
@@ -751,16 +938,60 @@ struct Prov : glaze::FileDialogWindow {
         e.mods     = mods;
         handleEvent(e);
     }
-    void mus(gfx::EventType t, gfx::Pointf p, std::uint32_t mods = 0)
+    void mus(gfx::EventType t, gfx::Pointf p, std::uint32_t mods = 0,
+             gfx::MouseButton knapp = gfx::MouseButton::Left)
     {
         gfx::Event e;
         e.type     = t;
         e.windowId = window().id();
         e.mouseX   = p.x;
         e.mouseY   = p.y;
-        e.button   = gfx::MouseButton::Left;
+        e.button   = knapp;
         e.mods     = mods;
         handleEvent(e);
+    }
+    // En av musens SIDOKNAPPAR, med pekaren i namnfältet — den gäller var i
+    // dialogen pekaren än är.
+    void sidoknapp(gfx::MouseButton b)
+    {
+        const gfx::Rectf  r = namn()->resolve(namn()->behaviorCtx());
+        const gfx::Pointf p{r.x + 5.0f, r.y + 5.0f};
+        mus(gfx::EventType::MouseButtonDown, p, 0, b);
+        mus(gfx::EventType::MouseButtonUp, p, 0, b);
+    }
+    void högerklick(gfx::Pointf p)
+    {
+        mus(gfx::EventType::MouseButtonDown, p, 0, gfx::MouseButton::Right);
+        mus(gfx::EventType::MouseButtonUp, p, 0, gfx::MouseButton::Right);
+    }
+    glaze::ListBox* platser() { return del<glaze::ListBox>("places"); }
+    // Mitten av platslistans rad `rad` (oscrollad).
+    gfx::Pointf platsRad(int rad)
+    {
+        const gfx::Rectf r = platser()->resolve(platser()->behaviorCtx());
+        const float      s = skala();
+        return gfx::Pointf{r.x + 40.0f * s,
+                           r.y + (style().panelInset +
+                                  (float(rad) + 0.5f) * style().listRowH) * s};
+    }
+    int platsMed(const std::string& text)
+    {
+        const auto& v = platser()->items();
+        for (std::size_t i = 0; i < v.size(); ++i)
+            if (v[i] == text)
+                return int(i);
+        return -1;
+    }
+    // Ett DRAG från `a` till `b` genom fönstrets ingång.
+    void dra(gfx::Pointf a, gfx::Pointf b)
+    {
+        mus(gfx::EventType::MouseButtonDown, a);
+        for (int i = 1; i <= 4; ++i)
+            mus(gfx::EventType::MouseMotion,
+                gfx::Pointf{a.x + (b.x - a.x) * float(i) / 4.0f,
+                            a.y + (b.y - a.y) * float(i) / 4.0f},
+                0, gfx::MouseButton::None);
+        mus(gfx::EventType::MouseButtonUp, b);
     }
     void klick(gfx::Pointf p, std::uint32_t mods = 0)
     {
@@ -848,6 +1079,34 @@ glaze::AppWindow* rutan(glaze::AppWindow& p, glaze::AppWindow& w)
     return nullptr;
 }
 
+// INMATNINGSRUTAN som står öppen (den har ett fält "field"), eller nullptr.
+glaze::AppWindow* inmatning()
+{
+    for (glaze::AppWindow* x : glaze::app().windows())
+        if (x->isOpen() && x->find<glaze::TextInput>("field"))
+            return x;
+    return nullptr;
+}
+
+// SVARA på nästa inmatningsruta: posta ett steg som skriver `text` och trycker
+// OK (eller Avbryt). `förslag` får det som stod i fältet.
+void svaraNamn(const std::string& text, bool ok = true,
+               std::shared_ptr<std::string> förslag = nullptr)
+{
+    glaze::app().post([text, ok, förslag] {
+        glaze::AppWindow* m = inmatning();
+        if (!m)
+            return;
+        auto* fält = m->find<glaze::TextInput>("field");
+        if (förslag)
+            *förslag = fält->text();
+        fält->setText(text);
+        if (auto* k = m->find<glaze::Button>(ok ? "ok" : "cancel"))
+            k->performClick();
+        m->close();   // fallnät — en stängning till är en no-op
+    });
+}
+
 // Knappen med texten `text` i fönstret, eller nullptr.
 glaze::Button* knapp(glaze::AppWindow& f, const std::string& text)
 {
@@ -907,9 +1166,9 @@ void fallMedFonster(const Trad& t)
                 // W9. Tabbordningen — som ögat läser, oberoende av
                 // adoptionsordningen.
                 const auto ord = p.focusOrder();
-                const std::vector<std::string> väntat{"up",     "path", "hidden",
-                                                      "places", "files", "name",
-                                                      "filter", "ok",   "cancel"};
+                const std::vector<std::string> väntat{
+                    "up",    "path", "newFolder", "hidden", "places",
+                    "files", "name", "filter",    "ok",     "cancel"};
                 std::vector<std::string> fick;
                 for (glaze::Widget* x : ord)
                     fick.push_back(x->name);
@@ -1382,6 +1641,327 @@ void fallMedFonster(const Trad& t)
                       fd::pathFromUtf8(cfg.path()) == t.rot / u8(".dold"),
                   "W19: OK ger den dolda mappen", cfg.path());
         }
+        {
+            // W20: HISTORIKEN — musens sidoknappar genom fönstrets ingång, och
+            // Alt+Vänster/Höger. Ett nytt steg framåt kastar det som låg framför.
+            glaze::FileDialog cfg(glaze::FileDialogMode::Open);
+            cfg.setFolder(rot);
+            Prov p(cfg);
+            kör(w, p, [&] {
+                const auto bak  = gfx::MouseButton::Back;
+                const auto fram = gfx::MouseButton::Forward;
+                p.sidoknapp(bak);
+                p.sidoknapp(fram);
+                check(p.currentFolder() == t.rot,
+                      "W20: utan historik gör sidoknapparna ingenting");
+                p.dubbelklick(p.rad(p.plats("Mapp A")));
+                p.sidoknapp(bak);
+                check(p.currentFolder() == t.rot &&
+                          p.lista()->selectedIndex() >= 0 &&
+                          p.lista()->cell(p.lista()->selectedIndex(), 0) ==
+                              "Mapp A",
+                      "W20: bakåtknappen går tillbaka, med mappen man kom ifrån "
+                      "vald",
+                      fd::utf8FromPath(p.currentFolder()));
+                p.sidoknapp(fram);
+                check(p.currentFolder() == t.rot / u8("Mapp A"),
+                      "W20: framåtknappen går dit igen",
+                      fd::utf8FromPath(p.currentFolder()));
+                p.tangent(gfx::Key::Left, gfx::kModAlt);
+                const bool vänster = p.currentFolder() == t.rot;
+                p.tangent(gfx::Key::Right, gfx::kModAlt);
+                check(vänster && p.currentFolder() == t.rot / u8("Mapp A"),
+                      "W20: Alt+Vänster och Alt+Höger gör samma sak");
+                p.sidoknapp(bak);
+                p.dubbelklick(p.rad(p.plats("mapp b")));
+                p.sidoknapp(fram);
+                check(p.currentFolder() == t.rot / u8("mapp b"),
+                      "W20: ett nytt steg — inget ligger framför längre");
+                p.sidoknapp(bak);
+                check(p.currentFolder() == t.rot,
+                      "W20: …och mappen som kastades finns inte bakåt heller",
+                      fd::utf8FromPath(p.currentFolder()));
+                p.sidoknapp(bak);
+                check(p.currentFolder() == t.rot,
+                      "W20: bakåt stannar vid den första mappen");
+            });
+        }
+        for (const auto läge : {glaze::FileDialogMode::Open,
+                                glaze::FileDialogMode::Save,
+                                glaze::FileDialogMode::Folder}) {
+            // W21: NY MAPP i alla tre lägena — knappen, felvägen (namnet finns:
+            // en meddelanderuta och frågan igen med texten kvar), Avbryt, och
+            // snabbmenyn på tom yta.
+            const std::string l = läge == glaze::FileDialogMode::Open   ? "öppna"
+                                  : läge == glaze::FileDialogMode::Save ? "spara"
+                                                                        : "mapp";
+            glaze::FileDialog cfg(läge);
+            cfg.setFolder(rot);
+            Prov p(cfg);
+            kör(w, p, [&] {
+                glaze::Button* k = p.del<glaze::Button>("newFolder");
+                check(k && k->text() == "Ny mapp", "W21 (" + l + "): knappen finns");
+                if (!k)
+                    return;
+                const auto förslag = std::make_shared<std::string>();
+                svaraNamn("Skapad å", true, förslag);
+                p.klickPå(*k);
+                const int r = p.lista()->selectedIndex();
+                check(*förslag == "Ny mapp" &&
+                          fs::is_directory(t.rot / u8("Skapad å")) && r >= 0 &&
+                          p.lista()->cell(r, 0) == "Skapad å" &&
+                          p.lista()->focused(),
+                      "W21 (" + l + "): mappen skapas, är vald och har fokus",
+                      *förslag);
+                if (läge == glaze::FileDialogMode::Folder)
+                    check(p.namn()->text() == "Skapad å",
+                          "W21 (mapp): …och är svaret i namnfältet",
+                          p.namn()->text());
+
+                // Upptaget namn: rutan, sedan frågan igen — som avbryts.
+                const auto fel = std::make_shared<std::string>();
+                const auto kvar = std::make_shared<std::string>();
+                svaraNamn("Skapad å");
+                glaze::app().post([fel, kvar] {
+                    glaze::app().post([fel, kvar] {
+                        for (glaze::AppWindow* x : glaze::app().windows())
+                            if (x->isOpen() && x->title() == "Ny mapp" &&
+                                !x->find<glaze::TextInput>("field")) {
+                                for (glaze::Widget* b : x->root().children())
+                                    if (auto* e = dynamic_cast<glaze::Label*>(b))
+                                        *fel += e->text();
+                                x->close();
+                                svaraNamn("", false, kvar);
+                                return;
+                            }
+                    });
+                });
+                p.klickPå(*k);
+                check(fel->find(sv(glaze::str::FileErrNameTaken)) !=
+                              std::string::npos &&
+                          *kvar == "Skapad å" && p.isOpen(),
+                      "W21 (" + l + "): ett upptaget namn ger felet och frågan "
+                      "igen med texten kvar; Avbryt lämnar dialogen",
+                      *fel + " | " + *kvar);
+
+                // Snabbmenyn på TOM yta: en post, "Ny mapp".
+                const gfx::Rectf lr = p.lista()->resolve(p.lista()->behaviorCtx());
+                p.högerklick(gfx::Pointf{lr.x + 40.0f, lr.y + lr.h - 12.0f});
+                svaraNamn("Ur menyn");
+                p.tangent(gfx::Key::Down);
+                p.tangent(gfx::Key::Return);
+                check(fs::is_directory(t.rot / u8("Ur menyn")),
+                      "W21 (" + l + "): högerklick på tom yta → Ny mapp");
+            });
+            std::error_code ec;
+            fs::remove_all(t.rot / u8("Skapad å"), ec);
+            fs::remove_all(t.rot / u8("Ur menyn"), ec);
+        }
+        {
+            // W22: FAVORITERNA. Rubriken och ledraden utan favoriter, ett drag ur
+            // fillistan, en fil som inte går att dra dit, dubbletten, klicket
+            // som går dit, tangentbordet förbi rubriken och borttagningen med
+            // högerklick. De är appens: de står kvar efter Avbryt.
+            glaze::FileDialog::setFavorites({});
+            const std::string a = fd::utf8FromPath(t.rot / u8("Mapp A"));
+            glaze::FileDialog cfg(glaze::FileDialogMode::Open);
+            cfg.setFolder(rot);
+            // Hög nog att varje plats syns utan att rulla.
+            Prov p(cfg);
+            p.setContentSize(760, 900);
+            kör(w, p, [&] {
+                const int rubrik = p.platsMed("Favoriter");
+                check(rubrik >= 0 &&
+                          p.platser()->items().back() == "Dra en mapp hit",
+                      "W22: rubriken och ledraden utan favoriter",
+                      lista(p.platser()->items()));
+                p.klick(p.platsRad(rubrik));
+                check(p.currentFolder() == t.rot &&
+                          p.platser()->selectedIndex() < 0,
+                      "W22: ett klick på rubriken gör ingenting");
+                p.dra(p.rad(p.plats("rapport.pdf")), p.platsRad(rubrik));
+                check(glaze::FileDialog::favorites().empty(),
+                      "W22: en fil går inte att dra till favoriterna");
+                p.dra(p.rad(p.plats("Mapp A")), p.platsRad(rubrik));
+                check(glaze::FileDialog::favorites() ==
+                              std::vector<std::string>{a} &&
+                          p.platser()->items().back() == "Mapp A",
+                      "W22: en mapp dragen ur fillistan blir en favorit",
+                      lista(glaze::FileDialog::favorites()));
+                p.dra(p.rad(p.plats("Mapp A")), p.platsRad(rubrik));
+                check(glaze::FileDialog::favorites().size() == 1,
+                      "W22: samma mapp igen ger ingen dubblett");
+                p.klick(p.platsRad(p.platsMed("Mapp A")));
+                check(p.currentFolder() == t.rot / u8("Mapp A") &&
+                          p.platser()->selectedIndex() == p.platsMed("Mapp A"),
+                      "W22: ett klick på favoriten går dit",
+                      fd::utf8FromPath(p.currentFolder()));
+                p.platser()->focus();
+                p.tangent(gfx::Key::Up);
+                check(p.platser()->selectedIndex() == rubrik - 1,
+                      "W22: piltangenten hoppar över rubriken");
+                p.tangent(gfx::Key::Escape);
+            });
+            check(glaze::FileDialog::favorites() == std::vector<std::string>{a},
+                  "W22: favoriten står kvar efter Avbryt");
+
+            // En NY dialog visar den, och högerklick tar bort den; mappens
+            // snabbmeny lägger tillbaka den.
+            glaze::FileDialog cfg2(glaze::FileDialogMode::Save);
+            cfg2.setFolder(rot);
+            Prov q(cfg2);
+            q.setContentSize(760, 900);
+            kör(w, q, [&] {
+                q.högerklick(q.platsRad(q.platsMed("Mapp A")));
+                q.tangent(gfx::Key::Down);
+                q.tangent(gfx::Key::Return);
+                check(glaze::FileDialog::favorites().empty() &&
+                          q.platsMed("Mapp A") < 0 &&
+                          q.currentFolder() == t.rot,
+                      "W22: högerklick → Ta bort från favoriter, utan att gå dit");
+                q.högerklick(q.rad(q.plats("Mapp A")));
+                q.tangent(gfx::Key::Down);
+                q.tangent(gfx::Key::Down);
+                q.tangent(gfx::Key::Return);
+                check(glaze::FileDialog::favorites() ==
+                          std::vector<std::string>{a},
+                      "W22: högerklick på en mapp → Lägg till i favoriter",
+                      lista(glaze::FileDialog::favorites()));
+            });
+
+            // API:t: kollektionsvokabulären, dubbletter och tomma sorteras bort.
+            glaze::FileDialog::setFavorites({a, "", a + "/", rot});
+            glaze::FileDialog::setFavorite(7, a);     // utanför: logg + no-op
+            glaze::FileDialog::removeFavorite(-1);    // likaså
+            check(glaze::FileDialog::favorites() ==
+                      std::vector<std::string>{a, rot},
+                  "W22: setFavorites släpper dubbletter och tomma",
+                  lista(glaze::FileDialog::favorites()));
+            glaze::FileDialog::setFavorite(0, rot + "/mapp b");
+            glaze::FileDialog::removeFavorite(1);
+            check(glaze::FileDialog::favorites() ==
+                      std::vector<std::string>{rot + "/mapp b"},
+                  "W22: setFavorite och removeFavorite");
+            glaze::FileDialog::setFavorites({});
+        }
+        {
+            // W23: BYT NAMN — F2 på en mapp, med favoriten och historiken som
+            // följer med, F2 på en fil med namnfältet, och snabbmenyn.
+            fs::create_directories(t.rot / u8("Byt") / u8("inre"));
+            fil(t.rot / u8("byt.txt"), 1);
+            glaze::FileDialog::setFavorites(
+                {fd::utf8FromPath(t.rot / u8("Byt") / u8("inre"))});
+            glaze::FileDialog cfg(glaze::FileDialogMode::Open);
+            cfg.setFolder(rot);
+            Prov p(cfg);
+            kör(w, p, [&] {
+                p.dubbelklick(p.rad(p.plats("Byt")));   // in i historiken
+                p.sidoknapp(gfx::MouseButton::Back);
+                p.klick(p.rad(p.plats("Byt")));
+                const auto förslag = std::make_shared<std::string>();
+                svaraNamn("Bytt å", true, förslag);
+                p.tangent(gfx::Key::F2);
+                check(*förslag == "Byt" && fs::is_directory(t.rot / u8("Bytt å")) &&
+                          p.plats("Byt") < 0 &&
+                          p.lista()->selectedIndex() >= 0 &&
+                          p.lista()->cell(p.lista()->selectedIndex(), 0) == "Bytt å",
+                      "W23: F2 byter namn på mappen, som står kvar vald", *förslag);
+                check(glaze::FileDialog::favorites() ==
+                          std::vector<std::string>{
+                              fd::utf8FromPath(t.rot / u8("Bytt å") / u8("inre"))},
+                      "W23: favoriten inuti mappen följer med",
+                      lista(glaze::FileDialog::favorites()));
+                p.sidoknapp(gfx::MouseButton::Forward);
+                check(p.currentFolder() == t.rot / u8("Bytt å") &&
+                          p.besked()->text().empty(),
+                      "W23: …och historiken",
+                      fd::utf8FromPath(p.currentFolder()));
+                p.sidoknapp(gfx::MouseButton::Back);
+
+                p.klick(p.rad(p.plats("byt.txt")));
+                svaraNamn("bytt.txt");
+                p.tangent(gfx::Key::F2);
+                check(fs::exists(t.rot / u8("bytt.txt")) &&
+                          p.namn()->text() == "bytt.txt",
+                      "W23: F2 på en fil — namnfältet följer med", p.namn()->text());
+                p.namn()->focus();
+                p.tangent(gfx::Key::F2);
+                check(inmatning() == nullptr,
+                      "W23: F2 utanför fillistan gör ingenting");
+
+                // Snabbmenyn på en FIL: Ny mapp · Byt namn (ingen Radera).
+                p.högerklick(p.rad(p.plats("bytt.txt")));
+                svaraNamn("ur menyn.txt");
+                p.tangent(gfx::Key::End);
+                p.tangent(gfx::Key::Return);
+                check(fs::exists(t.rot / u8("ur menyn.txt")),
+                      "W23: snabbmenyns sista post på en fil är Byt namn");
+            });
+            std::error_code ec;
+            fs::remove_all(t.rot / u8("Bytt å"), ec);
+            fs::remove(t.rot / u8("ur menyn.txt"), ec);
+            glaze::FileDialog::setFavorites({});
+        }
+#if !defined(_WIN32) && !defined(__APPLE__)
+        {
+            // W24: RADERA — frågan (Nej lämnar mappen, Ja flyttar den till
+            // korgen), Del på en fil och i namnfältet gör ingenting, och
+            // snabbmenyn. Bara Linux: där kan grinden ge korgen en egen plats.
+            const EgenKorg korg(t);
+            fs::create_directories(t.rot / u8("Bort 1"));
+            fs::create_directories(t.rot / u8("Bort 2"));
+            glaze::FileDialog cfg(glaze::FileDialogMode::Folder);
+            cfg.setFolder(rot);
+            Prov p(cfg);
+            const auto frågor = std::make_shared<int>(0);
+            const auto svara  = [frågor](std::uint32_t knappen) {
+                glaze::app().post([frågor, knappen] {
+                    for (glaze::AppWindow* x : glaze::app().windows())
+                        if (x->isOpen() && x->title() == "Radera") {
+                            ++*frågor;
+                            if (glaze::Button* k = knapp(*x, sv(knappen)))
+                                k->performClick();
+                            x->close();
+                            return;
+                        }
+                });
+            };
+            kör(w, p, [&] {
+                p.klick(p.rad(p.plats("Bort 1")));
+                svara(glaze::str::No);
+                p.tangent(gfx::Key::Delete);
+                check(*frågor == 1 && fs::exists(t.rot / u8("Bort 1")) &&
+                          p.namn()->text() == "Bort 1",
+                      "W24: Del frågar, och Nej lämnar mappen");
+                svara(glaze::str::Yes);
+                p.tangent(gfx::Key::Delete);
+                check(*frågor == 2 && !fs::exists(t.rot / u8("Bort 1")) &&
+                          korg.har("Bort 1") && p.plats("Bort 1") < 0 &&
+                          p.namn()->text().empty(),
+                      "W24: Ja flyttar den till papperskorgen, och listan och "
+                      "namnfältet följer med");
+                p.högerklick(p.rad(p.plats("Bort 2")));
+                svara(glaze::str::Yes);
+                p.tangent(gfx::Key::End);
+                p.tangent(gfx::Key::Return);
+                check(*frågor == 3 && korg.har("Bort 2"),
+                      "W24: högerklick på en mapp → Radera");
+            });
+            glaze::FileDialog cfg2(glaze::FileDialogMode::Open);
+            cfg2.setFolder(rot);
+            Prov q(cfg2);
+            kör(w, q, [&] {
+                q.klick(q.rad(q.plats("rapport.pdf")));
+                q.tangent(gfx::Key::Delete);
+                q.klick(q.rad(q.plats("Mapp A")));
+                q.namn()->focus();
+                q.tangent(gfx::Key::Delete);
+                check(*frågor == 3 && fs::exists(t.rot / u8("rapport.pdf")) &&
+                          fs::exists(t.rot / u8("Mapp A")),
+                      "W24: Del på en fil, eller i namnfältet, raderar ingenting");
+            });
+        }
+#endif
 
         w.close();
     });
@@ -1412,9 +1992,12 @@ int main(int argc, char** argv)
     fallFelen(t);
     fallSokvagarna(t);
     fallNycklarna();
+    fallNyMapp(t);
     fallPlatserna();
 #if !defined(_WIN32) && !defined(__APPLE__)
     fallXdg(t);
+    fallOneDrive(t);
+    fallPapperskorgen(t);
 #endif
     fallDolda(t);
     fallMedFonster(t);

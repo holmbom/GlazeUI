@@ -42,7 +42,7 @@ DISPLAY → surfacelös headless).
   `$XDG_CONFIG_HOME/user-dirs.dirs` i formatets DELMÄNGD: citerat värde som
   börjar med `$HOME` eller är absolut, `\` skyddar nästa tecken, `"$HOME"`
   ensamt = avstängd, och en saknad nyckel ger verktygets förval — skrivbordet
-  `$HOME/Desktop`, de andra avstängda. Volymerna: "/" och det
+  `$HOME/Desktop`, de andra avstängda. OneDrive (`Cloud`) = katalogerna `~/OneDrive*`, i namnordning (K6). Volymerna: "/" och det
   `/proc/self/mounts` har monterat under `/media/` och `/run/media/`, med
   tabellens oktala skydd (`\040`) avkodat. XDG-läsningen grindas på riktigt
   i `filedialog_gate` K5 med ett eget `$XDG_CONFIG_HOME`; monteringarna kan
@@ -69,6 +69,7 @@ DISPLAY → surfacelös headless).
   `{0, 0, logicalW_, logicalH_, Normal, hasPosition false}` och
   **`ProxyWindow::placement()`** vidarebefordrar efter init (före: tom) —
   geometry_gate W1 mäter det, för bygget fångar ingen tappad vidarebefordran.
+- **`linux_trash.cpp`** — `moveToTrash` efter freedesktops Trash-specifikation: hemmets korg i samma filsystem, annars monteringens `.Trash/<uid>` eller `.Trash-<uid>`; bara `rename`, infofilen först med `O_EXCL`. Grind: `filedialog_gate` K7, i en egen `$XDG_DATA_HOME`.
 - **`linux_timer.cpp`** (FONSTER_OCH_TIMER, 2026-10-12, BLINT) — den DELADE
   timerkällan **`TimerSource`** (`make(windowId, id, ms)`: `timerfd_create`,
   `timerfd_settime` KONTROLLERAD, `addPollSource` kontrollerad — fd:n sätts
@@ -447,14 +448,18 @@ DISPLAY → surfacelös headless).
   vägrar TYST (`glaze::PrintJob` loggar en gång per process). Vägen dit står i
   filhuvudet: XDG-portalen `org.freedesktop.portal.Print` med en egen PDF/PS,
   eller CUPS.
-- **SYSTEMFÄLTET — `linux_tray.cpp` är en KOMMENTERAD DUMMY** (SYSTEMFÄLTET,
-  2026-10-12; Erik: Mac/Windows only, för nu). `trayAvailable()` är false,
-  `setTrayIcon` och `trayIconRect` svarar false och `removeTrayIcon`/
-  `setTrayTimer` är no-op — allt TYST, för `glaze::TrayIcon` loggar en gång
-  per process vid `show()`. Filhuvudet bär vägen dit: StatusNotifierItem över
-  D-Bus mot `org.kde.StatusNotifierWatcher` (KDE; GNOME bara med
-  AppIndicator-tillägget) med vår egen popup som meny (ingen dbusmenu);
-  XEmbed (`_NET_SYSTEM_TRAY_S0`) är X11-only och utgående. `applyShowInDock`
+- **SYSTEMFÄLTET — `linux_tray.cpp`**: StatusNotifierItem mot
+  `org.kde.StatusNotifierWatcher` (KDE; GNOME med tillägget AppIndicator) och
+  menyn som `com.canonical.dbusmenu` — GNOME visar ingen ikon utan den, och på
+  Wayland går ett eget fönster inte att lägga vid ikonen. EN PRIVAT
+  bussförbindelse per ikon: protokollet saknar "ta bort", så ikonen försvinner
+  med sitt namn. Varje förbindelse lyssnar på `NameOwnerChanged` och anmäler sig
+  igen när en väktare kommer. Svaren kör aldrig användarkod: klicken köas, menyn
+  hämtas ur `setTrayMenuSource`. En död buss tas ur epollen (fd:n är annars
+  läsbar för alltid). AKTIVERINGSTOKENET (`ProvideXdgActivationToken`) tas av
+  nästa mappade eller lyfta Wayland-fönster inom 5 s. Grind: `tray_dbus_gate`
+  (egen buss UTAN tjänster — standardkonfigurationen startar portalen och gvfs
+  i användarens riktiga runtime-katalog). `applyShowInDock`
   loggar false en gång (begäran lagras i ../platform.cpp). **`WindowDesc::showInTaskbar ==
   false`** är också en dummy: `ProxyWindow::init` loggar den EN gång per
   process — ett ställe för Wayland, X11 och headless — och `desc` går orörd
@@ -473,7 +478,7 @@ DISPLAY → surfacelös headless).
   nästa ritning, som i `awaitStateBeforeMap`, i stället för att bli dold för
   gott. `ProxyWindow::renderer()` svarar utan inre fönster (före init, efter
   `shutdown()`) med en `NullRenderer` — en stängd `AppWindow` bygger Ctx när
-  ett lånat barn lossas efter stängningen. `maximize`/`restore` före första visningen väntar in configuren
+  ett lånat barn lossas efter stängningen. **ÅTER-VISNINGEN** (`resendState`, `remapping_`, `mapPending_`; grind `remap_gate`): en omappad toplevel har tappat ALLT — titeln, app_id, ikonen, gränserna, föräldern och maximeringen skickas igen före den nya initiala committen, och föräldern en gång till efter mappningen, också för barnen (`restoreParents`; ägaren sparas som id); storleken i svaret är ett FÖRSLAG och vår egen gäller (GNOME föreslår ytan med marginalen); och ett fönster gömt innan det ritats är inte mappat, så det går den första visningens väg (annars en sekunds frysning). `maximize`/`restore` före första visningen väntar in configuren
   (`awaitStateBeforeMap`), en minimerad start loggas. **X11 (B80-3/5,
   BLINT):** `minimize`/`maximize`/`restore` på ett aldrig mappat fönster
   skriver dess `_NET_WM_STATE`/`WM_HINTS` (`setUnmappedStartState`), och
@@ -485,7 +490,7 @@ DISPLAY → surfacelös headless).
   X11 bara `XRaiseWindow` (ingen `_NET_ACTIVE_WINDOW`), Wayland ingenting
   (xdg-shell lyfter bara genom aktivering). Rader i `doc/os/linux/TESTS.md`.
 
-## Släppmålet — drag från andra program (gfx/drop.h, BLINT — aldrig kompilerat)
+## Släppmålet — drag från andra program (gfx/drop.h, BLINT — oprövat för hand)
 
 Rader i `doc/os/linux/TESTS.md`. Bara FORMATEN är kända före släppet på båda
 protokollen: lasten publiceras OFULLSTÄNDIG (`DropPayload::complete` false) och

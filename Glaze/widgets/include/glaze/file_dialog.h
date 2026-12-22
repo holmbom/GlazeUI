@@ -41,13 +41,17 @@
 // bor i `src/file_dialog.cpp` (och den interna `src/file_dialog_window.h`,
 // för grindens skull).
 //
-// INNEHÅLLET: adressraden med en uppåtknapp och kryssrutan för dolda filer
-// överst, de kända platserna (`gfx::knownPlaces`) till vänster och mappens
+// INNEHÅLLET: adressraden med en uppåtknapp, "Ny mapp" och kryssrutan för dolda
+// filer överst, de kända platserna (`gfx::knownPlaces` — med OneDrive där det
+// finns) och användarens FAVORITER till vänster och mappens
 // innehåll i en listvy till höger med en delare emellan (namn · storlek ·
 // ändrad · typ, sorterbart på varje kolumn och alltid med mapparna först),
 // och längst ner namnfältet, filtypslistan och OK/Avbryt. Dubbelklick eller
 // Enter på en mapp öppnar den, Backspace (utanför textfälten) och Alt+Upp
-// går uppåt, F5 läser om mappen, Escape avbryter. Fel — ingen behörighet,
+// går uppåt, musens sidoknappar och Alt+Vänster/Höger går bakåt och framåt
+// bland de besökta mapparna, F5 läser om mappen, Escape avbryter. Ett
+// högerklick i listan ger "Ny mapp", och på en mapp "Byt namn" (F2, också på
+// en fil) och "Radera" (Del) — en flytt till papperskorgen, efter en fråga. Fel — ingen behörighet,
 // en mapp som tagits bort, en fil som inte finns — står som en mening i
 // dialogens meddelanderad och kraschar aldrig.
 
@@ -137,6 +141,30 @@ public:
     // OK — de ÄR svaret.
     void setShowHidden(bool on) { showHidden_ = on; }
     bool showHidden() const { return showHidden_; }
+
+    // ------------------------------------------ FAVORITERNA
+    // Användarens egna mappar, sist i platslistan: en mapp dras dit ur fillistan
+    // eller ur ett annat program (Utforskaren, Finder), eller läggs till med
+    // högerklick, och tas bort med högerklick. De är APPENS och inte en
+    // dialogs — därför statiska: varje filväljare i appen, också den bakom ett
+    // `FilePicker`, visar samma. Användarens ändring skrivs hit DIREKT och står
+    // kvar också när dialogen avbryts (`showHidden`s regel).
+    //
+    // RAMVERKET SPARAR DEM INTE. Appen läser dem efter `run` eller när den
+    // avslutas, och lämnar tillbaka dem vid nästa start:
+    //
+    //     glaze::FileDialog::setFavorites(inställningar.favoriter);   // start
+    //     inställningar.favoriter = glaze::FileDialog::favorites();   // slut
+    //
+    // Sökvägarna är UTF-8 och absoluta. Kollektionsvokabulären; samma mapp två
+    // gånger och en tom sökväg läggs inte till. En favorit som inte finns
+    // längre (ett urkopplat USB-minne) står kvar, och dialogen säger det när den
+    // väljs. En ÖPPEN dialog läser inte om listan när APPEN ändrar den.
+    static void addFavorite(std::string utf8);
+    static void setFavorite(int index, std::string utf8);
+    static void setFavorites(std::vector<std::string> utf8);
+    static void removeFavorite(int index);
+    static const std::vector<std::string>& favorites();
 
     // VISAR dialogen MODALT och svarar OK eller Cancel — `None` LÄCKER
     // ALDRIG UT (meddelanderutans regel): Escape, Avbryt, fönsterkrysset och

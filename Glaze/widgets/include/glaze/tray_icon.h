@@ -81,10 +81,15 @@
 // öppnar ett vänsterklick ingen meny av sig självt; vill appen det är det en
 // rad: `tray.onClick = [this] { tray.openMenu(); };`.
 //
-// PLATTFORMARNA: Windows och macOS. Linux har inget systemfält än —
-// `isSupported()` svarar false och `show()` loggar en gång per process. En
-// app som startar DOLD (`AppWindow::hide()` före `run()`) ska fråga först,
-// annars blir den osynlig och går inte att nå.
+// PLATTFORMARNA: Windows, macOS och Linux. På LINUX visar SKRIVBORDET ikonen och
+// menyn (StatusNotifierItem): KDE direkt, GNOME med tillägget AppIndicator.
+// Utan det svarar `isSupported()` false och ingenting syns — ikonen dyker upp
+// när tillägget slås på. En app som startar DOLD (`AppWindow::hide()` före
+// `run()`) ska fråga först, annars blir den osynlig och går inte att nå.
+// Skillnaderna på Linux: `onClick` är skrivbordets "aktivera" (vänsterklick i
+// KDE, DUBBELKLICK i GNOME, där ett klick öppnar menyn); `onContextMenu` kommer
+// när menyn redan öppnats; `onDoubleClick`, `onHover` och `openMenu()` finns
+// inte; posternas bilder visas inte.
 //
 // LIVSTIDEN: en medlem i huvudfönstret eller en lokal i `main`. Objektet är
 // varken kopierbart eller flyttbart — menyn och registret pekar hit — och
@@ -120,7 +125,8 @@ public:
     TrayIcon& operator=(TrayIcon&&)      = delete;
 
     // Har plattformen ett systemfält (`gfx::trayAvailable()`)? Windows och
-    // macOS ja, Linux nej. Går att fråga innan någon `App` finns.
+    // macOS ja; Linux när skrivbordet tar emot ikoner just nu (färskt svar).
+    // Går att fråga innan någon `App` finns.
     static bool isSupported();
 
     // OBJEKTETS NAMN är basens (`Component::name`) — för loggarna och för
@@ -137,8 +143,8 @@ public:
     // ---------------------------------------------------------- synligheten
     // FÖRVAL DOLD. `show()` lägger ikonen i OS:ets fält och skapar
     // `glaze::App` lat; `hide()` tar bort den, stänger menyn och stoppar
-    // timern. `isVisible()` svarar med BEGÄRAN — också på Linux, där ingen
-    // ikon syns (`isSupported()`).
+    // timern. `isVisible()` svarar med BEGÄRAN — också där ingen ikon syns
+    // (`isSupported()`).
     void show();
     void hide();
     bool isVisible() const { return visible_; }

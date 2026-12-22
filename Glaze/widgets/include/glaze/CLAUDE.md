@@ -761,7 +761,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   drag-and-drops effektmärke) och **`Icon`** + **`Draw::icon(c, ruta, ikon,
   penna)`** (de RITADE ikonerna Folder/File/Document/Drive/House/Monitor/
   Download/Picture/ArrowUp/Calendar och knappnålen Pinned/Unpinned (DOCKNING
-  E2) — en linjeteckning i en enhetskvadrat centrerad i rutan: ramverket har inga egna
+  E2) och molnet Cloud — en linjeteckning i en enhetskvadrat centrerad i rutan: ramverket har inga egna
   BILDER, och en ritad ikon är skarp i varje skala och följer pennans färg; namnen säger vad man SER).
   **Koordinaterna är widget-relativa LOGISKA px** —
   `c.bounds()` är widgetens yta med (0,0) i eget hörn, och Draw lägger på både
@@ -911,7 +911,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   (bara Save, PÅ — WinForms `OverwritePrompt`) och **`showHidden`** (AV —
   punktnamnen och det OS:et döljer; dialogens kryssruta byter listan direkt
   och SKRIVER TILLBAKA valet, också om dialogen sedan avbryts: en
-  vyinställning, medan `folder`/`fileName` bara skrivs vid OK). Svaret är OK
+  vyinställning, medan `folder`/`fileName` bara skrivs vid OK) och **FAVORITERNA** (STATISKA, appens: `setFavorites`/`favorites`/`addFavorite`/`setFavorite`/`removeFavorite`, skrivna direkt, sparade av appen). Svaret är OK
   eller Cancel — **`None` läcker aldrig ut** — och `path()`/`paths()` (UTF-8, absolut) töms vid varje `run`.
 - **`color_dialog.h`** — **`glaze::ColorDialog`** (FAS1_B_WIDGETS, WinForms
   `ColorDialog`): filväljarens form — en KLASS med `setColor`/`color()`,
@@ -928,7 +928,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `std::optional<std::string>` — `nullopt` = Avbryt, en tom text är ett svar. `InputBoxMode::MultiLine` (REQ8 22): fältet blir ett `TextArea`, Enter en ny rad, OK med knappen.
 - **`stock_icon.h`** — **`glaze::stockIcon(StockIcon, sizeClass, IconStyle)`**: standardikonerna som `ImageSource` (`Kind::Icon`) — vektorer i `../../src/stock_icon.cpp`, rastrerade i ritningens fysiska px, fästa mot pixelrutnätet och med kanten ≥ 3:1 mot bakgrunden; `IconStyle::Color` har ytor och linjer i temats härledda `stock*`-roller (theme.h, med papperet `stockPaper`), `Mono` samma bild nedtonad med konturen i textfärgen, `Auto` färg aktiv och mono inaktiv (`ImageSource::forState`); `stockIconName`/`ByName` är `.glazeui`-formens namn. **APPENS RITADE IKONER** i samma motor och språk: `GLAZE_REGISTER_ICON`/`registerIcon`, delar med `GLAZE_REGISTER_ICON_PART`/`registerIconPart` (efter ramverkets i uppslaget), `drawnIcon(namn, sizeClass, IconStyle)` (namnet slås upp när ikonen ritas, ett okänt ritas som `StockIcon::Image`), `drawnIconNames` och arket `writeIconSheet` (`../../src/icon_sheet.cpp`). Makrona är `GLAZE_ICON_CAT`-unika per rad; registret bor i cpp:n (inget tillstånd i headern).
 - **`tray_icon.h`** — **`glaze::TrayIcon`**, systemfältets ikon (WinForms `NotifyIcon`): Windows meddelandefält,
-  macOS menyradens statusposter, Linux `isSupported() == false`. INGEN widget
+  macOS menyradens statusposter, Linux StatusNotifierItem (skrivbordet visar menyn). INGEN widget
   av `Menu`s skäl — ikonen sitter i OS:ets fält och är APPENS (ett värdefält
   på `AppWindow` hade gett varje dialog en). Sedan FONSTER_OCH_TIMER en
   `glaze::Component` och därmed i `.glazeui` som icke-visuell medlem

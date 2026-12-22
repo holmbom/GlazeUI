@@ -1373,6 +1373,13 @@ std::uint32_t currentMods()
 float mouseX(LPARAM lp) { return static_cast<float>(static_cast<short>(LOWORD(lp))); }
 float mouseY(LPARAM lp) { return static_cast<float>(static_cast<short>(HIWORD(lp))); }
 
+// Sidoknappen ett WM_XBUTTON*-meddelande gäller — wParams höga ord.
+MouseButton sideButton(WPARAM wp)
+{
+    return GET_XBUTTON_WPARAM(wp) == XBUTTON1 ? MouseButton::Back
+                                              : MouseButton::Forward;
+}
+
 // Alla push-hjälpare stämplar avsändande fönster i Event::windowId.
 
 void pushSimple(WindowId wid, EventType t)
@@ -1893,18 +1900,22 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
     case WM_LBUTTONDOWN:
     case WM_MBUTTONDOWN:
     case WM_RBUTTONDOWN:
+    case WM_XBUTTONDOWN:
         // Capture: drag som lämnar fönstret fortsätter ge events tills släpp
         SetCapture(hwnd_);
         pressCapture_ = true;   // ett tryck äger den (MouseCaptureLost-vakten)
         pushMouse(windowId_, EventType::MouseButtonDown, mouseX(lp), mouseY(lp),
                   msg == WM_LBUTTONDOWN   ? MouseButton::Left
                   : msg == WM_MBUTTONDOWN ? MouseButton::Middle
+                  : msg == WM_XBUTTONDOWN ? sideButton(wp)
                                           : MouseButton::Right);
-        return 0;
+        // Ett hanterat WM_XBUTTON* svarar TRUE (dokumentationen).
+        return msg == WM_XBUTTONDOWN ? TRUE : 0;
 
     case WM_LBUTTONUP:
     case WM_MBUTTONUP:
     case WM_RBUTTONUP:
+    case WM_XBUTTONUP:
         // Capture släpps när den SISTA knappen släpps — wParam bär de som
         // fortfarande är nere. Att släppa den vid FÖRSTA
         // släppet tappade nästa knapps släpp utanför fönstret: en
@@ -1913,15 +1924,19 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
         // Wayland håller den implicita grabben tills alla knappar är uppe.
         // Vårt EGET släpp: `pressCapture_` nollas före, så meddelandet
         // `WM_CAPTURECHANGED` under anropet inte blir ett avbrott.
-        if (!(wp & (MK_LBUTTON | MK_MBUTTON | MK_RBUTTON))) {
+        if (!(wp & (MK_LBUTTON | MK_MBUTTON | MK_RBUTTON | MK_XBUTTON1 |
+                    MK_XBUTTON2))) {
             pressCapture_ = false;
             ReleaseCapture();
         }
         pushMouse(windowId_, EventType::MouseButtonUp, mouseX(lp), mouseY(lp),
                   msg == WM_LBUTTONUP   ? MouseButton::Left
                   : msg == WM_MBUTTONUP ? MouseButton::Middle
+                  : msg == WM_XBUTTONUP ? sideButton(wp)
                                         : MouseButton::Right);
-        return 0;
+        // Aldrig vidare till DefWindowProc: den gör släppet av en sidoknapp
+        // till ett WM_APPCOMMAND.
+        return msg == WM_XBUTTONUP ? TRUE : 0;
 
     // STYRPLATTAN (d3d11_touchpad.cpp). DM_POINTERHITTEST är det
     // första meddelandet i en styrplattesekvens: tar Direct Manipulation

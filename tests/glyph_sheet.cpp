@@ -90,6 +90,7 @@ constexpr IkonRad kIkoner[] = {
     {glaze::Icon::Download, "Download"}, {glaze::Icon::Picture, "Picture"},
     {glaze::Icon::ArrowUp, "ArrowUp"},   {glaze::Icon::Calendar, "Calendar"},
     {glaze::Icon::Pinned, "Pinned"},     {glaze::Icon::Unpinned, "Unpinned"},
+    {glaze::Icon::Cloud, "Cloud"},
 };
 
 constexpr float kMärkeSidor[] = {12.0f, 14.0f, 16.0f, 20.0f};

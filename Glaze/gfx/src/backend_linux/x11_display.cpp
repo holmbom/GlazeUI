@@ -99,6 +99,8 @@ void pointerButton(X11Window* w, bool pressed, unsigned btn, float x, float y,
     if (btn == Button1)      mb = MouseButton::Left;
     else if (btn == Button2) mb = MouseButton::Middle;
     else if (btn == Button3) mb = MouseButton::Right;
+    else if (btn == 8)       mb = MouseButton::Back;      // sidoknapparna —
+    else if (btn == 9)       mb = MouseButton::Forward;   // X.h saknar namn
     // Tryck i Caption/Resize-zonerna — och i storleksmarginalen (E2L) —
     // → _NET_WM_MOVERESIZE (WM:et tar över draget); eventet konsumeras där.
     // Golvet och inte trunkering: en punkt en halv px ut i marginalen

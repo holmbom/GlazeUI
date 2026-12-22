@@ -19,11 +19,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
+#include <optional>
 
 #include <gfx/events.h>
 
 #include "glaze/draw.h"
+#include "glaze/input_box.h"
 #include "glaze/message_box.h"
 #include "glaze/strings.h"
 #include "glaze/widgets/button.h"
@@ -81,12 +84,20 @@ private:
 // PLATSLISTAN — en ListBox vars rad är en ikon och ett namn. Radens INNEHÅLL
 // är den virtuella `drawRow` (menyradernas väg); markeringen, scrollen och
 // radloopen är listans. Namnet kortas med ellips, för rutan kan dras smal.
+//
+// TVÅ RADER ÄR INGA PLATSER: favoriternas RUBRIK och raden som står under den
+// medan listan är tom. De har ingen `path`, går inte att välja — trycket,
+// hovern och piltangenterna hoppar över dem — och skrivs i `textDim`.
 class PlacesList final : public ListBox {
 public:
-    void setIcons(std::vector<Icon> i)
+    void setRows(const std::vector<PlaceRow>& rows)
     {
-        icons_ = std::move(i);
-        invalidate();
+        rows_ = rows;
+        std::vector<std::string> namn;
+        for (const PlaceRow& r : rows_)
+            namn.push_back(r.text);
+        setItems(std::move(namn));
+        invalidate();   // samma namn kan ha fått en annan ikon eller sökväg
     }
 
 protected:
@@ -94,21 +105,78 @@ protected:
     // NAVIGERAR, och ett högerklick på en plats ska inte göra det.
     bool rightDown(const Ctx&, float, float) override { return false; }
 
+    void mouseDown(const Ctx& c, float mx, float my) override
+    {
+        if (const int r = hitRow(c, mx, my); r >= 0 && !isPlace(r))
+            return;
+        ListBox::mouseDown(c, mx, my);
+    }
+
+    void mouseMove(const Ctx& c, float mx, float my) override
+    {
+        if (handleStripFirst(c, mx, my, false)) {
+            setHoverRow(-1);
+            return;
+        }
+        const int r = hitRow(c, mx, my);
+        setHoverRow(r >= 0 && isPlace(r) ? r : -1);
+    }
+
+    bool keyDown(gfx::Key k, std::uint32_t mods) override
+    {
+        if (mods & (gfx::kModAlt | gfx::kModCtrl | gfx::kModCmd))
+            return ListBox::keyDown(k, mods);
+        const int n = static_cast<int>(rows_.size());
+        // Nästa plats från `r` i riktningen `steg`; −1 när det inte finns fler.
+        const auto nästa = [&](int r, int steg) {
+            for (; r >= 0 && r < n; r += steg)
+                if (isPlace(r))
+                    return r;
+            return -1;
+        };
+        int mål = -1;
+        switch (k) {
+        case gfx::Key::Up:   mål = nästa(selectedIndex() - 1, -1); break;
+        case gfx::Key::Down: mål = nästa(selectedIndex() + 1, 1); break;
+        case gfx::Key::Home: mål = nästa(0, 1); break;
+        case gfx::Key::End:  mål = nästa(n - 1, -1); break;
+        default:             return ListBox::keyDown(k, mods);
+        }
+        if (mål >= 0)
+            selectFromUser(mål, mods, true);
+        return true;
+    }
+
+    // En favorit visar HELA sökvägen: två favoriter kan heta likadant.
+    TrText toolTipAt(const Ctx& c, float x, float y) const override
+    {
+        const int r = hitRow(c, x, y);
+        return r >= 0 && rows_[std::size_t(r)].favorite
+                   ? TrText(rows_[std::size_t(r)].path)
+                   : ListBox::toolTipAt(c, x, y);
+    }
+
     void drawRow(const Ctx& c, int row, gfx::Color fg, gfx::Color) const override
     {
-        const gfx::Rectf r    = rowRect(c, row);
-        const float      sida = c.style->iconFallback;
-        const float      x    = textX(c, row);
-        if (std::size_t(row) < icons_.size())
-            Draw::icon(c, {x, r.y + (r.h - sida) / 2.0f, sida, sida},
-                       icons_[std::size_t(row)], Pen{fg, c.style->iconStroke});
+        const gfx::Rectf r = rowRect(c, row);
+        const float      x = textX(c, row);
+        if (!isPlace(row)) {
+            Draw::textElided(c, {x, r.y, r.x + r.w - x - c.style->listPadX, r.h},
+                             items()[std::size_t(row)], c.theme->colors.textDim);
+            return;
+        }
+        const float sida = c.style->iconFallback;
+        Draw::icon(c, {x, r.y + (r.h - sida) / 2.0f, sida, sida},
+                   rows_[std::size_t(row)].icon, Pen{fg, c.style->iconStroke});
         const float tx = x + sida + c.style->iconGap;
         Draw::textElided(c, {tx, r.y, r.x + r.w - tx - c.style->listPadX, r.h},
                          items()[std::size_t(row)], fg);
     }
 
 private:
-    std::vector<Icon> icons_;
+    bool isPlace(int row) const { return !rows_[std::size_t(row)].path.empty(); }
+
+    std::vector<PlaceRow> rows_;   // parallell med `items()`
 };
 
 // EN KNAPP MED EN RITAD IKON i stället för text (uppåtknappen) — plattan,
@@ -225,13 +293,14 @@ Icon iconFor(gfx::PlaceKind k)
     case gfx::PlaceKind::Documents: return Icon::Document;
     case gfx::PlaceKind::Downloads: return Icon::Download;
     case gfx::PlaceKind::Pictures:  return Icon::Picture;
+    case gfx::PlaceKind::Cloud:     return Icon::Cloud;
     case gfx::PlaceKind::Volume:
     default:                        return Icon::Drive;
     }
 }
 
-// Platsens NAMN — användarmapparna i APPENS språk, volymerna med OS:ets
-// etikett.
+// Platsens NAMN — användarmapparna i APPENS språk, molnmapparna och volymerna
+// med OS:ets etikett.
 std::string nameFor(const gfx::Place& p)
 {
     std::uint32_t id = 0;
@@ -241,6 +310,7 @@ std::string nameFor(const gfx::Place& p)
     case gfx::PlaceKind::Documents: id = str::PlaceDocuments; break;
     case gfx::PlaceKind::Downloads: id = str::PlaceDownloads; break;
     case gfx::PlaceKind::Pictures:  id = str::PlacePictures;  break;
+    case gfx::PlaceKind::Cloud:
     case gfx::PlaceKind::Volume:
     default:                        return p.label;
     }
@@ -291,6 +361,35 @@ bool pathExists(const fs::path& p)
     return fs::exists(p, ec);
 }
 
+// Mappen en sparad eller släppt sökväg menar — jämförbar, utan avslutande
+// avskiljare.
+fs::path folderOf(const std::string& utf8)
+{
+    return filedlg::withoutTrailingSeparator(filedlg::pathFromUtf8(utf8));
+}
+
+// Favoritens namn i listan: mappens, eller hela sökvägen för en rot.
+std::string favoriteName(const std::string& utf8)
+{
+    const std::string namn = filedlg::utf8FromPath(folderOf(utf8).filename());
+    return namn.empty() ? utf8 : namn;
+}
+
+// FAVORITERNA är appens och inte en dialogs — se file_dialog.h.
+std::vector<std::string>& favoriteList()
+{
+    static std::vector<std::string> lista;
+    return lista;
+}
+
+bool isFavorite(const std::string& utf8)
+{
+    const auto& f = favoriteList();
+    return std::any_of(f.begin(), f.end(), [&](const std::string& x) {
+        return folderOf(x) == folderOf(utf8);
+    });
+}
+
 } // namespace
 
 // ================================================================== fönstret
@@ -327,8 +426,10 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     auto path  = std::make_unique<TextInput>();
     auto up    = std::make_unique<IconButton>(Icon::ArrowUp, *path);
     auto dolda = std::make_unique<Buddy<Checkbox>>(tr(str::FileShowHidden), *path);
+    auto ny    = std::make_unique<Buddy<Button>>(tr(str::FileNewFolder), *path);
     up_        = static_cast<Button*>(root().adopt(std::move(up)));
     hidden_    = static_cast<Checkbox*>(root().adopt(std::move(dolda)));
+    newFolder_ = static_cast<Button*>(root().adopt(std::move(ny)));
     path_      = static_cast<TextInput*>(root().adopt(std::move(path)));
     cancel_    = add<DialogButton>(tr(str::Cancel));
     ok_        = add<DialogButton>(okTextFor(mode_));
@@ -345,6 +446,7 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     up_->name        = "up";
     path_->name      = "path";
     hidden_->name    = "hidden";
+    newFolder_->name = "newFolder";
     cancel_->name    = "cancel";
     ok_->name        = "ok";
     message_->name   = "message";
@@ -355,11 +457,11 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     placeList_->name = "places";
     files_->name     = "files";
 
-    // Överst: uppåtknappen, adressfältet och kryssrutan för dolda filer i
-    // högerkanten. Rutan är en VYINSTÄLLNING och står därför vid det den
+    // Överst: uppåtknappen, adressfältet, "Ny mapp" och kryssrutan för dolda
+    // filer i högerkanten. Rutan är en VYINSTÄLLNING och står därför vid det den
     // styr — mappen och listan under — och inte i svarsraden nederst, där
     // meddelanderaden behöver bredden åt sina hela meningar. Adressfältet
-    // sträcks mellan knappen och rutan.
+    // sträcks mellan de två knapparna.
     up_->x             = m.fileDlgPad;
     up_->y             = m.fileDlgPad;
     up_->setToolTip(tr(str::FileUpOneLevel));
@@ -368,7 +470,10 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     hidden_->y         = m.fileDlgPad;
     path_->y           = m.fileDlgPad;
     path_->anchorLeft  = {"up", m.fileDlgGap};
-    path_->anchorRight = {"hidden", m.fileDlgGap};
+    path_->anchorRight = {"newFolder", m.fileDlgGap};
+    newFolder_->anchors     = {false, true, false, false};
+    newFolder_->anchorRight = {"hidden", m.fileDlgGap};
+    newFolder_->y           = m.fileDlgPad;
 
     // Nederst: Avbryt i hörnet, OK till vänster om den, meddelanderaden
     // sträckt från vänsterkanten fram till OK.
@@ -428,15 +533,17 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     // TABBORDNINGEN som ögat läser: överst, mitten, nederst.
     up_->tabIndex        = 0;
     path_->tabIndex      = 1;
-    hidden_->tabIndex    = 2;
-    placeList_->tabIndex = 3;
-    files_->tabIndex     = 4;
-    name_->tabIndex      = 5;
-    filter_->tabIndex    = 6;
-    ok_->tabIndex        = 7;
-    cancel_->tabIndex    = 8;
+    newFolder_->tabIndex = 2;
+    hidden_->tabIndex    = 3;
+    placeList_->tabIndex = 4;
+    files_->tabIndex     = 5;
+    name_->tabIndex      = 6;
+    filter_->tabIndex    = 7;
+    ok_->tabIndex        = 8;
+    cancel_->tabIndex    = 9;
 
     up_->onClick        = [this] { goUp(); };
+    newFolder_->onClick = [this] { createNewFolder(); };
     hidden_->onChange   = [this] { hiddenToggled(); };
     ok_->onClick        = [this] { accept(); };
     // STANDARD- OCH AVBRYTKNAPPEN — Enter och Escape går
@@ -451,6 +558,37 @@ FileDialogWindow::FileDialogWindow(FileDialog& cfg, const AppWindow* owner)
     files_->onChange    = [this] { selectionChanged(); };
     files_->onActivate  = [this] { activated(); };
     filter_->onChange   = [this] { filterChanged(); };
+    files_->onContextMenu = [this](Widget*, ContextMenuArgs& e) {
+        filesMenu(e);
+    };
+    placeList_->onContextMenu = [this](Widget*, ContextMenuArgs& e) {
+        placesMenu(e);
+    };
+
+    // FAVORITERNA TAS EMOT MED DRA OCH SLÄPP: en mapp ur fillistan eller ur
+    // ett annat program (Utforskaren, Finder). Lasten är i båda fallen
+    // sökvägar (`DragData::setFiles`), så målet har en väg.
+    files_->setAllowDrag(true);
+    files_->onDragStart = [this](Widget*, DragStartArgs& e) { dragFolders(e); };
+    placeList_->setAllowDrop(true);
+    placeList_->onDragEnter = [](Widget*, DragArgs& e) {
+        // Svaret bärs till varje `onDragOver` (widget.h), så filsystemet
+        // frågas en gång per inträde och inte per musrörelse. På Linux är
+        // sökvägarna inte kända förrän vid släppet (`isPending`).
+        const std::vector<std::string> f = e.data.files();
+        if (e.data.has(DragData::kUriList) &&
+            (e.data.isPending() ||
+             std::any_of(f.begin(), f.end(), [](const std::string& p) {
+                 return isDirectory(filedlg::pathFromUtf8(p));
+             })))
+            e.effect = DragEffect::Copy;
+    };
+    placeList_->onDrop = [this](Widget*, DragArgs& e) {
+        for (const std::string& p : e.data.files())
+            if (isDirectory(filedlg::pathFromUtf8(p)))
+                FileDialog::addFavorite(p);
+        favoritesChanged();
+    };
 
     // ---- INNEHÅLLET. Filtren (utan filter gäller "Alla filer") och det
     // valda, platserna, och startmappen.
@@ -504,16 +642,30 @@ FileDialogWindow::~FileDialogWindow() = default;
 
 // ---------------------------------------------------------------- innehållet
 
+// Platserna i fasadens ordning och SIST favoriterna under sin rubrik — sist,
+// så att de fasta platserna står still när favoriterna blir fler. Rubriken
+// syns också utan favoriter, med en rad som säger hur man lägger till en.
 void FileDialogWindow::fillPlaces()
 {
-    std::vector<std::string> namn;
-    std::vector<Icon>        ikoner;
-    for (const gfx::Place& p : places_) {
-        namn.push_back(nameFor(p));
-        ikoner.push_back(iconFor(p.kind));
+    placeRows_.clear();
+    for (const gfx::Place& p : places_)
+        placeRows_.push_back({nameFor(p), p.path, iconFor(p.kind), false});
+    const TrText rubrik = tr(str::FileFavorites);
+    placeRows_.push_back({rubrik.str(), {}, Icon::Folder, false});
+    for (const std::string& f : FileDialog::favorites())
+        placeRows_.push_back({favoriteName(f), f, Icon::Folder, true});
+    if (FileDialog::favorites().empty()) {
+        const TrText tom = tr(str::FileFavoritesHint);
+        placeRows_.push_back({tom.str(), {}, Icon::Folder, false});
     }
-    placeList_->setItems(std::move(namn));
-    placeList_->setIcons(std::move(ikoner));
+    placeList_->setRows(placeRows_);
+}
+
+void FileDialogWindow::favoritesChanged()
+{
+    fillPlaces();
+    syncPlaces();
+    placeList_->ensureVisible(static_cast<int>(placeRows_.size()) - 1);
 }
 
 void FileDialogWindow::fillFilters()
@@ -539,9 +691,37 @@ std::string FileDialogWindow::typeText(const Entry& e) const
     return upperAscii(ext) + suffix.str();
 }
 
+// ANVÄNDAREN GÅR TILL EN MAPP: den läggs i historiken, och det som låg framför
+// försvinner — webbläsarnas regel. Att gå dit man redan står är inget steg.
 void FileDialogWindow::navigate(const fs::path& p, const std::string& selectName)
 {
-    cur_ = filedlg::withoutTrailingSeparator(p);
+    const fs::path mål = filedlg::withoutTrailingSeparator(p);
+    if (history_.empty() || history_[historyPos_] != mål) {
+        if (!history_.empty())
+            history_.resize(historyPos_ + 1);
+        history_.push_back(mål);
+        historyPos_ = history_.size() - 1;
+    }
+    show(mål, selectName);
+}
+
+// BAKÅT (−1) och FRAMÅT (+1) i historiken — musens sidoknappar och
+// Alt+Vänster/Höger. Vid ändarna händer ingenting. Leder steget till mappen
+// OVANFÖR blir den man kom ifrån vald, som när man går uppåt.
+void FileDialogWindow::stepHistory(int steg)
+{
+    if (steg < 0 ? historyPos_ == 0 : historyPos_ + 1 >= history_.size())
+        return;
+    historyPos_ += static_cast<std::size_t>(steg);   // −1 slår runt rätt
+    const fs::path& mål = history_[historyPos_];
+    show(mål, filedlg::parentFolder(cur_) == mål
+                  ? filedlg::utf8FromPath(cur_.filename())
+                  : std::string());
+}
+
+void FileDialogWindow::show(const fs::path& p, const std::string& selectName)
+{
+    cur_ = p;
     path_->setText(filedlg::utf8FromPath(cur_));
     files_->setScroll(0.0f, 0.0f);   // en ny mapp börjar överst
     fillList(selectName);
@@ -615,14 +795,23 @@ void FileDialogWindow::refresh()
     fillList(r >= 0 ? listing_.entries[std::size_t(r)].name : std::string());
 }
 
-// Den plats som ÄR mappen som visas markeras; ingen annars.
+// Den plats som ÄR mappen som visas markeras; ingen annars. Samma mapp kan
+// stå två gånger (Dokument som favorit), och då behåller den rad användaren
+// valde markeringen.
 void FileDialogWindow::syncPlaces()
 {
-    int träff = -1;
-    for (std::size_t i = 0; i < places_.size() && träff < 0; ++i)
-        if (filedlg::withoutTrailingSeparator(
-                filedlg::pathFromUtf8(places_[i].path)) == cur_)
-            träff = static_cast<int>(i);
+    const auto är = [this](int i) {
+        return i >= 0 && std::size_t(i) < placeRows_.size() &&
+               !placeRows_[std::size_t(i)].path.empty() &&
+               folderOf(placeRows_[std::size_t(i)].path) == cur_;
+    };
+    int träff = placeList_->selectedIndex();
+    if (!är(träff)) {
+        träff = -1;
+        for (int i = 0; i < static_cast<int>(placeRows_.size()) && träff < 0; ++i)
+            if (är(i))
+                träff = i;
+    }
     placeList_->setSelectedIndex(träff);
 }
 
@@ -647,8 +836,209 @@ void FileDialogWindow::goUp()
 void FileDialogWindow::placeChosen()
 {
     const int i = placeList_->selectedIndex();
-    if (i >= 0 && std::size_t(i) < places_.size())
-        navigate(filedlg::pathFromUtf8(places_[std::size_t(i)].path));
+    if (i >= 0 && std::size_t(i) < placeRows_.size() &&
+        !placeRows_[std::size_t(i)].path.empty())
+        navigate(filedlg::pathFromUtf8(placeRows_[std::size_t(i)].path));
+}
+
+// Fillistans SNABBMENY: "Ny mapp" överallt i listan, och på en mapp dessutom
+// att göra den till favorit, byta namn och radera — på en fil att byta namn.
+void FileDialogWindow::filesMenu(const ContextMenuArgs& e)
+{
+    menu_.items.clear();
+    menu_.addItem(tr(str::FileNewFolder)).onClick = [this] { createNewFolder(); };
+    const int r = files_->contextRow();
+    if (r >= 0 && listing_.entries[std::size_t(r)].folder) {
+        const std::string p = filedlg::utf8FromPath(
+            cur_ / filedlg::pathFromUtf8(listing_.entries[std::size_t(r)].name));
+        if (!isFavorite(p))
+            menu_.addItem(tr(str::FileFavoriteAdd)).onClick = [this, p] {
+                FileDialog::addFavorite(p);
+                favoritesChanged();
+            };
+    }
+    // Högertrycket har valt raden; i ett flerval gäller posterna inte.
+    if (const Entry* vald = r >= 0 ? selectedEntry() : nullptr) {
+        menu_.addSeparator();
+        MenuItem& byt = menu_.addItem(tr(str::FileRename));
+        byt.shortcut  = {gfx::Key::F2};
+        byt.onClick   = [this] { renameSelected(); };
+        if (vald->folder) {
+            MenuItem& ta = menu_.addItem(tr(str::FileDelete));
+            ta.shortcut  = {gfx::Key::Delete};
+            ta.onClick   = [this] { deleteSelected(); };
+        }
+    }
+    menu_.popupAt(*files_, e.x, e.y);
+}
+
+// Platslistans SNABBMENY: bara en favorit har en — den går att ta bort.
+void FileDialogWindow::placesMenu(const ContextMenuArgs& e)
+{
+    const std::optional<Point> l =
+        placeList_->fromWindow(gfx::Pointf{e.x, e.y});
+    const int r = l ? placeList_->rowAt(static_cast<float>(l->x),
+                                        static_cast<float>(l->y))
+                    : -1;
+    if (r < 0 || !placeRows_[std::size_t(r)].favorite)
+        return;
+    menu_.items.clear();
+    menu_.addItem(tr(str::FileFavoriteRemove)).onClick =
+        [this, p = placeRows_[std::size_t(r)].path] {
+            const auto& f = FileDialog::favorites();
+            if (const auto it = std::find(f.begin(), f.end(), p); it != f.end())
+                FileDialog::removeFavorite(static_cast<int>(it - f.begin()));
+            fillPlaces();
+            syncPlaces();
+        };
+    menu_.popupAt(*placeList_, e.x, e.y);
+}
+
+// ETT DRAG UR FILLISTAN bär de valda MAPPARNA. Börjar det på en fil eller på
+// tom yta är lasten tom, och då startar inget drag.
+void FileDialogWindow::dragFolders(DragStartArgs& e)
+{
+    const int tryckt = files_->rowAt(e.localX, e.localY);
+    if (tryckt < 0 || !listing_.entries[std::size_t(tryckt)].folder)
+        return;
+    std::vector<std::string> mappar;
+    for (int r : files_->selectedRows()) {
+        const Entry& rad = listing_.entries[std::size_t(r)];
+        if (rad.folder)
+            mappar.push_back(filedlg::utf8FromPath(
+                cur_ / filedlg::pathFromUtf8(rad.name)));
+    }
+    if (mappar.empty())
+        return;
+    e.data.setFiles(mappar);
+    e.allowed = DragEffect::Copy;
+    e.text    = listing_.entries[std::size_t(tryckt)].name;
+}
+
+// ETT NAMN I TAGET: frågar i inmatningsrutan, prövar namnet och låter `gör`
+// utföra det (svaret är felets id, 0 = klart). Ett fel visas och namnet frågas
+// igen, med det inskrivna kvar. Svaret är namnet — tomt när användaren avbröt.
+std::string FileDialogWindow::askName(
+    const TrText& titel, const TrText& ledtext, std::string text,
+    const std::function<std::uint32_t(const std::string&)>& gör)
+{
+    for (;;) {
+        const std::optional<std::string> svar =
+            inputBox(*this, ledtext, titel, text);
+        if (!svar || !isOpen())
+            return {};
+        text                   = *svar;
+        const std::string namn = filedlg::folderNameFrom(text);
+        const std::uint32_t fel =
+            namn.empty() ? str::FileErrNameInvalid : gör(namn);
+        if (fel == 0)
+            return namn;
+        const TrText besked = tr(fel);
+        messageBox(*this, besked.str(), titel.str(), MessageBoxButtons::OK,
+                   MessageBoxType::Warning);
+        if (!isOpen())
+            return {};
+    }
+}
+
+// NY MAPP i mappen som visas — knappen och snabbmenyn, med det första lediga
+// namnet förvalt. Den nya mappen blir vald, och i mappläget också svaret i
+// namnfältet.
+void FileDialogWindow::createNewFolder()
+{
+    const TrText      titel = tr(str::FileNewFolder);
+    const std::string namn  = askName(
+        titel, tr(str::FileNewFolderPrompt),
+        filedlg::freeFolderName(cur_, titel.str()),
+        [this](const std::string& n) -> std::uint32_t {
+            switch (filedlg::createFolder(cur_, n)) {
+            case filedlg::CreateError::None:     return 0;
+            case filedlg::CreateError::Exists:   return str::FileErrNameTaken;
+            case filedlg::CreateError::NoAccess: return str::FileErrCreateAccess;
+            case filedlg::CreateError::Failed:
+            default:                             return str::FileErrCreateFailed;
+            }
+        });
+    if (namn.empty())
+        return;
+    fillList(namn);
+    if (mode_ == FileDialogMode::Folder)
+        name_->setText(namn);
+    files_->focus();
+}
+
+// Den ENDA valda posten — nullptr utan val och vid flerval. Namnbytet och
+// raderingen gäller en post i taget.
+const Entry* FileDialogWindow::selectedEntry() const
+{
+    const std::vector<int> valda = files_->selectedRows();
+    return valda.size() == 1 ? &listing_.entries[std::size_t(valda.front())]
+                             : nullptr;
+}
+
+// BYT NAMN (F2) på den valda mappen eller filen. Favoriterna och historiken
+// som pekar på mappen, eller in i den, följer med.
+void FileDialogWindow::renameSelected()
+{
+    const Entry* e = selectedEntry();
+    if (!e)
+        return;
+    const std::string gammalt = e->name;   // listan läses om under frågan
+    const std::string namn    = askName(
+        tr(str::FileRename), tr(str::FileRenamePrompt), gammalt,
+        [&](const std::string& n) -> std::uint32_t {
+            switch (filedlg::renameEntry(cur_, gammalt, n)) {
+            case filedlg::CreateError::None:     return 0;
+            case filedlg::CreateError::Exists:   return str::FileErrNameTaken;
+            case filedlg::CreateError::NoAccess: return str::FileErrRenameAccess;
+            case filedlg::CreateError::Failed:
+            default:                             return str::FileErrRenameFailed;
+            }
+        });
+    if (namn.empty() || namn == gammalt)
+        return;
+    const fs::path från = cur_ / filedlg::pathFromUtf8(gammalt);
+    const fs::path till = cur_ / filedlg::pathFromUtf8(namn);
+    for (fs::path& p : history_)
+        p = filedlg::rebased(p, från, till);
+    for (std::size_t i = 0; i < FileDialog::favorites().size(); ++i) {
+        const fs::path p = folderOf(FileDialog::favorites()[i]);
+        const fs::path n = filedlg::rebased(p, från, till);
+        if (n != p)
+            FileDialog::setFavorite(static_cast<int>(i), filedlg::utf8FromPath(n));
+    }
+    fillPlaces();
+    syncPlaces();
+    if (name_->text() == gammalt)   // valet hade skrivit det gamla namnet
+        name_->setText(namn);
+    fillList(namn);
+    files_->focus();
+}
+
+// RADERA (Del) den valda MAPPEN, efter en fråga — till papperskorgen, så att
+// det går att ångra. En favorit som pekar på den står kvar (file_dialog.h):
+// mappen kan tas tillbaka.
+void FileDialogWindow::deleteSelected()
+{
+    const Entry* e = selectedEntry();
+    if (!e || !e->folder)
+        return;
+    const std::string namn  = e->name;   // listan kan läsas om under frågan
+    const TrText      titel = tr(str::FileDelete);
+    const TrText      fråga = tr(str::FileDeleteQuestion);
+    if (messageBox(*this, namn + "\n" + fråga.str(), titel.str(),
+                   MessageBoxButtons::YesNo,
+                   MessageBoxType::Warning) != DialogResult::Yes ||
+        !isOpen())
+        return;
+    const bool ok =
+        gfx::moveToTrash(filedlg::utf8FromPath(cur_ / filedlg::pathFromUtf8(namn)));
+    if (ok && name_->text() == namn)
+        name_->setText(std::string());
+    fillList(ok ? std::string() : namn);
+    if (!ok)
+        showError(str::FileErrDeleteFailed);
+    files_->focus();
 }
 
 void FileDialogWindow::filterChanged()
@@ -835,6 +1225,13 @@ void FileDialogWindow::finish(const std::vector<fs::path>& paths)
 
 bool FileDialogWindow::event(const gfx::Event& e)
 {
+    // MUSENS SIDOKNAPPAR bläddrar i historiken, var i dialogen pekaren än är.
+    if (e.type == gfx::EventType::MouseButtonDown && !isDragging() &&
+        (e.button == gfx::MouseButton::Back ||
+         e.button == gfx::MouseButton::Forward)) {
+        stepHistory(e.button == gfx::MouseButton::Back ? -1 : 1);
+        return true;
+    }
     if (e.type != gfx::EventType::KeyDown)
         return false;
     // Den VIKTA tangenten — numpadens navigationsläge ska gå uppåt som
@@ -853,6 +1250,18 @@ bool FileDialogWindow::event(const gfx::Event& e)
     if ((k == gfx::Key::Backspace && e.mods == 0 && !textfält) ||
         (k == gfx::Key::Up && e.mods == gfx::kModAlt)) {
         goUp();
+        return true;
+    }
+    if (e.mods == gfx::kModAlt &&
+        (k == gfx::Key::Left || k == gfx::Key::Right)) {
+        stepHistory(k == gfx::Key::Left ? -1 : 1);
+        return true;
+    }
+    // Bara med fokus i FILLISTAN: Del i ett textfält raderar text, och i
+    // platslistan ser man inte vad som är valt till höger.
+    if (e.mods == 0 && files_->focused() && !isDragging() &&
+        (k == gfx::Key::F2 || k == gfx::Key::Delete)) {
+        k == gfx::Key::F2 ? renameSelected() : deleteSelected();
         return true;
     }
     if (k == gfx::Key::F5 && e.mods == 0) {
@@ -903,6 +1312,46 @@ void FileDialog::setFilter(int index, TrText name, std::string patterns)
 void FileDialog::setFilters(std::vector<FileFilter> filters)
 {
     filters_ = std::move(filters);
+}
+
+void FileDialog::addFavorite(std::string utf8)
+{
+    if (!utf8.empty() && !isFavorite(utf8))
+        favoriteList().push_back(std::move(utf8));
+}
+
+void FileDialog::setFavorite(int index, std::string utf8)
+{
+    auto& f = favoriteList();
+    if (index < 0 || std::size_t(index) >= f.size() || utf8.empty()) {
+        gfx::log("FileDialog: setFavorite(%d) utanför intervallet (%zu "
+                 "favoriter) eller utan sökväg — ignoreras", index, f.size());
+        return;
+    }
+    f[std::size_t(index)] = std::move(utf8);
+}
+
+void FileDialog::setFavorites(std::vector<std::string> utf8)
+{
+    favoriteList().clear();
+    for (std::string& p : utf8)
+        addFavorite(std::move(p));
+}
+
+void FileDialog::removeFavorite(int index)
+{
+    auto& f = favoriteList();
+    if (index < 0 || std::size_t(index) >= f.size()) {
+        gfx::log("FileDialog: removeFavorite(%d) utanför intervallet (%zu "
+                 "favoriter) — ignoreras", index, f.size());
+        return;
+    }
+    f.erase(f.begin() + index);
+}
+
+const std::vector<std::string>& FileDialog::favorites()
+{
+    return favoriteList();
 }
 
 const std::string& FileDialog::path() const

@@ -87,7 +87,8 @@ struct TrayRoute {
 //     skicka dubbletter (gfx/events.h). Hovern spärras inte av en modal: den
 //     släcker och tänder bara, och modalfiltret släpper igenom allt som inte
 //     är input.
-//   * Click, DoubleClick och ContextMenu är INPUT: medan en modal dialog är
+//   * Click, DoubleClick, ContextMenu och MenuItem (en post i skrivbordets
+//     meny) är INPUT: medan en modal dialog är
 //     öppen går de inte fram, och dialogen lyfts i stället — som ett klick på
 //     ett blockerat fönster. Annars går de fram, och ContextMenu öppnar menyn.
 inline TrayRoute routeTray(gfx::TrayAction a, bool visible, bool modalOpen,
@@ -112,6 +113,7 @@ inline TrayRoute routeTray(gfx::TrayAction a, bool visible, bool modalOpen,
     case gfx::TrayAction::Click:
     case gfx::TrayAction::DoubleClick:
     case gfx::TrayAction::ContextMenu:
+    case gfx::TrayAction::MenuItem:
         if (modalOpen) {
             r.raiseModal = true;
             break;
