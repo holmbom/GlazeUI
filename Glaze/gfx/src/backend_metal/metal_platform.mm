@@ -441,6 +441,28 @@ bool openFile(const std::string& path)
     return workspaceOpen(path, true, "openFile");
 }
 
+bool moveToTrash(const std::string& path)
+{
+    if (path.empty())
+        return false;
+    @autoreleasepool {
+        NSString* p = [NSString stringWithUTF8String:path.c_str()];
+        if (!p)
+            return false;
+        NSError*   fel = nil;
+        const BOOL ok  = [[NSFileManager defaultManager]
+              trashItemAtURL:[NSURL fileURLWithPath:p]
+            resultingItemURL:nil
+                       error:&fel];
+        if (!ok)
+            log("moveToTrash: %s (%s)",
+                fel.localizedDescription.UTF8String
+                    ? fel.localizedDescription.UTF8String : "okänt fel",
+                path.c_str());
+        return ok;
+    }
+}
+
 SystemTheme systemTheme()
 {
     // Läses färskt per anrop (som registry-läsningen i D3D11) — värdet
@@ -539,6 +561,25 @@ std::vector<Place> knownPlaces()
         mapp(PlaceKind::Documents, NSDocumentDirectory);
         mapp(PlaceKind::Downloads, NSDownloadsDirectory);
         mapp(PlaceKind::Pictures, NSPicturesDirectory);
+
+        // ONEDRIVE: File Provider-mapparna, en per konto. "OneDrive-Personal"
+        // är det privata kontot och visas som "OneDrive", som i Finder.
+        NSString* moln =
+            [hem stringByAppendingPathComponent:@"Library/CloudStorage"];
+        NSArray<NSString*>* konton = [[fm contentsOfDirectoryAtPath:moln
+                                                              error:nil]
+            sortedArrayUsingSelector:@selector(compare:)];
+        for (NSString* namn in konton) {
+            if (![namn hasPrefix:@"OneDrive"])
+                continue;
+            NSString* p = [moln stringByAppendingPathComponent:namn];
+            if (!isDirectory(fm, p))
+                continue;
+            NSString* visas =
+                [namn isEqualToString:@"OneDrive-Personal"] ? @"OneDrive" : namn;
+            ut.push_back(Place{PlaceKind::Cloud, p.fileSystemRepresentation,
+                               visas.UTF8String ? visas.UTF8String : ""});
+        }
 
         NSArray<NSString*>* volymer =
             [fm contentsOfDirectoryAtPath:@"/Volumes" error:nil];

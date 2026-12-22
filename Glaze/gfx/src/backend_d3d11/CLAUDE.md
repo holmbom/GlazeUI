@@ -57,7 +57,7 @@ egen fil; backendarnas 3D-del hade inte rymts under 1000 rader).
   ändringar tappade annars den andra tyst),
   `systemTheme()` (registry `AppsUseLightTheme`, läses färskt per anrop —
   advapi32), **`systemLocale()`** (`GetUserDefaultLocaleName` +
-  `WideCharToMultiByte`), **`openUrl`**/**`openFile`** (`ShellExecuteW` i den delade `shellOpen`; länkar `shell32`),
+  `WideCharToMultiByte`), **`openUrl`**/**`openFile`** (`ShellExecuteW` i den delade `shellOpen`; länkar `shell32`), **`moveToTrash`** (`SHFileOperationW` med `FOF_ALLOWUNDO`, bara på DRIVE_FIXED — annars raderar den permanent; BLINT),
   **`knownPlaces`** (post 18: `SHGetKnownFolderPath` för FOLDERID_Profile/
   Desktop/Documents/Downloads/Pictures — strängen frigörs med
   `CoTaskMemFree` OAVSETT utfall — och `GetLogicalDriveStringsW` +
@@ -66,7 +66,7 @@ egen fil; backendarnas 3D-del hade inte rymts under 1000 rader).
   en systemruta; en `DRIVE_REMOTE` frågas inte alls. Etiketten blir
   "Windows (C:)", eller bara "C:" utan volymnamn. Länkar `uuid` för
   FOLDERID-konstanterna — knownfolders.h DEKLARERAR dem bara utan
-  INITGUID), **`isHiddenFile`** (`GetFileAttributesW` →
+  INITGUID); OneDrive (`Cloud`) ur `HKCU\Software\Microsoft\OneDrive\Accounts\*\UserFolder`, en per konto, med mappens namn som etikett (BLINT), **`isHiddenFile`** (`GetFileAttributesW` →
   `FILE_ATTRIBUTE_HIDDEN`). Båda grindade av `filedialog_gate` (K1–K4),
   **`screens()`** (FONSTER_OCH_TIMER — `EnumDisplayMonitors` +
   `GetMonitorInfoW`: `rcMonitor`/`rcWork` i fysiska px, skalan

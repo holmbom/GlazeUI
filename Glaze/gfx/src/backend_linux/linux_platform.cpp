@@ -902,6 +902,21 @@ std::vector<Place> knownPlaces()
         mapp(PlaceKind::Pictures, "XDG_PICTURES_DIR");
     }
 
+        // ONEDRIVE: Microsoft har ingen Linux-klient, men de som finns synkar
+        // till `~/OneDrive` och med flera konton till `~/OneDrive - <namn>`.
+        std::vector<std::string> moln;
+        std::error_code          ec;
+        for (std::filesystem::directory_iterator it(hem, ec), slut;
+             !ec && it != slut; it.increment(ec)) {
+            const std::string namn = it->path().filename().string();
+            if (namn.rfind("OneDrive", 0) == 0 &&
+                isDirectory(it->path().string()))
+                moln.push_back(namn);
+        }
+        std::sort(moln.begin(), moln.end());
+        for (const std::string& namn : moln)
+            ut.push_back(Place{PlaceKind::Cloud, hem + "/" + namn, namn});
+
     // VOLYMERNA: roten först, därefter det som är MONTERAT under /media och
     // /run/media — där udisks och skrivbordens automontering lägger löstagbara
     // enheter. /proc/self/mounts är kärnans egen lista, så bara det som

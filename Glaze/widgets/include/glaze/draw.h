@@ -87,6 +87,7 @@ enum class Icon {
                 // (trycket döljer den automatiskt)
     Unpinned,   // samma nål LIGGANDE, nålen åt vänster — en panel som döljs
                 // automatiskt (trycket fäster den)
+    Cloud,      // moln med två bågar — en synkad molnmapp
 };
 
 // Bild + text som EN sak — "en fyrkant med en bild och text i". Blocket

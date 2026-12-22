@@ -704,16 +704,26 @@ NSCursor* nsCursorFor(PointerShape s)
                    gfx::translateMods(ev.modifierFlags));
 }
 
-// "Other" är VARJE knapp utom vänster och höger — också sidoknapparna
-// (bakåt/framåt, buttonNumber 3 och 4). Bara 2 är mittenknappen, och den betyder
-// något (ritytan panoreras), så en
-// sidoknapp får inte låtsas vara den.
+// "Other" är VARJE knapp utom vänster och höger: mittenknappen (2) och
+// sidoknapparna bakåt och framåt (3 och 4). Fler än så har ingen post i
+// fasaden (None ⇒ inget event).
+static gfx::MouseButton otherButton(NSEvent* ev)
+{
+    switch (ev.buttonNumber) {
+    case 2:  return gfx::MouseButton::Middle;
+    case 3:  return gfx::MouseButton::Back;
+    case 4:  return gfx::MouseButton::Forward;
+    default: return gfx::MouseButton::None;
+    }
+}
+
 - (void)otherMouseDown:(NSEvent*)ev
 {
-    if (!owner_ || ev.buttonNumber != 2) return;
+    const gfx::MouseButton b = otherButton(ev);
+    if (!owner_ || b == gfx::MouseButton::None) return;
     const NSPoint p = [self physicalPoint:ev];
     gfx::pushMouse(owner_->id(), gfx::EventType::MouseButtonDown,
-                   (float)p.x, (float)p.y, gfx::MouseButton::Middle,
+                   (float)p.x, (float)p.y, b,
                    gfx::translateMods(ev.modifierFlags));
 }
 
@@ -737,10 +747,11 @@ NSCursor* nsCursorFor(PointerShape s)
 
 - (void)otherMouseUp:(NSEvent*)ev
 {
-    if (!owner_ || ev.buttonNumber != 2) return;   // se otherMouseDown
+    const gfx::MouseButton b = otherButton(ev);
+    if (!owner_ || b == gfx::MouseButton::None) return;
     const NSPoint p = [self physicalPoint:ev];
     gfx::pushMouse(owner_->id(), gfx::EventType::MouseButtonUp,
-                   (float)p.x, (float)p.y, gfx::MouseButton::Middle,
+                   (float)p.x, (float)p.y, b,
                    gfx::translateMods(ev.modifierFlags));
 }
 

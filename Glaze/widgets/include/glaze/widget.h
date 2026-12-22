@@ -369,7 +369,8 @@ struct KeyArgs : EventArgs {
 // `onMouseUp`/`onMouseCancel` (WinForms
 // `MouseEventArgs`). Kontraktet — målet, ordningen och vad `handled` gör —
 // står vid fälten i `Widget`.
-//   button   knappen trycket gäller: Left, Middle eller Right
+//   button   knappen trycket gäller: Left, Middle eller Right (sidoknapparna
+//            Back/Forward når bara fönstrets `event()`, gfx/events.h)
 //   local    pekaren i LOGISKA px från widgetens övre vänstra hörn (`Draw`s
 //            rymd och layoutfältens enhet). I `onMouseCancel` pekarens senast
 //            kända läge, {0, 0} när den har lämnat fönstret.

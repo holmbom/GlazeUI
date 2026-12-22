@@ -339,6 +339,42 @@ bool openFile(const std::string& path)
     return shellOpen(path, "openFile");
 }
 
+bool moveToTrash(const std::string& path)
+{
+    if (path.empty())
+        return false;
+    const std::wstring in = toWide(path);
+    const DWORD        n  = GetFullPathNameW(in.c_str(), 0, nullptr, nullptr);
+    std::wstring       full(n, L'\0');
+    if (n == 0 || GetFullPathNameW(in.c_str(), n, full.data(), nullptr) >= n ||
+        GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        log("moveToTrash: posten finns inte (%s)", path.c_str());
+        return false;
+    }
+    // Bara en FAST enhet har en papperskorg. På en nätverksenhet eller ett
+    // USB-minne raderar SHFileOperation permanent trots FOF_ALLOWUNDO.
+    std::wstring volym(full.size() + 1, L'\0');
+    if (!GetVolumePathNameW(full.c_str(), volym.data(),
+                            static_cast<DWORD>(volym.size())) ||
+        GetDriveTypeW(volym.c_str()) != DRIVE_FIXED) {
+        log("moveToTrash: enheten har ingen papperskorg (%s)", path.c_str());
+        return false;
+    }
+    // `full` bär längden med sin NUL, och strängens egen är den andra —
+    // pFrom är en DUBBELT avslutad lista.
+    SHFILEOPSTRUCTW op{};
+    op.wFunc  = FO_DELETE;
+    op.pFrom  = full.c_str();
+    op.fFlags = static_cast<FILEOP_FLAGS>(
+        FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT |
+        FOF_WANTNUKEWARNING);   // ryms den inte i korgen frågar Windows
+    const int fel = SHFileOperationW(&op);
+    if (fel != 0)
+        log("moveToTrash: SHFileOperation svarade 0x%x (%s)",
+            static_cast<unsigned>(fel), path.c_str());
+    return fel == 0 && !op.fAnyOperationsAborted;
+}
+
 SystemTheme systemTheme()
 {
     // AppsUseLightTheme: 1 = ljust, 0 = mörkt. Läses färskt per anrop
@@ -423,6 +459,34 @@ bool isDirectory(const std::string& utf8)
                                          ec);
 }
 
+// ONEDRIVES SYNKMAPPAR — en per konto (Personal, Business1 …), ur registret
+// som OneDrive själv skriver. Miljövariabeln %OneDrive% duger inte: den bär
+// ett enda konto och läses vid inloggningen. Ett konto som loggats ut har
+// ingen `UserFolder`, och en mapp som inte finns hoppas över av anroparen.
+std::vector<std::string> oneDriveFolders()
+{
+    std::vector<std::string> ut;
+    HKEY konton = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER,
+                      L"Software\\Microsoft\\OneDrive\\Accounts", 0,
+                      KEY_READ, &konton) != ERROR_SUCCESS)
+        return ut;   // OneDrive finns inte
+    for (DWORD i = 0;; ++i) {
+        wchar_t namn[256] = {};   // ett nyckelnamn är högst 255 tecken
+        DWORD   n         = 256;
+        if (RegEnumKeyExW(konton, i, namn, &n, nullptr, nullptr, nullptr,
+                          nullptr) != ERROR_SUCCESS)
+            break;
+        wchar_t mapp[1024] = {};
+        DWORD   bytes      = sizeof(mapp);
+        if (RegGetValueW(konton, namn, L"UserFolder", RRF_RT_REG_SZ, nullptr,
+                         mapp, &bytes) == ERROR_SUCCESS && mapp[0] != L'\0')
+            ut.push_back(toUtf8(mapp));
+    }
+    RegCloseKey(konton);
+    return ut;
+}
+
 } // namespace
 
 std::vector<Place> knownPlaces()
@@ -443,6 +507,12 @@ std::vector<Place> knownPlaces()
     mapp(PlaceKind::Documents, FOLDERID_Documents);
     mapp(PlaceKind::Downloads, FOLDERID_Downloads);
     mapp(PlaceKind::Pictures, FOLDERID_Pictures);
+    // Mappens namn är kontots, som Utforskaren visar det: "OneDrive",
+    // "OneDrive - Företag".
+    for (const std::string& p : oneDriveFolders())
+        if (isDirectory(p))
+            ut.push_back(Place{PlaceKind::Cloud, p,
+                               p.substr(p.find_last_of('\\') + 1)});
 
     // VOLYMERNA: "C:\␀D:\␀␀". Returvärdet är längden UTAN avslutande NUL,
     // eller den längd som KRÄVS när bufferten är för liten — 26 bokstäver ×

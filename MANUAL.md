@@ -4405,7 +4405,7 @@ Dold start hör hemma i `main`: ett nakent `hide();` i `.glazeui` kompilerar och
 
 ### Fallgropar
 - **Windows 11 lägger nya ikoner bland de DOLDA** (pilen vid klockan). Det är OS:ets policy och inget appen kan ändra — användaren fäster ikonen. Ramverket ger ikonen samma id varje körning (det lägsta lediga), så Windows minns valet.
-- **Fråga `isSupported()` före en dold start och innan krysset döljer i stället för att stänga:** Linux har inget fält, och ett dolt fönster utan ikon går inte att nå — appen blir osynlig och lever tills den dödas.
+- **Fråga `isSupported()` före en dold start och innan krysset döljer i stället för att stänga:** GNOME utan tillägget har inget fält, och ett dolt fönster utan ikon går inte att nå — appen blir osynlig och lever tills den dödas.
 - **Lägg ikonen som medlem i huvudfönstret eller som lokal i `main`**, aldrig som global eller statisk: då överlever den `App`. Det kraschar inte — fasaden är säker efter avslutet — men ikonen gör ingenting där.
 - **En menypost har INTE ikonen som `sender`** utan menyns interna värdfönsters rot — fånga ikonen i lambdan. Ikonens egna events har ikonen som sender.
 - Menyn öppnas i pumpens svans, efter att dess interna värdfönster tagit fokus: `isMenuOpen()` är true redan medan öppningen väntar, och `closeMenu()`/`hide()` avbryter den. Klick utanför och Escape stänger den som vilken meny som helst. Den har inga genvägar — inget fönster tar dess acceleratorer.
@@ -4463,19 +4463,20 @@ Ingen form — rutan är ett anrop i en handler i `.cpp`, inte ett fönstertills
 - `\n` i texten bryter raden, och lång text bryts på ordgräns.
 <!-- END:message-box -->
 
-<!-- BEGIN:file-dialog | file-dialog filedialog filväljare open-file öppna-fil save-file spara-som folder-picker välj-mapp openfiledialog savefiledialog filter multiselect flerval dolda-filer showhidden -->
+<!-- BEGIN:file-dialog | file-dialog filedialog filväljare open-file öppna-fil save-file spara-som folder-picker välj-mapp openfiledialog savefiledialog filter multiselect flerval dolda-filer showhidden favoriter favorites ny-mapp new-folder onedrive bakåt back -->
 ## Filväljardialogen — `glaze::FileDialog` (`file-dialog`)
 
-**Alias:** file-dialog, filedialog, filväljare, open-file, öppna-fil, save-file, spara-som, folder-picker, välj-mapp, openfiledialog, savefiledialog, filter, multiselect, flerval, dolda-filer, showhidden
+**Alias:** file-dialog, filedialog, filväljare, open-file, öppna-fil, save-file, spara-som, folder-picker, välj-mapp, openfiledialog, savefiledialog, filter, multiselect, flerval, dolda-filer, showhidden, favoriter, favorites, ny-mapp, new-folder, onedrive, bakåt, back
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [file_dialog.h](Glaze/widgets/include/glaze/file_dialog.h), [include/glaze/CLAUDE.md](Glaze/widgets/include/glaze/CLAUDE.md)
 
-Vår egen filväljare (aldrig OS:ets) i tre lägen över en implementation: `Open`, `Save` och `Folder`. En KLASS med egenskaper och `run(ägare)`, WinForms-formen: kända platser till vänster (`gfx::knownPlaces`), mappen i en sorterbar listvy, adressrad, namnfält och filtyp. Behåll objektet som medlem, så öppnar nästa `run` där användaren slutade.
+Vår egen filväljare (aldrig OS:ets) i tre lägen över en implementation: `Open`, `Save` och `Folder`. En KLASS med egenskaper och `run(ägare)`, WinForms-formen: kända platser (`gfx::knownPlaces`, med OneDrive där det finns) och användarens favoriter till vänster, mappen i en sorterbar listvy, adressrad, "Ny mapp", namnfält och filtyp. Behåll objektet som medlem, så öppnar nästa `run` där användaren slutade.
 
 ### API
 - `explicit FileDialog(FileDialogMode mode = FileDialogMode::Open);` · `enum class FileDialogMode { Open, Save, Folder };` · `void setMode(FileDialogMode m)`
 - `void setTitle(TrText t)` (tom = lägets egen) · `void setFolder(std::string utf8)` (startmappen; efter OK mappen användaren slutade i) · `void setFileName(std::string utf8)` (förslaget i Save)
 - `void addFilter(TrText name, std::string patterns);` · `void setFilter(int index, TrText name, std::string patterns);` · `void setFilters(std::vector<FileFilter> filters);` · `void setFilterIndex(int i)` · `int filterIndex() const` — mönster som `"*.png;*.jpg"`, skiftlägesokänsliga; utan filter gäller "Alla filer (*.*)".
 - `void setMultiSelect(bool on)` (bara Open) · `void setOverwritePrompt(bool on)` (bara Save, PÅ) · `void setShowHidden(bool on)` · `bool showHidden() const`
+- FAVORITERNA, statiska — appens, delade av varje filväljare också bakom ett `FilePicker`: `static void setFavorites(std::vector<std::string> utf8);` · `static const std::vector<std::string>& favorites();` · `static void addFavorite(std::string utf8);` · `static void setFavorite(int index, std::string utf8);` · `static void removeFavorite(int index);`. Användaren drar en mapp till listan (ur dialogen eller ur Utforskaren/Finder) eller högerklickar. Ramverket sparar dem INTE: läs `favorites()` och lägg tillbaka dem vid nästa start.
 - `DialogResult run(AppWindow& owner);` · `DialogResult run();` — `OK` eller `Cancel`, aldrig `None`.
 - `const std::string& path() const;` · `const std::vector<std::string>& paths() const` — UTF-8, absoluta; tömda vid varje `run`.
 
@@ -4507,6 +4508,11 @@ void saveAs(glaze::AppWindow& owner)
     if (dlg.run(owner) == glaze::DialogResult::OK)
         gfx::log("spara till %s", dlg.path().c_str());
 }
+
+// Favoriterna är appens att spara — `Installningar` är appens egen.
+struct Installningar { std::vector<std::string> favoriter; };
+void vidStart(const Installningar& i) { glaze::FileDialog::setFavorites(i.favoriter); }
+void vidSlut(Installningar& i)        { i.favoriter = glaze::FileDialog::favorites(); }
 ```
 
 ### .glazeui
@@ -4520,9 +4526,11 @@ Dialogen har ingen form — den är ingen widget. Fältet som öppnar den, `glaz
 - Använd aldrig OS:ets dialog — den spräcker illusionen, samma regel som för namnlisten.
 - `path()` är det FÖRSTA valet vid flerval; läs `paths()` för alla.
 - I Save-läget läggs filtrets ändelse på, och ett befintligt namn ger en Ja/Nej-fråga om ersättning — stäng av med `setOverwritePrompt(false)` om appen frågar själv.
-- `showHidden()` skrivs tillbaka även när dialogen avbryts (en vyinställning); `folder()`/`fileName()` bara vid OK.
+- `showHidden()` och favoriterna skrivs tillbaka även när dialogen avbryts (vyinställningar); `folder()`/`fileName()` bara vid OK.
+- STARTMAPPEN är `setFolder`; efter OK är `folder()` mappen användaren slutade i och `path()` den valda filen.
+- "Ny mapp" (knappen, och högerklick i fillistan), "Byt namn" (F2 eller högerklick, mapp eller fil) och "Radera" (Del eller högerklick, bara en mapp, efter en fråga) gäller DIREKT på disken, i alla tre lägena, också om dialogen sedan avbryts. Radera flyttar till PAPPERSKORGEN och raderar aldrig permanent; finns ingen korg (en nätverksenhet, ett USB-minne på Windows) säger dialogen det.
 - Fel (ingen behörighet, borttagen mapp) visas som en mening i dialogen — den kraschar aldrig.
-- Tangenterna är en vanlig dialogs: Enter trycker OK (standardknappen) och Escape Avbryt, utom där kontrollen med fokus tar tangenten själv — adressfältet (Enter går till mappen), fillistan med en aktuell rad (Enter öppnar mappen eller väljer filen) och en öppen filtypslista (Escape stänger bara listan). Backspace utanför textfälten och Alt+Upp går uppåt, F5 läser om.
+- Tangenterna är en vanlig dialogs: Enter trycker OK (standardknappen) och Escape Avbryt, utom där kontrollen med fokus tar tangenten själv — adressfältet (Enter går till mappen), fillistan med en aktuell rad (Enter öppnar mappen eller väljer filen) och en öppen filtypslista (Escape stänger bara listan). Backspace utanför textfälten och Alt+Upp går uppåt, musens sidoknappar och Alt+Vänster/Höger går bakåt och framåt bland de besökta mapparna, F5 läser om.
 <!-- END:file-dialog -->
 
 <!-- BEGIN:color-dialog | color-dialog colordialog färgdialog välj-färg pick-color wxcolourdialog qcolordialog modal alfa alpha -->
@@ -7234,9 +7242,11 @@ Ingen form — `SingleInstance` hör till `main`, inte till ett fönster.
 - `enum class Key` — LEVEL-0-SYMBOLEN i användarens layout: `A`–`Z`, `N0`–`N9`, `F1`–`F12`, `Return`, `Escape`, `Tab`, `Space`, pilarna, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete`, skiljetecken (`Plus`, `Equals` …), numpaden (`KP_N0` …, `KP_End` …).
 - `kModCtrl` · `kModShift` · `kModAlt` · `kModCmd` — `Event::mods`-masken (Cmd = Command/Windows-tangenten/Super).
 - `struct Event { EventType type; float mouseX, mouseY; MouseButton button; Key key; std::uint32_t mods; float wheelX, wheelY; std::uint64_t timerId; char text[32]; … }` — det `AppWindow::event()` ser; tecken kommer som `EventType::TextInput`, kommandon som `KeyDown`. Sedan REQ3 20 BÄR `KeyDown` också `text`: det trycket SKRIVER, UTF-8 — exakt det (de) `TextInput`-event som köas direkt efter i samma fönster. Tom för modifierare, navigering, funktionstangenter, Enter/Tab/Escape/Backspace, en död tangent (tecknet kommer med nästa tryck) och en kombination med Ctrl, Alt eller Cmd/Win/Super — men inte AltGr eller macOS Option, som är skrivtangenter. Upprepningen bär texten igen, `KeyUp` har ingen. Widgetarnas `onKeyDown` får den som `KeyArgs::text` (`events`).
+- `enum class MouseButton { None, Left, Middle, Right, Back, Forward };` — SIDOKNAPPARNA `Back`/`Forward` är kommandon: de når bara `AppWindow::event()` (`MouseButtonDown`), aldrig en widget eller `onMouseDown`.
 - `EventType::MouseCaptureLost` — OS:et tog musen mitt i ett tryck och släppet kommer aldrig (Windows `WM_CAPTURECHANGED`; Wayland när pekaren lämnar fönstret under ett tryck, utom till appens egen popup; X11, macOS och headless aldrig — där bär fokusförlusten avbrottet). `AppWindow` gör det till kroken `mouseCancel` och appens `onMouseCancel`; en app ser själva eventet bara i `event()`.
+- `bool moveToTrash(const std::string& path);` — en fil eller mapp till OS:ets papperskorg; false (och orörd) när platsen inte har någon.
 - `void log(const char* fmt, ...);` · `bool openUrl(const std::string& url);` · `bool openFile(const std::string& path);` — en lokal UTF-8-sökväg i standardprogrammet (ingen URL-kodning i appen) · `std::string clipboardText();` · `void setClipboardText(const std::string& utf8);` · `std::uint64_t ticksMs();` · `std::string basePath();` · `SystemTheme systemTheme();` · `std::string systemLocale();`
-- `std::vector<Place> knownPlaces();` (`Place { PlaceKind kind; std::string path; std::string label; }`) · `bool isHiddenFile(const std::string& utf8Path);`
+- `std::vector<Place> knownPlaces();` (`Place { PlaceKind kind; std::string path; std::string label; }`; OneDrive är `PlaceKind::Cloud`, en per konto) · `bool isHiddenFile(const std::string& utf8Path);`
 - `void setGpuPreference(GpuPreference p);` — `Default`/`HighPerformance`/`LowPower`, FÖRST i `main`: före första fönstret, före appens egna trådar och före andra EGL-användare (på Linux sätts valet som miljövariabler i `gfx::init`, och `setenv` är inte trådsäkert). Windows och macOS: vid varje ny renderare; Linux: bara i `gfx::init`.
 - GRAFIKKORTEN (sedan 0.1.10): `std::vector<GpuAdapter> gpuAdapters();` — `GpuAdapter { std::string id, name, vendor; std::uint32_t vendorId, deviceId; GpuKind kind; std::uint64_t memoryBytes; bool selectable, isDefault; }` och `enum class GpuKind { Unknown, Integrated, Discrete, External, Software }`. Listan har inga sidoeffekter och är säker före första fönstret, och varje kort står en gång, också när Windows räknar upp det flera gånger. `id` HÅLLER ÖVER OMSTART och är det appen sparar: `pci:vvvv:dddd:ssssssss:rr` (samma på Windows och Linux; `@bb:dd.f` bara när två kort annars får samma id), på macOS `metal:<namn>`. `selectable` = kortet kan väljas här; `isDefault` = det `Default` ritar med (UPPSKATTAT på macOS och Linux).
 - `void setGpuAdapter(const std::string& id);` · `std::string gpuAdapter();` — det uttryckliga kortet ("" = inget), samma tidpunkt och trådförkrav som preferensen. Ett id som finns och är valbart vinner; ett som saknas eller inte går att välja loggas en gång, och då väljer preferensen bland de valbara. `gpuAdapter()` svarar med BEGÄRAN.

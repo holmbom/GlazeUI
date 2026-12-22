@@ -880,6 +880,12 @@ void WaylandDisplay::seatCapabilities(std::uint32_t caps)
                 if (button == BTN_LEFT)        mb = MouseButton::Left;
                 else if (button == BTN_MIDDLE) mb = MouseButton::Middle;
                 else if (button == BTN_RIGHT)  mb = MouseButton::Right;
+                // Sidoknapparna: de flesta möss säger SIDE/EXTRA, några
+                // BACK/FORWARD.
+                else if (button == BTN_SIDE || button == BTN_BACK)
+                    mb = MouseButton::Back;
+                else if (button == BTN_EXTRA || button == BTN_FORWARD)
+                    mb = MouseButton::Forward;
                 // Knappens bit i de LEVERERADE trycken — släppet tar
                 // bort den också utan fönster under pekaren.
                 const std::uint8_t bit =

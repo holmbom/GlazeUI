@@ -60,11 +60,11 @@ normalspårningen, startläget och de tre nya pekarna.
   init och vid varje språkbyte. **`openUrl`** = `[NSWorkspace openURL:]`
   via `NSURL URLWithString:` (ogiltig URL ⇒ nil ⇒ false) — BLINT.
   **`openFile`** (REQ8 11) delar hjälparen `workspaceOpen` men bygger NSURL:en
-  med `fileURLWithPath:` (mellanslag och å/ä/ö kodas av OS:et) — BLINT.
+  med `fileURLWithPath:` (mellanslag och å/ä/ö kodas av OS:et) — BLINT. **`moveToTrash`** = `trashItemAtURL:` — BLINT.
   **`knownPlaces`** (post 18, BLINT) = `NSHomeDirectory()` + `NSFileManager
   URLsForDirectory:inDomains:NSUserDomainMask` (iCloud kan ha flyttat
   Skrivbord/Dokument — därför frågan och inte `~/Desktop`) + raderna i
-  `/Volumes` (startvolymen är en länk till "/"); sökvägarna i
+  `/Volumes` (startvolymen är en länk till "/"); OneDrive (`Cloud`) = `~/Library/CloudStorage/OneDrive*`, "-Personal" visas som "OneDrive"; sökvägarna i
   `fileSystemRepresentation`. **`isHiddenFile`** = `lstat` + `st_flags &
   UF_HIDDEN` (`~/Library`).
 - **GlazeView** (`metal_window.mm`): rå NSView med CAMetalLayer-backing

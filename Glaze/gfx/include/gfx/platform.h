@@ -103,6 +103,17 @@ bool openUrl(const std::string& url);
 // körbar fil körs, så skicka inte in en sökväg appen inte litar på.
 bool openFile(const std::string& path);
 
+// Flyttar en fil eller en mapp (UTF-8-sökväg) till OS:ets PAPPERSKORG, där
+// användaren kan ta tillbaka den. ALDRIG en permanent radering: finns ingen
+// korg för platsen (en nätverksenhet, ett USB-minne på Windows) svarar den
+// false och posten står orörd. Frågan "är du säker?" är anroparens. En länk
+// flyttas själv, inte det den pekar på.
+//   Windows  SHFileOperationW med FOF_ALLOWUNDO, bara på fasta enheter; ryms
+//            posten inte i korgen frågar Windows själv
+//   macOS    NSFileManager trashItemAtURL:
+//   Linux    freedesktops Trash-specifikation (hemmets korg eller monteringens)
+bool moveToTrash(const std::string& path);
+
 // Användarskalan — appens egen multiplikator OVANPÅ OS-skalan:
 // uiScale() = osScale × userScale, default 1.0. App-global (som temat),
 // backend-neutral: värdet lagras här, varje backends uiScale() läser in
@@ -277,7 +288,7 @@ void setQuitMenuPrefix(const std::string& prefix);
 //
 // KONTRAKTET:
 //   * ORDNINGEN är fast: Home, Desktop, Documents, Downloads, Pictures (de
-//     som finns), sedan volymerna i OS:ets ordning.
+//     som finns), sedan molnmapparna och sist volymerna i OS:ets ordning.
 //   * Varje ANVÄNDARMAPP finns och är en katalog när listan byggs. En som
 //     saknas hoppas över, och en som är hemkatalogen själv likaså (XDG:s
 //     sätt att stänga av en mapp är att peka den på `$HOME`).
@@ -285,23 +296,32 @@ void setQuitMenuPrefix(const std::string& prefix);
 //     NÄTVERKSENHET (Windows) listas UTAN att kontaktas — en frånkopplad
 //     hade annars frusit dialogen i SMB:s tidsgräns — och kan därför visa
 //     sig sakna innehåll när man öppnar den.
+//   * MOLNMAPPARNA (`Cloud`) är OneDrives synkmappar på disken — en per konto
+//     ("OneDrive", "OneDrive - Företag"), och ingen när OneDrive inte finns.
+//     Mappen FINNS som en användarmapp gör, och `label` är dess namn.
 //   * Sökvägarna är UTF-8 och absoluta. `label` är volymens NAMN
 //     ("Windows (C:)", "USB", "/"); användarmapparna har inget, för de
 //     namnges av anroparen — "Dokument" följer appens språk, inte OS:ets.
 //
 //   Windows  SHGetKnownFolderPath (FOLDERID_Profile/Desktop/Documents/
 //            Downloads/Pictures) + GetLogicalDriveStringsW/GetDriveTypeW/
-//            GetVolumeInformationW
+//            GetVolumeInformationW; OneDrive ur registrets
+//            HKCU\Software\Microsoft\OneDrive\Accounts\*\UserFolder
 //   Linux    $HOME + XDG user dirs ($XDG_CONFIG_HOME/user-dirs.dirs) +
 //            "/" och monteringarna under /media och /run/media
-//            (/proc/self/mounts)
-//   macOS    NSFileManager URLsForDirectory:inDomains: + /Volumes
-enum class PlaceKind { Home, Desktop, Documents, Downloads, Pictures, Volume };
+//            (/proc/self/mounts); OneDrive = mapparna `~/OneDrive*`, där
+//            Linux-klienterna synkar
+//   macOS    NSFileManager URLsForDirectory:inDomains: + /Volumes; OneDrive =
+//            `~/Library/CloudStorage/OneDrive-*`
+enum class PlaceKind {
+    Home, Desktop, Documents, Downloads, Pictures, Cloud, Volume
+};
 
 struct Place {
     PlaceKind   kind = PlaceKind::Home;
     std::string path;    // UTF-8, absolut
-    std::string label;   // volymens namn — tom för användarmapparna
+    std::string label;   // molnmappens eller volymens namn — tom för
+                         // användarmapparna
 };
 
 std::vector<Place> knownPlaces();

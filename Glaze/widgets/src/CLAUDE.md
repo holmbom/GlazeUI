@@ -845,7 +845,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   (synlig, stödd och nytt innehåll — `TrayBild` bär `ImageSource`; ramarna ur
   `osIcon(…, 64)`) och menyns värd **`TrayHostWindow`** (1 × 1, genomskinlig,
   utan chrome, `toolWindow_` som TAR fokus, placerad på ankarets hörn och
-  lyft med `raise()`). Fyra regler står överst i filen: INGET gfx-anrop före
+  lyft med `raise()`). På Linux visar skrivbordet menyn: `nativMeny` ger posterna id:n som aldrig återanvänds (ett gammalt val träffar ingen ny post) och `MenuItem` går genom `Menu::activatePath`; `menyÄndrad` säger till. Fyra regler står överst i filen: INGET gfx-anrop före
   `show()`; en handler FÅR riva ikonen (id OCH generation slås upp igen);
   menyn öppnas i PUMP-SVANSEN, efter värdens fokusbyte; värdarna ägs av
   REGISTRET och rivs aldrig medan något pekar dit (`~Menu` kör inte
@@ -874,12 +874,13 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   **`file_dialog_model.h/.cpp`**) — **`glaze::FileDialog`**, filväljardialogen,
   på meddelanderutans prejudikat: ett MODALT `AppWindow` av vanliga widgets —
   adress- och namnfält (`TextInput`), platserna (`ListBox`), filerna
-  (`ListView` — sortering, huvud, flerval och aktivering är dess), en
+  (`ListView` — sortering, huvud, flerval och aktivering är dess), "Ny mapp", en
   `Splitter`, filtypslistan (`Dropdown`) och kryssrutan för dolda filer.
   Interna ättlingar: `FileList : ListView` (mapp/fil med `Draw::icon` genom
   Tables ikonkrokar; en uttryckligt satt `setIconSize` gäller också där),
   `PlacesList : ListBox` (ikon + namn i `drawRow`; `rightDown` svarar false —
-  ett val i platslistan NAVIGERAR, och ett högerklick ska inte göra det),
+  ett val i platslistan NAVIGERAR, och ett högerklick ska inte göra det; raderna är `PlaceRow`, och en rad utan `path` —
+  favoriternas rubrik och ledrad — går varken att trycka, hovra eller nå med pilarna),
   `IconButton : Button` (uppåtpilen, kvadratisk, MÄTT ur adressfältet),
   **`Buddy<Base>`** (en MALL: etiketterna och kryssrutan lika höga som sitt
   fält) och `DialogButton` (`fileDlgBtnMinW`). Fyra saker att inte råka bryta:
@@ -887,7 +888,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   (`listFolder` — mappar först, punktnamn dolda, filtret bara på filer,
   aldrig ett undantag), filtren (`globMatch` — `?` är ett TECKEN, ASCII utan
   skiftläge, "*"/"*.*" allt), ändelsen, namnfältets citatform, namnordningen,
-  storleks- och datumtexten (decimaltecknet och BYTE-ENHETEN som argument —
+  NY MAPP (`folderNameFrom`/`freeFolderName`/`createFolder`), storleks- och datumtexten (decimaltecknet och BYTE-ENHETEN som argument —
   finskans "12 kt"), sorteringsnycklarna (RANGER med mapparna först per
   kolumn) och sökvägarna — grindat HEADLESS av `filedialog_gate`. Det OS:et
   döljer kommer in som en FUNKTIONSPEKARE (`gfx::isHiddenFile`), så modellen
@@ -911,7 +912,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   SISTA ledet ("v1.2/ny" → "ny.pdf"). OK VALIDERAR i sin `onClick` och bär
   inget svar, Avbryt bär `Cancel` (en öppen filtypslista tar sitt Escape
   först); `event()` tar FÖRE den fokuserade widgeten adressfältets Enter,
-  Backspace UTANFÖR textfälten, Alt+Upp och F5. Fel står i meddelanderaden
+  Backspace UTANFÖR textfälten, Alt+Upp, F5 och HISTORIKEN (musens `Back`/`Forward`, Alt+Vänster/Höger → `stepHistory`; `navigate` lägger till och kapar det framför, `show` visar bara). F2 och Del i fillistan: `renameSelected` (favoriterna och historiken följer med, `rebased`) och `deleteSelected` (bara mappar, `gfx::moveToTrash`); namnet frågas i `askName`. FAVORITERNA är en statisk lista i cpp:n, sist i platslistan, med EN väg in från fillistans drag och andra programs (`DragData::files`). Fel står i meddelanderaden
   (libstdc++ på Windows svarar EINVAL, inte EACCES, för en mapp man inte får
   lista). Kryssrutan för dolda filer adopteras FÖRE adressfältet (dess
   `anchorRight` pekar bakåt), och en växling läser om mappen (`refresh()`,

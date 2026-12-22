@@ -493,3 +493,26 @@ miljön ur Ipc.
 - [ ] **`posix_spawn` med `addchdir_np` och CLOEXEC_DEFAULT** (macOS 10.15+).
   *Gör:* `ipc_gate` P2–P4. *Rätt utfall:* arbetskatalogen och miljön når
   barnet, och inga öppna filer ärvs (`lsof -p` på ett sovande barn).
+
+## Filväljarens favoriter, OneDrive, ny mapp och sidoknapparna (grenen `filvaljaren`, 2026-12-22)
+
+BLINT skrivet: sidoknapparna (`metal_window.mm`, `otherButton`) och OneDrive
+(`metal_platform.mm`, `~/Library/CloudStorage`). Resten är gemensam kod
+(`file_dialog.cpp`), grindad på Linux. Öppna filväljaren med `demo --gallery` →
+grupp 21 → "…".
+
+- [ ] **Bygget och `filedialog_gate`.** *Rätt utfall:* 0 varningar, grön (H11 och
+  W20–W22 är nya).
+- [ ] **OneDrive.** *Gör:* öppna filväljaren på en Mac med OneDrive inloggat.
+  *Rätt utfall:* en rad med ett moln per konto ("OneDrive" för det privata), och
+  att öppna dialogen ger ingen behörighetsfråga från macOS — frågan får komma
+  först när man går in i mappen.
+- [ ] **Sidoknapparna.** *Gör:* en mus med bakåt och framåt; gå in i två mappar,
+  bakåt två gånger, framåt en gång. *Rätt utfall:* ett steg per tryck. En
+  mittenklick i en rityta panorerar som förut.
+- [ ] **Drag från Finder till Favoriter.** *Gör:* dra en mapp, sedan en fil, till
+  platslistan. *Rätt utfall:* mappen blir en favorit; filen tas inte emot.
+- [ ] **Radera och Byt namn.** BLINT: `moveToTrash` (`metal_platform.mm`). *Gör:* skapa en
+  mapp i dialogen, markera den, F2 och ett nytt namn; Del → Nej, Del → Ja. *Rätt
+  utfall:* Nej lämnar mappen; efter Ja ligger den i papperskorgen och går att
+  återställa.

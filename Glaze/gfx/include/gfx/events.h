@@ -150,7 +150,15 @@ enum class EventType {
 // Window::id(). Jämför aldrig mot något annat än id() — talet är backendens.
 using WindowId = std::uint32_t;
 
-enum class MouseButton { None, Left, Middle, Right };
+// SIDOKNAPPARNA `Back` och `Forward` (musens bakåt och framåt) är KOMMANDON
+// som en tangent och inga pekartryck: de når fönstrets `event()`-krok, men
+// aldrig en widget — varken `mouseDown`-krokarna, `onMouseDown` eller
+// snabbmenyn. Den som bläddrar i en historik (filväljaren) tar trycket där.
+//   Windows  WM_XBUTTONDOWN/UP, XBUTTON1 = Back, XBUTTON2 = Forward
+//   macOS    otherMouseDown/Up, buttonNumber 3 = Back, 4 = Forward
+//   X11      knapp 8 = Back, 9 = Forward
+//   Wayland  BTN_SIDE/BTN_BACK = Back, BTN_EXTRA/BTN_FORWARD = Forward
+enum class MouseButton { None, Left, Middle, Right, Back, Forward };
 
 // KONTRAKTET — läs det innan du binder
 // en genväg, för det finns tre rimliga svar och bara ETT gäller här:

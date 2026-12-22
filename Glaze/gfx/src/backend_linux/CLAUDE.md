@@ -42,7 +42,7 @@ DISPLAY → surfacelös headless).
   `$XDG_CONFIG_HOME/user-dirs.dirs` i formatets DELMÄNGD: citerat värde som
   börjar med `$HOME` eller är absolut, `\` skyddar nästa tecken, `"$HOME"`
   ensamt = avstängd, och en saknad nyckel ger verktygets förval — skrivbordet
-  `$HOME/Desktop`, de andra avstängda. Volymerna: "/" och det
+  `$HOME/Desktop`, de andra avstängda. OneDrive (`Cloud`) = katalogerna `~/OneDrive*`, i namnordning (K6). Volymerna: "/" och det
   `/proc/self/mounts` har monterat under `/media/` och `/run/media/`, med
   tabellens oktala skydd (`\040`) avkodat. XDG-läsningen grindas på riktigt
   i `filedialog_gate` K5 med ett eget `$XDG_CONFIG_HOME`; monteringarna kan
@@ -69,6 +69,7 @@ DISPLAY → surfacelös headless).
   `{0, 0, logicalW_, logicalH_, Normal, hasPosition false}` och
   **`ProxyWindow::placement()`** vidarebefordrar efter init (före: tom) —
   geometry_gate W1 mäter det, för bygget fångar ingen tappad vidarebefordran.
+- **`linux_trash.cpp`** — `moveToTrash` efter freedesktops Trash-specifikation: hemmets korg i samma filsystem, annars monteringens `.Trash/<uid>` eller `.Trash-<uid>`; bara `rename`, infofilen först med `O_EXCL`. Grind: `filedialog_gate` K7, i en egen `$XDG_DATA_HOME`.
 - **`linux_timer.cpp`** (FONSTER_OCH_TIMER, 2026-10-12, BLINT) — den DELADE
   timerkällan **`TimerSource`** (`make(windowId, id, ms)`: `timerfd_create`,
   `timerfd_settime` KONTROLLERAD, `addPollSource` kontrollerad — fd:n sätts

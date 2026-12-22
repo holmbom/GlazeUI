@@ -186,4 +186,43 @@ bool isRootFolder(const fs::path& p);
 // Mappen ovanför — eller `p` själv i roten.
 fs::path parentFolder(const fs::path& p);
 
+// -------------------------------------------------------------- NY MAPP
+// Det INSKRIVNA mappnamnet som det blir på disken: blanktecken runt tas bort,
+// och i Windows form också avslutande punkter och blanksteg — Win32 stryker
+// dem tyst, och mappen hade då hetat något annat än det dialogen letar efter.
+// TOM sträng = namnet går inte att använda: tomt, "." och "..", ett tecken
+// systemet reserverar ('/' överallt; i Windows form också \ : * ? " < > | och
+// styrtecknen). Det sista är mer än artighet: "D:x" är på Windows en sökväg
+// på en ANNAN enhet, och "a/b" två led.
+#ifdef _WIN32
+inline constexpr bool kWindowsNames = true;
+#else
+inline constexpr bool kWindowsNames = false;
+#endif
+std::string folderNameFrom(const std::string& typedUtf8,
+                           bool               windowsForm = kWindowsNames);
+
+// Första lediga namnet i mappen: "Ny mapp", "Ny mapp (2)", "Ny mapp (3)" …
+std::string freeFolderName(const fs::path& parent, const std::string& base);
+
+enum class CreateError {
+    None,
+    Exists,     // något med namnet finns redan — en mapp eller en fil
+    NoAccess,   // ingen behörighet
+    Failed,     // allt annat
+};
+
+// Byter namn på en post i `parent`. Ett upptaget namn är `Exists` — `rename`
+// hade annars skrivit över en fil — utom när det ÄR posten själv: "rapport" →
+// "Rapport" på ett filsystem utan skiftläge. Samma namn är inget byte och None.
+CreateError renameEntry(const fs::path& parent, const std::string& from,
+                        const std::string& to);
+
+// En sökväg som pekar på `from` eller något inuti den, efter att `from` blivit
+// `to` — andra sökvägar oförändrade.
+fs::path rebased(const fs::path& p, const fs::path& from, const fs::path& to);
+
+// Skapar EN mapp i `parent` (aldrig föräldrar). `name` är `folderNameFrom`s.
+CreateError createFolder(const fs::path& parent, const std::string& name);
+
 } // namespace glaze::filedlg

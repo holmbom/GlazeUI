@@ -1683,3 +1683,29 @@ miljön ur Ipc.
 - [ ] **accept utan filhandtag** (`kAcceptRetry`). *Gör:* en Server med
   `ulimit -n` lågt och fler klienter än det ryms. *Rätt utfall:* servern
   snurrar inte (CPU nära 0 i `top`) och tar emot igen när handtag släpps.
+
+## Filväljarens favoriter, ny mapp och sidoknapparna (grenen `filvaljaren`, 2026-12-22)
+
+Grindat i `filedialog_gate` (K6, H11, W20–W22), men grinden matar fönstrets
+ingång: den verkliga musen och ett verkligt drag provas bara här. `demo
+--gallery` → grupp 21 → "…".
+
+- [ ] **Sidoknapparna, Wayland och X11** (`GLAZE_LINUX_DRIVER=x11`). *Gör:* gå in i
+  två mappar, bakåt två gånger, framåt en gång. *Rätt utfall:* ett steg per tryck.
+- [ ] **Drag från filhanteraren till Favoriter**, båda protokollen. *Gör:* dra en
+  mapp, sedan en fil, till platslistan. *Rätt utfall:* mappen blir en favorit;
+  filen blir det inte (förbudsmärket kan utebli — filens sort är okänd före
+  släppet).
+
+## Systemfältet och Waylands åter-visning (grenen `filvaljaren`, 2026-12-22)
+
+Grindat i `tray_dbus_gate` och `remap_gate`; ikonen är provad i GNOME 48.7 med
+tillägget AppIndicator, och Alt+Tab efter `hide()` + `show()` likaså.
+
+- [ ] **KDE.** *Gör:* `demo --tray` i Plasma; vänsterklick, högerklick, hovra,
+  starta om panelen (`systemctl --user restart plasma-plasmashell`). *Rätt utfall:*
+  vänsterklick växlar fönstret (med fokus), högerklick ger menyn, tooltipen
+  visas, och ikonen kommer tillbaka efter omstarten.
+- [ ] **Papperskorgen på en annan montering.** *Gör:* radera en mapp på ett
+  USB-minne i filväljaren. *Rätt utfall:* den ligger i filhanterarens papperskorg
+  och går att återställa.

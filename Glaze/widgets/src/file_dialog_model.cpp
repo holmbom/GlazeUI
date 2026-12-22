@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <ctime>
 #include <numeric>
+#include <string_view>
 
 namespace glaze::filedlg {
 
@@ -564,6 +565,86 @@ fs::path parentFolder(const fs::path& p)
 {
     const fs::path q = withoutTrailingSeparator(p);
     return isRootFolder(q) ? q : q.parent_path();
+}
+
+// -------------------------------------------------------------- NY MAPP
+
+std::string folderNameFrom(const std::string& typedUtf8, bool windowsForm)
+{
+    std::string namn = trim(typedUtf8);
+    if (windowsForm)
+        while (!namn.empty() && (namn.back() == '.' || namn.back() == ' '))
+            namn.pop_back();
+    if (namn.empty() || namn == "." || namn == "..")
+        return {};
+    for (const char ch : namn) {
+        const auto u = static_cast<unsigned char>(ch);
+        if (ch == '/' || u == 0)
+            return {};
+        if (windowsForm &&
+            (u < 0x20 || std::string_view("\\:*?\"<>|").find(ch) !=
+                             std::string_view::npos))
+            return {};
+    }
+    return namn;
+}
+
+namespace {
+
+// Finns NÅGOT med namnet? En trasig länk räknas också — namnet är upptaget.
+bool upptaget(const fs::path& p)
+{
+    std::error_code ec;
+    return fs::exists(fs::symlink_status(p, ec));
+}
+
+} // namespace
+
+std::string freeFolderName(const fs::path& parent, const std::string& base)
+{
+    std::string namn = base;
+    for (int n = 2; upptaget(parent / pathFromUtf8(namn)); ++n)
+        namn = base + " (" + std::to_string(n) + ")";
+    return namn;
+}
+
+CreateError createFolder(const fs::path& parent, const std::string& name)
+{
+    const fs::path p = parent / pathFromUtf8(name);
+    if (upptaget(p))
+        return CreateError::Exists;
+    std::error_code ec;
+    if (fs::create_directory(p, ec))
+        return CreateError::None;
+    if (!ec)
+        return CreateError::Exists;   // någon annan hann före
+    return classify(ec) == ListError::NoAccess ? CreateError::NoAccess
+                                               : CreateError::Failed;
+}
+
+CreateError renameEntry(const fs::path& parent, const std::string& from,
+                        const std::string& to)
+{
+    if (from == to)
+        return CreateError::None;
+    const fs::path  gammal = parent / pathFromUtf8(from);
+    const fs::path  ny     = parent / pathFromUtf8(to);
+    std::error_code ec;
+    if (upptaget(ny) && !fs::equivalent(gammal, ny, ec))
+        return CreateError::Exists;
+    fs::rename(gammal, ny, ec);
+    if (!ec)
+        return CreateError::None;
+    return classify(ec) == ListError::NoAccess ? CreateError::NoAccess
+                                               : CreateError::Failed;
+}
+
+fs::path rebased(const fs::path& p, const fs::path& from, const fs::path& to)
+{
+    if (p == from)
+        return to;
+    const fs::path rel = p.lexically_relative(from);
+    return rel.empty() || *rel.begin() == ".." ? p : to / rel;
 }
 
 } // namespace glaze::filedlg

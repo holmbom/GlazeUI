@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <numbers>
 #include <vector>
 
@@ -731,6 +732,19 @@ void Draw::icon(const Ctx& c, const gfx::Rectf& box, Icon icon, const Pen& pen)
         L(0.54f, 0.20f, 0.54f, 0.80f);
         L(0.08f, 0.50f, 0.54f, 0.50f);
         break;
+    case Icon::Cloud: {
+        // Konturen som en sluten följd av korta streck: undersidan rak,
+        // vänster puff, den stora i mitten och höger puff.
+        static constexpr float k[][2] = {
+            {0.24f, 0.80f}, {0.12f, 0.74f}, {0.06f, 0.62f}, {0.10f, 0.49f},
+            {0.22f, 0.42f}, {0.27f, 0.29f}, {0.38f, 0.21f}, {0.52f, 0.20f},
+            {0.65f, 0.27f}, {0.71f, 0.40f}, {0.84f, 0.42f}, {0.93f, 0.52f},
+            {0.94f, 0.65f}, {0.87f, 0.76f}, {0.76f, 0.80f}};
+        constexpr int n = static_cast<int>(std::size(k));
+        for (int i = 0; i < n; ++i)
+            L(k[i][0], k[i][1], k[(i + 1) % n][0], k[(i + 1) % n][1]);
+        break;
+    }
     case Icon::ArrowUp:
     default:
         L(0.50f, 0.90f, 0.50f, 0.12f);

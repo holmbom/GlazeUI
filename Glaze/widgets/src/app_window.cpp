@@ -4289,6 +4289,8 @@ AppWindow::AppPress* AppWindow::appPressFor(gfx::MouseButton b)
     case gfx::MouseButton::Left:   return &appPress_[0];
     case gfx::MouseButton::Middle: return &appPress_[1];
     case gfx::MouseButton::Right:  return &appPress_[2];
+    case gfx::MouseButton::Back:      // sidoknapparna är kommandon, inga
+    case gfx::MouseButton::Forward:   // tryck (gfx/events.h)
     case gfx::MouseButton::None:   break;
     }
     return nullptr;

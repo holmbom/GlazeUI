@@ -1117,3 +1117,28 @@ kräver en annan miljö.
 - [ ] **EDR och gruppolicy.** *Gör:* demons terminal och `ipc_gate` på en
   arbetsdator med EDR; ett barn som AppLocker blockerar. *Rätt utfall:* inga
   larm; det blockerade barnet ger `Permission` med systemets text.
+
+## Filväljarens favoriter, OneDrive, ny mapp och sidoknapparna (grenen `filvaljaren`, 2026-12-22)
+
+BLINT skrivet: sidoknapparna (`d3d11_window.cpp`, `WM_XBUTTONDOWN/UP`) och
+OneDrive (`d3d11_platform.cpp`, `oneDriveFolders`). Resten är gemensam kod
+(`file_dialog.cpp`), grindad på Linux. Öppna filväljaren med `demo --gallery` →
+grupp 21 → "…".
+
+- [ ] **Bygget och `filedialog_gate`.** *Rätt utfall:* 0 varningar, grön (H11 och
+  W20–W22 är nya).
+- [ ] **OneDrive.** *Gör:* öppna filväljaren på en dator med OneDrive inloggat,
+  gärna med både ett privat konto och ett arbetskonto. *Rätt utfall:* en rad med
+  ett moln per konto ("OneDrive", "OneDrive - Företag"), efter Bilder och före
+  volymerna, som öppnar mappen; utan OneDrive ingen rad.
+- [ ] **Sidoknapparna.** *Gör:* gå in i två mappar, tryck bakåt två gånger och
+  framåt en gång; tryck också med pekaren över namnfältet. *Rätt utfall:* ett steg
+  per tryck, och ingenting händer i fönstret bakom dialogen.
+- [ ] **Drag från Utforskaren till Favoriter.** *Gör:* dra en mapp, sedan en fil,
+  från Utforskaren till platslistan. *Rätt utfall:* mappen blir en favorit; filen
+  ger förbudsmärket.
+- [ ] **Radera och Byt namn.** BLINT: `moveToTrash` (`d3d11_platform.cpp`). *Gör:* skapa en
+  mapp i dialogen, markera den, F2 och ett nytt namn; Del → Nej, Del → Ja. *Rätt
+  utfall:* Nej lämnar mappen; efter Ja ligger den i papperskorgen och går att
+  återställa. På ett USB-minne och en nätverksenhet: ett fel i dialogen,
+  och mappen står kvar.

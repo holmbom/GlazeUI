@@ -572,9 +572,12 @@ D3D11 och xkb: `tests/numpad_gate.cpp`.
   MK_RBUTTON)` == 0) — vid första släppet tappades nästa knapps släpp
   utanför fönstret, och ett mittendrag hade fortsatt på vanliga rörelser.
   X11 och Wayland håller den implicita grabben tills alla knappar är uppe.
-  Metal: `otherMouseDown/Up` gäller VARJE knapp utom vänster och höger, så
-  bara `buttonNumber == 2` blir `MouseButton::Middle` — sidoknapparna
-  (bakåt/framåt) hade annars startat en panorering (BLINT).
+  Metal: `otherMouseDown/Up` gäller VARJE knapp utom vänster och höger;
+  `otherButton` ger 2 = `Middle`, 3 = `Back`, 4 = `Forward` och inget event
+  för resten (BLINT). **SIDOKNAPPARNA** (`Back`/`Forward`): D3D11
+  `WM_XBUTTONDOWN/UP` (capture som de andra, `MK_XBUTTON1/2` i släppets mask,
+  svaret TRUE och aldrig DefWindowProc — BLINT), X11 knapp 8/9, Wayland
+  `BTN_SIDE`/`BTN_BACK` och `BTN_EXTRA`/`BTN_FORWARD`.
 - **PROGRAMIKONEN (`setIcon`/`iconApplied`, PROGRAMIKON) finns i SEX
   implementationer** — fjärde gången proxyfällan: ProxyWindow LAGRAR ramarna
   alltid (även efter init, så ett åter-`init()` får dem) och vidarebefordrar
