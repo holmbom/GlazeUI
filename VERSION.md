@@ -21,6 +21,20 @@ versionen sätts.
 
 ## Nästa
 
+## 0.17.0
+
+- **New** — Filväljaren: OneDrive bland platserna där det finns, en per konto (`gfx::PlaceKind::Cloud`).
+- **New** — Filväljaren: favoriter sist i platslistan — dra dit en mapp ur dialogen eller ur Utforskaren/Finder, eller högerklicka. De är appens (`FileDialog::setFavorites`/`favorites`/`addFavorite`/`setFavorite`/`removeFavorite`, statiska), och appen sparar dem.
+- **New** — Filväljaren: "Ny mapp" som knapp och med högerklick i fillistan, i alla tre lägena.
+- **New** — Filväljaren: "Byt namn" (F2) på en mapp eller fil och "Radera" (Del) på en mapp, också med högerklick. Radera frågar först och flyttar till papperskorgen.
+- **New** — `gfx::moveToTrash(path)`: en fil eller mapp till OS:ets papperskorg.
+- **New** — Linux: systemfältets ikon (`glaze::TrayIcon`) i KDE och i GNOME med tillägget AppIndicator; skrivbordet visar menyn.
+- **New** — Filväljaren: musens sidoknappar och Alt+Vänster/Höger går bakåt och framåt bland de besökta mapparna.
+- **New** — Musens sidoknappar i fasaden: `gfx::MouseButton::Back`/`Forward`, till `AppWindow::event()`.
+- **Fix** — Wayland: `hide()` + `show()` behåller fönstrets titel, app_id, ikon, storleksgränser, ägare och maximering (Alt+Tab i GNOME tappade ikonen), och fönstret växer inte 16 px per gång.
+- **Fix** — Wayland: ett fönster som göms innan det ritats fryser inte appen i en sekund när det visas igen.
+- **Fix** — Linux: bygget föll i `x11_drop.cpp` (Xlibs makron före fasadens headers).
+
 ## 0.16.1
 
 - **New** — `Widget::setFlexGrow(vikt)`: vilken widget som helst växer in i Bar-flexens och `StackPanel`s lediga plats, som en `Spacer` (vars `setGrow` är samma vikt); setter-fält och `setProp`-nyckeln `flexGrow`.

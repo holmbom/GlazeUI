@@ -30,6 +30,8 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
 
 - 🐛 **macOS: en utloggning avbryts av appen också när den inte vetar** — [metal_platform.mm](Glaze/gfx/src/backend_metal/metal_platform.mm)
   `applicationShouldTerminate` svarar `NSTerminateCancel` och köar `Quit`, så systemet ser ett avbrott. Rättelsen: `NSTerminateLater` och `replyToApplicationShouldTerminate:` när App stängt allt (eller fått ett veto).
+- 🐛 **`profiler_gate` P8 faller ibland på Linux** — [profiler_gate.cpp](tests/profiler_gate.cpp)
+  Ungefär var fjärde körning på Intel UHD: tjugo dolda bilder ger ingen GPU-tid. Frågorna läses utan väntan, och bilderna är färdiga innan GPU:n svarat. Rättelsen: grinden ritar tills ett svar kommit, med ett tak.
 - 🐛 **Windows 11 26300: kärnans adress och adaptertyp svarar tomt** — [d3d11_gpu.cpp](Glaze/gfx/src/backend_d3d11/d3d11_gpu.cpp)
   `D3DKMTQueryAdapterInfo` lyckas men ger `00:00.0` och typen 0 för alla kort. Slaget kommer då bara ur proben (loggen säger "okänt slag"), och två lika kort går inte att skilja åt.
 - 🐛 **Windows: GlazeBuilder och glaze-render läser `argv` i ANSI** — [main.cpp](apps/GlazeBuilder/src/main.cpp) · [main.cpp](apps/glaze-render/src/main.cpp)
