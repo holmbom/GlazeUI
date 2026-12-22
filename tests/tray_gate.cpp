@@ -642,7 +642,7 @@ void delV()
           "V0 isSupported(): Windows och macOS har ett systemfält");
 #else
     check(!glaze::TrayIcon::isSupported(),
-          "V0 isSupported(): Linux har inget systemfält än (dummyn)");
+          "V0 isSupported(): Linux utan sessionsbuss har inget systemfält");
 #endif
 
     // V1 — bilderna i kollektionsvokabulären.
@@ -1481,6 +1481,13 @@ void delH()
 
 int main(int argc, char** argv)
 {
+#if !defined(GLAZE_BACKEND_D3D11) && !defined(GLAZE_BACKEND_METAL)
+    // INGEN SESSIONSBUSS: `show()` anropas här, och på ett skrivbord med ett
+    // systemfält hade den lagt en riktig ikon där. Vägen genom bussen mäter
+    // tray_dbus_gate mot en egen.
+    ::setenv("DBUS_SESSION_BUS_ADDRESS", "disabled:", 1);
+#endif
+
     for (int i = 1; i < argc; ++i)
         if (std::strcmp(argv[i], "-v") == 0)
             g_verbose = true;

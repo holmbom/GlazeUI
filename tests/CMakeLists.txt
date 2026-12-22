@@ -1828,6 +1828,16 @@ if(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
     target_link_libraries(remap_gate PRIVATE glaze)
     add_test(NAME remap_gate COMMAND remap_gate)
     set_tests_properties(remap_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+
+    # tray_dbus_gate — systemfältet (StatusNotifierItem + dbusmenu) mot en
+    #              låtsaspanel på en EGEN sessionsbuss (dbus-run-session), så
+    #              ingen ikon hamnar i utvecklarens panel. 77 = verktyget saknas.
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(TRAY_DBUS REQUIRED IMPORTED_TARGET dbus-1)
+    add_executable(tray_dbus_gate tray_dbus_gate.cpp)
+    target_link_libraries(tray_dbus_gate PRIVATE glaze PkgConfig::TRAY_DBUS)
+    add_test(NAME tray_dbus_gate COMMAND tray_dbus_gate)
+    set_tests_properties(tray_dbus_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
 
 # SIST: i delat läge får varje program i tests/ GlazeUI:s DLL:er bredvid sig

@@ -448,14 +448,18 @@ DISPLAY → surfacelös headless).
   vägrar TYST (`glaze::PrintJob` loggar en gång per process). Vägen dit står i
   filhuvudet: XDG-portalen `org.freedesktop.portal.Print` med en egen PDF/PS,
   eller CUPS.
-- **SYSTEMFÄLTET — `linux_tray.cpp` är en KOMMENTERAD DUMMY** (SYSTEMFÄLTET,
-  2026-10-12; Erik: Mac/Windows only, för nu). `trayAvailable()` är false,
-  `setTrayIcon` och `trayIconRect` svarar false och `removeTrayIcon`/
-  `setTrayTimer` är no-op — allt TYST, för `glaze::TrayIcon` loggar en gång
-  per process vid `show()`. Filhuvudet bär vägen dit: StatusNotifierItem över
-  D-Bus mot `org.kde.StatusNotifierWatcher` (KDE; GNOME bara med
-  AppIndicator-tillägget) med vår egen popup som meny (ingen dbusmenu);
-  XEmbed (`_NET_SYSTEM_TRAY_S0`) är X11-only och utgående. `applyShowInDock`
+- **SYSTEMFÄLTET — `linux_tray.cpp`**: StatusNotifierItem mot
+  `org.kde.StatusNotifierWatcher` (KDE; GNOME med tillägget AppIndicator) och
+  menyn som `com.canonical.dbusmenu` — GNOME visar ingen ikon utan den, och på
+  Wayland går ett eget fönster inte att lägga vid ikonen. EN PRIVAT
+  bussförbindelse per ikon: protokollet saknar "ta bort", så ikonen försvinner
+  med sitt namn. Varje förbindelse lyssnar på `NameOwnerChanged` och anmäler sig
+  igen när en väktare kommer. Svaren kör aldrig användarkod: klicken köas, menyn
+  hämtas ur `setTrayMenuSource`. En död buss tas ur epollen (fd:n är annars
+  läsbar för alltid). AKTIVERINGSTOKENET (`ProvideXdgActivationToken`) tas av
+  nästa mappade eller lyfta Wayland-fönster inom 5 s. Grind: `tray_dbus_gate`
+  (egen buss UTAN tjänster — standardkonfigurationen startar portalen och gvfs
+  i användarens riktiga runtime-katalog). `applyShowInDock`
   loggar false en gång (begäran lagras i ../platform.cpp). **`WindowDesc::showInTaskbar ==
   false`** är också en dummy: `ProxyWindow::init` loggar den EN gång per
   process — ett ställe för Wayland, X11 och headless — och `desc` går orörd

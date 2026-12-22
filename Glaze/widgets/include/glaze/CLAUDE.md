@@ -928,7 +928,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `std::optional<std::string>` — `nullopt` = Avbryt, en tom text är ett svar. `InputBoxMode::MultiLine` (REQ8 22): fältet blir ett `TextArea`, Enter en ny rad, OK med knappen.
 - **`stock_icon.h`** — **`glaze::stockIcon(StockIcon, sizeClass, IconStyle)`**: standardikonerna som `ImageSource` (`Kind::Icon`) — vektorer i `../../src/stock_icon.cpp`, rastrerade i ritningens fysiska px, fästa mot pixelrutnätet och med kanten ≥ 3:1 mot bakgrunden; `IconStyle::Color` har ytor och linjer i temats härledda `stock*`-roller (theme.h, med papperet `stockPaper`), `Mono` samma bild nedtonad med konturen i textfärgen, `Auto` färg aktiv och mono inaktiv (`ImageSource::forState`); `stockIconName`/`ByName` är `.glazeui`-formens namn. **APPENS RITADE IKONER** i samma motor och språk: `GLAZE_REGISTER_ICON`/`registerIcon`, delar med `GLAZE_REGISTER_ICON_PART`/`registerIconPart` (efter ramverkets i uppslaget), `drawnIcon(namn, sizeClass, IconStyle)` (namnet slås upp när ikonen ritas, ett okänt ritas som `StockIcon::Image`), `drawnIconNames` och arket `writeIconSheet` (`../../src/icon_sheet.cpp`). Makrona är `GLAZE_ICON_CAT`-unika per rad; registret bor i cpp:n (inget tillstånd i headern).
 - **`tray_icon.h`** — **`glaze::TrayIcon`**, systemfältets ikon (WinForms `NotifyIcon`): Windows meddelandefält,
-  macOS menyradens statusposter, Linux `isSupported() == false`. INGEN widget
+  macOS menyradens statusposter, Linux StatusNotifierItem (skrivbordet visar menyn). INGEN widget
   av `Menu`s skäl — ikonen sitter i OS:ets fält och är APPENS (ett värdefält
   på `AppWindow` hade gett varje dialog en). Sedan FONSTER_OCH_TIMER en
   `glaze::Component` och därmed i `.glazeui` som icke-visuell medlem

@@ -597,6 +597,7 @@ private:
     // visning. 0 = ingen.
     WindowId ownerId_ = 0;
     void     applyParent();
+    bool     activateWithToken();
 
     // STORLEKSMARGINALEN i YTENHETER (E2L; `frameMargin_` i basen är samma
     // marginal i buffertens px). Ytan är klientytan + 2 × marginalen,

@@ -959,7 +959,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   `WindowIcon`s ramar (rak alfa, `programFirst` = programfilens ikon vinner
   där den finns), tooltipen i UTF-8 (Windows kapar vid 127 UTF-16-enheter,
   på en teckengräns) och macOS mallbild. **`trayAvailable()`** — Windows och
-  macOS true, Linux false, samma svar före som efter init. **`setTrayIcon(id,
+  macOS true; Linux färskt, när någon väktare finns på bussen. SKRIVBORDETS MENY (bara Linux, `trayMenuNative()`): `TrayMenuItem`, `setTrayMenuSource` (hämtas när den visas, ingen användarkod), `trayMenuChanged` och `TrayAction::MenuItem` med `Event::trayItem`. **`setTrayIcon(id,
   d)`** lägger till ELLER uppdaterar: true = registrerat, också när skalet
   inte kan ta emot ikonen än (Windows lägger till den vid `TaskbarCreated`);
   false = VÄGRAT och inte registrerat — fel id, ingen bild, inget fält —

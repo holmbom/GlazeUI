@@ -401,6 +401,11 @@ enum class GesturePhase : std::uint8_t {
 //                upp till 100 ms sent
 //   Tick         ikonens timer (`gfx::setTrayTimer`)
 //
+// LINUX (StatusNotifierItem): Click är skrivbordets "aktivera" — vänsterklick i
+// KDE, DUBBELKLICK i GNOME:s tillägg, där ett vanligt klick öppnar menyn.
+// ContextMenu säger att skrivbordet öppnade menyn. DoubleClick, Enter och
+// Leave finns inte i protokollet.
+//
 // Backenden behöver inte hålla hovertillståndet: Enter två gånger eller
 // Leave utan Enter är tillåtet, och mottagaren (glaze::TrayIcon) släpper
 // dubbletterna.
@@ -411,6 +416,8 @@ enum class TrayAction : std::uint8_t {
     Enter,
     Leave,
     Tick,
+    MenuItem,   // en post i menyn SKRIVBORDET visar valdes (`Event::trayItem`
+                // — bara där `gfx::trayMenuNative()`, alltså Linux)
 };
 
 // Event köas per värde i backendernas event-köer — håll
@@ -438,6 +445,7 @@ struct Event {
     // Tray: ikonens id (`gfx::TrayId` ur gfx/tray.h) och vad som hände.
     std::uint32_t trayId     = 0;
     TrayAction    trayAction = TrayAction::Click;
+    std::int32_t  trayItem   = 0;   // MenuItem: `gfx::TrayMenuItem::id`
     // DragEnter/DragOver/DragLeave/Drop: besökets id ur backenden och maskens
     // kDrop*-bitar (gfx/drop.h).
     std::uint32_t dropId      = 0;

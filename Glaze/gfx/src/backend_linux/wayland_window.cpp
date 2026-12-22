@@ -890,6 +890,8 @@ void WaylandWindow::raise()
     // tagit tangentbordet. Dokumenterad degradering.
     if (noActivate_)
         return;
+    if (activateWithToken())   // klicket på systemfältets ikon
+        return;
     // Activation kan nekas av kompositören (kräver färsk serial) — bästa
     // försök, precis som fasaden dokumenterar.
     auto* token = xdg_activation_v1_get_activation_token(
@@ -905,6 +907,20 @@ void WaylandWindow::raise()
                                          req);
     xdg_activation_token_v1_commit(token);
     display_->flushDisplay();
+}
+
+// Fönstret som visas av ett klick på systemfältets ikon: skrivbordet gav
+// klickets token, och med det får fönstret fokus. false = inget token.
+bool WaylandWindow::activateWithToken()
+{
+    if (!display_->activation())
+        return false;
+    const std::string token = takeActivationToken();
+    if (token.empty())
+        return false;
+    xdg_activation_v1_activate(display_->activation(), token.c_str(), surface_);
+    display_->flushDisplay();
+    return true;
 }
 
 void WaylandWindow::minimize()
@@ -1248,6 +1264,8 @@ void WaylandWindow::renderFrame()
     if (mapPending_ && canRender() && shouldSwap()) {
         mapPending_ = false;
         display_->restoreParents(this);
+        if (toplevel_ && !noActivate_)
+            activateWithToken();
     }
 }
 

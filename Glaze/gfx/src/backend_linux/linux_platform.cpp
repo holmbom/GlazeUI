@@ -655,6 +655,7 @@ void shutdown()
     // finns, så att `startAppTimer` efter shutdown svarar false (ingen
     // gällande display) i stället för att lägga en källa som ingen pumpar.
     appTimerShutdown();
+    trayShutdown();
     closeWakeup();
     if (LinuxDisplay* d = LinuxDisplay::current()) {
         if (d->fd() >= 0)
@@ -900,7 +901,6 @@ std::vector<Place> knownPlaces()
         mapp(PlaceKind::Documents, "XDG_DOCUMENTS_DIR");
         mapp(PlaceKind::Downloads, "XDG_DOWNLOAD_DIR");
         mapp(PlaceKind::Pictures, "XDG_PICTURES_DIR");
-    }
 
         // ONEDRIVE: Microsoft har ingen Linux-klient, men de som finns synkar
         // till `~/OneDrive` och med flera konton till `~/OneDrive - <namn>`.
@@ -916,6 +916,7 @@ std::vector<Place> knownPlaces()
         std::sort(moln.begin(), moln.end());
         for (const std::string& namn : moln)
             ut.push_back(Place{PlaceKind::Cloud, hem + "/" + namn, namn});
+    }
 
     // VOLYMERNA: roten först, därefter det som är MONTERAT under /media och
     // /run/media — där udisks och skrivbordens automontering lägger löstagbara

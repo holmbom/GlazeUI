@@ -498,10 +498,10 @@ D3D11 och xkb: `tests/numpad_gate.cpp`.
 - **SYSTEMFÄLTET (`gfx/tray.h`, SYSTEMFÄLTET 2026-10-12) har TRE
   implementationer, en per backend och i var sitt block i
   `../CMakeLists.txt`** — `d3d11_tray.cpp`, `metal_tray.mm` (också i
-  ARC-listan) och `linux_tray.cpp` (en kommenterad dummy) — så en ny
+  ARC-listan) och `linux_tray.cpp` (StatusNotifierItem) — så en ny
   fasadfunktion där kostar tre, inte sex. Varje funktion är säker före init
   och efter shutdown (D3D11 `platformInitialized()`, Metal `trayInit`/
-  `trayShutdown`, Linux tyst), och `gfx::shutdown()` tar bort ikonerna
+  `trayShutdown`, Linux `LinuxDisplay::current()`), och `gfx::shutdown()` tar bort ikonerna
   FÖRST. Tillståndet (`g_entries`) står i NAMNRYMDEN och inte som en lokal
   static: konstruerat före main och därför rivet EFTER `glaze::App`, vars
   destruktor kör `gfx::shutdown` — en lokal static skapad vid första ikonen

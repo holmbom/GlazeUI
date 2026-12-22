@@ -549,4 +549,18 @@ void applyShowInDock(bool show)
     }
 }
 
+// Menyn är glaze:s egen här (gfx/tray.h).
+bool trayMenuNative()
+{
+    return false;
+}
+
+void setTrayMenuSource(TrayMenuSource)
+{
+}
+
+void trayMenuChanged(TrayId)
+{
+}
+
 } // namespace gfx

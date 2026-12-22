@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <vector>
 
 #include "gfx/geometry.h"
 #include "gfx/window.h"   // WindowIcon — ikonens ramar
@@ -27,8 +29,8 @@ namespace gfx {
 // i gfx/events.h). Ett event kan ligga kvar i kön efter `removeTrayIcon` —
 // mottagaren slår upp id:t och släpper det som inte finns.
 //
-// DET SOM RITAS är inte fasadens: menyn är glaze:s egen popup och aldrig
-// OS:ets, och tooltipen är OS:ets egen. Fasaden lägger
+// DET SOM RITAS är inte fasadens: menyn är glaze:s egen popup — utom på Linux,
+// där skrivbordet visar den —, och tooltipen är OS:ets egen. Fasaden lägger
 // ikonen i fältet, levererar händelserna, svarar var ikonen står och tickar
 // animationen.
 //
@@ -43,8 +45,9 @@ namespace gfx {
 //            `TaskbarCreated` kommer ikonen inte tillbaka efter en
 //            Explorer-omstart); bilden i aktivitetsfältets DPI
 //   macOS    en `NSStatusItem` per id; bilden 18 pt
-//   Linux    INTE BYGGT — `trayAvailable()` är false och resten vägrar tyst
-//            (backend_linux/linux_tray.cpp bär vägen dit)
+//   Linux    StatusNotifierItem över D-Bus: KDE, och GNOME med tillägget
+//            AppIndicator (Ubuntu har det från början). Skrivbordet visar ikonen
+//            OCH menyn (`trayMenuNative`)
 
 using TrayId = std::uint32_t;
 
@@ -66,16 +69,20 @@ struct TrayIconDesc {
     bool        templateImage = false;
 };
 
-// Har plattformen ett systemfält? Windows och macOS true, Linux false —
-// samma svar före `init()` som efter (ett Explorer som inte startat än gör
-// inte Windows till en plattform utan fält; se `setTrayIcon`).
+// Har plattformen ett systemfält? Windows och macOS true — samma svar före
+// `init()` som efter (ett Explorer som inte startat än gör inte Windows till en
+// plattform utan fält; se `setTrayIcon`). På LINUX är det en fråga om
+// skrivbordet och svaret färskt: true när någon tar emot ikoner just nu (KDE,
+// GNOME med tillägget), annars false.
 bool trayAvailable();
 
 // LÄGG TILL eller UPPDATERA ikonen med id:t — samma anrop för båda, och det
 // ersätter hela innehållet. true = id:t är registrerat: ikonen visas, eller
 // visas så snart skalet kan ta emot den (Windows: ett Explorer som inte
 // startat än vid en autostart lägger till den vid `TaskbarCreated`, liksom
-// efter en Explorer-omstart och ett byte av primärskärmens DPI). false =
+// efter en Explorer-omstart och ett byte av primärskärmens DPI; Linux: ett
+// skrivbord utan fält visar den när ett kommer, t.ex. när tillägget slås på).
+// false =
 // VÄGRAT och inte registrerat: id:t är 0 eller större än `kTrayIdMax`, det
 // finns ingen bild (inga ramar och ingen ikon i programfilen), eller
 // plattformen saknar systemfält. Vägran loggas, utom på Linux där den är tyst.
@@ -104,5 +111,36 @@ bool trayIconRect(TrayId id, Rectf& icon, Rectf& work);
 // gör, och glaze startar den bara medan ikonen syns, är startad och har
 // minst två bilder — annars sover appen (regel 1).
 void setTrayTimer(TrayId id, std::uint32_t ms);
+
+// ------------------------------------------------------- SKRIVBORDETS MENY
+//
+// På Linux visar SKRIVBORDET menyn: protokollet lämnar ut posterna och får
+// tillbaka vilken som valdes (dbusmenu), och på Wayland kan en app ändå inte
+// lägga ett eget fönster vid ikonen. Windows och macOS: `trayMenuNative()` är
+// false, resten no-op, och glaze visar sin egen meny.
+struct TrayMenuItem {
+    enum class Toggle : std::uint8_t { None, Check, Radio };
+
+    std::int32_t id = 0;   // > 0, unikt i menyn, valt av ANROPAREN
+    std::string  text;     // UTF-8
+    bool         enabled   = true;
+    bool         separator = false;
+    Toggle       toggle    = Toggle::None;
+    bool         checked   = false;
+    std::vector<TrayMenuItem> submenu;
+
+    bool operator==(const TrayMenuItem&) const = default;
+};
+
+bool trayMenuNative();
+
+// KÄLLAN: skrivbordet frågar efter menyn när det ska visa den, så posterna
+// hämtas då och inte i förväg. Körs på UI-tråden mitt i pumpen och får inte
+// köra användarkod. En tom funktion tar bort den.
+using TrayMenuSource = std::function<std::vector<TrayMenuItem>(TrayId)>;
+void setTrayMenuSource(TrayMenuSource source);
+
+// Menyn kan ha ändrats — skrivbordet får veta det om den har det.
+void trayMenuChanged(TrayId id);
 
 } // namespace gfx

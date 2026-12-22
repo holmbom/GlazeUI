@@ -4282,11 +4282,11 @@ Utan argument: GlazeUI:s `Glaze/assets/icon/*`. Egna filer görs EN gång med `g
 **Alias:** tray-icon, trayicon, systemfält, systemfältsikon, meddelandefältet, notification-area, notifyicon, statusitem, nsstatusitem, tray, animation, close-to-tray, stäng-till-systemfältet, dold-start, setshowintaskbar, showintaskbar, setshowindock, dock
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [tray_icon.h](Glaze/widgets/include/glaze/tray_icon.h), [app_window.h](Glaze/widgets/include/glaze/app_window.h), [app.h](Glaze/widgets/include/glaze/app.h), [apps/demo/src/tray_window.cpp](apps/demo/src/tray_window.cpp)
 
-Appens ikon vid klockan — Windows meddelandefält och macOS menyradens statusposter (WinForms `NotifyIcon`). En KLASS och ingen widget: ikonen sitter i OS:ets fält och inte i ett fönsters träd, och den är APPENS och inte ett fönsters. Varje objekt är en ikon (flera går bra), DOLD tills `show()`. Bilden, tooltipen och animationen är settrar, menyn är VÅR (`glaze::Menu` i `appIcon`s vokabulär) och händelserna har IKONEN som `sender`. En app som BOR i fältet bygger dessutom på tre saker i fönstret: "stäng till systemfältet" (`onClose`-vetot + `hide()`), dold start (`hide()` före `run()`) och ingen knapp i aktivitetsfältet (`setShowInTaskbar(false)`, på macOS `glaze::setShowInDock(false)`).
+Appens ikon vid klockan — Windows meddelandefält, macOS menyradens statusposter och Linux StatusNotifierItem (KDE, och GNOME med tillägget AppIndicator; WinForms `NotifyIcon`). En KLASS och ingen widget: ikonen sitter i OS:ets fält och inte i ett fönsters träd, och den är APPENS och inte ett fönsters. Varje objekt är en ikon (flera går bra), DOLD tills `show()`. Bilden, tooltipen och animationen är settrar, menyn är VÅR (`glaze::Menu` i `appIcon`s vokabulär) och händelserna har IKONEN som `sender`. En app som BOR i fältet bygger dessutom på tre saker i fönstret: "stäng till systemfältet" (`onClose`-vetot + `hide()`), dold start (`hide()` före `run()`) och ingen knapp i aktivitetsfältet (`setShowInTaskbar(false)`, på macOS `glaze::setShowInDock(false)`).
 
 ### API
-- `TrayIcon();` · `~TrayIcon();` — varken kopierbar eller flyttbar; destruktorn tar bort ikonen ur fältet och stänger menyn. `static bool isSupported();` — Windows och macOS true, Linux false, och det går att fråga innan någon `App` finns. `std::string name;` — basens (`glaze::Component`), objektets namn för loggarna och verktygen.
-- `void show();` · `void hide();` · `bool isVisible() const;` — `show()` skapar `glaze::App` lat; `isVisible()` svarar med BEGÄRAN, också på Linux där ingen ikon syns.
+- `TrayIcon();` · `~TrayIcon();` — varken kopierbar eller flyttbar; destruktorn tar bort ikonen ur fältet och stänger menyn. `static bool isSupported();` — Windows och macOS true, Linux när skrivbordet tar emot ikoner just nu, och det går att fråga innan någon `App` finns. `std::string name;` — basens (`glaze::Component`), objektets namn för loggarna och verktygen.
+- `void show();` · `void hide();` · `bool isVisible() const;` — `show()` skapar `glaze::App` lat; `isVisible()` svarar med BEGÄRAN, också där ingen ikon syns.
 - `void setIcon(ImageSource img);` · `void setSmallIcon(ImageSource img);` (+ `icon()`/`smallIcon()`) — en asset eller en `glaze::Bitmap` (ändrade pixlar når fältet med ett nytt `setIcon(sammaBild)`); ogiltig = FÖRVALET, GlazeUI-ikonen (programfilens egen ikon vinner där den finns); en bild som inte går att avkoda — och en `RenderTexture` — ger också förvalet. `void setTemplateImage(bool on);` — mallbild på macOS (menyraden färgar den efter läget), ingen verkan annars.
 - `void setToolTip(TrText t);` · `const std::string& toolTip() const;` · `const TrText& toolTipToken() const;` — OS:ets egen tooltip, och `glaze::tr(id)` följer språkbytet.
 - Animationen i kollektionsvokabulären: `void addFrame(ImageSource img);` · `void setFrame(int index, ImageSource img);` · `void setFrames(std::vector<ImageSource> frames);` · `int frameCount() const;` · `ImageSource frame(int index) const;` · `void setInterval(int ms);` (förval `kDefaultIntervalMs` = 500, klampas till `kMinIntervalMs` = 16) · `void startAnimation();` · `void stopAnimation();` · `bool isAnimating() const;` (BEGÄRAN).
@@ -4393,13 +4393,13 @@ Dold start hör hemma i `main`: ett nakent `hide();` i `.glazeui` kompilerar och
 ### Plattformarna
 | | Windows | macOS (blint skriven) | Linux |
 |---|---|---|---|
-| `TrayIcon::isSupported()` | true | true | **false** — `show()` loggar en gång, ingen ikon |
-| Ikonen står | i meddelandefältet vid klockan | bland menyradens statusposter | — |
-| Bilden | fältets lilla ikon, 16–48 px efter skalan | 18 pt; `setTemplateImage(true)` = mallbild | — |
-| Tooltipen | kapas vid 127 tecken | knappens egen | — |
-| `onClick` | vänsterklick, och Enter på en ikon vald med tangentbordet (Win+B) | vänsterklick | — |
-| `onContextMenu` och menyn | högerklick, Skift+F10, menytangenten; menyn ovanför aktivitetsfältet | högerklick, Ctrl+klick; menyn under menyraden | — |
-| `onHover`, "ut" | upp till 100 ms sent | direkt | — |
+| `TrayIcon::isSupported()` | true | true | true i KDE och i GNOME med tillägget AppIndicator (Debian: `gnome-shell-extension-appindicator`), annars false — ikonen dyker upp när tillägget slås på |
+| Ikonen står | i meddelandefältet vid klockan | bland menyradens statusposter | i panelen |
+| Bilden | fältets lilla ikon, 16–48 px efter skalan | 18 pt; `setTemplateImage(true)` = mallbild | varje storlek till 64 px skickas, skrivbordet väljer |
+| Tooltipen | kapas vid 127 tecken | knappens egen | KDE visar den, GNOME inte |
+| `onClick` | vänsterklick, och Enter på en ikon vald med tangentbordet (Win+B) | vänsterklick | KDE vänsterklick, GNOME DUBBELKLICK (ett klick öppnar menyn); inget `onDoubleClick` |
+| `onContextMenu` och menyn | högerklick, Skift+F10, menytangenten; menyn ovanför aktivitetsfältet | högerklick, Ctrl+klick; menyn under menyraden | SKRIVBORDETS egen meny med appens poster (utan bilder); `onContextMenu` kommer när den redan är öppen, `openMenu()` gör ingenting |
+| `onHover`, "ut" | upp till 100 ms sent | direkt | finns inte |
 | `setShowInTaskbar(false)` | ingen knapp, Alt+Tab kvar | ingen verkan (dockan är appens) — loggas | ingen verkan — loggas |
 | `glaze::setShowInDock(false)` | ingen verkan — loggas | ingen dockikon | ingen verkan — loggas |
 
@@ -7356,7 +7356,7 @@ Glaze ritar varje pixel självt — widgets, namnlisten och dialogerna — så a
 | Storleksramen (eget chrome) | UTANFÖR den synliga kanten (OS:ets osynliga ram); överkanten ett band innanför | OS:et äger kanterna | utanför (genomskinlig marginal) med kompositör + WM-stöd för `_GTK_FRAME_EXTENTS`, annars 6 px innanför kanten | utanför (genomskinlig marginal); tiled: innanför |
 | `gfx::log` | stderr + debug-utgången | unified log + stderr | stderr | stderr |
 | `gfx::setGpuPreference` / `setGpuAdapter` | ja, per ny renderare | ja, per ny renderare | ja, vid start (NVIDIA-offload eller `DRI_PRIME=pci-…`), användarens variabel vinner | ja, vid start (som X11) |
-| Systemfältet (`glaze::TrayIcon`) | ja — meddelandefältet | ja — menyraden | **nej** — `isSupported()` false | **nej** |
+| Systemfältet (`glaze::TrayIcon`) | ja — meddelandefältet | ja — menyraden | KDE ja, GNOME med tillägget AppIndicator | samma |
 | `setShowInTaskbar(false)` | ja — Alt+Tab kvar | nej (dockan är appens) — loggas | nej — loggas | nej — loggas |
 | `glaze::setShowInDock(false)` | nej — loggas | ja | nej — loggas | nej — loggas |
 | `setLocation`, `setStartPosition`, `geometry().hasPosition` | ja | ja | ja | **nej** — loggas, `hasPosition` false |
@@ -7387,7 +7387,7 @@ Ingen plattformsgren finns eller behövs — samma fil ritas likadant överallt,
 - På Linux ritas ett tecken som UI-fonten saknar som "�" (ingen glyfreserv än, TODO 51) — undvik ovanliga tecken som − och ≈ i UI-text.
 - glaze-render och GlazeBuilder kräver en skärmsession (WindowServer på macOS, en display på Linux) — ingen ren headless-CI.
 - Programikonen sitter till VÄNSTER på Windows/Linux och till HÖGER på macOS. macOS har EN ikon för hela appen (dockan), Wayland visar fönstrets ikon bara med `xdg-toplevel-icon-v1` (KWin, Labwc) och GNOME tar den ur en installerad `.desktop` som matchar app_id:t (`app-icon`).
-- Systemfältet finns på Windows och macOS men inte på Linux än: fråga `glaze::TrayIcon::isSupported()` innan appen gömmer sig — en dold app utan ikon går inte att nå (`tray-icon`).
+- Systemfältet på Linux beror på skrivbordet (GNOME kräver tillägget AppIndicator): fråga `glaze::TrayIcon::isSupported()` innan appen gömmer sig — en dold app utan ikon går inte att nå (`tray-icon`).
 - En dockningspanel kan flyta på alla plattformar, men det LEVANDE DRAGET (en panel eller ett verktygsfält lossnar och följer pekaren) kräver skärmpositioner: `glaze::DockHost::isFloatDragSupported()` är false på Wayland, där draget bara visar platshållaren, menyn och dubbelklicket gör jobbet och kompositören placerar fönstret (`widget-dock`).
 - Tangentens text (`KeyArgs::text`) är densamma på alla tre: Alt+bokstav och Ctrl+siffra skriver ingenting på Linux heller (AltGr gör det), Option skriver på macOS. `onResize` kommer under ett fönsterdrag först vid släppet på Windows och macOS (OS:ets modala loop), per bildruta på Linux.
 <!-- END:platforms -->
