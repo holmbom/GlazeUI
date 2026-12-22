@@ -754,6 +754,22 @@ WaylandWindow* WaylandDisplay::windowFor(wl_surface* s) const
     return it == surfaces_.end() ? nullptr : it->second;
 }
 
+WaylandWindow* WaylandDisplay::windowById(WindowId id) const
+{
+    for (const auto& [yta, w] : surfaces_)
+        if (w->id() == id)
+            return w;
+    return nullptr;
+}
+
+void WaylandDisplay::restoreParents(WaylandWindow* w)
+{
+    w->applyParent();
+    for (const auto& [yta, barn] : surfaces_)
+        if (barn->ownerId_ == w->id())
+            barn->applyParent();
+}
+
 // ---------------------------------------------------------------- seat
 
 void WaylandDisplay::seatCapabilities(std::uint32_t caps)

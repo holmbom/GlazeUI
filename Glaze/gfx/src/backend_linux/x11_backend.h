@@ -5,6 +5,11 @@
 // headern borta från resten av backenden och makrona av-definieras nedan
 // (X11-konstanterna används som råvärden i stället).
 
+// FASADEN FÖRE Xlib, alltid: dess uppräkningar har värdena None och Always,
+// som Xlib definierar som makron. Står Xlib först beror bygget på vad filen
+// som inkluderar oss råkade dra in tidigare.
+#include "linux_backend.h"
+
 #include <X11/XKBlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -16,8 +21,6 @@
 
 #include <xkbcommon/xkbcommon-compose.h>
 #include <xkbcommon/xkbcommon.h>
-
-#include "linux_backend.h"
 
 // Krockar med Chrome::None/MouseButton::None resp. dbus-bool-bruk.
 #undef None

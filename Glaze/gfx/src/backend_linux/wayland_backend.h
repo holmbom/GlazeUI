@@ -190,6 +190,11 @@ private:
     void disarmRepeat();
 
     WaylandWindow* windowFor(wl_surface* s) const;
+    WaylandWindow* windowById(WindowId id) const;   // nullptr = stängt
+    // Fönstret `w` har just MAPPATS: dess egen förälder och dess barns sätts
+    // om. En omappad förälder räknas inte (xdg-shell), så ett barn som stod
+    // kvar medan ägaren var dold hade annars blivit ett löst fönster.
+    void restoreParents(WaylandWindow* w);
 
     // Klippbordet (wl_data_device).
     void selectionOffered(wl_data_offer* offer);
@@ -491,6 +496,7 @@ protected:
     // används för pacing av en REDAN begärd present — aldrig som klocka
     // (hård regel 1: ritningen är händelsestyrd).
     void beforeSwap() override;
+    void renderFrame() override;   // basens + föräldrarna efter mappningen
     Sizef pixelSize() const override
     {
         return Sizef{static_cast<float>(physW_),
@@ -579,6 +585,18 @@ private:
     // configure-runda — nästa ritning mappar ytan. En återvisning efter
     // `hide()` (null-buffert ⇒ omappad) gör configure-rundan.
     bool firstMapPending_ = false;
+    // ÅTER-VISNINGEN: en omappad toplevel har tappat sina attribut
+    // (`resendState`), och storleken i svaret på den nya initiala committen är
+    // kompositörens FÖRSLAG — GNOME föreslår ytan MED storleksmarginalen, så
+    // fönstret växte 2m för varje hide() + show(). Vår egen storlek gäller.
+    bool remapping_ = false;
+    void resendState();
+    // Nästa buffert mappar ytan (`renderFrame` → `restoreParents`).
+    bool mapPending_ = false;
+    // ÄGAREN som id och inte som pekare: den kan vara stängd vid nästa
+    // visning. 0 = ingen.
+    WindowId ownerId_ = 0;
+    void     applyParent();
 
     // STORLEKSMARGINALEN i YTENHETER (E2L; `frameMargin_` i basen är samma
     // marginal i buffertens px). Ytan är klientytan + 2 × marginalen,

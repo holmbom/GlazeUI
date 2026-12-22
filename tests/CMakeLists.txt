@@ -1819,6 +1819,17 @@ if(GLAZE_SHARED AND TARGET glaze_threads_ui)
     set_tests_properties(shared_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
 
+# remap_gate — hide() + show() på Wayland ger samma fönster: storleken, titeln,
+#              app_id, föräldern och det maximerade läget (xdg-shell kastar allt
+#              vid omappningen). Läser protokollet ur WAYLAND_DEBUG. SYNLIGA
+#              fönster i några sekunder. 77 = ingen Wayland-session.
+if(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
+    add_executable(remap_gate remap_gate.cpp)
+    target_link_libraries(remap_gate PRIVATE glaze)
+    add_test(NAME remap_gate COMMAND remap_gate)
+    set_tests_properties(remap_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endif()
+
 # SIST: i delat läge får varje program i tests/ GlazeUI:s DLL:er bredvid sig
 # (glaze_runtime_dlls, cmake/GlazeShared.cmake) — utan dem startar inget av
 # dem på Windows (STATUS_DLL_NOT_FOUND). En no-op i statiskt läge och utanför

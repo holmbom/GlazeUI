@@ -473,7 +473,7 @@ DISPLAY → surfacelös headless).
   nästa ritning, som i `awaitStateBeforeMap`, i stället för att bli dold för
   gott. `ProxyWindow::renderer()` svarar utan inre fönster (före init, efter
   `shutdown()`) med en `NullRenderer` — en stängd `AppWindow` bygger Ctx när
-  ett lånat barn lossas efter stängningen. `maximize`/`restore` före första visningen väntar in configuren
+  ett lånat barn lossas efter stängningen. **ÅTER-VISNINGEN** (`resendState`, `remapping_`, `mapPending_`; grind `remap_gate`): en omappad toplevel har tappat ALLT — titeln, app_id, ikonen, gränserna, föräldern och maximeringen skickas igen före den nya initiala committen, och föräldern en gång till efter mappningen, också för barnen (`restoreParents`; ägaren sparas som id); storleken i svaret är ett FÖRSLAG och vår egen gäller (GNOME föreslår ytan med marginalen); och ett fönster gömt innan det ritats är inte mappat, så det går den första visningens väg (annars en sekunds frysning). `maximize`/`restore` före första visningen väntar in configuren
   (`awaitStateBeforeMap`), en minimerad start loggas. **X11 (B80-3/5,
   BLINT):** `minimize`/`maximize`/`restore` på ett aldrig mappat fönster
   skriver dess `_NET_WM_STATE`/`WM_HINTS` (`setUnmappedStartState`), och
@@ -485,7 +485,7 @@ DISPLAY → surfacelös headless).
   X11 bara `XRaiseWindow` (ingen `_NET_ACTIVE_WINDOW`), Wayland ingenting
   (xdg-shell lyfter bara genom aktivering). Rader i `doc/os/linux/TESTS.md`.
 
-## Släppmålet — drag från andra program (gfx/drop.h, BLINT — aldrig kompilerat)
+## Släppmålet — drag från andra program (gfx/drop.h, BLINT — oprövat för hand)
 
 Rader i `doc/os/linux/TESTS.md`. Bara FORMATEN är kända före släppet på båda
 protokollen: lasten publiceras OFULLSTÄNDIG (`DropPayload::complete` false) och
