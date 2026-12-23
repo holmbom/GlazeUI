@@ -495,6 +495,7 @@ private:
     // frågas med `skäl` (stängningens, `AppWindow::closeReason_`), barnen
     // med `OwnerClosing` — de stängs för att ägaren gör det.
     bool confirmClose(AppWindow* w, CloseReason skäl);
+    bool quitForced_ = false;   // Event::forced: alla frågas, inget veto gäller
 
     void executeClose(AppWindow* w);   // river OS-fönstret; barnen FÖRST
     bool anyWantsFrame() const;
@@ -534,7 +535,8 @@ private:
     // timers filtreras aldrig.
     std::vector<AppWindow*> modalStack_;
 
-    int  pumpDepth_ = 0;   // nästlingsdjup — kvarlever-varningen bara ytterst
+    std::vector<AppWindow*> pumped_;   // fönstren någon `run()` väntar på
+    int  pumpDepth_ = 0;  // nästlingsdjup — kvarlever-varningen bara ytterst
     bool ok_        = false;   // gfx::init() lyckades
 
     // INMATNINGENS RÄKNEVERK — stegas för varje

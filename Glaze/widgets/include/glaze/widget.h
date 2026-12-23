@@ -273,7 +273,8 @@ struct FocusArgs : EventArgs {};
 //   AppQuit       appavslutet (`gfx::EventType::Quit`): Cmd+Q och appmenyns
 //                 Avsluta på macOS, `WM_QUIT` på Windows. Ägarkedjornas RÖTTER
 //                 får det; kommer det medan fönstrets egen stängning väntar i
-//                 samma varv vinner det (ett appavslut är starkare).
+//                 samma varv vinner det (ett appavslut är starkare). Också när
+//                 Waylands kompositör försvinner — då gäller inget veto.
 //   OwnerClosing  kaskaden: ägaren — eller någon längre upp — stängs, och
 //                 fönstret frågas som barn. Oavsett VARFÖR ägaren stängs.
 // En app som stänger till systemfältet vetar `UserClosing` och släpper

@@ -122,6 +122,19 @@ const xdg_activation_token_v1_listener kActivationTokenListener = {
         delete req;
     }};
 
+// Minimerad start KAN INTE: xdg-shell kan varken fråga efter eller ta bort
+// minimering. En rad per process.
+void logMinimizedStart()
+{
+    static bool loggat = false;
+    if (loggat)
+        return;
+    loggat = true;
+    log("wayland: minimerad start ignoreras — xdg-shell kan varken "
+        "fråga efter eller ta bort minimering; fönstret startar i "
+        "normalläge");
+}
+
 } // namespace
 
 // ---------------------------------------------------------------- init
@@ -151,10 +164,6 @@ bool WaylandWindow::init(const WindowDesc& desc)
     title_       = desc.title;
     isPopup_     = desc.popupAnchorWindow != nullptr;
     noActivate_  = desc.noActivate;
-    // STARTLÄGET — tillämpas före den commit som
-    // mappar ytan (`applyStartState`).
-    startState_        = desc.startState;
-    startStateApplied_ = false;
 
     // POPUPS är per definition ramlösa. TRANSPARENS är det däremot INTE:
     // ett RUNDAT fönster är en genomskinlig yta MED eget chrome — hörnen
@@ -192,80 +201,37 @@ bool WaylandWindow::init(const WindowDesc& desc)
         viewport_ =
             wp_viewporter_get_viewport(display_->viewporter(), surface_);
 
-    xdgSurface_ =
-        xdg_wm_base_get_xdg_surface(display_->wmBase(), surface_);
-    xdg_surface_add_listener(xdgSurface_, &kXdgSurfaceListener, this);
-
     if (isPopup_) {
-        // Popup-kontraktet: ankarrect i ägarens KLIENT-FYSISKA px →
-        // ägarens logiska ytkoordinater; kompositören sköter flip/slide
-        // (FLIP_Y | SLIDE_X).
-        auto* parent = static_cast<WaylandWindow*>(
+        popupParent_ = static_cast<WaylandWindow*>(   // också fokusgruppen
             unwrapWindow(desc.popupAnchorWindow));
-        if (!parent || !parent->xdgSurface_) {
+        if (!popupParent_ || !popupParent_->surface_) {
             log("popup: ankarfönstret saknar yta");
             shutdown();
             return false;
         }
-        popupParent_   = parent;   // fokusgruppen (se fokus-kontraktet)
-        const float ps = parent->scale120_ / 120.0f;
-        const Rectf& a = desc.popupAnchorRect;
-        positioner_ = xdg_wm_base_create_positioner(display_->wmBase());
-        xdg_positioner_set_anchor_rect(
-            positioner_, static_cast<int>(std::floor(a.x / ps)),
-            static_cast<int>(std::floor(a.y / ps)),
-            std::max(1, static_cast<int>(std::ceil(a.w / ps))),
-            std::max(1, static_cast<int>(std::ceil(a.h / ps))));
-        xdg_positioner_set_size(positioner_, logicalW_, logicalH_);
-        xdg_positioner_set_anchor(positioner_,
-                                  XDG_POSITIONER_ANCHOR_BOTTOM_LEFT);
-        xdg_positioner_set_gravity(positioner_,
-                                   XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
-        xdg_positioner_set_constraint_adjustment(
-            positioner_,
-            XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y |
-                XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X);
-        popup_ = xdg_surface_get_popup(xdgSurface_, parent->xdgSurface_,
-                                       positioner_);
-        xdg_popup_add_listener(popup_, &kPopupListener, this);
-        // Grab: dismissal vid klick-utanför (popup_done). Serialen ska
-        // komma från en levande implicit grab på ÄGARENS yta. En serial
-        // kompositören inte känner igen som färsk ger DISMISSAL — popupen
-        // får `popup_done` direkt och stängs vår vanliga väg; det är alltså
-        // inget protokollfel. `invalid_grab` gäller något annat: fel
-        // FÖRÄLDER, eller en grab begärd efter att popupen mappats.
-        // Duger serialen inte (programmatisk open(), tangentbordsöppning,
-        // släppt knapp) lever popupen på App::closePopups-vägen i stället.
-        if (const std::uint32_t gs = display_->grabSerialFor(parent))
-            xdg_popup_grab(popup_, display_->seat(), gs);
+        popupAnchor_ = desc.popupAnchorRect;
+        // Under en dold ägare finns ingen roll att hänga under: popupen väntar
+        // utan, som ägaren, och får sin när ägaren mappats (`mapPopups`).
+        if (popupParent_->xdgSurface_)
+            createPopupRole();
     } else {
-        toplevel_ = xdg_surface_get_toplevel(xdgSurface_);
-        xdg_toplevel_add_listener(toplevel_, &kToplevelListener, this);
-        xdg_toplevel_set_title(toplevel_, title_.c_str());
-        // APPENS ID: `gfx::setAppId`, förval programfilens
-        // namn — skrivbordet hittar appens `.desktop`-fil, och därmed dess
-        // ikon, genom det.
-        xdg_toplevel_set_app_id(toplevel_, appId().c_str());
-        // PROGRAMIKONEN: ramar satta före init följer med den första
-        // committen nedan (set_icon är dubbelbuffrad).
-        applyIcon();
-        // STARTGRÄNSERNA — desc-fälten är bara startvärdet
-        // för `setSizeLimits`, så de lagras i samma fält och skickas
-        // genom samma väg.
         limMinW_ = desc.minWidth;
         limMinH_ = desc.minHeight;
         limMaxW_ = desc.maxWidth;
         limMaxH_ = desc.maxHeight;
-        applySizeLimits();
-        // ALLTID ÖVERST: går samma väg som sättaren så begäran LOGGAS en
-        // gång i stället för att tyst falla bort.
-        setTopmost(desc.topmost);
         if (desc.owner) {
             auto* owner = static_cast<WaylandWindow*>(
                 unwrapWindow(desc.owner));
             ownerId_ = owner ? owner->id() : 0;
-            applyParent();
         }
+        createRole();
+        sendState();
+        if (chrome_ == Chrome::Native && !decoration_)
+            log("wayland: ingen decoration-manager — Chrome::Native blir "
+                "ramlöst (GNOME ritar inga server-ramar)");
+        // ALLTID ÖVERST: går samma väg som sättaren så begäran LOGGAS en
+        // gång i stället för att tyst falla bort.
+        setTopmost(desc.topmost);
         // desc.noActivate/toolWindow: ingen protokollväg för toplevels —
         // dokumenterad no-op (xdg_popup är den naturliga formen).
         // desc.showInactive: likaså — kompositören avgör
@@ -274,39 +240,23 @@ bool WaylandWindow::init(const WindowDesc& desc)
         // desc.showInTaskbar: en DUMMY — xdg-shell saknar
         // formen; proxyns init loggar begäran (linux_platform.cpp).
 
-        if (display_->decorationManager()) {
-            decoration_ =
-                zxdg_decoration_manager_v1_get_toplevel_decoration(
-                    display_->decorationManager(), toplevel_);
-            // Glaze ritar sitt eget chrome — begär client_side; vid
-            // Chrome::Native försöker vi server_side (KDE ritar då ram).
-            zxdg_toplevel_decoration_v1_set_mode(
-                decoration_,
-                chrome_ == Chrome::Native
-                    ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
-                    : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
-        } else if (chrome_ == Chrome::Native) {
-            log("wayland: ingen decoration-manager — Chrome::Native blir "
-                "ramlöst (GNOME ritar inga server-ramar)");
-        }
+        // STARTLÄGET är en BEGÄRAN före den första committen, också för ett
+        // dolt fönster: configuren bär svaret, och `onLoad` ser storleken.
+        if (desc.startState == WindowState::Maximized)
+            xdg_toplevel_set_maximized(toplevel_);
+        else if (desc.startState == WindowState::Minimized)
+            logMinimizedStart();
     }
-
-    // STARTLÄGET före den första committen — också för ett fönster som skapas
-    // DOLT: `onLoad` körs före synligheten, så varje fönster utom popuperna
-    // skapas dolt, och configuren
-    // nedan ska bära rätt storlek redan när den första bufferten kommer.
-    // `set_maximized` är en BEGÄRAN, och configuren bär svaret
-    // (`pendingMaximized_`); ett läge som ändras före den första visningen går
-    // genom `maximize()`/`restore()`, som är begäranden de också.
-    applyStartState();
 
     // Initial commit UTAN buffer → kompositören svarar med configure;
     // först efter ack får en buffer committas (protokollkravet).
-    wl_surface_commit(surface_);
-    if (!waitConfigured()) {
-        log("wayland: ingen configure — kompositören svarar inte");
-        shutdown();
-        return false;
+    if (xdgSurface_) {
+        wl_surface_commit(surface_);
+        if (!waitConfigured()) {
+            log("wayland: ingen configure — kompositören svarar inte");
+            shutdown();
+            return false;
+        }
     }
 
     applySize(logicalW_, logicalH_, false);
@@ -339,12 +289,16 @@ bool WaylandWindow::init(const WindowDesc& desc)
 
     visible_ = !hidden_;   // dolt fönster: buffern committas aldrig (swap
                            // hoppar) → ytan förblir omappad
-    // …och den första visningen behöver ingen ny configure-runda: ytan är
-    // konfigurerad, och ingen buffert har kommittats (`setVisible`).
-    firstMapPending_ = hidden_;
+    firstMapPending_ = hidden_ && isPopup_;
     mapPending_      = true;
     registerLinuxWindow(this);
     measureDisplay(false);   // skärmens mm — enter mäter om när den kommer
+    everShown_ = !hidden_;
+    if (hidden_ && !isPopup_) {
+        // Begäran följer med till visningen också när svaret inte var maximerat.
+        maximized_ = maximized_ || desc.startState == WindowState::Maximized;
+        dropRole();
+    }
     if (!hidden_) {
         Event e;
         e.type     = EventType::WindowShown;
@@ -390,8 +344,8 @@ bool WaylandWindow::waitConfigured()
         const std::uint64_t spent = ticksMs() - start;
         if (spent >= kConfigureTimeoutMs) {
             wl_display_cancel_read(dpy);
-            // Följden står hos anroparen: init river ytan, en återvisning
-            // och ett startläge mappar med den förra configuren.
+            // Följden står hos anroparen: init river ytan, en visning
+            // väntar på en sen configure.
             log("wayland: ingen configure på %u ms",
                 static_cast<unsigned>(spent));
             return false;
@@ -449,10 +403,6 @@ void WaylandWindow::shutdown()
         wl_egl_window_destroy(eglWindow_);
         eglWindow_ = nullptr;
     }
-    if (decoration_) {
-        zxdg_toplevel_decoration_v1_destroy(decoration_);
-        decoration_ = nullptr;
-    }
     if (fractional_) {
         wp_fractional_scale_v1_destroy(fractional_);
         fractional_ = nullptr;
@@ -461,25 +411,10 @@ void WaylandWindow::shutdown()
         wp_viewport_destroy(viewport_);
         viewport_ = nullptr;
     }
-    if (popup_) {
-        xdg_popup_destroy(popup_);
-        popup_ = nullptr;
-    }
-    if (positioner_) {
-        xdg_positioner_destroy(positioner_);
-        positioner_ = nullptr;
-    }
     releaseIcon();   // programikonen: objektet först, buffertarna sedan
     iconApplied_ = false;
-    if (toplevel_) {
-        xdg_toplevel_destroy(toplevel_);
-        toplevel_ = nullptr;
-    }
-    if (xdgSurface_) {
-        xdg_surface_destroy(xdgSurface_);
-        xdgSurface_ = nullptr;
-    }
-    wl_surface_destroy(surface_);   // avregistrerad överst, se kommentaren
+    destroyRole();
+    wl_surface_destroy(surface_);  // avregistrerad överst, se kommentaren
     surface_ = nullptr;
     surfaceOutputs_.clear();   // dog med ytan
     display_->flushDisplay();
@@ -567,7 +502,10 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         tiled_      = pendingTiled_;
     }
     const bool storlekBytt = lw != logicalW_ || lh != logicalH_;
-    if (storlekBytt || wantedMarginSurf() != marginSurf_) {
+    const bool ytaBytt = storlekBytt || wantedMarginSurf() != marginSurf_;
+    // En ny roll får alltid fönstrets geometri, och HÄR: skickad före den
+    // första bufferten ignorerar Mutter den och räknar marginalen som fönster.
+    if (ytaBytt || åter) {
         // Kompositör-/användarstyrd storlek: uppdatera även den lagrade
         // DESC-LOGISKA storleken (ytenheter ÷ (textskalning ×
         // användarskalan) — samma produkt som surfaceUnitsFromLogical),
@@ -588,7 +526,7 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         }
         // Den första configuren säger ingen något nytt — utom vid en
         // åter-visning, där appen minns storleken från före `hide()`.
-        applySize(lw, lh, !first || åter);
+        applySize(lw, lh, ytaBytt && (!first || åter));
     }
 
     if (maxBytt) {
@@ -598,9 +536,10 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         e.windowId = windowId_;
         pushEvent(e);
     }
-    if (!first) {
+    if (!first || åter) {
         // En configure utan storleksbyte kan ändå kräva ny frame
-        // (state-byte) — exponera så appen ritar om.
+        // (state-byte), och en som kom efter tidsgränsen vid en visning har
+        // ingen bildruta på väg — exponera så appen ritar om.
         Event e;
         e.type     = EventType::WindowExposed;
         e.windowId = windowId_;
@@ -637,7 +576,7 @@ void WaylandWindow::onPreferredScale(std::uint32_t scale120)
     if (static_cast<int>(scale120) == scale120_)
         return;
     scale120_ = static_cast<int>(scale120);
-    applySize(logicalW_, logicalH_, configured_);
+    applySize(logicalW_, logicalH_, renderer_.ready());
     Event e;
     e.type     = EventType::WindowDisplayScaleChanged;
     e.windowId = windowId_;
@@ -653,7 +592,7 @@ void WaylandWindow::onTextScaleChanged()
     if (!surface_)
         return;
     applySize(surfaceUnitsFromLogical(descW_),
-              surfaceUnitsFromLogical(descH_), configured_);
+              surfaceUnitsFromLogical(descH_), renderer_.ready());
     // Ytenheten betyder något annat efter ett skalbyte — gränserna
     // måste räknas om, annars klampar kompositören mot fel tal.
     // UTAN egen commit: `applySize` har
@@ -681,7 +620,7 @@ void WaylandWindow::userScaleChanged()
     const bool nyLayout = !maximized_;
     if (nyLayout) {
         applySize(surfaceUnitsFromLogical(descW_),
-                  surfaceUnitsFromLogical(descH_), configured_);
+                  surfaceUnitsFromLogical(descH_), renderer_.ready());
     }
     // Ytenheten betyder något annat efter ett skalbyte — gränserna
     // måste räknas om, annars klampar kompositören mot fel tal.
@@ -744,7 +683,7 @@ void WaylandWindow::onOutputScaleMaybeChanged()
     if (s120 == scale120_)
         return;
     scale120_ = s120;
-    applySize(logicalW_, logicalH_, configured_);
+    applySize(logicalW_, logicalH_, renderer_.ready());
     // Widgets laddar om fonten i nya skalan (samma väg som fractional).
     Event e;
     e.type     = EventType::WindowDisplayScaleChanged;
@@ -860,7 +799,7 @@ void WaylandWindow::updateOpaqueRegion()
 // `AppWindow::isFixedSize` (båda axlarna låsta, min == max > 0).
 int WaylandWindow::wantedMarginSurf() const
 {
-    if (!toplevel_ || chrome_ != Chrome::Custom || maximized_ || fullscreen_ ||
+    if (isPopup_ || chrome_ != Chrome::Custom || maximized_ || fullscreen_ ||
         tiled_)
         return 0;
     if (limMinW_ > 0 && limMinW_ == limMaxW_ && limMinH_ > 0 &&
@@ -925,64 +864,14 @@ bool WaylandWindow::activateWithToken()
 
 void WaylandWindow::minimize()
 {
-    // FÖRE DEN FÖRSTA VISNINGEN är det startläget —
-    // och ett minimerat startläge KAN INTE (`applyStartState`).
-    if (firstMapPending_) {
-        static bool loggat = false;
-        if (!loggat) {
-            loggat = true;
-            log("wayland: minimerad start ignoreras — xdg-shell kan varken "
-                "fråga efter eller ta bort minimering; fönstret startar i "
-                "normalläge");
-        }
+    if (surface_ && !isPopup_ && !toplevel_) {   // dolt
+        logMinimizedStart();
         return;
     }
     // ENKELRIKTAT på Wayland: det finns varken query eller programmatisk
     // av-minimering (restore degraderar) — dokumenterad skillnad.
     if (toplevel_)
         xdg_toplevel_set_minimized(toplevel_);
-}
-
-// ETT ÄNDRAT STARTLÄGE före den första visningen: begäran kommittas och svaret VÄNTAS IN, så att den första bufferten
-// får den nya storleken — annars hade fönstret dykt upp i normalläge och sedan
-// maximerats (hoppet `onLoad` före synligheten finns för att undvika). Ytan är
-// omappad, så en buffertlös commit är tillåten. Kommer ingen configure inom
-// tidsgränsen står ytan kvar som konfigurerad — den mappas då i det läge den
-// har, hellre än aldrig.
-void WaylandWindow::awaitStateBeforeMap()
-{
-    wl_surface_commit(surface_);
-    const bool förut = configured_;
-    configured_      = false;
-    if (!waitConfigured()) {
-        configured_ = förut;
-        log("wayland: startläget före den första visningen fick ingen "
-            "configure — fönstret visas i sitt nuvarande läge");
-    }
-}
-
-// STARTLÄGET. EN gång, före den commit som mappar ytan.
-// Maximerat är `xdg_toplevel_set_maximized`, och svaret kommer i configuren.
-// Minimerat KAN INTE: xdg-shell kan varken fråga efter eller ta bort
-// minimering, och ett fönster som startade minimerat utan att appen kan se
-// det vore värre än ett i normalläge — det loggas en gång och startar
-// normalt. En popup har ingen toplevel och inget startläge.
-void WaylandWindow::applyStartState()
-{
-    if (startStateApplied_ || !toplevel_)
-        return;
-    startStateApplied_ = true;
-    if (startState_ == WindowState::Maximized) {
-        xdg_toplevel_set_maximized(toplevel_);
-    } else if (startState_ == WindowState::Minimized) {
-        static bool loggat = false;
-        if (!loggat) {
-            loggat = true;
-            log("wayland: minimerad start ignoreras — xdg-shell kan varken "
-                "fråga efter eller ta bort minimering; fönstret startar i "
-                "normalläge");
-        }
-    }
 }
 
 // FÖNSTRETS GEOMETRI — den DOKUMENTERADE
@@ -1000,31 +889,45 @@ WindowPlacement WaylandWindow::placement() const
 
 void WaylandWindow::maximize()
 {
-    // DOLT efter en visning: begäran hade gått förlorad med omappningen —
-    // läget följer med åter-visningen (`resendState`).
-    if (toplevel_ && !visible_ && !firstMapPending_) {
-        maximized_ = true;
-        return;
-    }
-    if (toplevel_ && !maximized_) {
+    if (!toplevel_)
+        setHiddenMaximized(true);
+    else if (!maximized_)
         xdg_toplevel_set_maximized(toplevel_);
-        if (firstMapPending_)
-            awaitStateBeforeMap();
-    }
 }
 
 void WaylandWindow::restore()
 {
     if (!toplevel_)
+        setHiddenMaximized(false);
+    else
+        xdg_toplevel_unset_maximized(toplevel_);
+}
+
+void WaylandWindow::setHiddenMaximized(bool on)
+{
+    if (!surface_ || isPopup_ || maximized_ == on)
         return;
-    if (!visible_ && !firstMapPending_) {   // dolt — som i `maximize`
-        maximized_ = false;
-        return;
+    maximized_ = on;
+    Event e;
+    e.type     = on ? EventType::WindowMaximized : EventType::WindowRestored;
+    e.windowId = windowId_;
+    pushEvent(e);
+    // Före den första visningen (`onLoad`) ska storleken vara den som visas:
+    // appen lägger ut sitt innehåll efter den.
+    if (!everShown_) {
+        negotiateRole();
+        dropRole();
     }
-    const bool var = maximized_;
-    xdg_toplevel_unset_maximized(toplevel_);
-    if (firstMapPending_ && var)
-        awaitStateBeforeMap();
+}
+
+bool WaylandWindow::negotiateRole()
+{
+    configured_ = false;
+    remapping_  = true;
+    createRole();
+    sendState();
+    wl_surface_commit(surface_);
+    return waitConfigured();
 }
 
 void WaylandWindow::setSize(int w, int h)
@@ -1057,7 +960,7 @@ void WaylandWindow::setSizeLimits(int minW, int minH, int maxW, int maxH)
     // committas gränserna med den framen och inte här: en egen commit nu
     // hade lagt den nya geometrin över den GAMLA bufferten en bildruta.
     const bool marginBytt =
-        surface_ && configured_ && wantedMarginSurf() != marginSurf_;
+        renderer_.ready() && wantedMarginSurf() != marginSurf_;
     if (marginBytt)
         applySize(logicalW_, logicalH_, true);
     applySizeLimits(!marginBytt);
@@ -1111,7 +1014,7 @@ void WaylandWindow::releaseIcon()
 
 void WaylandWindow::applyIcon()
 {
-    if (!toplevel_) {
+    if (!surface_ || isPopup_) {
         iconApplied_ = false;   // popup, eller fönstret finns inte än
         return;
     }
@@ -1192,7 +1095,8 @@ void WaylandWindow::applyIcon()
 
     // nullptr = kompositörens förval (appens .desktop-ikon): en tom lista
     // eller ett bygge som inte gick. Den nya sätts FÖRE den gamla rivs.
-    xdg_toplevel_icon_manager_v1_set_icon(mgr, toplevel_, nyIkon);
+    if (toplevel_)   // dolt: den nya rollen får ikonen (`sendState`)
+        xdg_toplevel_icon_manager_v1_set_icon(mgr, toplevel_, nyIkon);
     if (surface_ && configured_)
         wl_surface_commit(surface_);
     releaseIcon();
@@ -1205,7 +1109,7 @@ void WaylandWindow::applyIcon()
 void WaylandWindow::applySizeLimits(bool commit)
 {
     if (!toplevel_)
-        return;   // popup/ännu inte skapat — kommer via nästa anrop
+        return;   // popup eller dolt — den nya rollen får dem (`sendState`)
     auto units = [this](int logical) {
         return logical > 0 ? surfaceUnitsFromLogical(logical) : 0;
     };
@@ -1230,24 +1134,144 @@ void WaylandWindow::setTitle(const std::string& t)
         xdg_toplevel_set_title(toplevel_, title_.c_str());
 }
 
-// ALLT TOPLEVELN BÄR, en gång till — xdg-shell: en omappad toplevel "returns to
-// the state it had right after xdg_surface.get_toplevel". Utan det blev fönstret
-// okänt för skrivbordet efter hide() + show(): ingen ikon och inget appnamn i
-// Alt+Tab. Körs före den nya initiala committen, med `configured_` false, så
-// ingen av sättarna committar själv.
-void WaylandWindow::resendState()
+void WaylandWindow::createRole()
 {
-    if (!toplevel_)
+    xdgSurface_ =
+        xdg_wm_base_get_xdg_surface(display_->wmBase(), surface_);
+    xdg_surface_add_listener(xdgSurface_, &kXdgSurfaceListener, this);
+    toplevel_ = xdg_surface_get_toplevel(xdgSurface_);
+    xdg_toplevel_add_listener(toplevel_, &kToplevelListener, this);
+    if (!display_->decorationManager())
         return;
+    // Glaze ritar sitt eget chrome — begär client_side; vid
+    // Chrome::Native försöker vi server_side (KDE ritar då ram).
+    decoration_ = zxdg_decoration_manager_v1_get_toplevel_decoration(
+        display_->decorationManager(), toplevel_);
+    zxdg_toplevel_decoration_v1_set_mode(
+        decoration_, chrome_ == Chrome::Native
+                         ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
+                         : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+}
+
+void WaylandWindow::createPopupRole()
+{
+    xdgSurface_ =
+        xdg_wm_base_get_xdg_surface(display_->wmBase(), surface_);
+    xdg_surface_add_listener(xdgSurface_, &kXdgSurfaceListener, this);
+    // Popup-kontraktet: ankarrect i ägarens KLIENT-FYSISKA px →
+    // ägarens logiska ytkoordinater; kompositören sköter flip/slide
+    // (FLIP_Y | SLIDE_X).
+    const float  ps = popupParent_->scale120_ / 120.0f;
+    const Rectf& a  = popupAnchor_;
+    positioner_ = xdg_wm_base_create_positioner(display_->wmBase());
+    xdg_positioner_set_anchor_rect(
+        positioner_, static_cast<int>(std::floor(a.x / ps)),
+        static_cast<int>(std::floor(a.y / ps)),
+        std::max(1, static_cast<int>(std::ceil(a.w / ps))),
+        std::max(1, static_cast<int>(std::ceil(a.h / ps))));
+    xdg_positioner_set_size(positioner_, logicalW_, logicalH_);
+    xdg_positioner_set_anchor(positioner_,
+                              XDG_POSITIONER_ANCHOR_BOTTOM_LEFT);
+    xdg_positioner_set_gravity(positioner_,
+                               XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    xdg_positioner_set_constraint_adjustment(
+        positioner_,
+        XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y |
+            XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X);
+    popup_ = xdg_surface_get_popup(xdgSurface_, popupParent_->xdgSurface_,
+                                   positioner_);
+    xdg_popup_add_listener(popup_, &kPopupListener, this);
+    // Grab: dismissal vid klick-utanför (popup_done). Serialen ska
+    // komma från en levande implicit grab på ÄGARENS yta. En serial
+    // kompositören inte känner igen som färsk ger DISMISSAL — popupen
+    // får `popup_done` direkt och stängs vår vanliga väg; det är alltså
+    // inget protokollfel. `invalid_grab` gäller något annat: fel
+    // FÖRÄLDER, eller en grab begärd efter att popupen mappats.
+    // Duger serialen inte (programmatisk open(), tangentbordsöppning,
+    // släppt knapp) lever popupen på App::closePopups-vägen i stället.
+    if (const std::uint32_t gs = display_->grabSerialFor(popupParent_))
+        xdg_popup_grab(popup_, display_->seat(), gs);
+}
+
+// Popuperna som öppnades medan fönstret var dolt: det har just mappats.
+void WaylandWindow::mapPopups()
+{
+    std::vector<WaylandWindow*> väntar;
+    for (const auto& [yta, w] : display_->surfaces_)
+        if (w->popupParent_ == this && !w->popup_ && w->visible_)
+            väntar.push_back(w);
+    for (WaylandWindow* w : väntar) {
+        w->configured_ = false;
+        w->remapping_  = true;   // egen storlek, och en ny bildruta
+        w->mapPending_ = true;
+        w->createPopupRole();
+        wl_surface_commit(w->surface_);
+        w->waitConfigured();
+    }
+}
+
+void WaylandWindow::dropRole()
+{
+    dismissPopups();
+    // Rollen före bufferten: annars gäller null-committen en väntande geometri.
+    // Bufferten måste bort innan ytan får nästa roll (protokollfel).
+    destroyRole();
+    wl_surface_attach(surface_, nullptr, 0, 0);
+    wl_surface_commit(surface_);
+    configured_ = false;
+    display_->flushDisplay();
+}
+
+void WaylandWindow::destroyRole()
+{
+    if (decoration_) {
+        zxdg_toplevel_decoration_v1_destroy(decoration_);
+        decoration_ = nullptr;
+    }
+    if (toplevel_) {
+        xdg_toplevel_destroy(toplevel_);
+        toplevel_ = nullptr;
+    }
+    if (popup_) {
+        xdg_popup_destroy(popup_);
+        popup_ = nullptr;
+    }
+    if (positioner_) {
+        xdg_positioner_destroy(positioner_);
+        positioner_ = nullptr;
+    }
+    if (xdgSurface_) {
+        xdg_surface_destroy(xdgSurface_);
+        xdgSurface_ = nullptr;
+    }
+}
+
+// Popuperna måste bort FÖRE sin förälders roll, den översta först — annars är
+// deras egen rivning ett protokollfel. App stänger fönstren i sin svans.
+void WaylandWindow::dismissPopups()
+{
+    for (const auto& [yta, w] : display_->surfaces_) {
+        if (w->popupParent_ != this || !w->popup_)
+            continue;
+        w->dismissPopups();
+        w->destroyRole();
+        w->configured_ = false;
+        w->onPopupDone();
+    }
+}
+
+// ALLT EN NY TOPLEVEL SKA BÄRA — utan titeln och app_id är fönstret okänt för
+// skrivbordet (ingen ikon och inget appnamn i Alt+Tab). Körs före den initiala
+// committen, med `configured_` false, så ingen av sättarna committar själv.
+void WaylandWindow::sendState()
+{
     xdg_toplevel_set_title(toplevel_, title_.c_str());
     xdg_toplevel_set_app_id(toplevel_, appId().c_str());
     applyIcon();
-    applySizeLimits(false);
+    applySizeLimits();
     if (maximized_)
         xdg_toplevel_set_maximized(toplevel_);
     applyParent();
-    xdg_surface_set_window_geometry(xdgSurface_, marginSurf_, marginSurf_,
-                                    logicalW_, logicalH_);
 }
 
 void WaylandWindow::applyParent()
@@ -1266,6 +1290,7 @@ void WaylandWindow::renderFrame()
         display_->restoreParents(this);
         if (toplevel_ && !noActivate_)
             activateWithToken();
+        mapPopups();
     }
 }
 
@@ -1274,12 +1299,19 @@ void WaylandWindow::setVisible(bool on)
     if (!surface_ || visible_ == on)
         return;
     visible_ = on;
+    if (isPopup_ && !popup_) {   // ägaren är eller var dold
+        if (on && popupParent_ && popupParent_->xdgSurface_ &&
+            !popupParent_->mapPending_)
+            popupParent_->mapPopups();
+        return;
+    }
     if (!on) {
-        // GÖMT INNAN DET RITATS: ingen buffert har kommittats, så ytan är inte
-        // mappad och en null-buffert är ingen omappning — GNOME svarar inte
-        // på nästa initiala commit, och åter-visningen stod still hela
-        // tidsgränsen. Ytan är redan konfigurerad och väntar på sin första
-        // buffert, precis som en som skapats dold.
+        if (!isPopup_) {
+            dropRole();
+            return;
+        }
+        // Gömd innan den ritats: ingen buffert har kommittats, så ytan är inte
+        // mappad och en null-buffert ger ingen ny configure.
         if (mapPending_ && configured_) {
             firstMapPending_ = true;
             return;
@@ -1290,14 +1322,6 @@ void WaylandWindow::setVisible(bool on)
         display_->flushDisplay();
         return;
     }
-    // DEN FÖRSTA VISNINGEN av en yta som skapades dold:
-    // init:s initiala commit har fått sin configure och ackats, och
-    // ingen buffert har kommittats — ytan är redo att mappas, och nästa ritning
-    // gör det med sin första buffert (`shouldSwap`). En andra buffertlös
-    // commit hade inte gett någon ny configure hos en kompositör som skickar
-    // den första en gång, och fönstret hade stått osynligt efter tidsgränsen.
-    // Startläget gick med init:s commit, och ett ändrat läge före visningen
-    // med `maximize()`/`restore()`.
     if (firstMapPending_ && configured_) {
         firstMapPending_ = false;
         hidden_          = false;
@@ -1308,34 +1332,21 @@ void WaylandWindow::setVisible(bool on)
         pushEvent(e);
         return;
     }
-    // Åter-visning = ny initial-commit-runda (configure → ack → buffer):
-    // `hide()` kommittade en null-buffert, och en omappad yta måste göra den
-    // initiala committen igen (xdg-shell).
     firstMapPending_ = false;
     hidden_          = false;
-    configured_      = false;
-    remapping_       = true;
     mapPending_      = true;
-    applyStartState();
-    resendState();
-    wl_surface_commit(surface_);
-    if (!waitConfigured()) {
-        // INGEN NY CONFIGURE — men ytan HAR konfigurerats och ackats förut
-        // (init kräver det), och samma xdg_surface lever. En kompositör som
-        // följer protokollet svarar på den nya initiala committen; en som inte
-        // gör det (WSLg:s Weston) har inte heller glömt den
-        // förra configuren, och tar en buffert på den. Ytan står därför kvar
-        // som konfigurerad, som i `awaitStateBeforeMap`: den mappas med nästa
-        // ritning hellre än aldrig. Annars blev fönstret dolt för gott — varje
-        // `hide()` + `show()` tog bort det från skärmen. EN loggrad per
-        // process.
-        configured_ = true;
-        static bool loggat = false;
-        if (!loggat) {
-            loggat = true;
-            log("wayland: åter-visningen fick ingen configure — den förra "
-                "gäller, ytan mappas med nästa ritning");
-        }
+    everShown_       = true;
+    if (isPopup_) {
+        configured_ = false;
+        remapping_  = true;
+        wl_surface_commit(surface_);
+        // Utan configure i tid gäller den popupen redan har ackat.
+        if (!waitConfigured())
+            configured_ = true;
+    } else {
+        // En ny roll får däremot ingen buffert före sin första configure —
+        // kommer den för sent ritas fönstret då (`onSurfaceConfigure`).
+        negotiateRole();
     }
     Event e;
     e.type     = EventType::WindowShown;

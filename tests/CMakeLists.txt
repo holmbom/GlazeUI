@@ -1829,6 +1829,15 @@ if(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
     add_test(NAME remap_gate COMMAND remap_gate)
     set_tests_properties(remap_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 
+    # lost_gate — kompositören försvinner: appen avslutas själv, en loggrad och
+    #             inget veto. Barnet talar med kompositören genom en mellanhand
+    #             som grinden dödar. SYNLIGA fönster i några sekunder. 77 =
+    #             ingen Wayland-session.
+    add_executable(lost_gate lost_gate.cpp)
+    target_link_libraries(lost_gate PRIVATE glaze)
+    add_test(NAME lost_gate COMMAND lost_gate)
+    set_tests_properties(lost_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+
     # tray_dbus_gate — systemfältet (StatusNotifierItem + dbusmenu) mot en
     #              låtsaspanel på en EGEN sessionsbuss (dbus-run-session), så
     #              ingen ikon hamnar i utvecklarens panel. 77 = verktyget saknas.

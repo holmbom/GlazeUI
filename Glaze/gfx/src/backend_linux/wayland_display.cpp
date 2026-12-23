@@ -574,15 +574,28 @@ int WaylandDisplay::outputScaleOf(const wl_output* o) const
 
 // ---------------------------------------------------------------- pumpen
 
+// Ett wl_display-fel är slutgiltigt, och fd:n är läsbar för alltid.
+void WaylandDisplay::connectionLost()
+{
+    lost_ = true;
+    log("wayland: display-fel — anslutningen bruten, appen avslutas");
+    displayLost();
+}
+
 void WaylandDisplay::prepoll()
 {
+    if (lost_)
+        return;
     // Den korrekta läsdansen: dispatcha allt köat innan läslåset tas,
     // flusha utgående requests före sömnen. Ett PARKERAT drag levereras
     // med läslåset SLÄPPT — drophandlern kör appens kod, som får göra en
     // roundtrip — och dansen tas sedan om, för leveransen kan ha köat mer.
     for (;;) {
         while (wl_display_prepare_read(display_) != 0)
-            wl_display_dispatch_pending(display_);
+            if (wl_display_dispatch_pending(display_) < 0) {
+                connectionLost();
+                return;
+            }
         if (dndQueue_.empty())
             break;
         wl_display_cancel_read(display_);
@@ -601,6 +614,8 @@ void WaylandDisplay::prepoll()
 
 void WaylandDisplay::postpoll(bool fdReady)
 {
+    if (lost_)
+        return;
     if (prepared_) {
         if (fdReady)
             wl_display_read_events(display_);
@@ -608,8 +623,10 @@ void WaylandDisplay::postpoll(bool fdReady)
             wl_display_cancel_read(display_);
         prepared_ = false;
     }
-    if (wl_display_dispatch_pending(display_) < 0)
-        log("wayland: display-fel — anslutningen bruten");
+    if (wl_display_dispatch_pending(display_) < 0) {
+        connectionLost();
+        return;
+    }
     // Kom ingen matchande enter i batchen var det en RIKTIG fokusförlust
     // (användaren växlade fönster/app) — då ska den ut. Samma regel för
     // pekarens leave under ett tryck: ingen enter till en egen popup i

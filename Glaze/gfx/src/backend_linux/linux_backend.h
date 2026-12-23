@@ -39,6 +39,9 @@ namespace gfx {
 // dränerar kön. Samma mönster som d3d11_platform.cpp.
 void pushEvent(const Event& e);
 
+// Fönsterservern är borta: displayen tas ur epollen och appen avslutas.
+void displayLost();
+
 // Fönster-id-löpnumret (0 = ogiltigt) — samma semantik som D3D11.
 WindowId nextWindowId();
 

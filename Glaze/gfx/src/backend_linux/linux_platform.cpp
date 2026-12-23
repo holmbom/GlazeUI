@@ -1000,6 +1000,15 @@ void pumpOnce(int timeoutMs)
 
 } // namespace
 
+void displayLost()
+{
+    removePollSource(&g_displaySource);
+    Event e;
+    e.type   = EventType::Quit;
+    e.forced = true;
+    pushEvent(e);
+}
+
 bool waitEvent(Event& e)
 {
     for (;;) {
