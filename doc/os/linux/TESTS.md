@@ -318,8 +318,9 @@ aldrig kompilerad eller körd här.
   systemfältet inte finns, kryssrutorna och dölj-knappen är avstängda,
   fönstret har kvar sin post i aktivitetsfältet och krysset avslutar; stderr
   har EN rad från `TrayIcon::show()` ("plattformen har inget systemfält").
-  Proxyns rad ("showInTaskbar = false är inte byggt på Linux", en gång per
-  process) kommer bara från ett fönster med `setShowInTaskbar(false)` — demon
+  Proxyns rad ("showInTaskbar = false: skrivbordet har ingen väg för det",
+  en gång per process — GNOME på Wayland, headless och X11 utan stöd i
+  fönsterhanteraren) kommer bara från ett fönster med `setShowInTaskbar(false)` — demon
   sätter den inte utan systemfält.
 - [ ] **Dold start** (`desc.hidden` → `setVisible(true)`, oprövat här). *Test:*
   `tray_gate` H1 på Wayland och X11 (ett fönster med `hide()` före `run()`,
@@ -439,9 +440,8 @@ glslangValidator men aldrig körd).
   den tomma 1×1-pekaren för `Hidden`, `XC_watch` för `Wait`). *Vad man gör:*
   labbets rutor och kryssruta; panorera ritytan. *Rätt utfall:* stängd hand
   (svart kontur, vit fyllning), ingen pekare, klockan.
-- [ ] **Wayland: lägena och platsen** (`applyStartState`: `set_maximized` FÖRE
-  det initiala committet — init eller den dolda startens `setVisible`;
-  Minimized loggas en gång; `placement()` med `hasPosition` false;
+- [ ] **Wayland: lägena och platsen** (`set_maximized` FÖRE det initiala
+  committet, i init och igen med den nya rollen i `setVisible`; Minimized loggas en gång; `placement()` med `hasPosition` false;
   `setLocation` loggas av fasaden). *Vad man gör:* labbet och en maximerad
   start, också med `hide()` före `run()` och `show()` senare. *Rätt utfall:*
   maximerad start fungerar i båda vägarna; geometriraden säger "ingen
@@ -884,8 +884,8 @@ noActivate-fönster är bara `XRaiseWindow`, ingen `_NET_ACTIVE_WINDOW`;
 `minimize`/`maximize`/`restore` på ett fönster som aldrig mappats skriver
 dess `_NET_WM_STATE`/`WM_HINTS.initial_state` — `setUnmappedStartState`; och
 `setPosition` före den första mappningen sätter `USPosition`),
-`wayland_window.cpp` (den första visningen av ett dolt skapat, redan
-konfigurerat fönster kräver ingen ny configure-runda — B80-4; `raise()` på
+`wayland_window.cpp` (varje visning skapar en ny xdg-roll med sin egen
+configure-runda; `raise()` på
 ett noActivate-fönster gör ingenting) och `Glaze/widgets/src/app_window.cpp`
 (varje fönster utom popuper skapas DOLT, `onLoad` fyras, och det visas
 sedan). Inte kompilerat på Linux.
@@ -897,8 +897,8 @@ sedan). Inte kompilerat på Linux.
   `demo --gallery` och GlazeBuilder; en meddelanderuta, filväljaren, en
   dropdown, en meny och tooltipen — på Mutter (GNOME), KWin och gärna en
   wlroots-kompositör. *Rätt utfall:* varje fönster dyker upp direkt — ingen
-  sekunds väntan och inget fönster som aldrig syns (det vore B80-4:s väg som
-  väntar på en configure som inte kommer) — och dialogerna centrerade i sin
+  sekunds väntan (en configure som inte kommer, loggad) och inget fönster som
+  aldrig syns — och dialogerna centrerade i sin
   riktiga storlek (Wayland: kompositören placerar dem).
 - [ ] **Startplatsen och startläget på X11 (80).** *Vad man gör:*
   `geometry_gate -v` del L, `demo` → meddelanderutan. *Rätt utfall:* L1
@@ -912,14 +912,12 @@ sedan). Inte kompilerat på Linux.
   m.fl. för varje nytt X-fönster, så `restore()` mappar det inte före den
   första visningen.
 - [ ] **`hide()` + `show()` på Wayland under GNOME/KDE (dock_gate FT11).**
-  `WaylandWindow::setVisible` (wayland_window.cpp): en återvisning som inte
-  får någon ny configure inom 1 s mappar nu med den FÖRRA (WSLg:s Weston
-  svarar aldrig på den nya initiala committen — fönstret blev förr dolt för
-  gott). Bara kört under WSLg. *Vad man gör:* `dock_gate` på Mutter och KWin;
+  `WaylandWindow::setVisible` (wayland_window.cpp): en återvisning skapar en
+  NY roll och väntar högst 1 s på dess configure; kommer den senare ritas
+  fönstret då. Weston (WSLg) är oprövad med den vägen. *Vad man gör:* `dock_gate` på Mutter och KWin;
   `demo --dock`: stäng ett flytande fält (✕) och visa det igen. *Rätt utfall:*
-  fönstret syns igen direkt, ingen loggrad "åter-visningen fick ingen
-  configure" och inget protokollfel (en kompositör som följer protokollet
-  svarar med en configure, och den vägen är oförändrad).
+  fönstret syns igen direkt, ingen loggrad "ingen configure" och inget
+  protokollfel. Mutter är grindad (`remap_gate`).
 - [ ] **Fältet överst (87, X11).** *Vad man gör:* `demo --dock` under X11:
   låt ett verktygsfält och en panel flyta så att de överlappar, klicka i
   panelen och dra fältet i greppet över den. *Rätt utfall:* fältet ligger
@@ -1706,6 +1704,17 @@ tillägget AppIndicator, och Alt+Tab efter `hide()` + `show()` likaså.
   starta om panelen (`systemctl --user restart plasma-plasmashell`). *Rätt utfall:*
   vänsterklick växlar fönstret (med fokus), högerklick ger menyn, tooltipen
   visas, och ikonen kommer tillbaka efter omstarten.
+- [ ] **KDE: dolda fönster och utloggningen.** Ett dolt fönster har ingen
+  xdg_toplevel. *Gör:* `demo --tray` i Plasma; göm och visa fönstret, också
+  maximerat, med en öppen dialog och med en öppen meny; logga sedan ut med
+  fönstret dolt. *Rätt utfall:* inget i aktivitetsfältet medan det är dolt,
+  samma storlek, läge och ikon när det visas, dialogen ligger över sin ägare,
+  och ingen `demo`-process finns kvar efter utloggningen.
+- [ ] **KDE på Wayland: `setShowInTaskbar(false)`** (`org_kde_plasma_surface.
+  set_skip_taskbar`, protokollets delmängd i `protocols/plasma-shell-skip-*`,
+  BLINT). *Gör:* `demo --tray` i Plasma, också göm och visa. *Rätt utfall:*
+  fönstret syns men har ingen post i aktivitetsfältet, Alt+Tab har det kvar,
+  och `WAYLAND_DEBUG=1` visar inget protokollfel. X11 är grindat (`taskbar_gate`).
 - [ ] **Papperskorgen på en annan montering.** *Gör:* radera en mapp på ett
   USB-minne i filväljaren. *Rätt utfall:* den ligger i filhanterarens papperskorg
   och går att återställa.

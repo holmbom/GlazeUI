@@ -12,6 +12,7 @@
 #include <xkbcommon/xkbcommon.h>
 
 #include "protocols/fractional-scale-v1-client-protocol.h"
+#include "protocols/plasma-shell-skip-client-protocol.h"
 #include "protocols/pointer-gestures-unstable-v1-client-protocol.h"
 #include "protocols/viewporter-client-protocol.h"
 #include "protocols/xdg-activation-v1-client-protocol.h"
@@ -98,6 +99,8 @@ public:
     // nullptr när kompositören inte annonserar globalen.
     wl_shm*                       shm() const { return shm_; }
     xdg_toplevel_icon_manager_v1* iconManager() const { return iconManager_; }
+    org_kde_plasma_shell*         plasmaShell() const { return plasmaShell_; }
+    bool skipTaskbarUsable() const override { return plasmaShell_ != nullptr; }
     EGLConfig          eglConfig() const { return eglConfig_; }
     int                maxOutputScale() const;   // heltalsskala, minst 1
     // Skalan för EN output (per-surface-spårningen); 0 = okänd/borttagen.
@@ -249,6 +252,7 @@ private:
     xdg_activation_v1*              activation_        = nullptr;
     zwp_pointer_gestures_v1*        gestures_          = nullptr;
     xdg_toplevel_icon_manager_v1*   iconManager_       = nullptr;
+    org_kde_plasma_shell*           plasmaShell_       = nullptr;   // bara KDE
 
     struct OutputInfo {
         wl_output*    output = nullptr;
@@ -361,6 +365,8 @@ private:
     bool            weOwnSelection_   = false;
 
     bool prepared_ = false;   // prepare_read-låset hålls
+    bool lost_     = false;   // kompositören är borta (utloggning, krasch)
+    void connectionLost();
 
     friend class WaylandWindow;
 };
@@ -482,7 +488,9 @@ public:
 protected:
     bool canRender() const override
     {
-        return renderer_.ready() && configured_;
+        // Utan roll (dolt, eller en popup under ett dolt) finns inget att
+        // konfigurera, men det ritas i FBO:n.
+        return renderer_.ready() && (configured_ || !xdgSurface_);
     }
     bool shouldSwap() const override
     {
@@ -531,6 +539,16 @@ private:
                                                        // skalning)
     bool waitConfigured();
 
+    // Ett dolt toplevel-fönster har INGEN roll: skrivbordet räknar fönstret
+    // från xdg_toplevel, inte från mappningen.
+    void createRole();
+    bool negotiateRole();   // ny roll + configuren; false = ingen i tid
+    void dropRole();
+    void destroyRole();
+    void dismissPopups();
+    void createPopupRole();
+    void mapPopups();
+
     WaylandDisplay* display_ = nullptr;
 
     wl_surface*  surface_    = nullptr;
@@ -541,6 +559,7 @@ private:
     zxdg_toplevel_decoration_v1* decoration_ = nullptr;
     wp_fractional_scale_v1*      fractional_ = nullptr;
     wp_viewport*                 viewport_   = nullptr;
+    org_kde_plasma_surface*      plasma_     = nullptr;   // ingen knapp (KDE)
 
     wl_egl_window* eglWindow_  = nullptr;
     EGLSurface     eglSurface_ = EGL_NO_SURFACE;
@@ -579,18 +598,13 @@ private:
     // `desc.noActivate` — permanent; `raise()` lyfter då inte (xdg-shell lyfter
     // bara genom aktivering).
     bool noActivate_ = false;
-    // DEN FÖRSTA VISNINGEN VÄNTAR: ytan skapades dold,
-    // init:s initiala commit fick sin configure, och ingen buffert har
-    // kommittats än. Den första `setVisible(true)` behöver då ingen ny
-    // configure-runda — nästa ritning mappar ytan. En återvisning efter
-    // `hide()` (null-buffert ⇒ omappad) gör configure-rundan.
+    // En dold POPUP är konfigurerad men omappad: första visningen gör ingen
+    // ny configure-runda.
     bool firstMapPending_ = false;
-    // ÅTER-VISNINGEN: en omappad toplevel har tappat sina attribut
-    // (`resendState`), och storleken i svaret på den nya initiala committen är
-    // kompositörens FÖRSLAG — GNOME föreslår ytan MED storleksmarginalen, så
-    // fönstret växte 2m för varje hide() + show(). Vår egen storlek gäller.
+    // Storleken i svaret på en ny rolls initiala commit är kompositörens
+    // FÖRSLAG — GNOME föreslår ytan MED storleksmarginalen. Vår egen gäller.
     bool remapping_ = false;
-    void resendState();
+    void sendState();
     // Nästa buffert mappar ytan (`renderFrame` → `restoreParents`).
     bool mapPending_ = false;
     // ÄGAREN som id och inte som pekare: den kan vara stängd vid nästa
@@ -606,20 +620,14 @@ private:
     // klientytan (fönstrets geometri).
     int  marginSurf_ = 0;
 
-    // STARTLÄGET: `desc.startState`, tillämpat EN gång
-    // före den commit som mappar ytan — init:s initiala commit, eller den i
-    // första `setVisible(true)` efter en dold start (`applyStartState`).
-    WindowState startState_        = WindowState::Normal;
-    bool        startStateApplied_ = false;
-    void        applyStartState();
-    // Ett läge som ändrats före den första visningen (`maximize`/`restore`):
-    // commit och vänta in configuren, så att den första
-    // bufferten får rätt storlek.
-    void        awaitStateBeforeMap();
+    // Läget på ett dolt fönster: lagrat, och skickat med nästa roll.
+    void setHiddenMaximized(bool on);
+    bool everShown_ = false;
     // Popupens ÄGARFÖNSTER (xdg_popup-föräldern). Bär inga koordinater —
     // den finns för fokus-kontraktet: en grabbad popup och dess ägare är
     // EN fokusgrupp utåt (se maskningen i wayland_display.cpp).
     WaylandWindow* popupParent_ = nullptr;
+    Rectf          popupAnchor_{};
 
     wl_callback* frameCb_ = nullptr;   // förra swappens frame-callback
 

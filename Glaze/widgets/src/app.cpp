@@ -574,6 +574,7 @@ void App::setCanvasActionInvert(InputDevice d, InputAction a, bool on)
 void App::pumpUntilClosed(AppWindow& w)
 {
     ++pumpDepth_;
+    pumped_.push_back(&w);
     // En NÄSTLAD pump (en modal ur en handler) väntar på händelser själv, så
     // ett drag från ett annat program får levereras i den — djupet gäller
     // den yttre dispatchen och läggs tillbaka efteråt.
@@ -649,6 +650,7 @@ void App::pumpUntilClosed(AppWindow& w)
         detail::profilePumpEnd(pumpDepth_);
     }
     dispatchDepth_ = yttreDispatch;
+    pumped_.pop_back();
     --pumpDepth_;
 }
 
@@ -760,6 +762,14 @@ void App::dispatch(const gfx::Event& e)
         for (AppWindow* win : windows_)
             if (!win->owner_)
                 win->requestClose(CloseReason::AppQuit);
+        if (e.forced) {
+            // En fråga öppen i ett fönsters `onClose` väntar annars för evigt:
+            // dess ägare är redan under fråga och köas inte igen.
+            quitForced_ = true;
+            for (AppWindow* win : pumped_)
+                if (win->owner_)
+                    win->requestClose(CloseReason::OwnerClosing);
+        }
         break;
     }
     case gfx::EventType::SystemThemeChanged: {
@@ -1086,10 +1096,13 @@ void App::flushPendingCloses()
 // `OwnerClosing`, vad ägaren än stängs för.
 bool App::confirmClose(AppWindow* w, CloseReason skäl)
 {
-    for (AppWindow* child : w->owned_)
-        if (!confirmClose(child, CloseReason::OwnerClosing))
+    // En kopia: en `onClose` som öppnar en fråga ändrar listan under vandringen.
+    const std::vector<AppWindow*> ägda = w->owned_;
+    for (AppWindow* child : ägda)
+        if (std::find(w->owned_.begin(), w->owned_.end(), child) != w->owned_.end() &&
+            !confirmClose(child, CloseReason::OwnerClosing))
             return false;
-    return !w->fireCloseCancelled(skäl);
+    return !w->fireCloseCancelled(skäl) || quitForced_;
 }
 
 // River OS-fönstret och avregistrerar. Kaskaden: BARNEN FÖRE

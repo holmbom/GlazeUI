@@ -1142,3 +1142,10 @@ grupp 21 → "…".
   utfall:* Nej lämnar mappen; efter Ja ligger den i papperskorgen och går att
   återställa. På ett USB-minne och en nätverksenhet: ett fel i dialogen,
   och mappen står kvar.
+
+## Aktivitetsfältets fråga och stängningens vandring (0.17.1)
+
+- [ ] **Bygget och en fråga i ett ägt fönster.** BLINT: `gfx::hideFromTaskbarAvailable`
+  (`d3d11_tray.cpp`, true) och `App::confirmClose` över en kopia av de ägda
+  (`app.cpp`). *Gör:* bygg, kör `window_gate`, `dialog_gate` och `dock_gate`.
+  *Rätt utfall:* 0 varningar, gröna.

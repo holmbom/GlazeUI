@@ -1733,6 +1733,12 @@ void AppWindow::setShowInTaskbar(bool on)
     showInTaskbar_ = on;
 }
 
+bool AppWindow::isHideFromTaskbarSupported()
+{
+    glaze::app();
+    return gfx::hideFromTaskbarAvailable();
+}
+
 // ------------------------------- PLATSEN OCH LÄGET
 
 // Ett ATTRIBUT som läses när fönstret öppnas (`showOwned`) — samma regel som

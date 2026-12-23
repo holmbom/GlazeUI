@@ -229,6 +229,10 @@ bool X11Window::init(const WindowDesc& desc)
     }
     iconicHintSet_ = startState_ == WindowState::Minimized;
 
+    skipTaskbar_ = !desc.showInTaskbar && !isPopup;
+    if (skipTaskbar_)
+        setUnmappedNetWmState(display_->aNetWmStateSkipTaskbar_, true);
+
     // PROGRAMIKONEN: WM_CLASS ur appens id och ramar satta
     // före init — båda FÖRE XMapWindow, där WM:en läser fönstrets klass och
     // aktivitetsfältet sin första ikon.
@@ -248,9 +252,6 @@ bool X11Window::init(const WindowDesc& desc)
                         5);
     }
 
-    // Fönster-attributen. `desc.showInTaskbar` är en DUMMY här:
-    // `_NET_WM_STATE_SKIP_TASKBAR` är inte byggt, och proxyns init loggar
-    // begäran (linux_platform.cpp).
     if (desc.toolWindow || isPopup) {
         const Atom type = isPopup ? display_->aNetWmTypeDropdown_
                                   : display_->aNetWmTypeUtility_;
@@ -782,6 +783,10 @@ bool X11Window::queryMaximized() const
 
 void X11Window::onPropertyNetWmState()
 {
+    // DOLT: WM:en städar bort propertyn. Läget är vårt tills fönstret visas
+    // (`setVisible` skriver det igen).
+    if (everMapped_ && !mapped_)
+        return;
     bool m = false, above = false, hidden = false;
     readNetWmState(m, above, hidden);
     // ALLTID ÖVERST: WM:ets svar är sanningen — `topmost()`
@@ -793,6 +798,11 @@ void X11Window::onPropertyNetWmState()
     // medan det gäller (onConfigure). Ingen event-typ hör till bytet här
     // heller; återställningen ger MapNotify → WindowShown.
     minimized_ = hidden;
+    maximizedChanged(m);
+}
+
+void X11Window::maximizedChanged(bool m)
+{
     if (m == maximized_)
         return;
     maximized_ = m;
@@ -937,6 +947,10 @@ void X11Window::maximize()
         setUnmappedStartState(WindowState::Maximized);
         return;
     }
+    if (win_ && !mapped_) {   // dolt: `setVisible` skriver läget
+        maximizedChanged(true);
+        return;
+    }
     if (win_ && !maximized_)
         setNetWmState(true, display_->aNetWmStateMaxV_,
                       display_->aNetWmStateMaxH_);
@@ -948,6 +962,15 @@ void X11Window::restore()
         return;
     if (!everMapped_) {
         setUnmappedStartState(WindowState::Normal);
+        return;
+    }
+    if (!mapped_) {
+        // Dolt: får inte mappas här. Storleken byts i `setVisible`; nu hade den
+        // kapplöpt med WM:ens städning av det dolda fönstret.
+        const bool skuld = restoreSizeOwed_ || maximized_;
+        restoreSizeOwed_ = false;
+        maximizedChanged(false);
+        restoreSizeOwed_ = skuld;
         return;
     }
     setNetWmState(false, display_->aNetWmStateMaxV_,
@@ -1256,8 +1279,38 @@ void X11Window::setVisible(bool on)
                             display_->aNetWmUserTime_);
             userTimeZero_ = false;
         }
+        // WM:en tar bort `_NET_WM_STATE` när ett fönster döljs, kanske efter
+        // att vi skrivit den igen — meddelandet efter mappningen vinner då.
+        const bool igen = everMapped_;
+        const bool max  = igen && maximized_;
+        if (igen) {
+            setUnmappedNetWmState(display_->aNetWmStateSkipTaskbar_, skipTaskbar_);
+            setUnmappedNetWmState(display_->aNetWmStateAbove_, requestedTopmost_);
+            setUnmappedNetWmState(display_->aNetWmStateMaxV_, max);
+            setUnmappedNetWmState(display_->aNetWmStateMaxH_, max);
+        }
+        if (max) {
+            // WM:en tar storleken vid mappningen som den att återställa till.
+            const float s = uiScale();
+            XMoveResizeWindow(
+                display_->xdisplay(), win_, normalX_ - frameMargin_,
+                normalY_ - frameMargin_,
+                static_cast<unsigned>(physFromLogicalX11(logicalW_, s) +
+                                      2 * frameMargin_),
+                static_cast<unsigned>(physFromLogicalX11(logicalH_, s) +
+                                      2 * frameMargin_));
+        } else if (igen) {
+            maybeCorrectRestoreSize();
+        }
         everMapped_ = true;
         XMapWindow(display_->xdisplay(), win_);
+        if (igen && skipTaskbar_)
+            setNetWmState(true, display_->aNetWmStateSkipTaskbar_, 0);
+        if (igen && requestedTopmost_)
+            setNetWmState(true, display_->aNetWmStateAbove_, 0);
+        if (max)
+            setNetWmState(true, display_->aNetWmStateMaxV_,
+                          display_->aNetWmStateMaxH_);
     } else {
         XUnmapWindow(display_->xdisplay(), win_);
     }

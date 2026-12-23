@@ -39,6 +39,9 @@ namespace gfx {
 // dränerar kön. Samma mönster som d3d11_platform.cpp.
 void pushEvent(const Event& e);
 
+// Fönsterservern är borta: displayen tas ur epollen och appen avslutas.
+void displayLost();
+
 // Fönster-id-löpnumret (0 = ogiltigt) — samma semantik som D3D11.
 WindowId nextWindowId();
 
@@ -1012,6 +1015,9 @@ public:
     // frågar den gällande displayen. Förval TOM: Wayland har ingen skärmrymd
     // och headless ingen skärm. X11 svarar ur XRandR och `_NET_WORKAREA`.
     virtual std::vector<ScreenInfo> placementScreens() const { return {}; }
+
+    // Kan skrivbordet hålla ett SYNLIGT fönster utanför aktivitetsfältet?
+    virtual bool skipTaskbarUsable() const { return false; }
 
     // Singleton-lagringen (sätts av gfx::init, rivs av gfx::shutdown).
     static LinuxDisplay*& current();

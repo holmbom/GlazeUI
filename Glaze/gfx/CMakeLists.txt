@@ -208,6 +208,7 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
         src/backend_linux/protocols/xdg-activation-v1-protocol.c
         src/backend_linux/protocols/pointer-gestures-unstable-v1-protocol.c
         src/backend_linux/protocols/xdg-toplevel-icon-v1-protocol.c   # programikonen
+        src/backend_linux/protocols/plasma-shell-skip-protocol.c      # aktivitetsfältet i KDE
     )
     target_link_libraries(common_gfx PRIVATE PkgConfig::GLAZE_LINUX_DEPS)
     target_compile_definitions(common_gfx PUBLIC GLAZE_BACKEND_LINUX)

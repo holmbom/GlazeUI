@@ -212,6 +212,7 @@ bool X11Display::connect()
     aNetWmStateMaxH_  = atom("_NET_WM_STATE_MAXIMIZED_HORZ");
     aNetWmStateAbove_ = atom("_NET_WM_STATE_ABOVE");
     aNetWmStateHidden_ = atom("_NET_WM_STATE_HIDDEN");   // minimerat
+    aNetWmStateSkipTaskbar_ = atom("_NET_WM_STATE_SKIP_TASKBAR");
     aNetMoveResize_   = atom("_NET_WM_MOVERESIZE");
     aNetWorkarea_     = atom("_NET_WORKAREA");
     aMotifHints_      = atom("_MOTIF_WM_HINTS");
@@ -470,6 +471,16 @@ bool X11Display::frameExtentsUsable() const
         return false;   // ingen ARGB-konfig — marginalen kan inte vara genomskinlig
     if (XGetSelectionOwner(dpy_, aNetWmCmS_) == 0)
         return false;   // ingen kompositör — marginalen hade ritats svart
+    return wmSupports(aGtkFrameExtents_);
+}
+
+bool X11Display::skipTaskbarUsable() const
+{
+    return wmSupports(aNetWmStateSkipTaskbar_);
+}
+
+bool X11Display::wmSupports(Atom a) const
+{
     Atom           typ  = 0;
     int            fmt  = 0;
     unsigned long  n    = 0, efter = 0;
@@ -480,7 +491,7 @@ bool X11Display::frameExtentsUsable() const
         data && typ == XA_ATOM && fmt == 32) {
         const Atom* lista = reinterpret_cast<const Atom*>(data);
         for (unsigned long i = 0; i < n && !känd; ++i)
-            känd = lista[i] == aGtkFrameExtents_;
+            känd = lista[i] == a;
     }
     if (data)
         XFree(data);

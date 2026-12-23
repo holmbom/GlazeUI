@@ -665,6 +665,12 @@ void shutdown()
     }
 }
 
+bool hideFromTaskbarAvailable()
+{
+    const LinuxDisplay* d = LinuxDisplay::current();
+    return d && d->skipTaskbarUsable();
+}
+
 std::string clipboardText()
 {
     LinuxDisplay* d = LinuxDisplay::current();
@@ -999,6 +1005,15 @@ void pumpOnce(int timeoutMs)
 }
 
 } // namespace
+
+void displayLost()
+{
+    removePollSource(&g_displaySource);
+    Event e;
+    e.type   = EventType::Quit;
+    e.forced = true;
+    pushEvent(e);
+}
 
 bool waitEvent(Event& e)
 {
@@ -1384,16 +1399,14 @@ public:
             log("Window::init: gfx::init har inte körts");
             return false;
         }
-        // AKTIVITETSFÄLTET är en DUMMY på Linux: X11:s
-        // `_NET_WM_STATE_SKIP_TASKBAR` är inte byggt och Wayland saknar
-        // formen. Begäran loggas HÄR, en gång per process, så att Wayland,
-        // X11 och headless täcks på ett ställe — `desc` går orörd vidare.
-        if (!desc.showInTaskbar) {
+        // Loggas HÄR, en gång per process, för alla tre displayerna.
+        if (!desc.showInTaskbar && !d->skipTaskbarUsable()) {
             static bool loggat = false;
             if (!loggat) {
                 loggat = true;
-                log("showInTaskbar = false är inte byggt på Linux — fönstret "
-                    "behåller sin post i aktivitetsfältet");
+                log("showInTaskbar = false: skrivbordet har ingen väg för "
+                    "det — fönstret behåller sin post i "
+                    "aktivitetsfältet");
             }
         }
         // `desc` går ORÖRD vidare — också `showInactive`

@@ -516,3 +516,10 @@ grupp 21 → "…".
   mapp i dialogen, markera den, F2 och ett nytt namn; Del → Nej, Del → Ja. *Rätt
   utfall:* Nej lämnar mappen; efter Ja ligger den i papperskorgen och går att
   återställa.
+
+## Aktivitetsfältets fråga och stängningens vandring (0.17.1)
+
+- [ ] **Bygget och en fråga i ett ägt fönster.** BLINT: `gfx::hideFromTaskbarAvailable`
+  (`metal_tray.mm`, false) och `App::confirmClose` över en kopia av de ägda
+  (`app.cpp`). *Gör:* bygg, kör `window_gate`, `dialog_gate` och `dock_gate`.
+  *Rätt utfall:* 0 varningar, gröna.

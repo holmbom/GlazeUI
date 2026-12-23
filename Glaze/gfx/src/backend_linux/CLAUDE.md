@@ -300,10 +300,9 @@ DISPLAY → surfacelös headless).
   hoppar. **Skalor:** heltalsfallbacken tar max av FÖNSTRETS outputs
   (`wl_surface.enter/leave` → `surfaceOutputs_`; `global_remove` städar —
   blandad DPI), fractional-scale vinner där det finns.
-  **STARTLÄGET OCH PLATSEN** (FONSTER_OCH_TIMER, BLINT): `applyStartState()`
-  gör `xdg_toplevel_set_maximized` FÖRE det initiala committet, EN gång — i
-  init för ett synligt fönster, annars i `setVisible` (dold start) före
-  återcommitten; Minimized loggas en gång och startar normalt (xdg-shell kan
+  **STARTLÄGET OCH PLATSEN**: init gör `xdg_toplevel_set_maximized` FÖRE det
+  initiala committet, också för ett dolt fönster, så `onLoad` ser storleken;
+  Minimized loggas en gång och startar normalt (xdg-shell kan
   varken fråga eller ta bort minimering). `placement()` = `{0, 0, descW_,
   descH_, maximized_ ? Maximized : Normal, hasPosition false}` — `descW_/H_`
   står still under maximeringen. **Pekarna:** `ClosedHand` = `grabbing`/
@@ -424,7 +423,8 @@ DISPLAY → surfacelös headless).
   xdg-decoration-unstable-v1, fractional-scale-v1, viewporter,
   xdg-activation-v1, pointer-gestures-unstable-v1, **xdg-toplevel-icon-v1**
   — PROGRAMIKON, ur wayland-protocols 1.44 `staging/`, wayland-scanner
-  1.23.1) — ALDRIG ur bygget. En ny protokollfil står i CMakeLists linux-block
+  1.23.1 — och plasma-shell-skip, vars XML är VÅR och ligger bredvid) — ALDRIG
+  ur bygget. En ny protokollfil står i CMakeLists linux-block
   OCH i `wayland_backend.h`; glöms `.c`-filen länkar bara exe:erna fel.
 - **PROGRAMIKONEN** (PROGRAMIKON, 2026-10-11). **X11** (`x11_window.cpp`):
   `applyClassHint` (WM_CLASS res_name = res_class = `gfx::appId()`) och
@@ -461,25 +461,50 @@ DISPLAY → surfacelös headless).
   (egen buss UTAN tjänster — standardkonfigurationen startar portalen och gvfs
   i användarens riktiga runtime-katalog). `applyShowInDock`
   loggar false en gång (begäran lagras i ../platform.cpp). **`WindowDesc::showInTaskbar ==
-  false`** är också en dummy: `ProxyWindow::init` loggar den EN gång per
-  process — ett ställe för Wayland, X11 och headless — och `desc` går orörd
-  vidare; kommentarer i `wayland_window.cpp` (xdg-shell saknar formen) och
-  `x11_window.cpp` (`_NET_WM_STATE_SKIP_TASKBAR` är inte byggt) säger det.
+  false`** (`LinuxDisplay::skipTaskbarUsable`, utåt
+  `gfx::hideFromTaskbarAvailable`; grind `taskbar_gate`): **X11** skriver
+  `_NET_WM_STATE_SKIP_TASKBAR` före första mappningen och vid varje återvisning
+  både propertyn och klientmeddelandet, för WM:en tar bort propertyn när
+  fönstret döljs, kanske efter vår skrivning. **KDE på Wayland** (BLINT):
+  `org_kde_plasma_shell`, en EGEN delmängd fram till `set_skip_taskbar`
+  (originalets fil är LGPL och hör inte hit) — ytobjektet överlever
+  rollbytena. **GNOME på Wayland** har ingen väg, och `ProxyWindow::init`
+  loggar en gång.
   Dold start bygger på fasadens löfte att `setVisible(true)` tar fram ett
   fönster skapat med `desc.hidden` — och sedan TODO 80 går VARJE fönster utom
-  popuperna den vägen (skapat dolt, visat efter `onLoad`). **Wayland (B80-4,
-  BLINT):** init tillämpar startläget och gör den initiala committen också
-  för en dold yta, och den FÖRSTA `setVisible(true)` på en konfigurerad,
-  aldrig mappad yta (`firstMapPending_`) gör ingen ny configure-runda —
-  nästa ritning mappar den med sin första buffert (Mutter skickar den
-  första configuren EN gång). En återvisning efter `hide()` gör rundan som
-  förut — men kommer ingen configure inom tidsgränsen (WSLg:s Weston svarar
-  inte på den nya initiala committen) gäller den FÖRRA och ytan mappas med
-  nästa ritning, som i `awaitStateBeforeMap`, i stället för att bli dold för
-  gott. `ProxyWindow::renderer()` svarar utan inre fönster (före init, efter
+  popuperna den vägen (skapat dolt, visat efter `onLoad`). **WAYLAND: ETT DOLT
+  FÖNSTER HAR INGEN ROLL.** Skrivbordet räknar ett fönster från `xdg_toplevel`,
+  inte från mappningen, så `setVisible(false)` och init av ett dolt fönster
+  river den (`dropRole`: dekorationen, toplevel och xdg_surface, sedan
+  null-bufferten) medan `wl_surface`, EGL-ytan och renderaren står kvar. Init gör
+  ändå en runda med rollen först: `onLoad` ska se skalan och den maximerade
+  storleken. `setVisible(true)` skapar en ny (`createRole`, `sendState`,
+  commit, `waitConfigured`). Medan fönstret är dolt är `configured_` false och
+  `toplevel_` null: det ritas ändå i FBO:n (`canRender`), händelserna om
+  storlek följer `renderer_.ready()`, och `maximize`/`restore` lagras
+  (`setHiddenMaximized`) och går med nästa roll — före den FÖRSTA visningen
+  görs en runda direkt (`negotiateRole` + `dropRole`), så `onLoad` och den
+  första `onResize` ser storleken. En ny roll får aldrig en
+  buffert före sin första configure (protokollfel) — kommer den efter
+  tidsgränsen ber `onSurfaceConfigure` om bildrutan. Fönstrets geometri skickas
+  också först där: utan buffert ignorerar Mutter den och räknar marginalen som
+  fönster. `dropRole` river popupernas roller först, den översta först
+  (`dismissPopups`) — en popup vars förälder är borta går inte att riva utan
+  protokollfel. En popup som öppnas under en dold ägare finns också utan roll
+  (den ritas i FBO:n) och får den när ägaren mappats (`mapPopups`).
+  `firstMapPending_` gäller
+  bara popuper, som behåller sin roll. `ProxyWindow::renderer()` svarar utan inre fönster (före init, efter
   `shutdown()`) med en `NullRenderer` — en stängd `AppWindow` bygger Ctx när
-  ett lånat barn lossas efter stängningen. **ÅTER-VISNINGEN** (`resendState`, `remapping_`, `mapPending_`; grind `remap_gate`): en omappad toplevel har tappat ALLT — titeln, app_id, ikonen, gränserna, föräldern och maximeringen skickas igen före den nya initiala committen, och föräldern en gång till efter mappningen, också för barnen (`restoreParents`; ägaren sparas som id); storleken i svaret är ett FÖRSLAG och vår egen gäller (GNOME föreslår ytan med marginalen); och ett fönster gömt innan det ritats är inte mappat, så det går den första visningens väg (annars en sekunds frysning). `maximize`/`restore` före första visningen väntar in configuren
-  (`awaitStateBeforeMap`), en minimerad start loggas. **X11 (B80-3/5,
+  ett lånat barn lossas efter stängningen. **VISNINGEN** (`sendState`, `remapping_`, `mapPending_`; grind `remap_gate`): en ny roll bär INGENTING — titeln, app_id, ikonen, gränserna, föräldern och maximeringen skickas före den initiala committen, och föräldern en gång till efter mappningen, också för barnen (`restoreParents`; ägaren sparas som id); storleken i svaret är ett FÖRSLAG och vår egen gäller (GNOME föreslår ytan med marginalen).
+  **KOMPOSITÖREN FÖRSVINNER** (`connectionLost` → `displayLost`; grind
+  `lost_gate`): ett wl_display-fel är slutgiltigt och fd:n läsbar för alltid —
+  källan tas ur epollen, EN loggrad, och `Quit` med `forced`, där `App` frågar
+  alla fönster men inget veto gäller. **X11 DOLT**: WM:en tar bort
+  `_NET_WM_STATE`, så `onPropertyNetWmState` läser den inte medan fönstret är
+  omappat, `maximize`/`restore` ändrar vårt läge, och `setVisible(true)` skriver
+  maximeringen, "alltid överst" och aktivitetsfältet igen, med normalstorleken
+  på det dolda fönstret först — WM:en återställer till storleken vid mappningen
+  (`taskbar_gate` T5). **X11 (B80-3/5,
   BLINT):** `minimize`/`maximize`/`restore` på ett aldrig mappat fönster
   skriver dess `_NET_WM_STATE`/`WM_HINTS` (`setUnmappedStartState`), och
   `setPosition` före första mappningen sätter `USPosition`

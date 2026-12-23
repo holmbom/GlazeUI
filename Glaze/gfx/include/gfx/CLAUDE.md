@@ -393,7 +393,8 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   så ett Ctrl-klick i ett inaktivt fönster kan komma utan Ctrl.
   **Stängningssemantiken:** `WindowCloseRequested` = DET fönstret begär
   stängning (kryss/Alt+F4, id stämplat); `Quit` är reserverat för
-  app-nivå (WM_QUIT m.fl., id 0). Oöversatta backend-events =
+  app-nivå (WM_QUIT m.fl., id 0), och `Event::forced` på det säger att
+  fönsterservern är borta — ett veto gäller inte. Oöversatta backend-events =
   `EventType::None` (= "inget hände", ingen omritning).
   **Fönsterhändelse-listan måste täcka allt `AppWindow::handleEvent`
   invalidatar på** — se kommentaren i filen. **`WindowDisplayChanged`**

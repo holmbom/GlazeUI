@@ -264,6 +264,11 @@ void WaylandDisplay::onGlobal(void* data, wl_registry* reg,
         // en SKALBAR ikon, och vi skickar redan varje ram vi har.
         d->iconManager_ = static_cast<xdg_toplevel_icon_manager_v1*>(
             bind(&xdg_toplevel_icon_manager_v1_interface, 1));
+    } else if (std::strcmp(iface, org_kde_plasma_shell_interface.name) == 0 &&
+               version >= ORG_KDE_PLASMA_SURFACE_SET_SKIP_TASKBAR_SINCE_VERSION) {
+        d->plasmaShell_ = static_cast<org_kde_plasma_shell*>(bind(
+            &org_kde_plasma_shell_interface,
+            ORG_KDE_PLASMA_SURFACE_SET_SKIP_TASKBAR_SINCE_VERSION));
     }
 }
 
@@ -493,6 +498,8 @@ WaylandDisplay::~WaylandDisplay()
             wl_keyboard_destroy(keyboard_);
     }
     // Bundna globals i omvänd bindordning (onGlobal), registry sist.
+    if (plasmaShell_)
+        org_kde_plasma_shell_destroy(plasmaShell_);
     if (iconManager_)
         xdg_toplevel_icon_manager_v1_destroy(iconManager_);
     if (gestures_) {
@@ -574,15 +581,28 @@ int WaylandDisplay::outputScaleOf(const wl_output* o) const
 
 // ---------------------------------------------------------------- pumpen
 
+// Ett wl_display-fel är slutgiltigt, och fd:n är läsbar för alltid.
+void WaylandDisplay::connectionLost()
+{
+    lost_ = true;
+    log("wayland: display-fel — anslutningen bruten, appen avslutas");
+    displayLost();
+}
+
 void WaylandDisplay::prepoll()
 {
+    if (lost_)
+        return;
     // Den korrekta läsdansen: dispatcha allt köat innan läslåset tas,
     // flusha utgående requests före sömnen. Ett PARKERAT drag levereras
     // med läslåset SLÄPPT — drophandlern kör appens kod, som får göra en
     // roundtrip — och dansen tas sedan om, för leveransen kan ha köat mer.
     for (;;) {
         while (wl_display_prepare_read(display_) != 0)
-            wl_display_dispatch_pending(display_);
+            if (wl_display_dispatch_pending(display_) < 0) {
+                connectionLost();
+                return;
+            }
         if (dndQueue_.empty())
             break;
         wl_display_cancel_read(display_);
@@ -601,6 +621,8 @@ void WaylandDisplay::prepoll()
 
 void WaylandDisplay::postpoll(bool fdReady)
 {
+    if (lost_)
+        return;
     if (prepared_) {
         if (fdReady)
             wl_display_read_events(display_);
@@ -608,8 +630,10 @@ void WaylandDisplay::postpoll(bool fdReady)
             wl_display_cancel_read(display_);
         prepared_ = false;
     }
-    if (wl_display_dispatch_pending(display_) < 0)
-        log("wayland: display-fel — anslutningen bruten");
+    if (wl_display_dispatch_pending(display_) < 0) {
+        connectionLost();
+        return;
+    }
     // Kom ingen matchande enter i batchen var det en RIKTIG fokusförlust
     // (användaren växlade fönster/app) — då ska den ut. Samma regel för
     // pekarens leave under ett tryck: ingen enter till en egen popup i

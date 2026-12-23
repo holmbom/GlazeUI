@@ -441,6 +441,11 @@ bool trayAvailable()
     return true;
 }
 
+bool hideFromTaskbarAvailable()
+{
+    return true;
+}
+
 bool setTrayIcon(TrayId id, const TrayIconDesc& d)
 {
     if (!platformInitialized())

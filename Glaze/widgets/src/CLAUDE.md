@@ -20,7 +20,8 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   kvarlever-varningen bara ytterst), sov-villkoret (`waitEvent` bara när INGET
   fönster vill ha frame — hård regel 1 över N fönster; dolda fönster vill
   aldrig), event-routing på `Event::windowId` (`Quit` köar bara ägarkedjornas
-  RÖTTER med `AppQuit` — ett ägt fönster stängs i sin rots kaskad, DOCKNING E3), modal-filtret (bara stackens
+  RÖTTER med `AppQuit` — ett ägt fönster stängs i sin rots kaskad, DOCKNING E3 — och med `Event::forced`
+  också de fönster en `run()` väntar på (`pumped_`), utan veto: `quitForced_`), modal-filtret (bara stackens
   topp får INPUT; fönsterhändelser/timers/MouseLeave släpps igenom; klick på
   blockerat fönster ⇒ modalens `raise`; UNDANTAG: fönster transitivt ÄGT av
   toppen — dialogens egen Dropdown-popup — får input), popup-stängning,

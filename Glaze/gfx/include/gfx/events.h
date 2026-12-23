@@ -13,6 +13,7 @@ enum class EventType {
     None,
     Quit,                        // AVSLUTA APPEN (WM_QUIT m.fl.) —
                                  // app-nivå, windowId är alltid 0
+                                 // (Event::forced: ett veto gäller inte)
     WindowCloseRequested,        // DET HÄR fönstret begär stängning (kryss,
                                  // Alt+F4) — per fönster, windowId stämplat
 
@@ -450,6 +451,7 @@ struct Event {
     // kDrop*-bitar (gfx/drop.h).
     std::uint32_t dropId      = 0;
     std::uint8_t  dropActions = 0;
+    bool          forced      = false; // Quit: fönsterservern är borta
     char          text[32] = {};   // TextInput och KeyDown: UTF-8, NUL-terminerad
                                    // (KeyDown: texten trycket skriver, se KeyDown)
 };
