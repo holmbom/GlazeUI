@@ -41,8 +41,11 @@
 // INGEN INBYGGD SNABBMENY: `onContextMenu` är appens, med `copy()`/`paste()`
 // — paketet äger inga strängar.
 //
-// INTE I FÖRSTA VERSIONEN (skrivna gränser): omflödning vid
-// storleksändring, IME-kandidatfönstrets plats, BEL (inget ljud, ingen
+// STORLEKEN når skärmen och programmet när den stått still en kort stund, så
+// en glidning eller ett drag aldrig skickar mellanlägena. Raderna bryts om
+// (screen.h) — utom på Windows, där ConPTY äger radbrytningen.
+//
+// SKRIVNA GRÄNSER: IME-kandidatfönstrets plats, BEL (inget ljud, ingen
 // blinkning), OSC 8-länkar, Sixel och bilder, DECKPAM för numpaden, den
 // primära markeringen på Linux, och breddavvikelser mellan ConPTY:s egen
 // tabell och vår.
@@ -168,6 +171,7 @@ private:
     bool            consume();
     void            repost(std::uint64_t generation, void (Terminal::*step)(std::uint64_t));
     void            flushTitle();
+    void            applySize();
     void            drain(std::uint64_t generation);
     void            sessionEnded(std::uint64_t generation);
     void            afterOutput(bool screenSwitched);

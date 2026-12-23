@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -369,6 +370,137 @@ struct Kör {
     bool har(const std::string& text) { return allt(sc).find(text) != std::string::npos; }
 };
 
+// Texten som den lästes: mjukt brutna rader ihop, tomma slutrader bort.
+std::string logisk(const t::Screen& s)
+{
+    std::string ut;
+    for (int i = 0; i < s.historySize() + s.rows(); ++i) {
+        const t::Line& l = s.line(i);
+        const int n = static_cast<int>(l.cells.size()) - (l.wrapped && l.gap ? 1 : 0);
+        for (int c = 0; c < n; ++c)
+            ut += l.text(c);
+        if (l.wrapped)
+            continue;
+        while (!ut.empty() && ut.back() == ' ')
+            ut.pop_back();
+        ut += '\n';
+    }
+    while (ut.size() > 1 && ut[ut.size() - 2] == '\n')
+        ut.pop_back();
+    return ut;
+}
+
+void fallOmflodningen()
+{
+    {   // O1 — bredden bryter om, också historiken, och tillbaka
+        t::Screen s(10, 3);
+        s.feed("abcdefghijklmno\r\nkort\r\n$ ");
+        s.resize(5, 3);
+        check(s.historySize() == 2 && s.line(0).text(0) == "a" && s.line(1).text(0) == "f" &&
+                  s.line(0).wrapped && s.line(1).wrapped && !s.line(2).wrapped &&
+                  rad(s, 0) == "klmno" && rad(s, 1) == "kort" && s.cursorRow() == 2 &&
+                  s.cursorCol() == 2,
+              "O1: 15 tecken i bredden 5 blir tre mjukt brutna rader", syns(allt(s)));
+        s.resize(20, 3);
+        check(logisk(s) == "abcdefghijklmno\nkort\n$\n" && s.historySize() == 0,
+              "O1: …och en rad igen i bredden 20", syns(allt(s)));
+    }
+    {   // O2 — raden markören står i bryts inte om: skalet ritar om den
+        t::Screen s(8, 4);
+        s.feed("$ 0123456789");
+        s.resize(6, 4);
+        check(rad(s, 0) == "$ 0123" && rad(s, 1) == "6789" && s.cursorRow() == 1 &&
+                  s.cursorCol() == 4,
+              "O2: markörens rad kapas, så skalets radräkning stämmer", syns(allt(s)));
+    }
+    {   // O2b — luckan före ett brett tecken följer inte med när raden kapas
+        t::Screen s(6, 4);
+        s.feed("$ abc\xE4\xB8\xAD" "de");
+        s.resize(4, 4);
+        s.resize(9, 4);
+        s.feed("\r\n$");
+        s.resize(12, 4);
+        check(logisk(s).find("$ ab") == 0, "O2b: inget tecken försvinner",
+              syns(logisk(s)));
+        t::Screen u(6, 4);
+        u.feed("$ abc\xE4\xB8\xAD" "de");
+        u.resize(4, 4);
+        check(!u.line(0).gap, "O2b: …och luckan är borta när raden är full av text");
+    }
+    {   // O3 — ett brett tecken vid kanten
+        t::Screen s(4, 4);
+        s.feed("abc\xE4\xB8\xAD" "d\r\n$");
+        check(s.line(0).gap && rad(s, 1) == "\xE4\xB8\xAD" "d", "O3: (fixturen) luckan före det breda");
+        s.resize(6, 4);
+        check(rad(s, 0) == "abc\xE4\xB8\xAD" "d" && !s.line(0).wrapped,
+              "O3: luckan följer inte med när raden fogas ihop", syns(allt(s)));
+        s.resize(1, 4);
+        s.resize(6, 4);
+        check(s.columns() == 6, "O3: en kolumn — bredden ryms inte, inget kraschar");
+    }
+    {   // O4 — `keep` följer raden i en vy som är rullad uppåt
+        t::Screen s(10, 2);
+        s.feed("aaaaaaaaaaaaaaa\r\nbbbbb\r\nccccc\r\n$");
+        int b = 0;
+        while (s.line(b).text(0) != "b")
+            ++b;
+        const int ny = s.resize(5, 2, b);
+        check(s.line(ny).text(0) == "b", "O4: raden vyn stod på pekas ut efter bytet",
+              std::to_string(ny));
+    }
+    {   // O5 — den alternativa skärmen kapas, och primären bryts om under den
+        t::Screen s(10, 3);
+        s.feed("abcdefghijklmno\r\n$\x1b[?1049h\x1b[HALTERNATIV");
+        s.resize(5, 3);
+        check(rad(s, 0) == "ALTER", "O5: programmets skärm kapas", syns(rad(s, 0)));
+        s.feed("\x1b[?1049l");
+        check(logisk(s) == "abcdefghijklmno\n$\n", "O5: …och den primära är omflödad",
+              syns(allt(s)));
+    }
+    {   // O6 — av, och en sudd till radens slut
+        t::Screen s(10, 3);
+        s.setReflow(false);
+        s.feed("abcdefghij\r\n$");
+        s.resize(5, 3);
+        check(rad(s, 0) == "abcde" && rad(s, 1) == "$", "O6: setReflow(false) kapar");
+        t::Screen u(5, 3);
+        u.feed("abcdefgh\x1b[1;3H\x1b[K");
+        check(!u.line(0).wrapped, "O6: en rad suddad till slutet fortsätter inte i nästa");
+    }
+    {   // O7 — slumpade rader och storlekar: texten är densamma, markören i raden
+        std::mt19937 g(7);
+        int          fel = 0;
+        for (int prov = 0; prov < 400; ++prov) {
+            t::Screen s(3 + int(g() % 90), 1 + int(g() % 30));
+            for (int i = int(g() % 60); i > 0; --i) {
+                std::string r;
+                for (int j = int(g() % 150); j > 0; --j) {
+                    const int v = int(g() % 20);
+                    r += v == 0   ? "\xE4\xB8\xAD"
+                         : v == 1 ? "e\xCC\x81"
+                         : v == 2 ? " "
+                                  : std::string(1, char('a' + g() % 26));
+                }
+                while (!r.empty() && r.back() == ' ')
+                    r.pop_back();
+                s.feed(r + "\r\n");
+            }
+            s.feed("$ ");
+            const std::string före = logisk(s);
+            for (int q = 0; q < 6; ++q) {
+                const int alla = s.historySize() + s.rows();
+                const int ny   = s.resize(3 + int(g() % 120), 1 + int(g() % 30), int(g() % unsigned(alla)));
+                fel += ny < 0 || ny >= s.historySize() + s.rows() ||
+                       s.cursorRow() >= s.rows() || s.cursorCol() != 2 ||
+                       logisk(s) != före ||
+                       s.line(s.historySize() + s.cursorRow()).text(0) != "$";
+            }
+        }
+        check(fel == 0, "O7: 2400 slumpade storleksbyten bevarar texten och markören",
+              std::to_string(fel));
+    }
+}
+
 void fallSessionen()
 {
     {   // S1
@@ -470,6 +602,7 @@ int main(int argc, char** argv)
     fallTolken();
     fallBredden();
     fallHistoriken();
+    fallOmflodningen();
     fallSessionen();
     std::printf("\n%s — %d fall, %d fel, %d överhoppade block\n",
                 g_fails == 0 ? "TERMINAL_GATE GRÖN" : "TERMINAL_GATE FÄLLD", g_cases, g_fails,

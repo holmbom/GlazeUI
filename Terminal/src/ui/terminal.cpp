@@ -140,6 +140,15 @@ struct Terminal::State {
     bool       syncHeld      = false;   // 2026 håller tillbaka invalideringen
     bool       titlePending  = false;   // titelns händelse väntar på 2026:s släpp
     glaze::Timer syncTimer;
+    // STORLEKEN gäller först när den stått still: skalet ritar om sin rad för
+    // varje storlek det får, och en glidning går genom varje bredd från en kolumn.
+    static constexpr int kSizeSettleMs = 80;
+    // Minsta storleken programmet får; en mindre yta visar en del av den. En
+    // inmatningsrad högre än skärmen rullar ut, och skalet kan inte sudda den.
+    static constexpr int kMinColumns = 20;
+    static constexpr int kMinRows    = 4;
+    glaze::Timer         sizeTimer;
+    int                  wantCols = 0, wantRows = 0;
     std::uint64_t droppedSeen = 0;      // `linesDropped()` vid förra ritningen
 
     int   mouseButton = -1;   // knappen ett RAPPORTERAT tryck håller
@@ -171,6 +180,34 @@ Terminal::Terminal() : s_(std::make_unique<State>())
         invalidate();
         flushTitle();
     };
+    s_->sizeTimer.setSingleShot(true);
+    s_->sizeTimer.setInterval(State::kSizeSettleMs);
+    s_->sizeTimer.onTick = [this] { applySize(); };
+#ifdef _WIN32
+    s_->screen->setReflow(false);   // ConPTY bryter om sin egen skärm
+#endif
+}
+
+// Skärmen och pty:n får storleken tillsammans.
+void Terminal::applySize()
+{
+    State&        s  = *s_;
+    term::Screen& sc = *s.screen;
+    if (s.wantCols < 1 || (s.wantCols == sc.columns() && s.wantRows == sc.rows()))
+        return;
+    if (s.wantCols != sc.columns())
+        s.selected = false;   // radindexen flyttas när raderna bryts om
+    AppWindow* const w    = appWindow();
+    const bool       följ = s.follow || !w || !w->isOpen();
+    const float      ch   = följ ? 0.0f : grid(behaviorCtx()).ch;
+    const int        topp = följ ? 0 : static_cast<int>(scrollY() / ch);
+    const int        ny   = sc.resize(s.wantCols, s.wantRows, topp);
+    if (!följ)
+        setScroll(scrollX(), static_cast<float>(ny) * ch);
+    s.droppedSeen = sc.linesDropped();
+    if (s.session && s.running)
+        s.session->resize(s.wantCols, s.wantRows);
+    invalidate();
 }
 
 Terminal::~Terminal()
@@ -240,7 +277,11 @@ bool Terminal::start()
     // Storleken ur layouten — i onLoad har terminalen inte ritats än.
     const Ctx  c = behaviorCtx();
     const Grid g = grid(c);
-    s.screen->resize(g.cols, g.rows);
+    // Utan yta (en inaktiv flik) gäller skärmens storlek tills den ritas.
+    s.wantCols = g.area.w > 0.0f ? std::max(State::kMinColumns, g.cols) : s.screen->columns();
+    s.wantRows = g.area.h > 0.0f ? std::max(State::kMinRows, g.rows) : s.screen->rows();
+    s.sizeTimer.stop();
+    s.screen->resize(s.wantCols, s.wantRows);
     s.screen->feed("\x1b" "c");   // RIS: förra programmets lägen gäller inte (historiken står kvar)
 
     // Sessionens callbacks körs i ARBETARTRÅDAR: de postar bara, med
@@ -271,8 +312,8 @@ bool Terminal::start()
     for (const std::string& namn : gfx::childEnvironmentRemovals())
         info.environment.push_back(term::EnvChange{namn, std::nullopt});
     info.environment.insert(info.environment.end(), s.env.begin(), s.env.end());
-    info.columns          = g.cols;
-    info.rows             = g.rows;
+    info.columns          = s.wantCols;
+    info.rows             = s.wantRows;
     if (!session->start(info)) {
         s.lastError = session->lastError();
         s.running   = false;
@@ -572,7 +613,9 @@ std::string Terminal::selectedText() const
         const term::Line& l  = sc.line(index(L));
         const int         n  = static_cast<int>(l.cells.size());
         const int         c0 = L == sp.aLine ? std::clamp(sp.aCol, 0, n) : 0;
-        const int         c1 = L == sp.bLine ? std::clamp(sp.bCol, 0, n) : n;
+        const int         c1 = L == sp.bLine     ? std::clamp(sp.bCol, 0, n)
+                               : l.wrapped && l.gap ? n - 1
+                                                    : n;
         std::string       rad;
         for (int k = c0; k < c1; ++k)
             rad += l.text(k);
@@ -815,8 +858,11 @@ gfx::Sizef Terminal::contentExtent(const Ctx& c) const
 {
     const gfx::Rectf in = innerBounds(c);
     const Grid       g  = grid(c);
+    // Innan en lägre storlek gäller: markörens rad ska rymmas i vyn.
+    const int under = std::max(0, s_->screen->cursorRow() + 1 - g.rows);
     return gfx::Sizef{in.w * c.scale,
-                      (static_cast<float>(s_->screen->historySize()) * g.ch + in.h) * c.scale};
+                      (static_cast<float>(s_->screen->historySize() + under) * g.ch + in.h) *
+                          c.scale};
 }
 
 // ---------------------------------------------------------------- ritningen
@@ -829,17 +875,16 @@ void Terminal::draw(const Ctx& c)
     const auto&   m  = *c.style;
     const Grid    g  = grid(c);
 
-    // STORLEKEN: skärmmodellen ändras direkt (ren data, krävs för att
-    // rita rätt) och pty:ns storlek POSTAS — ingen OS-åtgärd mitt i ritningen.
-    if (g.cols != sc.columns() || g.rows != sc.rows()) {
-        sc.resize(g.cols, g.rows);
-        if (s.session && s.running) {
-            const std::weak_ptr<char> liv = lifeToken();
-            glaze::app().post([liv, gen = s.generation, cols = g.cols, rows = g.rows, this] {
-                if (!liv.expired() && gen == s_->generation && s_->session)
-                    s_->session->resize(cols, rows);
-            });
-        }
+    const int cols = std::max(State::kMinColumns, g.cols);
+    const int rows = std::max(State::kMinRows, g.rows);
+    if (!s.session) {   // inget skal att störa
+        s.wantCols = cols;
+        s.wantRows = rows;
+        applySize();
+    } else if (cols != s.wantCols || rows != s.wantRows) {
+        s.wantCols = cols;
+        s.wantRows = rows;
+        s.sizeTimer.start();   // räknar om från början vid varje ny storlek
     }
     if (s.altScreen != sc.modes().altScreen) {
         s.altScreen = sc.modes().altScreen;

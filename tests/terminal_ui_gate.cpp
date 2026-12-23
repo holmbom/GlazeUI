@@ -23,6 +23,8 @@
 //      fönstrets accelerator Ctrl+C fyras INTE, avbrytknappen klickas INTE,
 //      fokus flyttas INTE; Ctrl+Tab går till förfadern; en `onKeyDown` med
 //      `handled` vinner (F5 når aldrig proben); slutkoden 7 och `onExit` en gång
+//   Z  storleken når programmet EN gång, när ytan stått still, och aldrig
+//      under 20 kolumner
 //   M  markeringen och texten (`selectAll`/`selectedText`): avslutande
 //      blanksteg bort, åäö hela, en MJUKT bruten rad ihop
 //   V  vyn följer slutet, slutar följa efter en uppåtrullning (ny utskrift
@@ -321,6 +323,13 @@ void fallMedFonster()
     float före     = 0.0f;
     int   väntaRitning = 0;
     std::uint64_t stämpel = 0;
+    int   storlekar = 0, gamla = 0;
+    const auto antal = [](const std::string& s, const char* vad) {
+        int n = 0;
+        for (std::size_t p = s.find(vad); p != std::string::npos; p = s.find(vad, p + 1))
+            ++n;
+        return n;
+    };
 
     std::vector<Steg> steg = {
         {"start", [&] {
@@ -361,6 +370,36 @@ void fallMedFonster()
              return true;
          }},
         {"Ctrl+C når proben", [&] { return !processen || text(w.term).find("<03>") != std::string::npos; }},
+        // ---- Z
+        {"Z krymp", [&] {
+             if (!processen)
+                 return true;
+             storlekar = antal(text(w.term), "SIZE ");
+             gamla     = w.term.columns();
+             for (const float b : {380.0f, 300.0f, 220.0f, 60.0f}) {
+                 w.fader.width = b;
+                 w.fader.invalidate();
+                 w.window().renderFrame();
+             }
+             check(w.term.columns() == gamla,
+                   "Z: storleken gäller inte medan ytan ändras", std::to_string(w.term.columns()));
+             return true;
+         }},
+        {"Z proben får den", [&] {
+             return !processen || antal(text(w.term), "SIZE ") > storlekar;
+         }},
+        {"Z", [&] {
+             if (!processen)
+                 return true;
+             check(antal(text(w.term), "SIZE ") == storlekar + 1 && w.term.columns() == 20,
+                   "Z: EN storlek till programmet, och aldrig smalare än 20 kolumner",
+                   std::to_string(antal(text(w.term), "SIZE ") - storlekar) + " / " +
+                       std::to_string(w.term.columns()));
+             w.fader.width = 420;
+             w.fader.invalidate();
+             return true;
+         }},
+        {"Z tillbaka", [&] { return !processen || w.term.columns() == gamla; }},
         {"Q", [&] {
              if (processen)
                  w.skriv("Q");
