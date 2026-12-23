@@ -264,6 +264,11 @@ void WaylandDisplay::onGlobal(void* data, wl_registry* reg,
         // en SKALBAR ikon, och vi skickar redan varje ram vi har.
         d->iconManager_ = static_cast<xdg_toplevel_icon_manager_v1*>(
             bind(&xdg_toplevel_icon_manager_v1_interface, 1));
+    } else if (std::strcmp(iface, org_kde_plasma_shell_interface.name) == 0 &&
+               version >= ORG_KDE_PLASMA_SURFACE_SET_SKIP_TASKBAR_SINCE_VERSION) {
+        d->plasmaShell_ = static_cast<org_kde_plasma_shell*>(bind(
+            &org_kde_plasma_shell_interface,
+            ORG_KDE_PLASMA_SURFACE_SET_SKIP_TASKBAR_SINCE_VERSION));
     }
 }
 
@@ -493,6 +498,8 @@ WaylandDisplay::~WaylandDisplay()
             wl_keyboard_destroy(keyboard_);
     }
     // Bundna globals i omvänd bindordning (onGlobal), registry sist.
+    if (plasmaShell_)
+        org_kde_plasma_shell_destroy(plasmaShell_);
     if (iconManager_)
         xdg_toplevel_icon_manager_v1_destroy(iconManager_);
     if (gestures_) {

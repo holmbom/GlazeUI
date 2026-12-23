@@ -377,6 +377,10 @@ std::string appId();
 void setShowInDock(bool show);
 bool showInDock();
 
+// Verkar `WindowDesc::showInTaskbar = false` här? Windows true, macOS false,
+// Linux skrivbordets svar — och false före `init()`, som väljer displayen.
+bool hideFromTaskbarAvailable();
+
 // SKÄRMARNA — varje ansluten skärm i
 // PLACERINGSRYMDEN (`WindowDesc::posX`/`setPosition`s rymd): Win32 fysiska
 // px, AppKit punkter med origo uppe till vänster på huvudskärmen, X11 rotens

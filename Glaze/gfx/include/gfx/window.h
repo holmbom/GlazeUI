@@ -113,9 +113,11 @@ struct WindowDesc {
     //            popup har ingen knapp ändå
     //   macOS    ingen knapp per fönster — dockan är APPENS
     //            (`gfx::setShowInDock`, platform.h); false loggas en gång
-    //   Linux    inte byggt (dummy) — fönstret behåller sin post; false
-    //            loggas en gång i proxyns init, som täcker Wayland, X11 och
-    //            headless
+    //   X11      `_NET_WM_STATE_SKIP_TASKBAR` — om Alt+Tab står kvar avgör
+    //            fönsterhanteraren (Mutter tar bort det också där)
+    //   Wayland  KDE: ja, Alt+Tab står kvar. GNOME: KAN INTE — protokollet
+    //            finns inte; fönstret behåller sin post, och false loggas en
+    //            gång (`gfx::hideFromTaskbarAvailable`)
     //   headless inget aktivitetsfält
     bool showInTaskbar = true;
 

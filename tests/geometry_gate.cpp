@@ -276,8 +276,7 @@
 //   · macOS över huvud taget, och Linux i det här passet.
 //   · L: att den första SYNLIGA bilden var den slutliga (inget blink för
 //     ögat), en maximerad start under X11/Wayland (fönsterhanterarens
-//     asynkrona svar), Waylands första visning utan en ny configure-runda
-//     (doc/os/linux/TESTS.md) och Metal (doc/os/macos/TESTS.md).
+//     asynkrona svar; Mutter: remap_gate R8, taskbar_gate T5), och Metal (doc/os/macos/TESTS.md).
 //   · STORLEKSRAMEN (K): en riktig storleksändring med musen (WM_NCHITTEST
 //     skickas, ingen modal OS-loop körs), DWM:s utseende — Windows 10:s 1 px-
 //     kant mot vår ram (den möjliga dubbla linjen), Win11:s rundade hörn

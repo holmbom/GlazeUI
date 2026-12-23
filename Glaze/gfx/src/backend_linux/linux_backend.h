@@ -1016,6 +1016,9 @@ public:
     // och headless ingen skärm. X11 svarar ur XRandR och `_NET_WORKAREA`.
     virtual std::vector<ScreenInfo> placementScreens() const { return {}; }
 
+    // Kan skrivbordet hålla ett SYNLIGT fönster utanför aktivitetsfältet?
+    virtual bool skipTaskbarUsable() const { return false; }
+
     // Singleton-lagringen (sätts av gfx::init, rivs av gfx::shutdown).
     static LinuxDisplay*& current();
 };

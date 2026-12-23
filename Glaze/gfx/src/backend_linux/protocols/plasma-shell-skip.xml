@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="plasma_shell_skip">
+  <interface name="org_kde_plasma_shell" version="2">
+    <description summary="GlazeUI's own subset, up to set_skip_taskbar">
+      Written for GlazeUI from the wire format alone: the requests up to and
+      including set_skip_taskbar, in opcode order. Bind at version 2.
+    </description>
+    <request name="get_surface">
+      <arg name="id" type="new_id" interface="org_kde_plasma_surface"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+  <interface name="org_kde_plasma_surface" version="2">
+    <request name="destroy" type="destructor"/>
+    <request name="set_output">
+      <arg name="output" type="object" interface="wl_output"/>
+    </request>
+    <request name="set_position">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </request>
+    <request name="set_role">
+      <arg name="role" type="uint"/>
+    </request>
+    <request name="set_panel_behavior">
+      <arg name="flag" type="uint"/>
+    </request>
+    <request name="set_skip_taskbar" since="2">
+      <arg name="skip" type="uint"/>
+    </request>
+  </interface>
+</protocol>

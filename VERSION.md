@@ -21,6 +21,16 @@ versionen sätts.
 
 ## Nästa
 
+## 0.17.1
+
+- **Fix** — Wayland: appen avslutas när kompositören försvinner (utloggning, krasch) i stället för att snurra och fylla loggen. Fönstren får `onClose` med `AppQuit`, och ett veto gäller inte då.
+- **Fix** — Wayland: ett dolt fönster syns inte i skrivbordets docka, varken efter `hide()` eller vid en dold start.
+- **Fix** — Wayland: ett fönster som visas igen räknar inte in storleksmarginalen i sin storlek hos kompositören, och `hide()` med en öppen meny stänger menyn.
+- **Fix** — X11: maximeringen och "alltid överst" överlever `hide()` + `show()`, och `restore()` på ett dolt fönster visar det inte.
+- **Fix** — En `onClose` i ett ägt fönster som öppnar en fråga medan ägaren stängs förstör inte längre stängningens vandring.
+- **New** — `gfx::Event::forced`: ett `Quit` som inte går att veta.
+- **New** — Linux: `AppWindow::setShowInTaskbar(false)` verkar på X11 (också XWayland i GNOME) och i KDE. GNOME på Wayland har inget protokoll för det; `AppWindow::isHideFromTaskbarSupported()` (`gfx::hideFromTaskbarAvailable`) svarar om det går.
+
 ## 0.17.0
 
 - **New** — Filväljaren: OneDrive bland platserna där det finns, en per konto (`gfx::PlaceKind::Cloud`).

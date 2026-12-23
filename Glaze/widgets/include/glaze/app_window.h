@@ -560,10 +560,12 @@ public:
     // `gfx::WindowDesc::showInTaskbar`): Windows ger ett ofägt fönster ett
     // dolt ägarfönster, så det står kvar i Alt+Tab (minimerat blir det den
     // klassiska remsan nere till vänster); macOS har ingen knapp per fönster
-    // — dockan är appens (`glaze::setShowInDock`); Linux är inte byggt, och
-    // fönstret behåller sin post (loggas).
+    // — dockan är appens (`glaze::setShowInDock`); på Linux verkar det på X11
+    // och i KDE, men inte i GNOME på Wayland (loggas).
     void setShowInTaskbar(bool on);
     bool showInTaskbar() const { return showInTaskbar_; }
+    // Verkar `false` här? Skapar App vid behov — skrivbordet måste frågas.
+    static bool isHideFromTaskbarSupported();
 
     // ------------------------------- RAMEN, PLATSEN OCH LÄGET
     //

@@ -507,8 +507,9 @@ D3D11 och xkb: `tests/numpad_gate.cpp`.
   destruktor kör `gfx::shutdown` — en lokal static skapad vid första ikonen
   hade rivits före App. Dockans BEGÄRAN lagras i `platform.cpp` (`setShowInDock`/`showInDock`); backenden gör sin del i `applyShowInDock` (deklarerad i `icon_util.h`).
   `WindowDesc::showInTaskbar` är ett attribut: D3D11 ger ett ofägt fönster
-  ett dolt ägarfönster, Metal loggar i `MetalWindow::init` och Linux i
-  `ProxyWindow::init` (en rad för Wayland, X11 och headless).
+  ett dolt ägarfönster, Metal loggar i `MetalWindow::init`, och Linux gör det
+  på X11 och i KDE och loggar annars i `ProxyWindow::init`. `hideFromTaskbarAvailable`
+  (platform.h, i varje backends tray-fil respektive linux_platform.cpp) svarar.
 - **EN NY BACKEND-NEUTRAL FIL LÄGGS I ALLA TRE BLOCKEN** i
   `../CMakeLists.txt` — `add_library(common_gfx …)` står en gång per backend,
   och filerna här (`camera3d.cpp`, `geom3d.cpp`, `sdf.cpp` …) upprepas i

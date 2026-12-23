@@ -318,8 +318,9 @@ aldrig kompilerad eller körd här.
   systemfältet inte finns, kryssrutorna och dölj-knappen är avstängda,
   fönstret har kvar sin post i aktivitetsfältet och krysset avslutar; stderr
   har EN rad från `TrayIcon::show()` ("plattformen har inget systemfält").
-  Proxyns rad ("showInTaskbar = false är inte byggt på Linux", en gång per
-  process) kommer bara från ett fönster med `setShowInTaskbar(false)` — demon
+  Proxyns rad ("showInTaskbar = false: skrivbordet har ingen väg för det",
+  en gång per process — GNOME på Wayland, headless och X11 utan stöd i
+  fönsterhanteraren) kommer bara från ett fönster med `setShowInTaskbar(false)` — demon
   sätter den inte utan systemfält.
 - [ ] **Dold start** (`desc.hidden` → `setVisible(true)`, oprövat här). *Test:*
   `tray_gate` H1 på Wayland och X11 (ett fönster med `hide()` före `run()`,
@@ -1709,6 +1710,11 @@ tillägget AppIndicator, och Alt+Tab efter `hide()` + `show()` likaså.
   fönstret dolt. *Rätt utfall:* inget i aktivitetsfältet medan det är dolt,
   samma storlek, läge och ikon när det visas, dialogen ligger över sin ägare,
   och ingen `demo`-process finns kvar efter utloggningen.
+- [ ] **KDE på Wayland: `setShowInTaskbar(false)`** (`org_kde_plasma_surface.
+  set_skip_taskbar`, protokollets delmängd i `protocols/plasma-shell-skip-*`,
+  BLINT). *Gör:* `demo --tray` i Plasma, också göm och visa. *Rätt utfall:*
+  fönstret syns men har ingen post i aktivitetsfältet, Alt+Tab har det kvar,
+  och `WAYLAND_DEBUG=1` visar inget protokollfel. X11 är grindat (`taskbar_gate`).
 - [ ] **Papperskorgen på en annan montering.** *Gör:* radera en mapp på ett
   USB-minne i filväljaren. *Rätt utfall:* den ligger i filhanterarens papperskorg
   och går att återställa.

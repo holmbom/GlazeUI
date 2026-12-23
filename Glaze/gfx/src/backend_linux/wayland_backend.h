@@ -12,6 +12,7 @@
 #include <xkbcommon/xkbcommon.h>
 
 #include "protocols/fractional-scale-v1-client-protocol.h"
+#include "protocols/plasma-shell-skip-client-protocol.h"
 #include "protocols/pointer-gestures-unstable-v1-client-protocol.h"
 #include "protocols/viewporter-client-protocol.h"
 #include "protocols/xdg-activation-v1-client-protocol.h"
@@ -98,6 +99,8 @@ public:
     // nullptr när kompositören inte annonserar globalen.
     wl_shm*                       shm() const { return shm_; }
     xdg_toplevel_icon_manager_v1* iconManager() const { return iconManager_; }
+    org_kde_plasma_shell*         plasmaShell() const { return plasmaShell_; }
+    bool skipTaskbarUsable() const override { return plasmaShell_ != nullptr; }
     EGLConfig          eglConfig() const { return eglConfig_; }
     int                maxOutputScale() const;   // heltalsskala, minst 1
     // Skalan för EN output (per-surface-spårningen); 0 = okänd/borttagen.
@@ -249,6 +252,7 @@ private:
     xdg_activation_v1*              activation_        = nullptr;
     zwp_pointer_gestures_v1*        gestures_          = nullptr;
     xdg_toplevel_icon_manager_v1*   iconManager_       = nullptr;
+    org_kde_plasma_shell*           plasmaShell_       = nullptr;   // bara KDE
 
     struct OutputInfo {
         wl_output*    output = nullptr;
@@ -555,6 +559,7 @@ private:
     zxdg_toplevel_decoration_v1* decoration_ = nullptr;
     wp_fractional_scale_v1*      fractional_ = nullptr;
     wp_viewport*                 viewport_   = nullptr;
+    org_kde_plasma_surface*      plasma_     = nullptr;   // ingen knapp (KDE)
 
     wl_egl_window* eglWindow_  = nullptr;
     EGLSurface     eglSurface_ = EGL_NO_SURFACE;

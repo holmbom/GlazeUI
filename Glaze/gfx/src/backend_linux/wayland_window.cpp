@@ -237,8 +237,13 @@ bool WaylandWindow::init(const WindowDesc& desc)
         // desc.showInactive: likaså — kompositören avgör
         // om ett nytt fönster får fokus; fasadens tabell lovar ingen inaktiv
         // visning här.
-        // desc.showInTaskbar: en DUMMY — xdg-shell saknar
-        // formen; proxyns init loggar begäran (linux_platform.cpp).
+
+        // KDE:s egen väg — den hör till ytan och överlever rollbytena.
+        if (!desc.showInTaskbar && display_->plasmaShell()) {
+            plasma_ = org_kde_plasma_shell_get_surface(display_->plasmaShell(),
+                                                       surface_);
+            org_kde_plasma_surface_set_skip_taskbar(plasma_, 1);
+        }
 
         // STARTLÄGET är en BEGÄRAN före den första committen, också för ett
         // dolt fönster: configuren bär svaret, och `onLoad` ser storleken.
@@ -414,6 +419,10 @@ void WaylandWindow::shutdown()
     releaseIcon();   // programikonen: objektet först, buffertarna sedan
     iconApplied_ = false;
     destroyRole();
+    if (plasma_) {
+        org_kde_plasma_surface_destroy(plasma_);
+        plasma_ = nullptr;
+    }
     wl_surface_destroy(surface_);  // avregistrerad överst, se kommentaren
     surface_ = nullptr;
     surfaceOutputs_.clear();   // dog med ytan

@@ -1838,6 +1838,15 @@ if(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
     add_test(NAME lost_gate COMMAND lost_gate)
     set_tests_properties(lost_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 
+    # taskbar_gate — setShowInTaskbar(false) på X11, läst med en egen
+    #             X-förbindelse. SYNLIGA fönster i ett par sekunder. 77 = ingen
+    #             X-server eller en fönsterhanterare utan stödet.
+    find_package(X11 REQUIRED)
+    add_executable(taskbar_gate taskbar_gate.cpp)
+    target_link_libraries(taskbar_gate PRIVATE glaze X11::X11)
+    add_test(NAME taskbar_gate COMMAND taskbar_gate)
+    set_tests_properties(taskbar_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+
     # tray_dbus_gate — systemfältet (StatusNotifierItem + dbusmenu) mot en
     #              låtsaspanel på en EGEN sessionsbuss (dbus-run-session), så
     #              ingen ikon hamnar i utvecklarens panel. 77 = verktyget saknas.

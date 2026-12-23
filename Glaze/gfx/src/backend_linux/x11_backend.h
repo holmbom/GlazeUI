@@ -134,11 +134,14 @@ public:
     // snapp och maximering). Saknas något får fönstret ingen marginal och
     // kartans zoner innanför gäller som vanligt.
     bool frameExtentsUsable() const;
+    bool skipTaskbarUsable() const override;
+    bool wmSupports(Atom a) const;   // står den i rotens `_NET_SUPPORTED`?
 
     // Atoms (cache — internas via XInternAtom vid init).
     Atom aWmProtocols_, aWmDelete_, aNetWmName_, aUtf8_, aNetWmState_,
         aNetWmStateMaxV_, aNetWmStateMaxH_, aNetWmStateAbove_,
         aNetWmStateHidden_,   // minimerat
+        aNetWmStateSkipTaskbar_,
         aNetMoveResize_, aNetWorkarea_,
         aMotifHints_, aNetWmWindowType_, aNetWmTypeUtility_,
         aNetWmTypeDropdown_, aNetActiveWindow_, aClipboard_, aTargets_,
@@ -337,6 +340,7 @@ public:
     void onCursorRole(HitRole role);
     void onConfigure(int w, int h);
     void onPropertyNetWmState();
+    void maximizedChanged(bool m);
 
     // SKÄRMENS mm: crtc:n fönstrets MITT står på, ur
     // displayens lista. Mäts vid init, när fönstret flyttats eller
@@ -486,8 +490,9 @@ private:
     // skillnaden avgör vilken av de två vägarna `applyTopmost` tar.
     // Fel flagga här ger en tyst tappad begäran.
     bool mapped_ = false;
+    bool skipTaskbar_ = false;   // `desc.showInTaskbar == false`
 
-    int  ownResizes_    = 0;
+    int  ownResizes_   = 0;
     bool scaleEventOwed_ = false;
 
     // RESTORE-SKULDEN — satt när skalan bytte medan

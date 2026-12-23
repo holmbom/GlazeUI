@@ -306,6 +306,11 @@ bool trayAvailable()
     return true;   // menyraden finns på varje Mac — före init lika väl som efter
 }
 
+bool hideFromTaskbarAvailable()
+{
+    return false;   // ingen knapp per fönster — dockan är appens
+}
+
 bool setTrayIcon(TrayId trayId, const TrayIconDesc& d)
 {
     if (!g_live)

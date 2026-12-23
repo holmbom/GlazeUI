@@ -515,8 +515,8 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   **`setTopmost()`/`topmost()`** (rot-CLAUDE.md; tabellen i `gfx/window.h`),
   **`setShowInTaskbar()`/`showInTaskbar()`** (SYSTEMFÄLTET B8 — ett RENT
   attribut till `WindowDesc::showInTaskbar`; fasaden har ingen sättare efter
-  init, så ett öppet fönster loggar och värdet väntar på nästa öppning),
-  **`cornerRadius()`** (hörnradien i FYSISKA px, 0 orundat eller maximerat — EN
+  init, så ett öppet fönster loggar och värdet väntar på nästa öppning) +
+  statiska `isHideFromTaskbarSupported()`, **`cornerRadius()`** (hörnradien i FYSISKA px, 0 orundat eller maximerat — EN
   sanning för bakgrunden och TopBars hörn; rundningen kommer ur
   `Style::windowRadius` och behåller chromet), `setOffscreen()` (GLAZE_RENDER: fönstret skapas DOLT —
   `WindowDesc::hidden` — men renderer/font/retained-RT finns; engångs- frame +

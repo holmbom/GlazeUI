@@ -423,7 +423,8 @@ DISPLAY → surfacelös headless).
   xdg-decoration-unstable-v1, fractional-scale-v1, viewporter,
   xdg-activation-v1, pointer-gestures-unstable-v1, **xdg-toplevel-icon-v1**
   — PROGRAMIKON, ur wayland-protocols 1.44 `staging/`, wayland-scanner
-  1.23.1) — ALDRIG ur bygget. En ny protokollfil står i CMakeLists linux-block
+  1.23.1 — och plasma-shell-skip, vars XML är VÅR och ligger bredvid) — ALDRIG
+  ur bygget. En ny protokollfil står i CMakeLists linux-block
   OCH i `wayland_backend.h`; glöms `.c`-filen länkar bara exe:erna fel.
 - **PROGRAMIKONEN** (PROGRAMIKON, 2026-10-11). **X11** (`x11_window.cpp`):
   `applyClassHint` (WM_CLASS res_name = res_class = `gfx::appId()`) och
@@ -460,10 +461,14 @@ DISPLAY → surfacelös headless).
   (egen buss UTAN tjänster — standardkonfigurationen startar portalen och gvfs
   i användarens riktiga runtime-katalog). `applyShowInDock`
   loggar false en gång (begäran lagras i ../platform.cpp). **`WindowDesc::showInTaskbar ==
-  false`** är också en dummy: `ProxyWindow::init` loggar den EN gång per
-  process — ett ställe för Wayland, X11 och headless — och `desc` går orörd
-  vidare; kommentarer i `wayland_window.cpp` (xdg-shell saknar formen) och
-  `x11_window.cpp` (`_NET_WM_STATE_SKIP_TASKBAR` är inte byggt) säger det.
+  false`** (`LinuxDisplay::skipTaskbarUsable`, utåt
+  `gfx::hideFromTaskbarAvailable`; grind `taskbar_gate`): **X11** skriver
+  `_NET_WM_STATE_SKIP_TASKBAR` före första mappningen och vid varje återvisning
+  både propertyn och klientmeddelandet, för WM:en tar bort propertyn när
+  fönstret döljs, kanske efter vår skrivning. **KDE på Wayland** (BLINT):
+  `org_kde_plasma_shell`, en EGEN delmängd fram till `set_skip_taskbar`
+  (originalets fil är LGPL och hör inte hit) — ytobjektet överlever
+  rollbytena. **GNOME på Wayland** har ingen väg, och `ProxyWindow::init`
   loggar en gång.
   Dold start bygger på fasadens löfte att `setVisible(true)` tar fram ett
   fönster skapat med `desc.hidden` — och sedan TODO 80 går VARJE fönster utom
@@ -494,7 +499,12 @@ DISPLAY → surfacelös headless).
   **KOMPOSITÖREN FÖRSVINNER** (`connectionLost` → `displayLost`; grind
   `lost_gate`): ett wl_display-fel är slutgiltigt och fd:n läsbar för alltid —
   källan tas ur epollen, EN loggrad, och `Quit` med `forced`, där `App` frågar
-  alla fönster men inget veto gäller. **X11 (B80-3/5,
+  alla fönster men inget veto gäller. **X11 DOLT**: WM:en tar bort
+  `_NET_WM_STATE`, så `onPropertyNetWmState` läser den inte medan fönstret är
+  omappat, `maximize`/`restore` ändrar vårt läge, och `setVisible(true)` skriver
+  maximeringen, "alltid överst" och aktivitetsfältet igen, med normalstorleken
+  på det dolda fönstret först — WM:en återställer till storleken vid mappningen
+  (`taskbar_gate` T5). **X11 (B80-3/5,
   BLINT):** `minimize`/`maximize`/`restore` på ett aldrig mappat fönster
   skriver dess `_NET_WM_STATE`/`WM_HINTS` (`setUnmappedStartState`), och
   `setPosition` före första mappningen sätter `USPosition`
