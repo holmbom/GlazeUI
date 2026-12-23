@@ -19,8 +19,8 @@
 //            `glaze::TrayIcon* s` och den korta formen
 //   status   `setCursor(gfx::PointerShape::Wait)` — basens setter-fält
 //   knapp    `setCursor` följt av `resetCursor()` — anropet
-//   fönstret `setChrome`, `setLocation`, `setStartPosition`, `setWindowState`
-//            och `setUseWaitCursor` som nakna fönsteranrop
+//   fönstret `setChrome`, `setLocation`, `setStartPosition`, `setWindowState`,
+//            `setUseWaitCursor` och `setFullscreen` som nakna fönsteranrop
 //
 // KANONISK form (writerns): komponenterna står SIST i regionen — nodordningen
 // är inbyggda, adopt-ordningen och sedan de icke-adopterade.

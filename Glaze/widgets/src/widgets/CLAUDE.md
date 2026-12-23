@@ -238,7 +238,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   hördes aldrig — dock_gate V2). STÅENDE HANDTAG ritar ikonen överst och titeln vriden. FLYTANDE:
   `panelFloatingChanged`/`barFloatingChanged` (tillståndet först),
   `syncFloats` i svansen (ett hinder väntar utan logg),
-  `floatingItemDestroyed` (ett dött objekt släpps NU), `pruneModel`,
+  `floatingItemDestroyed` (ett dött objekt släpps NU), `removePanel` (ute ur modellen nu, ur trädet i svansen — `removals_`), `pruneModel`,
   `applyTool` som också dockar ett flytande fält, destruktorn utan
   barnvandring, och det LEVANDE DRAGET (`carry_` — fall A med värdens capture,
   fall B i objektets fönster, ETT `onChange` per drag, avbrottet
@@ -246,7 +246,9 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   vid släppet). De tre dragen (rubriken, greppet, det flytande fältets rubrik)
   går genom `carryStep(objekt, x, y)` (börja eller flytta, källan = objektets
   fönster just nu) och `carryRelease` — panel och fält kan inte glida isär.
-  Grind: `dock_gate`, tooltip_gate 20–24.
+  UTAN HUVUDYTA (`setShowCenter(false)`): `dropAt` prövar tom yta, `dockEdgeZone` och sedan rutan (en kant = `Drop::Kind::Split`),
+  `showsChild` säger att huvudytans barn inte visas medan en panel täcker, och `focusNextPanel` är Ctrl+Tab. På Wayland `startAppDrag` (../dock/).
+  Grind: `dock_gate`, `dock_fill_gate`, tooltip_gate 20–24.
 - **`tab_control.cpp`** / **`tab_page.cpp`** — FLIKARNA (post 19). Geometrin är EN sanning i logiska px som
   tar ytan som argument: `stripRect` (flikraden, `tabHeaderH`), `frameRect` (visningsytan), `pageRect` (den
   minus `panelInset`) och `tabRects`, som FLIKRADEN räknar (`../tab_row.h`, delad med TabStrip: naturalbredd,
@@ -771,7 +773,7 @@ avslutar med `return Widget::setTextToken(key, value);` (`tooltip_gate`).
   färgplätt mitt i namnlisten; bar.cpp och den här filen är ETT paket.
   TRAFIKLJUSEN ritas likadant i alla tre — de speglar en macOS-KONVENTION,
   och en gul ring betyder inte "minimera".
-- **`menu_bar.cpp`** — MENYRADEN (MENYER, snittet `cut` och ⋯ med speglade menyer i namnlisten): ytan är Bars (`Bar::draw` →
+- **`menu_bar.cpp`** — MENYRADEN (MENYER, snittet `cut` och ⋯ med speglade menyer i namnlisten; appens barn i högerkanten, `placeChild`, och deras bredd räknas in i snittet): ytan är Bars (`Bar::draw` →
   `fillBody`/`innerEdge` — menyraden är samma sorts remsa som topplisten och
   statusraden och ska se ut så), rubrikerna ritas här. TITLARNA ÄR DATA och
   inte barn, så `titleRect` är EN sanning som ritningen och hit-testen

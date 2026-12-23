@@ -34,6 +34,7 @@
 #include "../display_util.h"
 #include "../frame_margin.h"
 #include "../icon_util.h"
+#include "gfx/drop.h"
 #include "gfx/null_renderer.h"
 #include "gfx/platform.h"
 #include "linux_backend.h"
@@ -686,6 +687,29 @@ std::vector<ScreenInfo> screens()
     return d ? d->placementScreens() : std::vector<ScreenInfo>{};
 }
 
+bool beginAppDrag(Window& from, Window* carried, float gripX, float gripY)
+{
+    LinuxDisplay* d = LinuxDisplay::current();
+    LinuxWindow*  w = unwrapWindow(&from);
+    return d && w &&
+           d->beginAppDrag(*w, carried ? unwrapWindow(carried) : nullptr, gripX,
+                           gripY);
+}
+
+void carryInAppDrag(Window& w, float gripX, float gripY)
+{
+    LinuxDisplay* d     = LinuxDisplay::current();
+    LinuxWindow*  inner = unwrapWindow(&w);
+    if (d && inner)
+        d->carryInAppDrag(*inner, gripX, gripY);
+}
+
+bool appDragCarriesWindows()
+{
+    const LinuxDisplay* d = LinuxDisplay::current();
+    return d && d->appDragCarriesWindows();
+}
+
 void setClipboardText(const std::string& utf8)
 {
     if (LinuxDisplay* d = LinuxDisplay::current())
@@ -1080,7 +1104,7 @@ void LinuxWindow::renderFrame()
 
 void LinuxWindow::drawChrome()
 {
-    if (chrome_ != Chrome::Custom || maximized())
+    if (chrome_ != Chrome::Custom || maximized() || fullscreen())
         return;
     // Bara den tunna ramen — TopBar-widgeten ritar captionen.
     // Är fönstret RUNDAT måste ramen följa hörnen, annars ligger en
@@ -1242,6 +1266,8 @@ public:
     void  minimize() override {}
     void  maximize() override {}
     void  restore() override {}
+    void  setFullscreen(bool) override {}
+    bool  fullscreen() const override { return false; }
     void  setSize(int w, int h) override
     {
         if (windowId_ == 0 || w <= 0 || h <= 0)
@@ -1547,6 +1573,12 @@ public:
         if (inner_)
             inner_->restore();
     }
+    void setFullscreen(bool on) override
+    {
+        if (inner_)
+            inner_->setFullscreen(on);
+    }
+    bool fullscreen() const override { return inner_ && inner_->fullscreen(); }
     bool takeDirty() override { return inner_ && inner_->takeDirty(); }
     bool retainedValid() const override
     {

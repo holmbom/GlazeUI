@@ -808,6 +808,9 @@ tre-fils-modellen och de hårda reglerna.
   dubbelklick på rubriken eller ▾ ▸ Docka dockar den vid högerkanten, och
   Visa ▸ Bevakning (`activate()`) lyfter fönstret.
   roundtrip_gate läser den byte-identiskt och med spar-policyn.
+- **`terminals_window.h/.cpp`** — **`demo --terminals`**, HANDKODAT: `DockHost` utan
+  huvudyta med en terminal per panel. Tre layouter ur menyn, delning med menyn eller
+  ett drag, layouten sparad i en fil, helskärm med glyfen i namnlisten och F11.
 - **`main.cpp`** — `StartWindow win; return win.run();` (App-singletonen
   skapas lat); argumenten väljer galleriet eller systemfältsappen (nedan).
   Vanlig `main` på alla plattformar (WIN32-subsystem: MinGW:s runtime slussar
@@ -821,7 +824,7 @@ tre-fils-modellen och de hårda reglerna.
   START, bara ikonen syns (en autostart). Utan systemfält ignoreras båda, för
   en dold app utan ikon går inte att nå. `timeout 3 ./demo --tray --hidden`
   ska ge 124: pumpen lever med fönstret dolt. **`demo --window-lab`** öppnar
-  fönsterlabbet, **`demo --dock`** dockningen, **`demo --tables`** tabellernas
+  fönsterlabbet, **`demo --dock`** dockningen, **`demo --terminals`** de delade terminalerna, **`demo --tables`** tabellernas
   provbänk, och **`demo --splash`** visar
   splashen FÖRST (dess `run()`
   återvänder när timern stängt den) och fortsätter sedan med det fönster de
@@ -922,7 +925,7 @@ Erik E9: *"demot ska ha all text som ändras … appen ska ju demo:a vad som
   modersmålstalare) och 2010–2019 (REQ9_INMATNING —
   grupp 27:s lägen och vändningar och listans tooltip) och 2020–2039 (2020–2034
   de typade cellerna — grupp 18:s lagerlista och grupp 14:s rubriktooltip; lagrens
-  namn 1483–1486 och "Ta bort" återanvänds; nb och fi utan modersmålstalare), alla
+  namn 1483–1486 och "Ta bort" återanvänds; nb och fi utan modersmålstalare) och 2140–2155 (`terminals_window`; nb och fi utan modersmålstalare), alla
   fyra språken KOMPLETTA. Packas till den committade
   `apps/demo/language.bin`, som CMake kopierar till körplatsen precis som
   `assets.bin`, och `main.cpp` laddar den med `glaze::loadLanguage()`.

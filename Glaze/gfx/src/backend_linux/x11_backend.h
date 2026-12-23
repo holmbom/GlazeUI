@@ -141,6 +141,7 @@ public:
     Atom aWmProtocols_, aWmDelete_, aNetWmName_, aUtf8_, aNetWmState_,
         aNetWmStateMaxV_, aNetWmStateMaxH_, aNetWmStateAbove_,
         aNetWmStateHidden_,   // minimerat
+        aNetWmStateFullscreen_,
         aNetWmStateSkipTaskbar_,
         aNetMoveResize_, aNetWorkarea_,
         aMotifHints_, aNetWmWindowType_, aNetWmTypeUtility_,
@@ -294,12 +295,14 @@ public:
     // och ownResizes_-mekanik som Xft.dpi-bytet — eventet köas i
     // onConfigure efter renderer-resizen (aldrig före).
     void userScaleChanged() override { onUiScaleChanged(); }
-    bool  maximized() const override { return maximized_; }
+    bool  maximized() const override { return maxUnder_.value_or(maximized_); }
     // FÖNSTRETS GEOMETRI — se x11_window.cpp.
     WindowPlacement placement() const override;
     void  minimize() override;
     void  maximize() override;
     void  restore() override;
+    void  setFullscreen(bool on) override;
+    bool  fullscreen() const override { return fullscreen_; }
 
     void setSize(int w, int h) override;       // logiska px (fasadändringen)
     void setSizeLimits(int minW, int minH, int maxW,
@@ -340,7 +343,7 @@ public:
     void onCursorRole(HitRole role);
     void onConfigure(int w, int h);
     void onPropertyNetWmState();
-    void maximizedChanged(bool m);
+    void stateChanged(bool maxed, bool full);
 
     // SKÄRMENS mm: crtc:n fönstrets MITT står på, ur
     // displayens lista. Mäts vid init, när fönstret flyttats eller
@@ -366,11 +369,16 @@ protected:
 
 private:
     void setNetWmState(bool add, Atom a1, Atom a2);
-    // Läser _NET_WM_STATE EN gång och plockar ut de tre tillstånd vi bryr
-    // oss om. Skilt från frågorna för att en PropertyNotify ska kosta ETT
-    // serveranrop och inte tre.
-    void readNetWmState(bool& maxed, bool& above, bool& hidden) const;
-    bool queryMaximized() const;
+    // Läser _NET_WM_STATE EN gång: en PropertyNotify ska kosta ETT serveranrop.
+    struct NetWmState {
+        bool maxed = false, above = false, hidden = false, full = false;
+    };
+    NetWmState readNetWmState() const;
+    // Läget på ett DOLT fönster: vårt eget, tills `setVisible` skriver det.
+    void setHiddenState(bool maxed, bool full);
+    // WM:en äger storleken maximerat och i helskärm: våra egna mått lagras och
+    // gäller när läget lämnas.
+    bool wmSized() const { return maximized_ || fullscreen_; }
     void applyTopmost();   // _NET_WM_STATE_ABOVE ur `requestedTopmost_`
     // _NET_WM_STATE på ett OMAPPAT fönster (EWMH: där skriver klienten
     // propertyn själv): läs listan, lägg till eller ta bort `a`, skriv
@@ -561,6 +569,11 @@ private:
 
     bool visible_   = true;
     bool maximized_ = false;
+    bool fullscreen_ = false;
+    // Helskärm är BEGÄRD: storleksgränserna är då lyfta, för WM:en nekar ett
+    // fönster som inte får bli så stort.
+    bool fullscreenAsked_ = false;
+    bool transient_ = false;          // fönstret har en ägare
     bool overrideRedirect_ = false;   // popups
 
     DisplayMetrics metrics_;   // skärmens mm (measureDisplay)

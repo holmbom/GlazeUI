@@ -224,6 +224,7 @@
 #include <vector>
 
 #include <gfx/null_renderer.h>
+#include <gfx/platform.h>
 
 #include <glaze/glaze.h>
 #ifdef GLAZE_PREVIEW_TERMINAL
@@ -1667,6 +1668,8 @@ void fallKomponenter()
     check(w.windowState() == gfx::WindowState::Maximized,
           "komponenter: setWindowState(Maximized) lagras som begäran");
     check(w.useWaitCursor(), "komponenter: setUseWaitCursor(true) lagras");
+    check(w.isFullscreen() && w.geometry().fullscreen,
+          "komponenter: setFullscreen(true) lagras som begäran");
     const glaze::WindowGeometry g = w.geometry();
     check(g.hasPosition && g.x == 120 && g.y == 80 && g.width == 360 &&
               g.height == 240,
@@ -2436,6 +2439,7 @@ const Vantad kVantadMatris[] = {
     {"glaze::DockPanel",     "img",           false},
     {"glaze::DockPanel",     "headerSide",    false},
     {"glaze::DockHost",      "layout",        false},
+    {"glaze::DockHost",      "showCenter",    false},
     // FLIKARNA: sidans rubrik, flikkontrollens val och dess
     // stängknappar — alla exakta. Sidan ärver Panels clip/border (oraklet
     // nedan), flikkontrollen gör det inte.
@@ -3228,6 +3232,62 @@ void fallDelare()
           "delare: ärver INTE Panels border-sättare", "");
 }
 
+// RUTOR SOM DELAS och värden utan huvudyta: `splitPanel` med identifierare som
+// `dockPanel`, och `showCenter` som setter-fält.
+void fallDelning()
+{
+    auto h = build("glaze::DockHost", {{"showCenter", "false"}});
+    auto* host = h ? dynamic_cast<glaze::DockHost*>(h.get()) : nullptr;
+    check(host && !host->showsCenter(),
+          "delning: setShowCenter(false) når värden", "");
+    if (!host)
+        return;
+    const char* o = "preview_gate";
+    for (const char* namn : {"a", "b", "c"})
+        host->add<glaze::DockPanel>(namn)->name = namn;
+    check(bld::applyCall(*host, {"splitPanel", "b, a, glaze::Dock::Right"}, o) &&
+              bld::applyCall(*host, {"splitPanel", "c, b, glaze::Dock::Bottom"},
+                             o),
+          "delning: splitPanel(p, mål, kant) utförs", "");
+    const std::string delad = host->layout();
+    check(delad == "v2;s=left;d=1,2;c=1;p=a,1,0,1,0,0,0;d=1,2;c=1;"
+                   "p=b,1,0,1,0,0,0;c=1;p=c,1,0,1,0,0,0",
+          "delning: layouten bär delningen", delad);
+    check(!bld::applyCall(*host, {"splitPanel", "a, glaze::Dock::Right"}, o) &&
+              !bld::applyCall(*host, {"splitPanel", "a, okand, glaze::Dock::Top"},
+                              o) &&
+              !bld::applyCall(*host, {"splitPanel", "a, b, glaze::Align::Left"},
+                              o) &&
+              !bld::applyCall(*host, {"removePanel", "a"}, o) &&
+              host->layout() == delad,
+          "delning: fel antal, okänt barn, fel prefix och removePanel är "
+          "opaka, ingenting ändras",
+          host->layout());
+    bld::applyProp(*host, {"showCenter", "true"}, o);
+    check(host->showsCenter(), "delning: setShowCenter(true) når värden", "");
+
+    // TRÄDBYGGAREN dockar i appens ordning: `dock` och `showCenter` gäller
+    // redan vid adoptionen, så b fylls över c och blir ingen egen kolumn.
+    bld::WindowModel m;
+    m.className = "Ordning";
+    m.appendNode("glaze::DockHost", "vard");
+    m.setAdoption("vard", "");
+    for (const auto& [namn, kant] :
+         {std::pair{"a", "Left"}, std::pair{"b", "Top"}, std::pair{"c", "Left"}}) {
+        m.appendNode("glaze::DockPanel", namn);
+        m.setAdoption(namn, "vard");
+        m.setProp(namn, "dock", std::string("glaze::Dock::") + kant);
+    }
+    m.setProp("vard", "showCenter", "false");
+    glaze::AppWindow                  w("ordning", 600, 400);
+    const std::vector<glaze::Widget*> perNod = bld::buildWindowTree(w, m, o);
+    auto* v = dynamic_cast<glaze::DockHost*>(perNod.empty() ? nullptr : perNod[0]);
+    check(v && v->layout() == "v2;s=left;c=1;p=a,1,0,1,0,0,0;s=top;c=1;"
+                              "p=b,1,0,1,0,0,0;s=left;c=1;p=c,1,0,1,0,0,0",
+          "delning: trädbyggaren dockar i adoptionens ordning",
+          v ? v->layout() : "");
+}
+
 // ================================================== DOCKNINGEN
 //
 // Panelens egna fält och värdens LAYOUTSTRÄNG ska nå widgetarna i den form
@@ -3403,7 +3463,7 @@ void fallDockning()
     check(host->layout() == läge,
           "dockning: platsen ensam ändrar inte layouten (panelen flyter inte)",
           host->layout());
-    const bool        pos   = glaze::DockHost::isFloatDragSupported();
+    const bool        pos   = !gfx::screens().empty();
     const std::string flyt1 = "v2;s=top;c=1;p=b,1,0,1,0,0,80;f=a," +
                               std::string(pos ? "40,-20" : "-,-") +
                               ",300,200.5,0,bottom,150,0";
@@ -3534,7 +3594,7 @@ void fallVerktygsfaltFlytande()
           host->layout());
 
     // DET FLYTANDE LÄGET — utfört, utan fönster.
-    const bool        pos   = glaze::DockHost::isFloatDragSupported();
+    const bool        pos   = !gfx::screens().empty();
     const std::string plats = pos ? "500,-80.5" : "-,-";
     bld::applyProp(*b, {"floating", "true"}, o);
     check(b->isFloating() && b->parent() == host &&
@@ -8522,10 +8582,10 @@ void fallCallsDockning()
         return;
     // Det flytande fältet står som `ft=` sist — platsen
     // `-` där fönster saknar skärmposition (headless, Wayland).
-    const bool pos = glaze::DockHost::isFloatDragSupported();
+    const bool pos = !gfx::screens().empty();
     check(host->layout() ==
               "v2;s=left;c=0.5;p=utforskare,1,0,1,0,240,0;p=sok,0,0,1,0,0,0;"
-              "c=0.5;p=egenskaper,1,1,0,0,0,0;t=verktygsrad,left,0,0,0;"
+              "c=0.5;p=egenskaper,1,1,0,0,240,0;t=verktygsrad,left,0,0,0;"
               "ft=flytrad," +
                   std::string(pos ? "500,80" : "-,-") + ",0,top,0",
           "calls-dockning: dockPanel och activate utfördes — flikgrupp + "
@@ -9857,6 +9917,7 @@ int main(int argc, char** argv)
     fallTalfalt();
     fallDelare();
     fallDockning();
+    fallDelning();
     fallVerktygsfaltFlytande();
     fallTrad();
     fallTooltip();

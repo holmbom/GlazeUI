@@ -715,10 +715,9 @@ struct Style {
     float toolArrowW;       // rullgardinspilens yta på en verktygsknapp
     float toolArrowGlyph;   // pilens tecken — bredden, centrerad (`toolArrowGlyphH`)
     float dockDropShare;    // ett rubrikdrag över en panel: den ANDEL (0–1)
-                            // av cellens höjd som är den övre och nedre zonen,
-                            // och som HÖGST av bredden är en sidozon
-                            // (`dockDropZone` är dess räckvidd) — mitten är en
-                            // flik. Ett BETEENDEMÅTT, `treeDropEdge`s syskon
+                            // av cellens bredd och höjd som är en kantzon —
+                            // mitten är en flik. Ett BETEENDEMÅTT,
+                            // `treeDropEdge`s syskon
 
     // ---- FÄRGVÄLJAREN, DATUMVÄLJAREN OCH STATUSRADEN — ETT block:
     // färgväljarens rutmönster bakom en genomskinlig färg, datumväljarens
@@ -905,6 +904,8 @@ struct Style {
     bool  dockButtonsOnHover;   // rubrikknapparna syns bara när pekaren står
                                 // över panelen, ett tryck pågår eller menyn är
                                 // öppen
+    float dockEdgeZone;   // utan huvudyta: så nära ytans kant att ett släpp ger
+                          // en remsa längs hela kanten — ett BETEENDEMÅTT
 };
 
 // KONTROLLHÖJDEN — EN regel för varje kontroll som är en textrad med luft

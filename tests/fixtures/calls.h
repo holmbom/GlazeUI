@@ -316,7 +316,8 @@
 //               `setClosable`, `setCollapsed`, `setImg(glaze::img(…))`), min/max
 //               som anrop med två mått och de RÅA `width`/`dock` — och EFTER
 //               trädbygget värdens `dockPanel` i båda formerna (panel + kant,
-//               och panel + mål + var) med panelerna som IDENTIFIERARE, och
+//               och panel + mål + var) och `splitPanel` med panelerna som
+//               IDENTIFIERARE, `setShowCenter`, och
 //               `utforskare.activate()`. Raderna står efter `adopt` med flit:
 //               appen kör källordning, och `dockPanel` gäller barn. Sluttillståndet
 //               (en flikgrupp utforskare/sok med en stapel egenskaper under,

@@ -495,8 +495,9 @@ int main()
             ok(dk.size() == 3 && dk[0]->name == "dockPanel" &&
                    dk[0]->value == "utforskare, glaze::Dock::Left" &&
                    dk[1]->value == "sok, utforskare, glaze::Dock::Fill" &&
+                   dk[2]->name == "splitPanel" &&
                    dk[2]->value == "egenskaper, utforskare, glaze::Dock::Bottom",
-               "calls: dock1.dockPanel i båda formerna, ordagrant (" +
+               "calls: dock1.dockPanel i båda formerna och splitPanel, ordagrant (" +
                    std::to_string(dk.size()) + " anrop)");
             const auto ut = anropen(r.model, "utforskare");
             ok(ut.size() == 4 && ut[0]->name == "setMinimumSize" &&
@@ -1927,12 +1928,14 @@ int main()
             const bld::Stmt* start = m.lastWindowCall("setStartPosition");
             const bld::Stmt* läge  = m.lastWindowCall("setWindowState");
             const bld::Stmt* vänta = m.lastWindowCall("setUseWaitCursor");
+            const bld::Stmt* hel   = m.lastWindowCall("setFullscreen");
             ok(krom && krom->value == "gfx::Chrome::None" && plats &&
                    plats->value == "120, 80" && start &&
                    start->value == "glaze::StartPosition::CenterOwner" &&
                    läge && läge->value == "gfx::WindowState::Maximized" &&
-                   vänta && vänta->value == "true",
-               "komponenter: fönstrets fem nya anrop är nakna fönsteranrop");
+                   vänta && vänta->value == "true" && hel &&
+                   hel->value == "true",
+               "komponenter: fönstrets sex anrop är nakna fönsteranrop");
 
             // HANDLERNS DEKLARATION OCH STUB följer sendern — det är dem
             // GlazeBuilder appendar i användarens filer.

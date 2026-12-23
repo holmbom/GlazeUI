@@ -21,6 +21,23 @@ versionen sätts.
 
 ## Nästa
 
+## 0.18.0
+
+- **New** — `DockHost` utan fast huvudyta: `setShowCenter(false)` låter panelerna fylla hela värden. Varje delning ger hälften, rutorna följer fönstrets storlek, och det som står i huvudytan visas bara när ingen panel är öppen.
+- **New** — `DockHost::splitPanel(p, mål, kant)`: dela en ruta utan att röra grannarna, också en redan delad. `removePanel(p)` tar bort en panel för gott, också ur dess egna händelser. Layoutsträngen bär delningen (`d=`) och andelen (`s=kant,andel`); gamla strängar läses som förut.
+- **New** — Helskärm: `AppWindow::setFullscreen`/`isFullscreen`, `gfx::EventType::WindowFullscreenChanged` och `WindowGeometry::fullscreen`. Ingen tangent och ingen knapp ingår — appen kopplar sin egen.
+- **New** — Wayland: flytande paneler, flikar och verktygsfält dras loss och dockas med musen (`xdg-toplevel-drag`: GNOME, KDE), och ett flytande fönster har ingen namnlist.
+- **New** — Terminalen bryter om historiken och skärmen när bredden ändras (inte på Windows, där ConPTY äger radbrytningen).
+- **New** — Appens widgets i menyraden (`menuBar.adopt(knapp)`) står i högerkanten, också i namnlisten.
+- **New** — `demo --terminals`: terminaler i delbara rutor, tre färdiga layouter, sparad layout och helskärm.
+- **Fix** — Ett släpp på en panels sida räknas i en tredjedel av sidan, i stället för högst 48 px från kanten.
+- **Fix** — Terminalen: skalets inmatningsrad blir inte trasig när storleken ändras. Programmet får bara slutmåttet, aldrig mindre än 20 × 4 tecken.
+- **Fix** — Wayland: skrivbordets eget kortkommando för helskärm skriver inte längre över fönstrets storlek, och namnlisten döljs.
+- **Fix** — Linux: `clientSize()` i ett fönster som startar maximerat svarar med den verkliga ytan.
+- **Fix** — Windows: `maximize()` på ett dolt fönster visar det inte.
+- **Fix** — En statusrad som visas, ett stilbyte eller `setContentSize` i ett maximerat fönster ändrar inte längre storleken det återställs till, och krymper inte det maximerade fönstret på Windows och macOS.
+- **Fix** — Previewn dockar paneler i samma ordning som appen när de har olika kanter.
+
 ## 0.17.1
 
 - **Fix** — Wayland: appen avslutas när kompositören försvinner (utloggning, krasch) i stället för att snurra och fylla loggen. Fönstren får `onClose` med `AppQuit`, och ett veto gäller inte då.

@@ -80,7 +80,8 @@ bool previewShown(const glaze::Widget& w, const glaze::Widget& root)
     for (const glaze::Widget* x = &w; x && x != &root; x = x->parent()) {
         if (!x->isVisible())
             return false;
-        if (x->parent() && !x->parent()->showsChildren())
+        if (x->parent() &&
+            (!x->parent()->showsChildren() || !x->parent()->showsChild(*x)))
             return false;
     }
     return true;

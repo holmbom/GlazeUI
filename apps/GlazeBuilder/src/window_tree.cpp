@@ -86,6 +86,7 @@ std::vector<glaze::Widget*> buildWindowTree(glaze::AppWindow&  win,
                          "byggd — hamnar i roten",
                          origin, n.id.c_str(), pid.c_str());
         }
+        applyBeforeAdopt(*w, m, n.id, origin);
         byNode[i] = parent->adopt(std::move(w));
     }
 

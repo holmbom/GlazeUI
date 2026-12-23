@@ -18,7 +18,16 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
 - **`dock_model.h` / `dock_model.cpp`** — STRUKTUREN och GEOMETRIN (E1;
   banden E4b, overlayn och glidningen E2).
   - `detail::DockModel`: remsor i skärordning (yttersta först), en remsa =
-    en kant och celler LÄNGS kanten, en cell = flikar + aktiv + vikt.
+    en kant och celler LÄNGS kanten, en cell = flikar + aktiv + vikt — eller en
+    DELNING: `parts` (minst två celler TVÄRS gruppen, i sin tur delbara;
+    riktningen växlar per nivå och lagras inte, `eachLeaf` är enda vägen genom
+    dem, `prune` slår ihop en delning med en del kvar). `splitOn` delar just
+    målets ruta (högst `kMaxSplitDepth`), medan `dockOn` tvärs ger en remsa över
+    hela längden. `groupOf(a, b)` är gruppen vars skikt ligger mellan två paneler.
+    UTAN HUVUDYTA (`center` false) är den innersta synliga remsan FYLLAREN — den
+    tar allt som är kvar — och en annan tar `share` av det som återstår när den
+    skärs (0 = hälften) eller panelernas satta mått; det innanför behåller sina
+    golv (`Strip::inner`). `DockGeometry::center` är tom medan en panel visas.
     Operationerna `add` (adopt-regeln: innersta remsa), `remove`,
     `dockAtEdge` (ytterst), `dockOn` (Fill = flik; längs remsan = ny cell
     bredvid, målets vikt delas lika; tvärs = ny remsa direkt utanför eller
@@ -78,7 +87,9 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
   `fill`/`none`) och panelens bredd/höjd; `ft=` de FLYTANDE verktygsfälten
   sedan DOCKNING_DRAG — sex fält: fönstrets x, y eller `-`, dold, och
   minnet `dock` (dock-ordet, också `fill`/`none`) och `band`, skrivna sist
-  i namnordning; versionen förblir `v2`).
+  i namnordning; `d=vikt,antal` en DELAD cell vars delar är de följande cellerna, och andelen i
+  `s=kant,andel` bara utan huvudyta och när den inte är hälften; versionen
+  förblir `v2`).
   - `detail::parseLayout(s, spec, fel)` är REN STD och ger en `LayoutSpec`
     med NAMN. Atomisk: hela strängen tolkas innan något returneras.
   - `DockHost::layout()` och `DockHost::setLayout()` är värdens MEDLEMMAR
@@ -112,8 +123,8 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
     `itemPressLost` (REQ2_INMATNING — som också släcker den gamla vägens
     platshållare, `toolDrag_`/`toolDrop_`).
   - `DockFloatWindow` — två konstruktorer (panel, fält) och en `setUp()`:
-    `Chrome::Custom` med namnlist och programikon DOLDA där fönster har
-    skärmposition (annars, på Wayland, syns namnlisten som flytthandtag),
+    `Chrome::Custom` med namnlist och programikon DOLDA (objektets rubrik är
+    titelraden),
     ingen min/max-knapp, ingen knapp i aktivitetsfältet. `open(ägare)` —
     PANELEN: innehållsytan och platsen ur `floatingBounds` genom 78:s API i
     LOGISKA px, gränserna ur panelens min/max i innehållsmått, allt mätt i
@@ -360,9 +371,19 @@ en `unique_ptr` till en framåtdeklarerad typ. Del av GlazeUI — se
   av ett objekt som bars i sitt fönster) lämnar objektet flytande där det
   står och POSTAR `onChange` (`postEvent`). Ett objekt som dör mitt i draget släpper sitt
   livstecken först (under destruktorn lever det ännu), så slutet varken
-  skriver i det eller ger det ett `onChange`. DEN GAMLA VÄGEN (L10 — Wayland,
+  skriver i det eller ger det ett `onChange`. DEN GAMLA VÄGEN (L10 —
   headless, `setFloatable(false)`, en offscreen-värd): platshållaren medan
   objektet står kvar; ett flytande objekt har där inget mål.
+- **PÅ WAYLAND BÄR KOMPOSITÖREN DRAGET** (`DockHost::startAppDrag`,
+  `appDragEvent`): fönster saknar position, så trycket blir ett OS-drag
+  (`detail::beginAppDrag`, gfx/drop.h) med objektets fönster fäst, och värden får
+  `EventType::AppDrag` (Over/Leave/Drop/End) med pekaren i SIN klientyta.
+  Fönstret fästs när det laddats (`floatLoaded`), efter att draget börjat —
+  annars flyttar Mutter det inte. `forgetPanel`/`forgetBar` rör inte draget
+  (`appDragging_`, livstecknet `appDragLife_`). Utan `xdg-toplevel-drag` flyttar
+  kompositören ett flytande fönster (`xdg_toplevel.move`) och värden får bara End.
+  `windowsHavePosition()` är frågan om skärmpositioner; `isFloatDragSupported()`
+  om ett levande drag.
 - **KNAPPNÅLEN ÄR EN FLAGGA PÅ PANELEN, inte en plats i strukturen** (E2,
   D4): en onålad panel står kvar i sin cell — `docksOpen` släpper den bara ur
   layouten — så knappnålen i overlayn lägger tillbaka den exakt där den

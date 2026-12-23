@@ -681,6 +681,7 @@ Allt här ritar/pratar via **gfx-fasaden** (`gfx::Renderer`, `gfx::Event`,
   och kan inte `unadopt`:as); `showOwned` tillämpar `nextChrome_` före
   innehållsstorleken, räknar startplatsen (`startPlacementFor` — ägarytan bara
   för en öppen, synlig, inte minimerad ägare) och sätter `desc.startState`.
+  **HELSKÄRMEN**: `syncFullscreen` (före varje bild och vid händelsen, FÖRE appens krok) döljer namnlisten och minns den i `topBarBefore_`; `fullscreenHold_` håller storleksbegäran still tills `fullscreenChanged` tagit normalrutan ur `placement()`; `osOwnsSize()` är frågan "maximerat eller helskärm". Ett fönster som startar så läser sin yta i `revealHidden` — den första configuren ger ingen storlekshändelse. Grind: `fullscreen_gate`.
   **`onResize`** (REQ3_LAYOUT_FONSTER B4 — kontraktet i widget.h):
   UPPTÄCKTEN är `noteSize(w, box, skala)` i ritvandringarna direkt efter
   `resolve` (storleken finns bara där — ingen sidoeffekt i `resolve`, ingen

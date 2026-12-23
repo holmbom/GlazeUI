@@ -300,6 +300,10 @@ DISPLAY → surfacelös headless).
   hoppar. **Skalor:** heltalsfallbacken tar max av FÖNSTRETS outputs
   (`wl_surface.enter/leave` → `surfaceOutputs_`; `global_remove` städar —
   blandad DPI), fractional-scale vinner där det finns.
+  **HELSKÄRMEN**: Wayland `set_fullscreen`/`unset_fullscreen`, X11
+  `_NET_WM_STATE_FULLSCREEN` (gränserna i `WM_NORMAL_HINTS` lyfts först); en ny
+  storlek committas aldrig förrän dess buffert finns (`layoutPending_`,
+  `mayCommit`) — Mutter behåller annars det gamla måttet; `maxUnder_` i ../CLAUDE.md.
   **STARTLÄGET OCH PLATSEN**: init gör `xdg_toplevel_set_maximized` FÖRE det
   initiala committet, också för ett dolt fönster, så `onLoad` ser storleken;
   Minimized loggas en gång och startar normalt (xdg-shell kan
@@ -534,6 +538,12 @@ värdena läses vid släppet.
   en leave efter ett drop sväljs (`dndDropped_`). Ett nytt enter avslutar ett
   gammalt besök, `windowDestroyed` nollar fönstret, dtorn river offret.
   Punkten genom `clientX/Y` (marginalen), modifierarna `mods_`.
+- **APPENS EGET FÖNSTER I ETT DRAG** (`beginAppDrag`, `wayland_drop.cpp`): en egen
+  datakälla med `xdg_toplevel_drag_manager_v1` (utdatan i `protocols/`), fönstret
+  fäst med greppet (`attachAppDrag`, också i `createRole` för ett som ännu saknar
+  roll) EFTER `start_drag` — Mutter flyttar inte ett fönster fäst före. Vår egen
+  offer blir `AppDrag`-händelser och aldrig ett släpp från ett annat program. Utan
+  protokollet `xdg_toplevel.move`, och bara End. X11 behöver inget (`false`).
 - **X11** (`x11_drop.cpp`): XDND version 5 — `XdndAware` sätts i
   `X11Window::init`, `ClientMessage` går först till `xdndMessage`. XdndEnter
   läser typerna (tre i meddelandet eller källans `XdndTypeList`); den FÖRSTA

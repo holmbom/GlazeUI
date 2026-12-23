@@ -14,8 +14,15 @@
 //
 //     layout := "v2" ( ";" post )*
 //     post   := strip | cell | panel | float | tool | ftool
-//     strip  := "s=" kant
+//     strip  := "s=" kant [ "," tal ]          ; andelen av det som återstår,
+//                                              ; 0 < tal < 1 — bara utan
+//                                              ; huvudyta, och bara när den
+//                                              ; inte är hälften
 //     cell   := "c=" tal                       ; vikt, > 0 och ändlig
+//             | "d=" tal "," int               ; en DELAD cell: vikt och antal
+//                                              ; delar (>= 2). Delarna är de
+//                                              ; följande cellerna, som själva
+//                                              ; får vara delade
 //     panel  := "p=" namn "," f "," f "," f "," f "," tal "," tal
 //                   ; aktiv, infälld, nålad, stängd (f = 0|1),
 //                   ; bredd, höjd (logiska px, >= 0 och ändliga, 0 = AUTO)
@@ -42,7 +49,8 @@
 //
 // REGLERNA: `s=` öppnar en remsa, `c=` kräver en öppen remsa och `p=` en
 // öppen cell; `f=`, `t=` och `ft=` är KONTEXTFRIA och rör varken remsan eller
-// cellen. En remsa utan cell, en cell utan panel, en okänd tagg, fel
+// cellen. En delning med för få delar före nästa remsa eller slutet, eller
+// djupare än `kMaxSplitDepth`, en remsa utan cell, en cell utan panel, en okänd tagg, fel
 // fältantal, en flagga som inte är 0/1, ett tal som inte är ett ändligt tal
 // (eller en negativ storlek, en vikt <= 0), en plats där bara den ena
 // koordinaten är `-`, ett bandindex eller en plats som inte är ett heltal
@@ -99,10 +107,13 @@ struct LayoutPanelSpec {
 struct LayoutCellSpec {
     float                        weight = 1.0f;
     std::vector<LayoutPanelSpec> panels;
+    std::vector<LayoutCellSpec>  parts;       // en delad cell har inga paneler
+    int                          count = 0;   // `d=`: delarna som ska följa
 };
 
 struct LayoutStripSpec {
-    Dock                        edge = Dock::Left;
+    Dock                        edge  = Dock::Left;
+    float                       share = 0.0f;   // 0 = hälften
     std::vector<LayoutCellSpec> cells;
 };
 

@@ -706,6 +706,14 @@ void App::dispatch(const gfx::Event& e)
 {
     // Djupet läses av drophandlern (`externalDrag`).
     const AppCodeScope appensKod(dispatchDepth_);
+    if (e.type == gfx::EventType::AppDrag) {
+        const auto mottagare = appDrag_;   // en kopia: End nollar den
+        if (e.appDrag == gfx::AppDragStep::End)
+            appDrag_ = nullptr;
+        if (mottagare && !appDragLife_.expired())
+            mottagare(e);
+        return;
+    }
     if (AppWindow* win = findWindow(e.windowId)) {
         // Popup-fönster stängs när ett tryck landar någon annanstans
         // eller när fokus lämnar (klick-utanför för menyer-som-fönster).
@@ -947,6 +955,20 @@ void postFrameWorkFromThread(std::function<void()> fn)
         a->enqueue(a->frame_, std::move(fn));
 }
 
+bool beginAppDrag(AppWindow& from, AppWindow* buret, gfx::Pointf grepp,
+                  std::weak_ptr<char> liv,
+                  std::function<void(const gfx::Event&)> mottagare)
+{
+    if (!from.isOpen() ||
+        !gfx::beginAppDrag(from.window(), buret ? &buret->window() : nullptr,
+                           grepp.x, grepp.y))
+        return false;
+    App& a         = app();
+    a.appDrag_     = std::move(mottagare);
+    a.appDragLife_ = std::move(liv);
+    return true;
+}
+
 } // namespace detail
 
 // VÄGEN IN, för båda köerna. Sättaren gör två saker: lägger funktionen i
@@ -1134,7 +1156,8 @@ void App::executeClose(AppWindow* w)
         w->closedChrome_ = AppWindow::ChromeMeasures{st.barHeight, st.menuRowH,
                                                      st.statusBarH};
     }
-    if (w->closedGeometry_->state != gfx::WindowState::Normal &&
+    if ((w->closedGeometry_->state != gfx::WindowState::Normal ||
+         w->closedGeometry_->fullscreen) &&
         w->closedGeometry_->width > 0 && w->closedGeometry_->height > 0) {
         w->initW_ = w->closedGeometry_->width;
         w->initH_ = w->closedGeometry_->height;
@@ -1148,6 +1171,8 @@ void App::executeClose(AppWindow* w)
     // ännu är känd och fönstret öppet, så ägarens caret tänds igen.
     w->setKeysFromOwner(false);
     w->open_         = false;
+    w->setFullscreenChrome(false);   // ett nytt liv börjar med namnlisten
+    w->fullscreenHold_ = false;
     w->pendingClose_ = false;
     w->closeReason_  = CloseReason::UserClosing;   // nästa liv börjar om
     w->hidden_       = false;

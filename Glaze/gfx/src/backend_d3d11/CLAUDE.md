@@ -321,6 +321,12 @@ egen fil; backendarnas 3D-del hade inte rymts under 1000 rader).
   vridningen — EN sekvens. Pumptimern (PRIVAT id, frågas först i `WM_TIMER`,
   aldrig ett event) går bara under en interaktion (regel 1); `WM_INPUT` till
   DefWindowProc ALLTID. Detaljerna i headern; hårdvaran oprövad (TESTS.md).
+- **HELSKÄRMEN** (`d3d11_window.cpp`, BLINT): `enterFullscreen` tar bort ramen
+  (`setFrameless`) och `coverMonitor` lägger fönstret över `rcMonitor`, omprövat vid
+  WM_MOVE, WM_DISPLAYCHANGE och WM_DPICHANGED (`covering_` stoppar återinträdet);
+  `WS_MAXIMIZE` tas bort under tiden och `fullscreenMax_` minns läget, och
+  normalrutan spåras inte där. Ett läge ändrat medan fönstret är dolt väntar i
+  `hiddenState_` — `ShowWindow(SW_MAXIMIZE)` hade visat det.
 - **`d3d11_drop.h/.cpp`** — SLÄPPMÅLET per fönster (`D3dWindow::drop_`,
   `D3dTouchpad`s form: kopplat vid första visningen, lossat före
   `DestroyWindow`): OLE:s `IDropTarget` (`Mål`, referensräknat, `klipp()` först

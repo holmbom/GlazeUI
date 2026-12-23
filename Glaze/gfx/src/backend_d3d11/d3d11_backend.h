@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -946,6 +947,8 @@ public:
     void  minimize() override;
     void  maximize() override;
     void  restore() override;
+    void  setFullscreen(bool on) override;
+    bool  fullscreen() const override { return fullscreen_; }
 
     bool takeDirty() override
     {
@@ -1123,6 +1126,20 @@ private:
     WindowState  startState_ = WindowState::Normal;
     bool         firstShown_ = false;
     void         showFirst();
+    // Läget begärt medan fönstret är dolt (efter första visningen) — varje
+    // `ShowWindow` med ett läge hade visat det.
+    std::optional<WindowState> hiddenState_;
+    bool         stateWaits(WindowState st);
+
+    // HELSKÄRMEN, ovanpå läget (`fullscreenMax_` = maximerat under).
+    bool         fullscreen_      = false;
+    bool         fullscreenMax_   = false;
+    bool         startFullscreen_ = false;   // gäller vid första synligheten
+    bool         covering_        = false;   // SetWindowPos pågår
+    void         setFrameless(bool on);
+    void         enterFullscreen(bool maxedUnder);
+    void         leaveFullscreen();
+    void         coverMonitor(bool force);
 
     // PROGRAMIKONEN. Ramarna lagras (tvåfas: init tillämpar
     // dem före ShowWindow) och HICON:erna ägs HÄR: WM_SETICON kopierar inte,

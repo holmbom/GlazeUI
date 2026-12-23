@@ -12,6 +12,7 @@ void ComponentsFixture::initializeComponent()
     setStartPosition(glaze::StartPosition::CenterOwner);
     setWindowState(gfx::WindowState::Maximized);
     setUseWaitCursor(true);
+    setFullscreen(true);
 
     status.name = "status";
     status.setText("Väntar");

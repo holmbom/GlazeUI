@@ -375,6 +375,7 @@ void CallsFixture::initializeComponent()
     falt.setPlaceholderColor(std::nullopt);
 
     dock1.name = "dock1";
+    dock1.setShowCenter(true);
     dock1.x = 20;
     dock1.y = 420;
     dock1.width = 480;
@@ -637,7 +638,7 @@ void CallsFixture::initializeComponent()
 
     dock1.dockPanel(utforskare, glaze::Dock::Left);
     dock1.dockPanel(sok, utforskare, glaze::Dock::Fill);
-    dock1.dockPanel(egenskaper, utforskare, glaze::Dock::Bottom);
+    dock1.splitPanel(egenskaper, utforskare, glaze::Dock::Bottom);
 
     utforskare.activate();
 

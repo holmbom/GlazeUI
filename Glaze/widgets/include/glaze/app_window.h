@@ -107,6 +107,7 @@ struct WindowGeometry {
     int              width = 0, height = 0;
     gfx::WindowState state = gfx::WindowState::Normal;
     bool             hasPosition = false;   // false på Wayland och headless
+    bool             fullscreen  = false;   // rutan och läget är de UNDER
 };
 
 class AppWindow;
@@ -310,6 +311,22 @@ public:
     void maximize();
     void restore();
     bool isMaximized() const;
+
+    // HELSKÄRM — hela skärmen fönstret står på, utan namnlist, ram och runda
+    // hörn. Ramverket lägger inte till någon knapp och binder ingen tangent:
+    // appen kopplar sin egen, till exempel F11 i `event()`. Menyraden och
+    // statusraden står kvar som appen satt dem, och en menyrad i namnlisten får
+    // en egen rad. Före `show()` och i `onLoad` är det startläget.
+    //
+    // Helskärmen ligger OVANPÅ läget: `isMaximized()`, `windowState()` och
+    // `geometry()` svarar med läget och rutan under, `maximize()`/`restore()`
+    // byter dem, och en ny storlek gäller när helskärmen lämnas. Bytet är en
+    // begäran: `isFullscreen()` svarar med det som gäller, och
+    // `gfx::EventType::WindowFullscreenChanged` kommer i `event()` när det
+    // bytts — också när användaren gjorde det med skrivbordets egen genväg. En
+    // popup och ett offscreen-fönster blir aldrig helskärm.
+    void setFullscreen(bool on);
+    bool isFullscreen() const;
 
     // Statusraden är ett FÄLT (`statusBar`) och inte en lat metod: den
     // skapas med fönstret, adopteras i
@@ -1808,6 +1825,18 @@ private:
     void applyChrome(gfx::Chrome c);
     // Namnlistens synlighet är EN regel: Custom och inte transparent.
     void syncTopBar();
+    // HELSKÄRMEN: chromet efter OS-fönstrets läge — vid händelsen och före
+    // varje bild, för Windows och macOS ritar innan händelsen hunnit fram.
+    void syncFullscreen();
+    void setFullscreenChrome(bool on);
+    void fullscreenChanged();
+    // OS:et äger storleken: maximerat eller helskärm.
+    bool osOwnsSize() const;
+    bool startFullscreen_ = false;
+    // Namnlistens synlighet före helskärmen; tom = inte i helskärm.
+    std::optional<bool> topBarBefore_;
+    // Storleksbegäran står still från ingången tills utgången är klar.
+    bool fullscreenHold_ = false;
 
     std::unique_ptr<gfx::Window> win_;    // skapas i konstruktorn (fabriken)
     std::unique_ptr<gfx::Font>   font_;   // skapas i show() (hör till renderern)

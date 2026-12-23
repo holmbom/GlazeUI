@@ -31,6 +31,7 @@ add_executable(demo WIN32 MACOSX_BUNDLE
     src/login_window.cpp      # inloggningsrutan med gradient, `demo --login`
     src/icon_window.cpp       # appens egna glyfer, `demo --icons`
     src/tables_window.cpp     # tabellernas provbänk, `demo --tables`
+    src/terminals_window.cpp  # dockning utan huvudyta och helskärm, `demo --terminals`
 )
 target_link_libraries(demo PRIVATE glaze)
 # TERMINALEN — dockningsfönstrets flik "Terminal". Länkad

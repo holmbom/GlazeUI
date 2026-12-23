@@ -59,7 +59,7 @@ bool parseLength(const std::string& v, glaze::Length& ut);
 
 // Ett NAKET FÖNSTERANROP → fönstret: `setContentSize`,
 // `setMinimumSize`/`setMaximumSize`, `setControlBox`/`setMinimizeBox`/
-// `setMaximizeBox`, `setModal`/`setPopup`/`setTransparent`/`setTopmost`/
+// `setMaximizeBox`, `setModal`/`setPopup`/`setTransparent`/`setFullscreen`/`setTopmost`/
 // `setShowInTaskbar` — plus `setTitle`/`setClientSize`, ramen (`setChrome`),
 // startplatsen (`setStartPosition`, `setLocation`), startläget
 // (`setWindowState`) och väntepekaren (`setUseWaitCursor`); enum-argumenten
@@ -90,6 +90,13 @@ bool applyWindowCall(glaze::AppWindow& w, const Call& call,
 // glaze-render) ska köra satserna i KÄLLORDNING utan att var för sig
 // veta vilka satstyper som är widget-riktade.
 void applyStmt(glaze::Widget& w, const Stmt& s, const char* origin);
+
+// Det som avgör ett barns plats REDAN VID ADOPTIONEN: appen sätter fälten före
+// `adopt`, och dockningen lägger panelen efter dess `dock` och värdens
+// `showCenter`. Trädbyggarna kör den före adoptionen; satserna i källordning
+// kommer efteråt.
+void applyBeforeAdopt(glaze::Widget& w, const WindowModel& m,
+                      const std::string& id, const char* origin);
 
 // EN SATS → en ICKE-VISUELL MEDLEM: `glaze::Timer`,
 // `glaze::TrayIcon` eller en egen `glaze::Component`. Samma kontrakt som

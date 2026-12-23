@@ -1118,7 +1118,44 @@ static gfx::MouseButton otherButton(NSEvent* ev)
     if (owner_) {
         owner_->restoreOwnedAfterMinimize();
         gfx::pushSimple(owner_->id(), gfx::EventType::WindowRestored);
+        owner_->applyFullscreen();   // begärd medan det var i miniatyr
     }
+}
+
+- (void)windowWillEnterFullScreen:(NSNotification*)n
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::WillEnter);
+}
+
+- (void)windowDidEnterFullScreen:(NSNotification*)n
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::DidEnter);
+}
+
+- (void)windowWillExitFullScreen:(NSNotification*)n
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::WillExit);
+}
+
+- (void)windowDidExitFullScreen:(NSNotification*)n
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::DidExit);
+}
+
+- (void)windowDidFailToEnterFullScreen:(NSWindow*)window
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::EnterFailed);
+}
+
+- (void)windowDidFailToExitFullScreen:(NSWindow*)window
+{
+    if (owner_)
+        owner_->onFullscreen(gfx::MetalWindow::FullscreenStep::ExitFailed);
 }
 
 - (void)windowDidBecomeKey:(NSNotification*)n
@@ -1175,6 +1212,11 @@ bool MetalWindow::init(const WindowDesc& desc)
     // i `setVisible(true)`.
     startState_  = desc.startState;
     firstShown_  = false;
+    fullscreenWanted_ = desc.fullscreen && !desc.popupAnchorWindow;
+    fullscreen_       = false;
+    fullscreenMoving_ = false;
+    zoomUnder_        = false;
+    hideAfterExit_    = false;
     // DEN AKTIVA SPACEN: ett nytt NSWindow bär appens beteende orört.
     spaceMovePending_   = false;
     spaceRestoreQueued_ = false;
@@ -1426,6 +1468,9 @@ bool MetalWindow::init(const WindowDesc& desc)
                 ownerWin_ = ownerWin;
                 ownerWin->owned_.push_back(this);
             }
+            // Får synas i ägarens helskärm, som har en egen Space.
+            nsWindow_.collectionBehavior |=
+                NSWindowCollectionBehaviorFullScreenAuxiliary;
         }
 
         // Dolt fönster (glaze-render): hoppa orderFront helt — ytan och
@@ -1654,6 +1699,8 @@ void MetalWindow::shutdown()
         nsWindow_ = nil;
         view_     = nil;
         delegate_ = nil;
+        fullscreen_         = false;
+        fullscreenMoving_   = false;
         spaceMovePending_   = false;
         spaceRestoreQueued_ = false;
         trayReturnActivation();
@@ -1719,7 +1766,7 @@ void MetalWindow::setSize(int w, int h)
     // invarianten.
     logicalW_ = w;
     logicalH_ = h;
-    if (nsWindow_) {
+    if (nsWindow_ && !fullscreen_ && !zoomed(nsWindow_)) {   // annars när läget lämnats
         // Egen resize: onDidResize (som setContentSize kör synkront) får
         // INTE räkna tillbaka logisk storlek ur punktstorleken — den är
         // avrundad, och driften ackumuleras för varje omgång. Logiska
@@ -1746,20 +1793,23 @@ void MetalWindow::applySizeLimits()
     if (!nsWindow_)
         return;
     const float us = userScale();
+    // I helskärm, och på väg dit, gäller inga gränser: ett fast fönster får
+    // annars inte bli stort som skärmen.
+    const bool fri = fullscreen_ || fullscreenWanted_;
     // 0 = obegränsat. AppKit stavar "ingen gräns" som 0 för min och
     // CGFLOAT_MAX för max — inte 0, som hade betytt "max noll punkter".
     nsWindow_.contentMinSize =
-        NSMakeSize(limMinW_ > 0 ? limMinW_ * us : 0.0,
-                   limMinH_ > 0 ? limMinH_ * us : 0.0);
+        NSMakeSize(!fri && limMinW_ > 0 ? limMinW_ * us : 0.0,
+                   !fri && limMinH_ > 0 ? limMinH_ * us : 0.0);
     nsWindow_.contentMaxSize =
-        NSMakeSize(limMaxW_ > 0 ? limMaxW_ * us : CGFLOAT_MAX,
-                   limMaxH_ > 0 ? limMaxH_ * us : CGFLOAT_MAX);
+        NSMakeSize(!fri && limMaxW_ > 0 ? limMaxW_ * us : CGFLOAT_MAX,
+                   !fri && limMaxH_ > 0 ? limMaxH_ * us : CGFLOAT_MAX);
 
     // Chrome::None är borderless och har varken kant-resize eller
     // zoom-knapp — masken finns inte där att rensa.
     if (chrome_ == Chrome::None)
         return;
-    const bool fixed = limMinW_ > 0 && limMinW_ == limMaxW_ &&
+    const bool fixed = !fri && limMinW_ > 0 && limMinW_ == limMaxW_ &&
                        limMinH_ > 0 && limMinH_ == limMaxH_;
     NSWindowStyleMask m = nsWindow_.styleMask;
     if (fixed)
@@ -1827,7 +1877,7 @@ void MetalWindow::setTitle(const std::string& t)
 
 void MetalWindow::setPosition(int x, int y)
 {
-    if (!nsWindow_)
+    if (!nsWindow_ || fullscreen_)
         return;
     const CGFloat screenH = NSScreen.screens.firstObject.frame.size.height;
     [nsWindow_ setFrameTopLeftPoint:NSMakePoint(x, screenH - y)];
@@ -1853,13 +1903,20 @@ Rectf MetalWindow::screenArea() const
         return Rectf{0.0f, 0.0f, 0.0f, 0.0f};
     // visibleFrame = arbetsytan (utan menyrad/Dock) på fönstrets skärm.
     NSScreen* scr = nsWindow_.screen ?: NSScreen.screens.firstObject;
-    return toPlacement(scr.visibleFrame);
+    return toPlacement(fullscreen_ ? scr.frame : scr.visibleFrame);
 }
 
 void MetalWindow::setVisible(bool on)
 {
     if (!nsWindow_)
         return;
+    // Ett fönster i helskärm lämnar sin Space först; döljningen kommer i
+    // `onFullscreen(DidExit)`.
+    hideAfterExit_ = !on && (fullscreen_ || fullscreenMoving_);
+    if (hideAfterExit_) {
+        applyFullscreen();
+        return;
+    }
     gfxRenderer_.setPresenting(on);
     if (on) {
         // noActivate: visa utan att stjäla fokus (popups/menyer) — och
@@ -1914,6 +1971,7 @@ void MetalWindow::setVisible(bool on)
         }
         pushSimple(windowId_, EventType::WindowShown);
         pushSimple(windowId_, EventType::WindowExposed);
+        applyFullscreen();
     } else {
         finishActiveSpaceMove(true);
         [nsWindow_ orderOut:nil];
@@ -2021,7 +2079,97 @@ float MetalWindow::titlebarHeight() const
 
 bool MetalWindow::maximized() const
 {
-    return zoomed(nsWindow_);
+    return fullscreen_ ? zoomUnder_ : zoomed(nsWindow_);
+}
+
+// ---------------------------------------------------------------- helskärmen
+//
+// Systemets egen, `toggleFullScreen:`: ett eget skrivbord och ett animerat byte
+// som delegaten berättar om. `applyFullscreen` är den ENDA som växlar.
+
+void MetalWindow::setFullscreen(bool on)
+{
+    if (!nsWindow_)
+        return;
+    fullscreenWanted_ = on;
+    applySizeLimits();   // en begäran som tas tillbaka före visningen
+    applyFullscreen();
+}
+
+void MetalWindow::applyFullscreen()
+{
+    if (!nsWindow_ || fullscreenMoving_ || !firstShown_ || !nsWindow_.visible)
+        return;   // bytets slut, visningen eller återställningen frågar igen
+    const bool vill = fullscreenWanted_ && !hideAfterExit_;
+    if (vill == fullscreen_)
+        return;
+    if (vill) {
+        finishActiveSpaceMove(true);
+        nsWindow_.collectionBehavior =
+            (nsWindow_.collectionBehavior &
+             ~NSWindowCollectionBehaviorFullScreenAuxiliary) |
+            NSWindowCollectionBehaviorFullScreenPrimary;
+        applySizeLimits();
+    }
+    [nsWindow_ toggleFullScreen:nil];
+}
+
+void MetalWindow::onFullscreen(FullscreenStep step)
+{
+    switch (step) {
+    case FullscreenStep::WillEnter:
+        trackNormalFrame();   // ramen är ännu normalrutan
+        zoomUnder_        = zoomed(nsWindow_);
+        fullscreenMoving_ = true;
+        fullscreen_       = true;
+        fullscreenWanted_ = true;   // också den gröna knappen
+        return;
+    case FullscreenStep::WillExit:
+        fullscreenMoving_ = true;
+        if (!hideAfterExit_)
+            fullscreenWanted_ = false;
+        return;
+    case FullscreenStep::DidEnter:
+        fullscreenMoving_ = false;
+        break;
+    case FullscreenStep::EnterFailed:
+        log("setFullscreen: macOS nekade helskärmen");
+        fullscreenMoving_ = false;
+        fullscreen_       = false;
+        fullscreenWanted_ = false;
+        applySizeLimits();
+        break;
+    case FullscreenStep::ExitFailed:
+        log("setFullscreen: macOS lämnade inte helskärmen");
+        fullscreenMoving_ = false;
+        fullscreenWanted_ = true;
+        hideAfterExit_    = false;
+        return;
+    case FullscreenStep::DidExit: {
+        fullscreenMoving_ = false;
+        fullscreen_       = false;
+        applySizeLimits();
+        const bool    zooma   = zoomUnder_;
+        const CGFloat screenH = NSScreen.screens.firstObject.frame.size.height;
+        pendingScaleResize_   = true;   // den logiska storleken är sanningen
+        [nsWindow_ setContentSize:NSMakeSize(logicalW_ * userScale(),
+                                             logicalH_ * userScale())];
+        [nsWindow_ setFrameTopLeftPoint:NSMakePoint(normalTopLeft_.x,
+                                                    screenH - normalTopLeft_.y)];
+        pendingScaleResize_ = false;
+        wasZoomed_          = zoomed(nsWindow_);
+        if (zooma && !wasZoomed_)
+            [nsWindow_ zoom:nil];
+        break;
+    }
+    }
+    pushSimple(windowId_, EventType::WindowFullscreenChanged);
+    if (hideAfterExit_ && !fullscreen_) {
+        hideAfterExit_ = false;
+        setVisible(false);
+        return;
+    }
+    applyFullscreen();   // begäran kan ha bytts under tiden
 }
 
 // FÖNSTRETS GEOMETRI. I normalläge är den LEVANDE ramen svaret: AppKit
@@ -2032,7 +2180,8 @@ bool MetalWindow::maximized() const
 // och på återställningsflanken (onDidResize).
 void MetalWindow::trackNormalFrame()
 {
-    if (!nsWindow_ || zoomed(nsWindow_) || nsWindow_.isMiniaturized)
+    if (!nsWindow_ || fullscreen_ || zoomed(nsWindow_) ||
+        nsWindow_.isMiniaturized)
         return;
     const Rectf r  = toPlacement(nsWindow_.frame);
     normalTopLeft_ = Pointf{r.x, r.y};
@@ -2043,10 +2192,10 @@ WindowPlacement MetalWindow::placement() const
     WindowPlacement p;
     if (!nsWindow_)
         return p;   // före init finns ingen geometri att spåra
-    const bool zoomad   = zoomed(nsWindow_);
+    const bool zoomad   = maximized();
     const bool miniatyr = nsWindow_.isMiniaturized;
     Pointf     hörn     = normalTopLeft_;
-    if (!zoomad && !miniatyr) {
+    if (!zoomad && !miniatyr && !fullscreen_) {
         const Rectf r = toPlacement(nsWindow_.frame);
         hörn          = Pointf{r.x, r.y};
     }
@@ -2083,6 +2232,12 @@ void MetalWindow::maximize()
         startState_ = WindowState::Maximized;
         return;
     }
+    if (nsWindow_ && fullscreen_) {   // läget UNDER
+        if (!zoomUnder_)
+            pushSimple(windowId_, EventType::WindowMaximized);
+        zoomUnder_ = true;
+        return;
+    }
     if (nsWindow_ && !zoomed(nsWindow_))
         [nsWindow_ zoom:nil];
 }
@@ -2095,9 +2250,13 @@ void MetalWindow::restore()
         startState_ = WindowState::Normal;
         return;
     }
-    if (nsWindow_.isMiniaturized)
+    if (nsWindow_.isMiniaturized) {
         [nsWindow_ deminiaturize:nil];
-    else if (zoomed(nsWindow_))
+    } else if (fullscreen_) {
+        if (zoomUnder_)
+            pushSimple(windowId_, EventType::WindowRestored);
+        zoomUnder_ = false;
+    } else if (zoomed(nsWindow_))
         [nsWindow_ zoom:nil];
 }
 
@@ -2126,6 +2285,15 @@ void MetalWindow::syncLayerGeometry()
 
 void MetalWindow::onDidResize()
 {
+    if (fullscreen_) {   // skärmens storlek — normalrutan står still
+        pushSimple(windowId_, EventType::WindowResized);
+        pushSimple(windowId_, EventType::WindowPixelSizeChanged);
+        syncLayerGeometry();
+        const Sizef cs = clientSize();
+        gfxRenderer_.resize((int)cs.w, (int)cs.h);
+        renderFrame();
+        return;
+    }
     // macOS har ingen egen zoom-delegate — flankdetektera isZoomed (samma
     // mönster som D3D11:s wasMaxOrMin_).
     const bool zoomed = maximized();
@@ -2204,7 +2372,7 @@ void MetalWindow::userScaleChanged()
     // skalbyte — räkna om dem FÖRE resizen, annars klampar AppKit den nya
     // storleken mot de gamla talen.
     applySizeLimits();
-    if (maximized()) {
+    if (maximized() || fullscreen_) {
         // OS:et äger zoomad geometri — hoppa resizen men pusha eventet
         // (fonten måste ändå om); lagrad logisk röres inte. Det räcker
         // INTE av sig självt: `onDidResize`:s restore-flank måste sätta om
@@ -2376,7 +2544,7 @@ void MetalWindow::drawChrome()
     // TopBar-widgeten i innehållspasset. Här finns bara
     // den tunna ramen runt omaximerat fönster.
     const Sizef cs = clientSize();
-    if (!maximized())
+    if (!maximized() && !fullscreen_)
         gfxRenderer_.strokeRect(Rectf{0.0f, 0.0f, cs.w, cs.h},
                                 chromeColors_.frame);
 }

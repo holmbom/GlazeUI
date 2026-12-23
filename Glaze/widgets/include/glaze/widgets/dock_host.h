@@ -114,9 +114,9 @@
 // VAR den hamnar med en PLATSHÅLLARE (`dropHint`-ytan med `accent`-ram,
 // ovanpå innehållet). Platshållaren är SIMULERAD: värden tillämpar
 // operationen på en kopia av modellen och ritar exakt den yta panelen skulle
-// få. Över en annan panel: inom `dockDropZone` från en av cellens kanter
-// (som mest andelen `dockDropShare` av sidan) blir panelen en ny cell bredvid
-// (längs remsan) eller en ny remsa (tvärs), annars en FLIK i cellen. Inte
+// få. Över en annan panel: inom andelen `dockDropShare` av cellens sida från en
+// kant blir panelen en ny cell bredvid (längs remsan) eller en ny remsa (tvärs)
+// — utan huvudyta delas i stället just den rutan —, annars en FLIK i cellen. Inte
 // över någon panel: närmaste kant på värden inom `dockDropZone` lägger den
 // YTTERST där, över hela kantens längd. Mitt i huvudytan eller utanför
 // värden: ingen platshållare — släppt där förblir panelen flytande där den
@@ -137,7 +137,9 @@
 // flikar i flikraderna, därefter alla handtag — och Enter/Space aktiverar
 // fliken eller fäller ut handtaget (fokus hamnar då på panelens första
 // tabbstopp; den öppna overlayns handtag fäller in den, Escape likaså).
-// Inifrån en panel byter Ctrl+PageUp/PageDown flik i cellen.
+// Inifrån en panel byter Ctrl+PageUp/PageDown flik i cellen. Utan huvudyta går
+// Ctrl+Tab och Ctrl+Shift+Tab mellan panelerna i layoutens ordning, flikarna
+// inräknade.
 // FOKUS STANNAR ALDRIG i en dold flik eller en infälld panel — och det gäller
 // också när appen gör ändringen (`show()`, `hide()`, `activate()`,
 // `setCollapsed`, `setLayout`): fliken byts → den nya flikens första stopp,
@@ -253,14 +255,14 @@
 // stjäl inte fokus vid sin första visning, och ett fälts fönster aldrig.
 // PLATSHÅLLARVÄGEN gäller där draget inte kan bäras: en panel eller ett fält
 // som inte får flyta (`setFloatable(false)`), en offscreen-värd, och där
-// fönster saknar skärmposition — `isFloatDragSupported()` svarar false
-// (Wayland, headless): platshållaren visas medan objektet står kvar,
-// och ett släpp utanför gör ingenting. Där finns ingen avdockning med musen —
-// menyn och dubbelklicket fungerar, kompositören placerar fönstret,
-// namnlisten syns som flytthandtag, och en sparad position tillämpas inte
-// (loggat en gång; `layout()` skriver `-`).
+// `isFloatDragSupported()` svarar false: platshållaren visas medan objektet
+// står kvar, och ett släpp utanför gör ingenting.
+// WAYLAND: fönster saknar skärmposition, så kompositören bär fönstret i samma
+// drag (xdg-toplevel-drag). En sparad position tillämpas inte (loggat en gång;
+// `layout()` skriver `-`). Saknar kompositören protokollet flyttar rubriken
+// bara fönstret; det dockas med dubbelklicket eller menyn.
 //
-// Stänger användaren det flytande fönstret (Alt+F4, namnlisten på Wayland)
+// Stänger användaren det flytande fönstret (Alt+F4)
 // stängs PANELEN, som med dess stängknapp — en panel som inte får stängas
 // står kvar. Stängs ÄGAREN, eller något fönster längre upp i ägarkedjan,
 // följer det flytande fönstret med utan att panelens tillstånd rörs: en
@@ -303,15 +305,35 @@ public:
     void dockPanel(DockPanel& p, Dock edge);
     void dockPanel(DockPanel& p, DockPanel& target, Dock where);
 
-    // LEVANDE DRAG finns: false där fönster
-    // saknar skärmposition (Wayland, headless) — där görs ingen avdockning med
-    // musen, och draget visar bara platshållaren (platshållarvägen).
+    // DELA EN RUTA: `p` får halva `target`s ruta på sidan `where` (en kant),
+    // och ingen annan ruta ändras. En delad ruta går att dela igen, åt båda
+    // hållen. Fel loggas och ändrar ingenting, som `dockPanel`.
+    void splitPanel(DockPanel& p, DockPanel& target, Dock where);
+
+    // TA BORT EN PANEL FÖR GOTT — också en flytande, och också inifrån dess
+    // egna händelser: den lämnar layouten nu och trädet i pumpens svans. En
+    // ÄGD panel förstörs då, en lånad släpps. Inget `onChange`.
+    void removePanel(DockPanel& p);
+
+    // HUVUDYTAN I MITTEN. Förval på: panelerna står runt den. AV: panelerna
+    // fyller hela värden, och varje ny remsa och delning tar hälften. Det som
+    // annars står i huvudytan visas då bara när ingen panel är dockad och
+    // utfälld, så värden aldrig är tom.
+    void setShowCenter(bool on);
+    bool showsCenter() const;
+
+    // LEVANDE DRAG finns: false headless och på Wayland utan
+    // xdg-toplevel-drag — där görs ingen avdockning med musen, och ett dockat
+    // objekts drag visar bara platshållaren.
     static bool isFloatDragSupported();
 
     // Användaren ändrade layouten.
     Handler<ChangeArgs> onChange;
 
-    // setProp-egenskaper: layout (strängen ovan).
+    // Det i huvudytan syns inte när panelerna täcker den (Tab-vandringen).
+    bool showsChild(const Widget& child) const override;
+
+    // setProp-egenskaper: layout (strängen ovan), showCenter.
     bool setProp(const std::string& key, const std::string& value) override;
 
     bool       placesChildren() const override { return true; }
@@ -369,6 +391,7 @@ private:
         Part       part  = Part::None;
         DockPanel* panel = nullptr;   // remsans/cellens/flikens/handtagets
         DockPanel* other = nullptr;   // cellskiktet: den visade efter skiktet
+        bool       standing = false;  // skiktet är en stående linje
         bool operator==(const Hit& o) const
         {
             return part == o.part && panel == o.panel && other == o.other;
@@ -378,10 +401,10 @@ private:
     // eller en annan panel. Ingen reserv "hem" — ett objekt som släpps utan
     // mål förblir där det är.
     struct Drop {
-        enum class Kind { None, Edge, Panel };
+        enum class Kind { None, Edge, Panel, Split };
         Kind       kind   = Kind::None;
-        Dock       where  = Dock::None;   // kanten (Edge) eller zonen (Panel)
-        DockPanel* target = nullptr;      // Panel
+        Dock       where  = Dock::None;   // kanten (Edge) eller zonen
+        DockPanel* target = nullptr;      // Panel och Split
         bool operator==(const Drop& o) const
         {
             return kind == o.kind && where == o.where && target == o.target;
@@ -421,6 +444,12 @@ private:
     void       invalidateHit(const Ctx& c, const Hit& h);
     // Är `p` fortfarande mitt barn? Pekaren JÄMFÖRS, derefereras inte.
     bool owns(const DockPanel* p) const;
+    // Väntar `p` på att tas bort (`removePanel`)? Den räknas då inte längre.
+    bool removing(const DockPanel* p) const;
+    // De som väntar lämnar trädet — en med en öppen meny väntar kvar.
+    void flushRemovals();
+    // Dockar panelen i modellen efter målet; svarar om något ändrades.
+    static bool applyDrop(detail::DockModel& m, DockPanel& p, const Drop& d);
 
     // ---- DockPanel frågar och berättar
     bool showsPanel(const DockPanel& p) const;   // panelens showsChildren
@@ -565,6 +594,15 @@ private:
     bool       panelDragEnd(DockPanel& p, float x, float y);
     bool       liveDrag() const;
 
+    // DRAGET DÄR FÖNSTER SAKNAR SKÄRMPOSITION (Wayland): kompositören bär
+    // fönstret (`detail::beginAppDrag`) och säger var pekaren står i värdens.
+    // Objektet är `dragPanel_` eller `toolDrag_`, platshållaren den vanliga.
+    // Ett dockat objekt lossnar direkt, och dess fönster fästs i
+    // `floatLoaded`, före den första visningen.
+    bool startAppDrag(Widget& item, bool frånFlik);
+    void appDragEvent(const gfx::Event& e);
+    void floatLoaded(DockFloatWindow& win);
+
     // ---- skiktdragen
     bool liveStripSash() const;
     bool liveCellSash() const;
@@ -686,10 +724,17 @@ private:
     Widget* carriedItem() const;   // objektet som widget; pekaren jämförs
     // Bärs `item` just nu (och lever det)?
     bool carrying(const Widget& item) const;
-    // Kan draget BÄRAS? Där fönster har skärmposition, i ett öppet,
-    // aktiverat värdfönster som inte är offscreen — ett dockat objekt bara
-    // när användaren får göra det flytande, ett flytande alltid.
+    // Kan draget BÄRAS av värden? Där fönster har skärmposition, i ett öppet,
+    // aktiverat värdfönster som inte är offscreen, när `mayFloat`.
     bool canCarry(const Widget& item) const;
+    // Ett dockat objekt bara när användaren får göra det flytande.
+    bool mayFloat(const Widget& item) const;
+    struct Grip {
+        gfx::Pointf at{};        // i fönstret, källans fysiska px
+        gfx::Sizef  logical{};   // panelens flytande innehållsyta
+    };
+    Grip gripOf(const Widget& item, AppWindow& källa, bool frånFlik) const;
+    void releaseItemPress(Widget& item, bool frånFlik);
     // LOSSNINGEN vid tröskeln: greppet räknas i källans fönster,
     // tillståndet blir flytande utan `onChange`, fönstret skapas i
     // svansen på bärandets plats. `frånFlik` — draget började i en flik.
@@ -760,6 +805,10 @@ private:
     // Huvudytans första tabbstopp — ett stopp i värden som inte ligger i en
     // dockad panel. Svarar om ett fick fokus.
     bool focusCenter();
+    // …och till den första panelen som syns och har ett stopp.
+    bool focusShownPanel();
+    // Ctrl+Tab utan huvudyta: nästa panel i layoutens ordning, flikarna inräknade.
+    bool focusNextPanel(int dir);
     // Värden tar fokus när den är ett tabbstopp; annars töms fönstrets fokus
     // (`AppWindow::clearFocus`) — inget dolt fält får behålla tangentbordet.
     void focusHostOrClear();
@@ -773,6 +822,7 @@ private:
     float      grip_       = 0.0f;   // var i skiktet trycket tog (fysiska px)
     float      dragThick_  = 0.0f;   // förhandsvisningens tjocklek (logiska)
     float      startThick_ = 0.0f;
+    float      dragSpan_   = 0.0f;   // det tjockleken är en andel av; 0 = px
     // CELLSKIKTETS DRAG — de visade panelerna på var sida om skiktet, den
     // förstas längd, och remsans VIKTER som ger den (förhandsvisningen ÄR
     // layouten ur dem, och släppet skriver just dem).
@@ -780,7 +830,8 @@ private:
     DockPanel*         cellDragB_ = nullptr;
     float              cellFirst_ = 0.0f;   // dragets längd (logiska)
     float              cellStart_ = 0.0f;
-    std::vector<float> cellWeights_;        // alla remsans celler; tom = vila
+    std::vector<float> cellWeights_;        // alla gruppens celler; tom = vila
+    bool               cellStanding_ = false;   // skiktet är en stående linje
     // SNAPPENS INFÄLLNING under ett skiktdrag: förhandsvisningen visar
     // remsans paneler infällda, respektive cellen före (1) eller efter (2)
     // cellskiktet.
@@ -795,9 +846,17 @@ private:
     // DRAGET som pågår (rubrik eller flik) och dess mål — indikatorn läses
     // tillsammans med trycket (`liveDrag`), så ett avbrutet tryck släcker
     // den av sig själv.
+    bool        appDragging_ = false;   // `startAppDrag` pågår
+    bool        appDetached_ = false;   // … och lossade objektet
+    gfx::Pointf appGrip_{};             // greppet i fönstret, logiska px
+    std::weak_ptr<char> appDragLife_;   // objektets livstecken
     DockPanel* dragPanel_   = nullptr;
     bool       dragFromTab_ = false;
     Drop       drop_{};
+    // Raden trycket togs i (rubriken, flikraden), värdens logiska px. Utan
+    // huvudyta är den inget mål: värdens kantzon ligger annars mitt i den.
+    gfx::Rectf pressRow_{};
+    void       notePressRow(const DockPanel& p, bool tab);
 
     // PLATSHÅLLARVÄGENS GREPPDRAG och dess mål — platshållaren läses
     // tillsammans med fältets tryck (`liveToolDrag`).
@@ -822,6 +881,8 @@ private:
     // eller fält som bor i ett av mina fönster (src/dock/dock_float.h).
     std::vector<std::unique_ptr<detail::DockFloat>> floats_;
     bool floatSyncPosted_ = false;   // en synk väntar i svansen
+    // Paneler som väntar på att lämna trädet, med sina livstecken.
+    std::vector<std::pair<DockPanel*, std::weak_ptr<char>>> removals_;
 
     // DET LEVANDE DRAGET — tomt mellan dragen — och nästa
     // dragets identitet (`Carry::serial`).

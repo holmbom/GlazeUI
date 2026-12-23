@@ -480,7 +480,10 @@ void AppWindow::applyChrome(gfx::Chrome c)
 // remsa, så `chromeInsetH` och programikonens plats följer med.
 void AppWindow::syncTopBar()
 {
-    if (chrome_ == gfx::Chrome::Custom && !transparent_)
+    const bool fram = chrome_ == gfx::Chrome::Custom && !transparent_;
+    if (topBarBefore_)
+        topBarBefore_ = fram;   // i helskärm: gäller när den lämnas
+    else if (fram)
         topBar.show();
     else
         topBar.hide();
@@ -493,7 +496,7 @@ void AppWindow::syncTopBar()
 // ljus hårlinje i hörnet.
 float AppWindow::cornerRadius() const
 {
-    if (!roundedChrome_ || isMaximized())
+    if (!roundedChrome_ || isMaximized() || win_->fullscreen())
         return 0.0f;
     return style().windowRadius * win_->uiScale();
 }
@@ -932,6 +935,7 @@ void AppWindow::showOwned(AppWindow* owner)
                  "minimerad — öppnas i normalläge",
                  title_.str().c_str());
     desc.startState = effectiveStartState();
+    desc.fullscreen = startFullscreen_ && !popup_ && !offscreen_;
     // STARTGRÄNSERNA: settrarna före show() lagras i
     // AppWindow och måste kopieras HIT — utan de fyra raderna går det att
     // implementera både fasaden och alla fem backendmetoderna utan att en
@@ -1192,6 +1196,10 @@ void AppWindow::showOwned(AppWindow* owner)
 void AppWindow::revealHidden()
 {
     if (firstShowPending_) {
+        syncFullscreen();   // Wayland har svarat före visningen
+        // Den första configuren ger ingen storlekshändelse.
+        if (osOwnsSize())
+            trackClientSize();
         // FÖNSTRET FÖLJER INNEHÅLLET efter `onLoad`
         // —före startplatsen, så `CenterOwner` centrerar den
         // anpassade storleken.
@@ -1342,7 +1350,8 @@ void AppWindow::trackClientSize()
     // drag i kanten är det senaste beskedet om innehållsytan, och en senare
     // chromeändring (ett barn som visas eller döljs, statusraden) räknas mot
     // den ytan — mot den gamla begäran hade fönstret återställts till den.
-    if (contentW_ > 0 && contentH_ > 0) {
+    // Maximerat och i helskärm är storleken OS:ets och ingen begäran.
+    if (contentW_ > 0 && contentH_ > 0 && !fullscreenHold_ && !osOwnsSize()) {
         contentW_ = initW_;
         contentH_ = initH_ - chromeInsetPx();
     }
@@ -1375,6 +1384,8 @@ void AppWindow::applyContentSize()
         applySizeLimits();
         applyCaptionBoxes();
     }
+    if (fullscreenHold_ || win_->fullscreen())
+        return;   // begäran gäller när helskärmen lämnas
     // En anpassad axel går genom `refit` — när
     // innehållet går att mäta. Före init (ingen font) gäller begäran rakt av,
     // och `showOwned` anpassar efter init.
@@ -1386,6 +1397,10 @@ void AppWindow::applyContentSize()
         return;
     const int w = contentW_;
     const int h = contentH_ + chromeInsetPx();
+    if (win_->maximized()) {
+        win_->setSize(w, h);   // lagras, och gäller vid återställningen
+        return;
+    }
     if (w == initW_ && h == initH_)
         return;   // oförändrat — rör inte OS-fönstret
     initW_ = w;
@@ -1399,6 +1414,11 @@ void AppWindow::applyContentSize()
 void AppWindow::setClientSize(int w, int h)
 {
     contentW_ = contentH_ = 0;   // rå klientstorlek vinner — se setContentSize
+    if (win_->fullscreen()) {
+        sizeRequestNew_ = true;
+        win_->setSize(w, h);   // lagras, och gäller när helskärmen lämnas
+        return;
+    }
     initW_ = w;
     initH_ = h;
     if (sizeToContent_ != SizeToContent::Manual) {
@@ -1535,7 +1555,7 @@ void AppWindow::refit()
     if (!canFit() || sizeToContent_ == SizeToContent::Manual)
         return;
     const gfx::WindowState läge = win_->placement().state;
-    if (win_->maximized() || läge == gfx::WindowState::Minimized)
+    if (osOwnsSize() || läge == gfx::WindowState::Minimized)
         return;
     const bool  fitW  = fitsWidth(sizeToContent_);
     const bool  fitH  = fitsHeight(sizeToContent_);
@@ -1619,7 +1639,7 @@ void AppWindow::refit()
 void AppWindow::fitDue()
 {
     if (sizeToContent_ == SizeToContent::Manual || refitPosted_ || !canFit() ||
-        win_->maximized())
+        osOwnsSize())
         return;
     const Ctx        c    = makeCtx();
     const gfx::Sizef want = fitContent(c, c.area.w / c.scale, c.area.h / c.scale);
@@ -1772,9 +1792,10 @@ void AppWindow::setLocation(int x, int y)
         startPosition_ = StartPosition::Manual;
         return;
     }
-    if (win_->placement().state != gfx::WindowState::Normal) {
-        gfx::log("AppWindow::setLocation: \"%s\" är maximerat eller "
-                 "minimerat — positionen ignoreras",
+    if (win_->fullscreen() ||
+        win_->placement().state != gfx::WindowState::Normal) {
+        gfx::log("AppWindow::setLocation: \"%s\" är maximerat, minimerat eller "
+                 "i helskärm — positionen ignoreras",
                  title_.str().c_str());
         return;
     }
@@ -1810,7 +1831,8 @@ gfx::WindowState AppWindow::effectiveStartState() const
 {
     if (popup_ || offscreen_)
         return gfx::WindowState::Normal;
-    if (isModal_ && startState_ == gfx::WindowState::Minimized)
+    if ((isModal_ || startFullscreen_) &&
+        startState_ == gfx::WindowState::Minimized)
         return gfx::WindowState::Normal;
     return startState_;
 }
@@ -1835,6 +1857,7 @@ WindowGeometry AppWindow::liveGeometry() const
     g.height      = p.height;
     g.state       = p.state;
     g.hasPosition = p.hasPosition;
+    g.fullscreen  = win_->fullscreen();
     if (p.hasPosition) {
         const gfx::Pointf l = detail::toLogical(
             gfx::Pointf{static_cast<float>(p.x), static_cast<float>(p.y)},
@@ -1869,6 +1892,7 @@ WindowGeometry AppWindow::requestedGeometry() const
     g.width       = initW_;
     g.height      = initH_;
     g.state       = open_ ? effectiveStartState() : startState_;
+    g.fullscreen  = startFullscreen_ && !popup_ && !offscreen_;
     return g;
 }
 
@@ -2017,7 +2041,9 @@ void AppWindow::setContentSize(int w, int h)
     // kan råka vara exakt de tal vi vill sätta, och då hade jämförelsen i
     // applyContentSize hoppat över `win_->setSize` för ett redan öppet
     // fönster.
-    initW_ = initH_ = 0;
+    // Medan OS:et äger storleken svarar `clientSize()` med den.
+    if (!osOwnsSize())
+        initW_ = initH_ = 0;
     // En NY begäran: med en anpassad axel
     // ger den den fria axeln vid nästa anpassning, och det senast tillämpade
     // måttet glöms så rättelsen alltid körs.
@@ -2355,6 +2381,71 @@ bool AppWindow::isMaximized() const
     return win_->maximized();
 }
 
+void AppWindow::setFullscreen(bool on)
+{
+    if (!open_ || firstShowPending_)
+        startFullscreen_ = on;
+    if (open_ && !popup_ && !offscreen_)
+        win_->setFullscreen(on);
+}
+
+bool AppWindow::isFullscreen() const
+{
+    if (open_ && !firstShowPending_)
+        return win_->fullscreen();
+    return geometry().fullscreen;   // begäran, eller kortet efter stängningen
+}
+
+bool AppWindow::osOwnsSize() const
+{
+    return win_->maximized() || win_->fullscreen();
+}
+
+void AppWindow::syncFullscreen()
+{
+    setFullscreenChrome(win_->fullscreen());
+}
+
+void AppWindow::setFullscreenChrome(bool on)
+{
+    if (on == topBarBefore_.has_value())
+        return;
+    if (on) {
+        fullscreenHold_ = true;   // före namnlisten, som ändrar chromets höjd
+        topBarBefore_   = topBar.isVisible();
+        topBar.hide();
+    } else {
+        const bool fram = *topBarBefore_;
+        topBarBefore_.reset();
+        if (fram)
+            topBar.show();
+    }
+    menuBarPlaceChanged();
+}
+
+// Helskärmen gick på eller av, vem som än bytte den. På vägen ut gäller
+// begäran igen: normalrutan ur fasaden, eller det som satts under tiden.
+void AppWindow::fullscreenChanged()
+{
+    syncFullscreen();
+    if (!win_->fullscreen()) {
+        // Menyraden tillbaka i namnlisten FÖRE storleken, annars räknas den in.
+        placeMenuBar();
+        fullscreenHold_ = false;
+        if (sizeToContent_ != SizeToContent::Manual) {
+            postRefit();
+        } else {
+            if (!win_->maximized()) {
+                const gfx::WindowPlacement p = win_->placement();
+                initW_                       = p.width;
+                initH_                       = p.height;
+            }
+            applyContentSize();
+        }
+    }
+    invalidate();
+}
+
 // Hit-test-kartan: FÖNSTRET är källan — regionerna
 // räknas ur widget-trädet med samma geometri som ritningen (chrome-ctx:t)
 // och trycks ner per repaint. Prioritetsordning (första träffen vinner i
@@ -2380,7 +2471,7 @@ void AppWindow::pushHitRegions(const Ctx& cch)
         // `setMaximizeBox` redan undviker. Sanningen är `isFixedSize()`, samma
         // som backenden
         // maskar bort WS_THICKFRAME/Resizable ur.
-        if (!win_->maximized() && !isFixedSize()) {
+        if (!osOwnsSize() && !isFixedSize()) {
             const float b = kResizeBorder * s;
             const float g = kCornerGrip * s;
             using R      = gfx::HitRole;
@@ -2539,6 +2630,7 @@ void AppWindow::renderContent(gfx::Window& win)
         }
     } efter{*this};
 
+    syncFullscreen();
     Ctx c = makeCtx();
     win.setChromeColors(chromeColorsFrom(c.theme->colors));
     win.setChromeRadius(cornerRadius());   // ramen följer ett rundat hörn
@@ -3387,7 +3479,8 @@ bool AppWindow::shownInTree(const Widget& w)
     for (const Widget* x = &w; x; x = x->parent()) {
         if (!x->isVisible())
             return false;
-        if (x->parent() && !x->parent()->showsChildren())
+        if (x->parent() &&
+            (!x->parent()->showsChildren() || !x->parent()->showsChild(*x)))
             return false;
     }
     return true;
@@ -3859,7 +3952,8 @@ void AppWindow::menuBarPlaceChanged()
 void AppWindow::placeMenuBar()
 {
     const bool namnlist =
-        menuBar.inTitleBar() && chrome_ == gfx::Chrome::Custom && !transparent_;
+        menuBar.inTitleBar() && chrome_ == gfx::Chrome::Custom &&
+        !transparent_ && !topBarBefore_;
     Widget&    mål      = namnlist ? static_cast<Widget&>(topBar) : root_;
     menuBar.setPlain(namnlist);   // namnlisten är ytan och hårlinjen
     if (menuBar.parent() == &mål)
@@ -4046,7 +4140,7 @@ void AppWindow::forgetWidgets()
 void AppWindow::collectFocusable(Widget& w, std::vector<Widget*>& out)
 {
     for (Widget* ch : w.children()) {
-        if (!ch->isVisible())
+        if (!ch->isVisible() || !w.showsChild(*ch))
             continue;
         if (ch->focusable() && ch->isEnabled()) {
             out.push_back(ch);
@@ -5075,6 +5169,11 @@ void AppWindow::handleEvent(const gfx::Event& e)
     case gfx::EventType::WindowFocusLost:
     case gfx::EventType::DragEnter:   // ett drag från ett annat program
         toolTipCancel(false);
+        break;
+    // FÖRE appens krok: chromet är bytt när den ser händelsen, och en krok som
+    // äter den lämnar inte fönstret halvvägs.
+    case gfx::EventType::WindowFullscreenChanged:
+        fullscreenChanged();
         break;
     default:
         break;

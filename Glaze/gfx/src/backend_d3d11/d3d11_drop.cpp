@@ -297,4 +297,17 @@ void D3dDropTarget::detach()
     impl_.reset();
 }
 
+// Fönster har en skärmposition här — appen bär dem själv.
+bool beginAppDrag(Window&, Window*, float, float)
+{
+    return false;
+}
+
+void carryInAppDrag(Window&, float, float) {}
+
+bool appDragCarriesWindows()
+{
+    return false;
+}
+
 } // namespace gfx

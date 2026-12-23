@@ -1087,5 +1087,37 @@ inline constexpr std::uint32_t PalettReferenser = 2130;
 inline constexpr std::uint32_t PalettRityta = 2131;
 // "Inga referenser"
 inline constexpr std::uint32_t PalettIngaReferenser = 2132;
+// "Terminaler"
+inline constexpr std::uint32_t TermfTitel = 2140;
+// "Terminal"
+inline constexpr std::uint32_t TermfMeny = 2141;
+// "Ny terminal"
+inline constexpr std::uint32_t TermfNy = 2142;
+// "Ny flik"
+inline constexpr std::uint32_t TermfFlik = 2143;
+// "Dela åt höger"
+inline constexpr std::uint32_t TermfDelaHoger = 2144;
+// "Dela nedåt"
+inline constexpr std::uint32_t TermfDelaNed = 2145;
+// "Stäng"
+inline constexpr std::uint32_t TermfStang = 2146;
+// "Layout"
+inline constexpr std::uint32_t TermfLayout = 2147;
+// "En över fem"
+inline constexpr std::uint32_t TermfEnFem = 2148;
+// "Tre över två"
+inline constexpr std::uint32_t TermfTreTva = 2149;
+// "En till vänster, tre till höger"
+inline constexpr std::uint32_t TermfEnTre = 2150;
+// "Spara layouten"
+inline constexpr std::uint32_t TermfSpara = 2151;
+// "Återställ layouten"
+inline constexpr std::uint32_t TermfAterstall = 2152;
+// "Helskärm"
+inline constexpr std::uint32_t TermfHelskarm = 2153;
+// "Layouten kunde inte sparas."
+inline constexpr std::uint32_t TermfSparaFel = 2154;
+// "Lämna helskärm (F11)"
+inline constexpr std::uint32_t TermfUrHelskarm = 2155;
 
 } // namespace demo::str

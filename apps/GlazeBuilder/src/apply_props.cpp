@@ -3754,9 +3754,10 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
 
     // DOCKNINGEN — värdens `dockPanel` med TVÅ argument (panelen
     // och en kant: ytterst där) eller TRE (panelen, målet och var: `Fill` som
-    // flik, en kant bredvid), där panelerna är IDENTIFIERARE som slås upp
-    // bland värdens barn (`argBarn`) och kanten kräver `glaze::Dock::`
-    // (`argKant`). Panelens min/max (två mått) och `activate()` (inga
+    // flik, en kant bredvid), och `splitPanel` med samma tre, där panelerna
+    // är IDENTIFIERARE som slås upp bland värdens barn (`argBarn`) och
+    // kanten kräver `glaze::Dock::` (`argKant`). `removePanel` är en
+    // handling som river panelen och förblir opak. Panelens min/max (två mått) och `activate()` (inga
     // argument). ATOMISKT som resten av `applyCall`: allt parsas först, annars
     // logg + `false` ⇒ OPAK rad. Ett fel som C++ också kompilerar (samma
     // panel två gånger, `Dock::None`) är värdens eget logg + no-op, som i
@@ -3782,6 +3783,21 @@ bool applyCall(glaze::Widget& w, const Call& call, const char* origin)
                 värd->dockPanel(*p, *mål, var);
             else
                 värd->dockPanel(*p, var);
+            return true;
+        }
+        if (call.method == "splitPanel") {
+            const std::vector<std::string> a = delaArgument(call.args);
+            glaze::DockPanel* p   = nullptr;
+            glaze::DockPanel* mål = nullptr;
+            glaze::Dock       var = glaze::Dock::None;
+            if (a.size() != 3 || !argBarn(*värd, a, 0, p) ||
+                !argBarn(*värd, a, 1, mål) || !argKant(a, 2, var)) {
+                gfx::log("%s(%s): opak splitPanel-rad (två paneler bland "
+                         "barnen och en kant väntades, värden lämnas ORÖRD)",
+                         origin, w.name.c_str());
+                return false;
+            }
+            värd->splitPanel(*p, *mål, var);
             return true;
         }
     }
@@ -5298,6 +5314,8 @@ bool applyWindowCall(glaze::AppWindow& w, const Call& call,
         // raden gör bara att verktygsvägen UTFÖR den i stället
         // för att logga den som okänd.
         if (mm == "setTopmost")     { w.setTopmost(flag);     return true; }
+        // HELSKÄRMEN — lagras; ett offscreen-fönster blir aldrig helskärm.
+        if (mm == "setFullscreen")  { w.setFullscreen(flag);  return true; }
         // AKTIVITETSFÄLTET — samma sak: ett attribut som
         // lagras före show, och previewns fönster visas aldrig med det.
         if (mm == "setShowInTaskbar") { w.setShowInTaskbar(flag); return true; }
@@ -5593,6 +5611,14 @@ void applyStmt(glaze::Widget& w, const Stmt& s, const char* origin)
         applyProp(w, Prop{s.name, s.value}, origin);
     else if (s.kind == Stmt::Kind::Call)
         applyCall(w, Call{s.name, s.value}, origin);
+}
+
+void applyBeforeAdopt(glaze::Widget& w, const WindowModel& m,
+                      const std::string& id, const char* origin)
+{
+    for (const char* fält : {"dock", "showCenter"})
+        if (const Stmt* s = m.findProp(id, fält))
+            applyStmt(w, *s, origin);
 }
 
 // ------------------------------------ DE ICKE-VISUELLA MEDLEMMARNA

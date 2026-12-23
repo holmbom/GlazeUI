@@ -2411,6 +2411,11 @@ void fallMedFonster()
 // tills den svarar true eller `ms` har gått; sedan körs `sedan(lyckades)`.
 // Varje varv postar nästa, så pumpen sover inte under väntan — den snurrar,
 // vilket en grind får göra.
+
+// Taket för det som SKA hända: en skymd yta på Linux presenterar ned till en
+// bild i sekunden, och pumpen väntar på den.
+constexpr std::uint64_t kLänge = 6000;
+
 struct Väntan {
     std::function<bool()>     klart;
     std::function<void(bool)> sedan;
@@ -2951,7 +2956,7 @@ void fallOverlay()
         // onChange (den fälldes in av sig själv).
         w.logg.clear();
         w.mittFält.focus();
-        vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+        vänta([&] { return w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
             check(w.verktyg.isCollapsed() && w.host.frontChild() == nullptr &&
                       w.logg.empty(),
                   "D2: pekaren ute, fokus ute — overlayn fälls in, inget "
@@ -2972,7 +2977,7 @@ void fallOverlay()
                   "D3: pekaren över en inaktiverad etikett i overlayn, fokus "
                   "ute — overlayn står kvar");
             w.flytta(w.ute());
-            vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+            vänta([&] { return w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
                 check(w.verktyg.isCollapsed(),
                       "D3: …och pekaren ut — overlayn fälls in");
                 nästa();
@@ -2992,7 +2997,7 @@ void fallOverlay()
                   "D4: ett tryck på reglaget pågår, pekaren och fokus ute — "
                   "overlayn står kvar");
             w.upp(w.ute());
-            vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+            vänta([&] { return w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
                 check(w.verktyg.isCollapsed(),
                       "D4: …och trycket släppt — overlayn fälls in");
                 nästa();
@@ -3026,13 +3031,13 @@ void fallOverlay()
         w.setStyle(cad);
         w.mittFält.focus();
         w.flytta(w.handtag());
-        vänta([&] { return !w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+        vänta([&] { return !w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
             check(!w.verktyg.isCollapsed() &&
                       w.host.frontChild() == &w.verktyg &&
                       w.mittFält.focused() && !w.fält.focused(),
                   "V2: i Cad fäller vilan ut overlayn — fokus står kvar ute");
             w.flytta(w.ute());
-            vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+            vänta([&] { return w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
                 check(w.verktyg.isCollapsed(),
                       "V2: …och pekaren ut — overlayn fälls in som efter ett "
                       "klick");
@@ -3070,7 +3075,7 @@ void fallOverlay()
                   "D5: värden dold — inga tick, overlayn står kvar fast "
                   "pekaren och fokus är ute");
             w.host.show();
-            vänta([&] { return w.verktyg.isCollapsed(); }, 2000, [&](bool) {
+            vänta([&] { return w.verktyg.isCollapsed(); }, kLänge, [&](bool) {
                 check(w.verktyg.isCollapsed(),
                       "D5: värden visad igen — prövningen startade om och "
                       "overlayn fälls in");
@@ -3831,7 +3836,7 @@ void fallFlytande()
     w.setTitle(titelW);       // huvudfönstrets FindWindowW-nyckel (LV3)
     w.setLocation(60, 60);    // fönstret och de flytande i arbetsytan
     w.hide();                 // DOLD START
-    const bool drag = glaze::DockHost::isFloatDragSupported();
+    const bool drag = !gfx::screens().empty();   // skärmposition
 
     bool                               kordes = false;
     std::vector<std::function<void()>> steg;
@@ -3858,7 +3863,7 @@ void fallFlytande()
         kordes = true;
         check(w.isOpen() && w.isHidden(),
               "FL1: (riggen) huvudfönstret är öppet och dolt");
-        vänta([&] { return !hemma(w.bevak); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.bevak); }, kLänge, [&](bool) {
             flyt  = w.bevak.appWindow();
             antal = antalFönster();
             check(!hemma(w.bevak) && flyt && flyt != &w && flyt->owner() == &w,
@@ -3891,7 +3896,7 @@ void fallFlytande()
               "FL2: TILLSTÅNDET FÖRST — dockad i layout() direkt, flytten i "
               "svansen",
               l);
-        vänta([&] { return hemma(w.bevak); }, 2000, [&](bool) {
+        vänta([&] { return hemma(w.bevak); }, kLänge, [&](bool) {
             check(hemma(w.bevak) && antalFönster() == antal - 1 &&
                       w.rekt(w.bevak).w > 0.0f,
                   "FL2: hemma — panelen står i högerremsan och fönstret är "
@@ -3914,7 +3919,7 @@ void fallFlytande()
               "FL3: dubbelklick på rubriken — flytande, panelens onChange "
               "före värdens",
               fog(w.logg));
-        vänta([&] { return !hemma(w.bevak); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.bevak); }, kLänge, [&](bool) {
             flyt = w.bevak.appWindow();
             check(!hemma(w.bevak) && flyt && flyt->owner() == &w,
                   "FL3: …och i svansen i ett eget fönster");
@@ -3928,7 +3933,7 @@ void fallFlytande()
     steg.push_back([&] {
         w.logg.clear();
         flyt->close();
-        vänta([&] { return !w.bevak.isVisible(); }, 2000, [&](bool) {
+        vänta([&] { return !w.bevak.isVisible(); }, kLänge, [&](bool) {
             check(!w.bevak.isVisible() && w.bevak.isFloating() &&
                       flyt->isOpen() && fog(w.logg) == "[P:bevak H]",
                   "FL4: fönstrets stängning stänger PANELEN — fönstret lever, "
@@ -3961,7 +3966,7 @@ void fallFlytande()
             return;
         }
         postaTangent(h, VK_F5);
-        vänta([&] { return w.genvägar == 1; }, 2000, [&](bool) {
+        vänta([&] { return w.genvägar == 1; }, kLänge, [&](bool) {
             check(w.genvägar == 1,
                   "FL6: F5 i det flytande fönstret fyrar ägarens menygenväg "
                   "(acceleratorFallback)",
@@ -3974,7 +3979,7 @@ void fallFlytande()
     // Bevakning hem — den är LV-fallens mål.
     steg.push_back([&] {
         w.bevak.setFloating(false);
-        vänta([&] { return hemma(w.bevak); }, 2000, [&](bool) { nästa(); });
+        vänta([&] { return hemma(w.bevak); }, kLänge, [&](bool) { nästa(); });
     });
 
     // ---- LV1. LEVANDE DRAG, FALL A:
@@ -4007,7 +4012,7 @@ void fallFlytande()
               "håller trycket, f= och ingen p=, huvudytan växer, inget "
               "onChange än",
               l + " " + fog(w.logg));
-        vänta([&] { return !hemma(w.vänster); }, 2000,
+        vänta([&] { return !hemma(w.vänster); }, kLänge,
               [&, p1, grepp](bool) {
             glaze::AppWindow* fv = w.vänster.appWindow();
             check(!hemma(w.vänster) && fv && fv != &w && fv->owner() == &w &&
@@ -4063,7 +4068,7 @@ void fallFlytande()
             return;
         }
         w.vänster.setFloating(false);
-        vänta([&] { return hemma(w.vänster); }, 2000, [&](bool) {
+        vänta([&] { return hemma(w.vänster); }, kLänge, [&](bool) {
             w.logg.clear();
             const gfx::Pointf p    = w.rubrik(w.vänster);
             const gfx::Pointf över = w.mittpunkt(w.bevak);
@@ -4108,7 +4113,7 @@ void fallFlytande()
             vänta([] { return false; }, 100, [&](bool) {
                 check(fog(w.logg) == "[P:vanster H]",
                       "LV4: …onChange POSTADES — exakt ett", fog(w.logg));
-                vänta([&] { return !hemma(w.vänster); }, 2000,
+                vänta([&] { return !hemma(w.vänster); }, kLänge,
                       [&](bool) { nästa(); });
             });
         });
@@ -4125,7 +4130,7 @@ void fallFlytande()
             return;
         }
         w.vänster.setFloating(false);
-        vänta([&] { return hemma(w.vänster); }, 2000, [&](bool) {
+        vänta([&] { return hemma(w.vänster); }, kLänge, [&](bool) {
             const std::string före = w.host.layout();
             w.host.dockPanel(w.vänster, w.bevak, glaze::Dock::Fill);
             const gfx::Rectf R = w.rekt(w.vänster);
@@ -4171,7 +4176,7 @@ void fallFlytande()
                   "LV2: släppt på platshållaren — en flik i Bevakningens cell, "
                   "ETT onChange",
                   w.host.layout() + " " + fog(w.logg));
-            vänta([&] { return hemma(w.vänster); }, 2000, [&, R](bool) {
+            vänta([&] { return hemma(w.vänster); }, kLänge, [&, R](bool) {
                 check(hemma(w.vänster) && lika(w.rekt(w.vänster), R),
                       "LV2: …hemma i svansen, exakt där platshållaren stod",
                       rekt(w.rekt(w.vänster)));
@@ -4207,7 +4212,7 @@ void fallFlytande()
               "håller trycket");
         const gfx::Pointf grepp = {flik.x - pr.x,
                                    w.style().dockHeaderH * s / 2.0f};
-        vänta([&] { return !hemma(w.vänster); }, 2000,
+        vänta([&] { return !hemma(w.vänster); }, kLänge,
               [&, p1, grepp](bool) {
             glaze::AppWindow* fv = w.vänster.appWindow();
             check(fv && fv != &w, "LV9: (förutsättning) i ett eget fönster");
@@ -4237,7 +4242,7 @@ void fallFlytande()
             return;
         }
         w.vänster.setFloating(false);
-        vänta([&] { return hemma(w.vänster); }, 2000, [&](bool) {
+        vänta([&] { return hemma(w.vänster); }, kLänge, [&](bool) {
             w.logg.clear();
             const gfx::Pointf p     = w.rubrik(w.vänster);
             const gfx::Rectf  pr    = w.rekt(w.vänster);
@@ -4253,7 +4258,7 @@ void fallFlytande()
                   "LV12: släppt före svansen — flytande, fönstret ännu inte "
                   "öppnat, capturen släppt, ETT onChange",
                   fog(w.logg));
-            vänta([&] { return !hemma(w.vänster); }, 2000,
+            vänta([&] { return !hemma(w.vänster); }, kLänge,
                   [&, ute, grepp](bool) {
                 glaze::AppWindow* fv = w.vänster.appWindow();
                 check(fv && fv != &w, "LV12: …fönstret öppnat i svansen");
@@ -4335,7 +4340,7 @@ void fallFlytande()
                       "LV3: släppt i värdens högra kantzon — dockad vid "
                       "högerkanten, ETT onChange",
                       w.host.layout() + " " + fog(w.logg));
-                vänta([&] { return hemma(w.vänster); }, 2000, [&](bool) {
+                vänta([&] { return hemma(w.vänster); }, kLänge, [&](bool) {
                     check(hemma(w.vänster),
                           "LV3: …hemma i svansen, fönstret rivet");
                     nästa();
@@ -4353,7 +4358,7 @@ void fallFlytande()
     // onChange postat, panelen flytande kvar och capturen släppt.
     steg.push_back([&] {
         w.vänster.setFloating(true);
-        vänta([&] { return !hemma(w.vänster); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.vänster); }, kLänge, [&](bool) {
             glaze::AppWindow* fv = w.vänster.appWindow();
             const HWND        hv = hwndFör(titelV);
             check(fv && fv != &w && hv != nullptr && w.isHidden(),
@@ -4396,7 +4401,7 @@ void fallFlytande()
                         // Städningen: knappen upp, OS:ets capture släpps.
                         SendMessageW(hv, WM_LBUTTONUP, 0, 0);
                         w.vänster.setFloating(false);
-                        vänta([&] { return hemma(w.vänster); }, 2000,
+                        vänta([&] { return hemma(w.vänster); }, kLänge,
                               [&](bool) { nästa(); });
                     });
                 });
@@ -4454,7 +4459,7 @@ void fallFlytande()
     // huvudfönstret visas följer det flytande fönstret med.
     steg.push_back([&] {
         w.bevak.setFloating(true);
-        vänta([&] { return !hemma(w.bevak); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.bevak); }, kLänge, [&](bool) {
             flyt = w.bevak.appWindow();
             check(flyt && flyt->isHidden(),
                   "OV1: (kontroll) med ett dolt huvudfönster är det dolt");
@@ -4490,14 +4495,14 @@ void fallFlytande()
             return;
         }
         w.vänster.setFloating(true);
-        vänta([&] { return !hemma(w.vänster); }, 2000, [&, hw](bool) {
+        vänta([&] { return !hemma(w.vänster); }, kLänge, [&, hw](bool) {
             const HWND hv = hwndFör(titelV);
             check(GetForegroundWindow() == hw && hv != nullptr &&
                       IsWindowVisible(hv),
                   "LV10: en panel som lossnar stjäl inte förgrunden — "
                   "huvudfönstret är kvar, det flytande syns");
             w.vänster.setFloating(false);
-            vänta([&] { return hemma(w.vänster); }, 2000,
+            vänta([&] { return hemma(w.vänster); }, kLänge,
                   [&](bool) { nästa(); });
         });
     });
@@ -4519,7 +4524,7 @@ void fallFlytande()
                   l);
             w.popup.öppen = false;
             w.popup.invalidate();   // popupens ägare ritas om när den stängs
-            vänta([&] { return hemma(w.bevak); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.bevak); }, kLänge, [&](bool) {
                 check(hemma(w.bevak),
                       "FL5: hindret borta — nästa ritning gjorde flytten hem");
                 nästa();
@@ -4530,7 +4535,7 @@ void fallFlytande()
     // ---- OV2. …och när huvudfönstret döljs döljs det flytande också.
     steg.push_back([&] {
         w.bevak.setFloating(true);
-        vänta([&] { return !hemma(w.bevak); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.bevak); }, kLänge, [&](bool) {
             flyt = w.bevak.appWindow();
             check(flyt && !flyt->isHidden(),
                   "OV2: (kontroll) med ett synligt huvudfönster syns det");
@@ -4622,7 +4627,7 @@ void fallFlytTomVard()
     bool kordes = false;
     glaze::app().post([&] {
         kordes = true;
-        vänta([&] { return w.panel.parent() != &w.host; }, 2000, [&](bool) {
+        vänta([&] { return w.panel.parent() != &w.host; }, kLänge, [&](bool) {
             glaze::AppWindow* fp = w.panel.appWindow();
             const HWND        h  = hwndFör(titel);
             const HWND        hw = hwndFör(titelW);
@@ -4647,7 +4652,7 @@ void fallFlytTomVard()
             d.mål     = w.window().clientToScreen(mål.x, mål.y);
             d.tröskel = 30.0f * fs;
             postatDrag(d, nullptr, nullptr, [&] {
-                vänta([&] { return w.panel.parent() == &w.host; }, 2000,
+                vänta([&] { return w.panel.parent() == &w.host; }, kLänge,
                       [&](bool) {
                     check(w.panel.parent() == &w.host &&
                               !w.panel.isFloating() &&
@@ -4748,7 +4753,7 @@ void fallFlytTreNivaer()
         kordes = true;
         mellan.hide();
         mellan.show(topp);
-        vänta([&] { return mellan.panel.parent() != &mellan.host; }, 2000,
+        vänta([&] { return mellan.panel.parent() != &mellan.host; }, kLänge,
               [&](bool) {
             flyt = mellan.panel.appWindow();
             check(flyt && flyt->owner() == &mellan && mellan.owner() == &topp,
@@ -4863,7 +4868,7 @@ void fallFlytRivning()
         panelA.adopt(barnA);
         värdA->adopt(panelA);
         panelA.setFloating(true);
-        vänta([&] { return panelA.parent() != värdA.get(); }, 2000, [&](bool) {
+        vänta([&] { return panelA.parent() != värdA.get(); }, kLänge, [&](bool) {
             const std::size_t n = antalFönster();
             check(panelA.parent() != värdA.get() && panelA.appWindow() != &w,
                   "RA: (förutsättning) panelen flyter");
@@ -4896,7 +4901,7 @@ void fallFlytRivning()
         panelB->adopt(*barnB);
         värdB.adopt(*panelB);
         panelB->setFloating(true);
-        vänta([&] { return panelB->parent() != &värdB; }, 2000, [&](bool) {
+        vänta([&] { return panelB->parent() != &värdB; }, kLänge, [&](bool) {
             const std::size_t n = antalFönster();
             barnB.reset();    // det LÅNADE barnet dör först …
             panelB.reset();   // … därefter panelen, medan den flyter
@@ -4904,7 +4909,7 @@ void fallFlytRivning()
                   "RB: den döda panelen syns inte i layout() — ingen "
                   "dereferens",
                   värdB.layout());
-            vänta([&, n] { return antalFönster() == n - 1; }, 2000,
+            vänta([&, n] { return antalFönster() == n - 1; }, kLänge,
                   [&, n](bool) {
                 check(antalFönster() == n - 1,
                       "RB: synken river den döda panelens fönster",
@@ -4928,7 +4933,7 @@ void fallFlytRivning()
         PopupYta* hin = panelC->add<PopupYta>();   // ÄGD — dör med panelen
         värdB.adopt(*panelC);
         panelC->setFloating(true);
-        vänta([&] { return panelC->parent() != &värdB; }, 2000, [&, hin](bool) {
+        vänta([&] { return panelC->parent() != &värdB; }, kLänge, [&, hin](bool) {
             const std::size_t n = antalFönster();
             hin->öppen = true;
             värdB.dockPanel(*panelC, lev, glaze::Dock::Fill);   // hem som flik
@@ -4974,7 +4979,7 @@ void fallFlytRivning()
                       std::to_string(lev.width));
                 check(värdB.setLayout(värdB.layout()),
                       "RC: …och en operation på modellen går igenom");
-                vänta([&, n] { return antalFönster() == n - 1; }, 2000,
+                vänta([&, n] { return antalFönster() == n - 1; }, kLänge,
                       [&, n](bool) {
                     check(antalFönster() == n - 1,
                           "RC: synken river den döda panelens fönster",
@@ -5001,7 +5006,7 @@ void fallFlytRivning()
         // LUGNET FÖRE DÖDEN (som FT8): synkar som flytten och fönstrets
         // öppning postade ska ha gått — en väntande synk hade tagit dödens
         // plats i kön och rivit fönstret före kontrollen.
-        vänta([&] { return panelE->parent() != &värdB; }, 2000, [&](bool) {
+        vänta([&] { return panelE->parent() != &värdB; }, kLänge, [&](bool) {
             vänta([] { return false; }, 100, [&](bool) {
                 glaze::AppWindow* fe = panelE->appWindow();
                 check(fe && fe != &w && !fe->isHidden(),
@@ -5038,7 +5043,7 @@ void fallFlytRivning()
                 if (h)
                     postaLuckhändelser(h, klick);
 #endif
-                vänta([&, n] { return antalFönster() == n - 1; }, 2000,
+                vänta([&, n] { return antalFönster() == n - 1; }, kLänge,
                       [&, n, fe](bool) {
                     check(antalFönster() == n - 1 && !registrerat(fe),
                           "RE: …och synken river det tomma fönstret efteråt",
@@ -5062,11 +5067,11 @@ void fallFlytRivning()
         ägd       = vd.add<RaknarPanel>(&rivna);
         ägd->name = "agd";
         ägd->setFloating(true);
-        vänta([&] { return ägd->parent() != värdD->get(); }, 2000, [&](bool) {
+        vänta([&] { return ägd->parent() != värdD->get(); }, kLänge, [&](bool) {
             check(ägd->parent() != värdD->get() && rivna == 0,
                   "RD: den ägda panelen flyter — och lever");
             ägd->setFloating(false);
-            vänta([&] { return ägd->parent() == värdD->get(); }, 2000,
+            vänta([&] { return ägd->parent() == värdD->get(); }, kLänge,
                   [&](bool) {
                 std::unique_ptr<glaze::Widget> u = (*värdD)->releaseOwned(*ägd);
                 check(u.get() == ägd,
@@ -5074,7 +5079,7 @@ void fallFlytRivning()
                       "lämnar ut den");
                 (*värdD)->adopt(std::move(u));
                 ägd->setFloating(true);
-                vänta([&] { return ägd->parent() != värdD->get(); }, 2000,
+                vänta([&] { return ägd->parent() != värdD->get(); }, kLänge,
                       [&](bool) {
                     w.root().unadopt(**värdD);
                     värdD->reset();   // värden rivs med panelen flytande
@@ -5313,7 +5318,7 @@ void fallFlytFalt()
     FältRigg          w(tS, tF, tV);
     w.setTitle(tW);   // huvudfönstrets FindWindowW-nyckel (FT10)
     w.hide();         // DOLD START — de flytande fönstren skapas dolda
-    const bool drag = glaze::DockHost::isFloatDragSupported();
+    const bool drag = !gfx::screens().empty();   // skärmposition
     const std::string start =
         "v2;t=std1,top,0,0,0;t=flyt,top,0,1,0;t=vbar,left,0,0,0";
 
@@ -5348,7 +5353,7 @@ void fallFlytFalt()
         const gfx::Rectf R = w.rekt(w.flyt);
         w.host.setLayout("v2;t=std1,top,0,0,0;t=vbar,left,0,0,0;"
                          "ft=flyt,-,-,0,top,0");
-        vänta([&] { return !hemma(w.flyt); }, 2000,
+        vänta([&] { return !hemma(w.flyt); }, kLänge,
               [&, R, fall, övertag](bool) {
             fw            = w.flyt.appWindow();
             const HWND h  = hwndFör(tF);
@@ -5443,7 +5448,7 @@ void fallFlytFalt()
                           rekt(R));
                 },
                 [&, R, fall] {
-                    vänta([&] { return hemma(w.flyt); }, 2000,
+                    vänta([&] { return hemma(w.flyt); }, kLänge,
                           [&, R, fall](bool) {
                         check(hemma(w.flyt) && w.flyt.isVertical() &&
                                   lika(w.rekt(w.flyt), R) &&
@@ -5474,7 +5479,7 @@ void fallFlytFalt()
         check(tom(w.rekt(w.flyt)),
               "FT1: …och fältet har ingen yta i värden medan det väntar på "
               "sitt fönster");
-        vänta([&] { return !hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.flyt); }, kLänge, [&](bool) {
             fw    = w.flyt.appWindow();
             antal = antalFönster();
             check(!hemma(w.flyt) && fw && fw != &w && fw->owner() == &w,
@@ -5512,7 +5517,7 @@ void fallFlytFalt()
               "FT2: setFloating(false) — sist i band 0 överst, t= och ingen "
               "ft= DIREKT",
               w.host.layout());
-        vänta([&] { return hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return hemma(w.flyt); }, kLänge, [&](bool) {
             check(hemma(w.flyt) && antalFönster() == antal - 1 &&
                       !tom(w.rekt(w.flyt)),
                   "FT2: hemma i bandet, och fönstret är rivet",
@@ -5528,7 +5533,7 @@ void fallFlytFalt()
                   w.flyt.isFloating() && w.flyt.floatingPosition().x == 300.0f &&
                   w.flyt.floatingPosition().y == 200.0f,
               "FT3: setLayout med ft= — flytande, platsen lagrad");
-        vänta([&] { return !hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.flyt); }, kLänge, [&](bool) {
             fw = w.flyt.appWindow();
 #ifdef GLAZE_BACKEND_D3D11
             if (fw && drag) {
@@ -5544,7 +5549,7 @@ void fallFlytFalt()
 #endif
             check(w.host.setLayout(start) && !w.flyt.isFloating(),
                   "FT3: en t= för det flytande fältet dockar det DIREKT");
-            vänta([&] { return hemma(w.flyt); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.flyt); }, kLänge, [&](bool) {
                 check(hemma(w.flyt) && w.host.layout() == start,
                       "FT3: …och hemma i svansen", w.host.layout());
                 nästa();
@@ -5563,14 +5568,14 @@ void fallFlytFalt()
                   w.flyt.dock == glaze::Dock::Left && w.flyt.width == 160.0f,
               "FT3b: ft= med minnet Left — fältet flyter och LIGGER, längden "
               "är bredden");
-        vänta([&] { return !hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.flyt); }, kLänge, [&](bool) {
             check(w.host.setLayout("v2;t=std1,top,0,0,0;t=vbar,left,0,0,0;"
                                    "t=flyt,left,0,1,0") &&
                       !w.flyt.isFloating() && w.flyt.isVertical() &&
                       w.flyt.height == 160.0f && w.flyt.width == 0.0f,
                   "FT3b: t= vid vänsterkanten — dockat STÅENDE, längden 160 "
                   "är nu höjden");
-            vänta([&] { return hemma(w.flyt); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.flyt); }, kLänge, [&](bool) {
                 check(nära(w.rekt(w.flyt).h, 160.0f * w.s()),
                       "FT3b: hemma i vänsterbandet, 160 högt",
                       rekt(w.rekt(w.flyt)));
@@ -5616,7 +5621,7 @@ void fallFlytFalt()
         check(w.std1.isFloating() && fog(w.logg) == "[H]",
               "FT5: dubbelklick på greppet — flytande, värdens onChange",
               fog(w.logg));
-        vänta([&] { return !hemma(w.std1); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.std1); }, kLänge, [&](bool) {
             glaze::AppWindow* fs = w.std1.appWindow();
 #ifdef GLAZE_BACKEND_D3D11
             const HWND h = hwndFör(tS);
@@ -5632,12 +5637,12 @@ void fallFlytFalt()
                 postaMus(h, WM_LBUTTONUP, rx, ry, 0);
                 postaMus(h, WM_LBUTTONDOWN, rx, ry, MK_LBUTTON);
                 postaMus(h, WM_LBUTTONUP, rx, ry, 0);
-                vänta([&] { return !w.std1.isFloating(); }, 2000, [&](bool) {
+                vänta([&] { return !w.std1.isFloating(); }, kLänge, [&](bool) {
                     check(!w.std1.isFloating() && fog(w.logg) == "[H]",
                           "FT5: dubbelklick på rubriken i det flytande "
                           "fönstret — dockat, onChange",
                           fog(w.logg));
-                    vänta([&] { return hemma(w.std1); }, 2000, [&](bool) {
+                    vänta([&] { return hemma(w.std1); }, kLänge, [&](bool) {
                         w.host.setLayout(start);   // std1 först igen
                         nästa();
                     });
@@ -5647,7 +5652,7 @@ void fallFlytFalt()
 #endif
             (void)fs;
             w.std1.setFloating(false);
-            vänta([&] { return hemma(w.std1); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.std1); }, kLänge, [&](bool) {
                 w.host.setLayout(start);
                 nästa();
             });
@@ -5664,7 +5669,7 @@ void fallFlytFalt()
               "bredden",
               std::to_string(w.vbar.width) + " × " +
                   std::to_string(w.vbar.height));
-        vänta([&] { return !hemma(w.vbar); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.vbar); }, kLänge, [&](bool) {
             glaze::AppWindow* fv = w.vbar.appWindow();
             check(fv && fv != &w && std::abs(fv->contentSize().w - 300.0f) <= 0.51f,
                   "FT7: fönstret är 300 brett — den satta längden",
@@ -5673,7 +5678,7 @@ void fallFlytFalt()
             check(w.vbar.isVertical() && w.vbar.height == 300.0f &&
                       w.vbar.width == 0.0f,
                   "FT7: dockat igen — det står, och höjden är längden igen");
-            vänta([&] { return hemma(w.vbar); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.vbar); }, kLänge, [&](bool) {
                 w.vbar.height = 0;
                 w.host.setLayout(start);
                 nästa();
@@ -5702,7 +5707,7 @@ void fallFlytFalt()
     // eller en ritning.
     steg.push_back([&] {
         w.flyt.setFloating(true);
-        vänta([&] { return !hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.flyt); }, kLänge, [&](bool) {
             fw = w.flyt.appWindow();
             w.show();
             check(fw && fw != &w && !fw->isHidden(),
@@ -5716,7 +5721,7 @@ void fallFlytFalt()
     steg.push_back([&] {
         w.logg.clear();
         fw->close();
-        vänta([&] { return !w.flyt.isVisible() && fw->isHidden(); }, 2000,
+        vänta([&] { return !w.flyt.isVisible() && fw->isHidden(); }, kLänge,
               [&](bool) {
             check(!w.flyt.isVisible() && fw->isOpen() && fw->isHidden() &&
                       fog(w.logg) == "[H]",
@@ -5726,7 +5731,7 @@ void fallFlytFalt()
             check(postFält(w.host.layout(), "ft=flyt,", 2) == "1",
                   "FT6: …och ft= skriver det dolt", w.host.layout());
             w.flyt.show();
-            vänta([&] { return !fw->isHidden(); }, 2000, [&](bool) {
+            vänta([&] { return !fw->isHidden(); }, kLänge, [&](bool) {
                 check(!fw->isHidden(), "FT6: show() visar fältet igen");
 #ifdef GLAZE_BACKEND_D3D11
                 const HWND h = hwndFör(tF);
@@ -5739,13 +5744,13 @@ void fallFlytFalt()
                     const int cy = static_cast<int>(hh / 2.0f);
                     postaMus(h, WM_LBUTTONDOWN, cx, cy, MK_LBUTTON);
                     postaMus(h, WM_LBUTTONUP, cx, cy, 0);
-                    vänta([&] { return !w.flyt.isVisible(); }, 2000,
+                    vänta([&] { return !w.flyt.isVisible(); }, kLänge,
                           [&](bool) {
                         check(!w.flyt.isVisible() && fog(w.logg) == "[H]",
                               "FT6: rubrikens ✕ döljer fältet, onChange",
                               fog(w.logg));
                         w.flyt.show();
-                        vänta([&] { return !fw->isHidden(); }, 2000,
+                        vänta([&] { return !fw->isHidden(); }, kLänge,
                               [&](bool) { nästa(); });
                     });
                     return;
@@ -5771,7 +5776,7 @@ void fallFlytFalt()
     steg.push_back([&, låst] {
         const float b0 = fw->contentSize().w;
         w.flyt.adopt(w.k3);
-        vänta([&, b0] { return fw->contentSize().w > b0 + 1.0f; }, 2000,
+        vänta([&, b0] { return fw->contentSize().w > b0 + 1.0f; }, kLänge,
               [&, b0, låst](bool) {
             check(fw->contentSize().w > b0 + 1.0f && låst(*fw),
                   "FT9: en knapp adopteras i det flytande fältet — fönstret "
@@ -5785,7 +5790,7 @@ void fallFlytFalt()
             w.hide();
             const float b1 = fw->contentSize().w;
             w.k3.setText("GGGGGGGGGGGGGGGG");
-            vänta([&, b1] { return fw->contentSize().w > b1 + 1.0f; }, 2000,
+            vänta([&, b1] { return fw->contentSize().w > b1 + 1.0f; }, kLänge,
                   [&, b1, låst](bool) {
                 check(w.isHidden() && fw->isHidden() &&
                           fw->contentSize().w > b1 + 1.0f && låst(*fw),
@@ -5851,7 +5856,7 @@ void fallFlytFalt()
                   l);
             w.popup.öppen = false;
             w.popup.invalidate();   // popupens ägare ritas om när den stängs
-            vänta([&] { return hemma(w.flyt); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.flyt); }, kLänge, [&](bool) {
                 check(hemma(w.flyt),
                       "FT11: hindret borta — nästa ritning gjorde flytten hem");
                 nästa();
@@ -5909,7 +5914,7 @@ void fallFlytFalt()
               "LV6: greppet över tröskeln — fältet lossnar direkt: flytande, "
               "bandet utan det, ft=, värden håller trycket",
               l);
-        vänta([&] { return !hemma(w.std1); }, 2000,
+        vänta([&] { return !hemma(w.std1); }, kLänge,
               [&, R, p1, grepp](bool) {
             glaze::AppWindow* fs = w.std1.appWindow();
             check(fs && fs != &w && w.host.hasPointerCapture(),
@@ -5945,7 +5950,7 @@ void fallFlytFalt()
                       fog(w.logg) == "[H]",
                   "LV6: släppt på platshållaren — dockat där, t=, ETT onChange",
                   w.host.layout() + " " + fog(w.logg));
-            vänta([&] { return hemma(w.std1); }, 2000, [&, R](bool) {
+            vänta([&] { return hemma(w.std1); }, kLänge, [&, R](bool) {
                 check(hemma(w.std1) && lika(w.rekt(w.std1), R),
                       "LV6: …hemma i svansen, exakt där platshållaren stod",
                       rekt(w.rekt(w.std1)));
@@ -5975,7 +5980,7 @@ void fallFlytFalt()
                   fog(w.logg) == "[H]",
               "LV7: släppt mitt i huvudytan — fältet flyter, ETT onChange",
               fog(w.logg));
-        vänta([&] { return !hemma(w.flyt); }, 2000, [&](bool) {
+        vänta([&] { return !hemma(w.flyt); }, kLänge, [&](bool) {
             glaze::AppWindow* ff = w.flyt.appWindow();
             const std::string l  = w.host.layout();
             check(ff && ff != &w && postFält(l, "ft=flyt,", 0) != "-",
@@ -6000,7 +6005,7 @@ void fallFlytFalt()
             }
 #endif
             w.flyt.setFloating(false);
-            vänta([&] { return hemma(w.flyt); }, 2000, [&](bool) {
+            vänta([&] { return hemma(w.flyt); }, kLänge, [&](bool) {
                 w.host.setLayout(start);
                 nästa();
             });
@@ -6028,7 +6033,7 @@ void fallFlytFalt()
         // (fältets språkkrok vid visningen postar en) ska ha gått — en väntande
         // synk hade tagit dödens plats i kön och rivit fönstret före
         // kontrollen. Den inre `vänta`s första runda postas efter dem.
-        vänta([&] { return dödFält->parent() != &w.host; }, 2000, [&](bool) {
+        vänta([&] { return dödFält->parent() != &w.host; }, kLänge, [&](bool) {
             vänta([] { return false; }, 100, [&](bool) {
                 glaze::AppWindow* fd = dödFält->appWindow();
                 check(fd && fd != &w && !fd->isHidden(),
@@ -6077,7 +6082,7 @@ void fallFlytFalt()
                 if (h)
                     postaLuckhändelser(h, klick);
 #endif
-                vänta([&, n] { return antalFönster() == n - 1; }, 2000,
+                vänta([&, n] { return antalFönster() == n - 1; }, kLänge,
                       [&, n, fd](bool) {
                     check(antalFönster() == n - 1 && !registrerat(fd),
                           "FT8: …och synken river det tomma fönstret efteråt",
@@ -6101,7 +6106,7 @@ void fallFlytFalt()
         fältX.adopt(barnX);
         värdX->adopt(fältX);
         fältX.setFloating(true);
-        vänta([&] { return fältX.parent() != värdX.get(); }, 2000, [&](bool) {
+        vänta([&] { return fältX.parent() != värdX.get(); }, kLänge, [&](bool) {
             const std::size_t n = antalFönster();
             check(fältX.parent() != värdX.get() && fältX.appWindow() != &w,
                   "FT12: (förutsättning) fältet flyter");
@@ -6242,7 +6247,7 @@ void fallFältTangenter()
         vänta([&] {
             glaze::AppWindow* f = w.fält.appWindow();
             return w.fält.parent() != &w.host && f && f != &w && !f->isHidden();
-        }, 2000, [&](bool) {
+        }, kLänge, [&](bool) {
             glaze::AppWindow* const fw = w.fält.appWindow();
             check(w.fält.parent() != &w.host && fw && fw != &w && !fw->isHidden(),
                   "FK: (förutsättning) fältet flyter i ett synligt fönster");
@@ -6468,7 +6473,7 @@ void fallFältÖverPanel()
 
     glaze::app().post([&] {
         kordes = true;
-        if (!glaze::DockHost::isFloatDragSupported()) {
+        if (gfx::screens().empty()) {
             hoppa("FT13: det levande draget finns inte här");
             w.close();
             return;
@@ -6481,7 +6486,7 @@ void fallFältÖverPanel()
             return ff && ff != &w && pf && pf != &w && !ff->isHidden() &&
                    !pf->isHidden();
         };
-        vänta(synliga, 2000, [&, synliga](bool) {
+        vänta(synliga, kLänge, [&, synliga](bool) {
             glaze::AppWindow* const ff = w.fält.appWindow();
             glaze::AppWindow* const pf = w.panel.appWindow();
             const HWND              hf = hwndFör(tF);
@@ -6718,7 +6723,7 @@ void fallInaktivFlik()
             // ritar inte ett dolt fönster (`wantsFrame`).
             w.invalidate();
             w.window().renderFrame();
-            vänta([&] { return w.p.parent() != &w.host; }, 2000, [&](bool) {
+            vänta([&] { return w.p.parent() != &w.host; }, kLänge, [&](bool) {
                 check(w.p.parent() != &w.host && w.p.appWindow() != &w,
                       "IF: hindret borta — nästa bild gjorde flytten fast "
                       "värden står i en inaktiv flik");
@@ -6726,7 +6731,7 @@ void fallInaktivFlik()
                 // invalideras (dess skada klipps bort av den tomma fliken),
                 // ingen full bild begärs — steget körs ändå (`stepTree`).
                 w.p.setFloating(false);
-                vänta([&] { return w.p.parent() == &w.host; }, 2000, [&](bool) {
+                vänta([&] { return w.p.parent() == &w.host; }, kLänge, [&](bool) {
                     w.popup.öppen = true;
                     w.p.setFloating(true);
                     w.window().renderFrame();
@@ -6737,7 +6742,7 @@ void fallInaktivFlik()
                         w.popup.öppen = false;
                         w.popup.invalidate();
                         w.window().renderFrame();
-                        vänta([&] { return w.p.parent() != &w.host; }, 2000,
+                        vänta([&] { return w.p.parent() != &w.host; }, kLänge,
                               [&](bool) {
                             check(w.p.parent() != &w.host,
                                   "IF2: en bild där bara popupen invaliderats "
