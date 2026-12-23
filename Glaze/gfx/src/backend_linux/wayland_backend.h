@@ -18,6 +18,7 @@
 #include "protocols/xdg-activation-v1-client-protocol.h"
 #include "protocols/xdg-decoration-unstable-v1-client-protocol.h"
 #include "protocols/xdg-shell-client-protocol.h"
+#include "protocols/xdg-toplevel-drag-v1-client-protocol.h"
 #include "protocols/xdg-toplevel-icon-v1-client-protocol.h"
 
 #include "linux_backend.h"
@@ -101,6 +102,15 @@ public:
     xdg_toplevel_icon_manager_v1* iconManager() const { return iconManager_; }
     org_kde_plasma_shell*         plasmaShell() const { return plasmaShell_; }
     bool skipTaskbarUsable() const override { return plasmaShell_ != nullptr; }
+    bool beginAppDrag(LinuxWindow& from, LinuxWindow* carried, float gripX,
+                      float gripY) override;
+    void carryInAppDrag(LinuxWindow& w, float gripX, float gripY) override;
+    bool appDragCarriesWindows() const override
+    {
+        return toplevelDragManager_ != nullptr;
+    }
+    // Fönstret fick en ny roll (`createRole`): är det buret fästs den.
+    void attachAppDrag(WaylandWindow& w);
     EGLConfig          eglConfig() const { return eglConfig_; }
     int                maxOutputScale() const;   // heltalsskala, minst 1
     // Skalan för EN output (per-surface-spårningen); 0 = okänd/borttagen.
@@ -214,6 +224,7 @@ private:
         std::uint32_t  id   = 0;         // besöket (gfx/drop.h)
         WaylandWindow* win  = nullptr;
         double         x    = 0.0, y = 0.0;   // ytans koordinater
+        bool           own  = false;     // appens eget drag (`beginAppDrag`)
     };
     struct DndVisit {
         wl_data_offer* offer  = nullptr;
@@ -223,7 +234,16 @@ private:
         double         x = 0.0, y = 0.0;   // pekaren senast, ytans koordinater
         std::uint8_t   reply  = 0;       // målets svar, kDrop*
         std::string    mime;             // den mime-typ ett ja accepterar
+        bool           own = false;      // appens eget drag
     };
+    wl_data_source*                 appDragSource_ = nullptr;   // levande medan draget pågår
+    xdg_toplevel_drag_manager_v1*   toplevelDragManager_ = nullptr;
+    xdg_toplevel_drag_v1*           toplevelDrag_        = nullptr;
+    WaylandWindow*                  carriedWin_          = nullptr;
+    Pointf                          carriedGrip_{};   // fysiska px, klientytan
+    void            deliverAppDrag(const DndEvent& h, bool current);
+    void            endAppDrag();
+    void            pushAppDragEnd();
     DndVisit              dnd_;
     std::vector<DndEvent> dndQueue_;
     std::uint32_t         dndDropped_ = 0;   // släppt besök — dess leave sväljs
@@ -383,7 +403,7 @@ public:
     void raise() override;
 
     float uiScale() const override;
-    bool  maximized() const override { return maximized_; }
+    bool  maximized() const override { return maxUnder_.value_or(maximized_); }
     // FÖNSTRETS GEOMETRI — DEGRADERAD: ingen
     // skärmrymd (hasPosition false) och aldrig Minimized (xdg-shell kan inte
     // fråga efter minimering). Storleken är `descW_`/`descH_`, som står
@@ -392,6 +412,8 @@ public:
     void  minimize() override;
     void  maximize() override;
     void  restore() override;
+    void  setFullscreen(bool on) override;
+    bool  fullscreen() const override { return fullscreen_; }
 
     void setSize(int w, int h) override;       // logiska px (fasadändringen)
     void setSizeLimits(int minW, int minH, int maxW,
@@ -484,6 +506,9 @@ public:
 
     wl_surface*  surface() const { return surface_; }
     xdg_surface* xdgSurface() const { return xdgSurface_; }
+    xdg_toplevel* toplevel() const { return toplevel_; }
+    // Fysiska px → ytenheter, `toPhysical` baklänges (en sträcka).
+    double toSurface(float px) const { return px * 120.0 / scale120_; }
 
 protected:
     bool canRender() const override
@@ -590,6 +615,13 @@ private:
     bool pendingTiled_      = false;   // TILED_LEFT/RIGHT/TOP/BOTTOM (v2)
 
     bool configured_ = false;
+    // Ny storlek satt men bufferten inte swappad: en egen commit hade lagt
+    // den nya geometrin över den gamla bufferten, och Mutter behåller måttet.
+    bool layoutPending_ = false;
+    bool mayCommit() const
+    {
+        return surface_ && configured_ && !layoutPending_;
+    }
     bool visible_    = true;
     bool maximized_  = false;
     bool fullscreen_ = false;
@@ -621,7 +653,10 @@ private:
     int  marginSurf_ = 0;
 
     // Läget på ett dolt fönster: lagrat, och skickat med nästa roll.
-    void setHiddenMaximized(bool on);
+    void setHiddenState(bool maxed, bool full);
+    // Kompositören äger storleken maximerat och i helskärm: våra egna mått
+    // lagras, och gäller när läget lämnas.
+    bool compositorSized() const { return maximized_ || fullscreen_; }
     bool everShown_ = false;
     // Popupens ÄGARFÖNSTER (xdg_popup-föräldern). Bär inga koordinater —
     // den finns för fokus-kontraktet: en grabbad popup och dess ägare är

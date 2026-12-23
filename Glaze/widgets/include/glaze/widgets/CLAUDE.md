@@ -689,13 +689,16 @@ Regeln står i [../](../CLAUDE.md) (`widget.h`). Ingen header har ett eget
   `layout()`/`setLayout()` är strängen v2 (`src/dock/dock_string.h`) — atomisk,
   okända namn hoppas över; overlayn är drifttillstånd (skrivs infälld, inget
   `onChange`). `onChange` på panelen OCH värden, panelens först.
-  `dockPanel`/`setLayout`/`activate` i en handskriven `.glazeui` står EFTER
-  trädbygget. FLYTANDE (E3): `setFloating` lyfter panelen till ett EGET fönster
+  `dockPanel`/`splitPanel`/`setLayout`/`activate` i en handskriven `.glazeui` står EFTER
+  trädbygget. UTAN HUVUDYTA (`setShowCenter(false)`, setter-fält): panelerna fyller
+  värden, varje delning ger hälften, och huvudytans barn visas bara när ingen panel
+  är öppen; `splitPanel(p, mål, kant)` delar en ruta utan att röra grannarna,
+  `removePanel(p)` tar bort en panel för gott, också ur dess egna händelser. FLYTANDE (E3): `setFloating` lyfter panelen till ett EGET fönster
   som värdens fönster äger (tillståndet direkt, flytten mellan träden i pumpens
   svans — en öppen popup i panelen skjuter upp den; dold start skapar fönstret
   dolt, offscreen aldrig); `setFloatable`, `setFloatingBounds` (logiska px) och
   `f=` i strängen; rubriken utan knappnål, dubbelklick och ▾ Flytande/Docka;
-  levande drag, inte på Wayland (`isFloatDragSupported()`); fönstrets Alt+F4
+  levande drag, på Wayland med `xdg-toplevel-drag` (`isFloatDragSupported()`); fönstrets Alt+F4
   stänger panelen, ägarens kaskad rör den inte. `setHeaderSide` (Top/Left/Right,
   setter-fält) gör en FLYTANDE panels rubrik till en stående remsa längs kanten —
   stäng överst, ▾ under, titeln uppifrån och ned; dockad står den överst. I Cad är rubriken en ritpalett: ett

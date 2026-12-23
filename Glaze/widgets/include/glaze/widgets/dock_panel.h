@@ -117,8 +117,7 @@
 // dubbelklicket och knapparna gör samma sak i remsan som i raden. Sidan gäller
 // bara medan panelen flyter — dockad eller i en remsa utan värd står rubriken
 // överst som förut, och sidan står kvar till nästa gång panelen flyter. Ingen
-// automatik efter var fönstret står: appen väljer sidan. På Wayland, där det
-// flytande fönstret behåller en namnlist att flytta det med, syns båda.
+// automatik efter var fönstret står: appen väljer sidan.
 
 namespace glaze {
 

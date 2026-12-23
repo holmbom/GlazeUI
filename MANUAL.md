@@ -360,7 +360,7 @@ En knapp och en handler FÖR HAND, så att GlazeBuilder och previewn kan läsa f
 
 ### API
 Före kroppen: `// …`-rader, `#include "<bas>.h"`, `MainWindow::MainWindow() { initializeComponent(); }`, `void MainWindow::initializeComponent()` och `{`. I kroppen (tomma rader och hela `//`-rader är fria):
-- **Naket fönsteranrop** `<metod>(<arg>);` — `setTitle("…")` eller `setTitle(glaze::tr(1000))`, `setClientSize(w, h)` (två heltal), `setContentSize`, `setMinimumSize`, `setMaximumSize`, `setControlBox`, `setMinimizeBox`, `setMaximizeBox`, `setModal`, `setPopup`, `setTransparent`, `setTopmost`, `setShowInTaskbar`, `setChrome(gfx::Chrome::None)`, `setStartPosition(glaze::StartPosition::CenterScreen)`, `setLocation(x, y)`, `setWindowState(gfx::WindowState::Maximized)`, `setUseWaitCursor(true)`, och med en MEDLEM som argument `setAcceptButton(okBtn)`/`setCancelButton(avbrytBtn)` (eller `nullptr`). Okänt namn bevaras.
+- **Naket fönsteranrop** `<metod>(<arg>);` — `setTitle("…")` eller `setTitle(glaze::tr(1000))`, `setClientSize(w, h)` (två heltal), `setContentSize`, `setMinimumSize`, `setMaximumSize`, `setControlBox`, `setMinimizeBox`, `setMaximizeBox`, `setModal`, `setPopup`, `setTransparent`, `setTopmost`, `setShowInTaskbar`, `setChrome(gfx::Chrome::None)`, `setStartPosition(glaze::StartPosition::CenterScreen)`, `setLocation(x, y)`, `setWindowState(gfx::WindowState::Maximized)`, `setUseWaitCursor(true)`, `setFullscreen(true)`, och med en MEDLEM som argument `setAcceptButton(okBtn)`/`setCancelButton(avbrytBtn)` (eller `nullptr`). Okänt namn bevaras.
 - **Fältrad** `<id>.<fält> = <värde>;` — bara LAYOUTFÄLTEN: `name`, `x`, `y`, `width`, `height`, `right`, `bottom`, `dock` (`glaze::Dock::Top`), `anchors` (`{false, false, true, true}`), `anchorLeft`/`Top`/`Right`/`Bottom` (`{"namn", 8}`), `tabIndex`. Mellanslag runt `=` krävs.
 - **Setter** `<id>.setX(<värde>);` — tillståndet: `setText`, `setChecked`, `setValue`, `setItems({"a", "b"})`, `setImg(glaze::img("lista", "nyckel"))`, `setToolTip`, `setBorder`, `setAllowDrop` …
 - **Metodanrop** `<id>.<metod>(<arg>);` — `statusBar.show()`, `btn.disable()`, `lista.addItem("x")`, `menuBar.addItem("Arkiv", "Spara", "Ctrl+S")`. Okänd metod bevaras och utförs inte i previewn.
@@ -543,7 +543,7 @@ Basklassen varje fönster ärver. Konstruktorn skapar inget OS-fönster (tvåfas
 - I INNEHÅLLSMÅTT, som `setContentSize`: `void setMinimumContentSize(int w, int h);` · `void setMaximumContentSize(int w, int h);` · `void setFixedContentSize(int w, int h);` (innehållsytan exakt w × h och inte ändringsbar — `isFixedSize()`) · `gfx::Sizef minimumContentSize() const;` · `gfx::Sizef maximumContentSize() const;` — chromets höjd räknas på av ramverket och följer statusraden och stilen; `minimumSize()`/`maximumSize()` svarar alltid i klientmått. Klient- och innehållsformen utesluter varandra per gräns: den som sätts SIST gäller.
 - `void setSizeToContent(SizeToContent s);` (`Manual`, `Width`, `Height`, `WidthAndHeight`) · `void setSizeToContentMode(SizeToContentMode m);` (`GrowAndShrink` = låst, förvalet · `GrowOnly` = innehållet som minsta storlek) — se fallgroparna.
 - `void setModal(bool on)` · `void setPopup(bool on)` (utan fokus, stängs vid klick utanför) · `void setPopupTakesKeys(bool on);` + `bool popupTakesKeys() const;` (en popup som TAR TANGENTBORDET — en sökruta, en kommandopalett; före `show()`, se fallgroparna) · `void setTransparent(bool on)` (per-pixel-alfa, inget chrome) · `void setTopmost(bool on);` + `bool topmost() const;` · `void setShowInTaskbar(bool on);` + `bool showInTaskbar() const;` (false = ingen knapp i aktivitetsfältet — attribut, före `show()`; `tray-icon`) + `static bool isHideFromTaskbarSupported();` (verkar det här?) · `void setControlBox(bool on);` (och `setMinimizeBox`/`setMaximizeBox`) · `void minimize();` `maximize();` `restore();` · ctorns `gfx::Chrome`: `Custom` (förval, vår namnlist — fältet `topBar`), `Native` (OS:ets), `None` — eller `setChrome(c)` före `show()`
-- Ramen, startplatsen, läget och geometrin: `setChrome` · `setStartPosition` · `setLocation` · `setWindowState`/`windowState()` · `WindowGeometry geometry() const` (`window-placement`) · väntepekaren `setUseWaitCursor(bool)` (`cursors`) · en timer som hör till APPEN är `glaze::Timer` (`timer`)
+- Ramen, startplatsen, läget och geometrin: `setChrome` · `setStartPosition` · `setLocation` · `setWindowState`/`windowState()` · `WindowGeometry geometry() const` · helskärmen `setFullscreen(bool)`/`isFullscreen()` (`window-placement`) · väntepekaren `setUseWaitCursor(bool)` (`cursors`) · en timer som hör till APPEN är `glaze::Timer` (`timer`)
 - Fönstrets EGET utseende, ärvt av de ägda: `setWindowUI` · `setWindowTheme` · `setWindowStyle` · `setWindowThemeMode` (`std::nullopt` ärver); läsarna `ui()`/`theme()`/`style()`/`themeMode()` svarar med det som gäller — eget, ägarens, appens (`appearance`).
 - `StatusBar statusBar;` · `MenuBar menuBar;` — publika fält, dolda tills `show()`. `template <class T, class... Args> T* add(Args&&... args)` · `Widget& root()` · `template <class T = Widget> T* find(const std::string& name)`
 - `void invalidate()` (full omritning) · `void setAnimating(bool on)` (vsync-takt tills du stänger av) · `gfx::Window& window()` → `startTimer(std::uint32_t id, std::uint32_t ms)`/`stopTimer(std::uint32_t id)`, ticken som `gfx::EventType::Timer` i `event()`
@@ -645,10 +645,10 @@ Nakna fönsteranrop och de inbyggda fälten — standard- och avbrytknappen med 
 - EN POPUP SOM TAR TANGENTBORDET (`setPopup(true)` + `setPopupTakesKeys(true)` före `show(ägare)`): en popup får aldrig OS-fokus, så tangenterna landar i ÄGARFÖNSTRET — attributet låter ägaren skicka varje tangent, släpp och tecken till popupens egen ingång medan den är öppen, så popupens fokuserade widget (`sok.focus()` efter `show`), Tab och `onKeyDown`/`onKeyUp` fungerar som i ett vanligt fönster, på alla plattformar. Ägaren ser dem inte — inte heller dess `event()`, fokus eller genvägar. ESCAPE som ingenting i popupen tog stänger den (en avbrytknapp i popupen vinner). En tangent som hölls när popupen öppnades släpps också hos ägaren. Vill popupen låta ägarens genvägar svara: `acceleratorFallback` som ett verktygsfönster. Färg- och datumväljarens popuper är byggda så.
 <!-- END:app-window -->
 
-<!-- BEGIN:window-placement | window-placement fönsterplats position startposition startplats centerscreen centerowner manual setlocation location setwindowstate windowstate maximerad minimerad maximized minimized geometry geometri windowgeometry spara-position restorebounds setchrome ramlös borderless splash screens skärmar -->
+<!-- BEGIN:window-placement | window-placement fönsterplats position startposition startplats centerscreen centerowner manual setlocation location setwindowstate windowstate maximerad minimerad maximized minimized geometry geometri windowgeometry spara-position restorebounds setchrome ramlös borderless splash screens skärmar fullscreen helskärm setfullscreen isfullscreen f11 kiosk -->
 ## Fönstrets plats, läge och ram (`window-placement`)
 
-**Alias:** window-placement, fönsterplats, position, startposition, startplats, centerscreen, centerowner, manual, setlocation, location, setwindowstate, windowstate, maximerad, minimerad, maximized, minimized, geometry, geometri, windowgeometry, spara-position, restorebounds, setchrome, ramlös, borderless, splash, screens, skärmar
+**Alias:** window-placement, fönsterplats, position, startposition, startplats, centerscreen, centerowner, manual, setlocation, location, setwindowstate, windowstate, maximerad, minimerad, maximized, minimized, geometry, geometri, windowgeometry, spara-position, restorebounds, setchrome, ramlös, borderless, splash, screens, skärmar, fullscreen, helskärm, setfullscreen, isfullscreen, f11, kiosk
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [app_window.h](Glaze/widgets/include/glaze/app_window.h), [gfx/window.h](Glaze/gfx/include/gfx/window.h), [gfx/platform.h](Glaze/gfx/include/gfx/platform.h), [apps/demo/src/window_lab.cpp](apps/demo/src/window_lab.cpp), [apps/demo/src/splash_window.glazeui](apps/demo/src/splash_window.glazeui)
 
 Var ett fönster hamnar när det öppnas, i vilket läge, med vilken ram — och hur appen sparar och återställer geometrin (WinForms `StartPosition`/`Location`/`WindowState`/`RestoreBounds`). Allt sätts FÖRE `show()`/`run()` eller i `onLoad`: fönstret skapas dolt, `onLoad` fyras, och startplatsen räknas om precis före den första visningen — så fönstret aldrig hoppar.
@@ -658,7 +658,8 @@ Var ett fönster hamnar när det öppnas, i vilket läge, med vilken ram — och
 - `enum class StartPosition { Default, CenterScreen, CenterOwner, Manual };` · `void setStartPosition(StartPosition p);` · `StartPosition startPosition() const;` — `Default` = OS:et väljer; `CenterScreen` = mitt i arbetsytan på ägarens skärm, utan ägare primärskärmens; `CenterOwner` = mitt över ägarens klientyta (en dold eller minimerad ägare ⇒ som `CenterScreen`); `Manual` = `setLocation`s plats.
 - `void setLocation(int x, int y);` — LOGISKA px, KLIENTYTANS hörn för eget chrome (förvalet) — storleksramen utanför den synliga kanten räknas bort (`platforms`); med `Native` på Windows ramens yttre hörn. Före den FÖRSTA VISNINGEN (före `show()`, i `onLoad` och i en dold start som inte visats): startplatsen (sätter `Manual`), klämd in i skärmens ARBETSYTA när fönstret visas. Efter: flyttar fönstret dit i normalläge, utan klämning; maximerat eller minimerat loggas och ignoreras.
 - `enum class gfx::WindowState { Normal, Minimized, Maximized };` · `void setWindowState(gfx::WindowState s);` · `gfx::WindowState windowState() const;` — före den första visningen startläget (vid första synligheten, också efter en dold start — och `minimize()`/`maximize()`/`restore()` byter då startläget i stället för att visa fönstret); därefter = `minimize()`/`maximize()`/`restore()`. `windowState()` svarar med begäran före den första visningen och med det FAKTISKA läget sedan.
-- `struct WindowGeometry { int x, y, width, height; gfx::WindowState state; bool hasPosition; };` · `WindowGeometry geometry() const;` — NORMALLÄGETS plats och klientyta (logiska px) och läget: begäran före den första visningen (också i `onLoad`), OS-fönstrets spårade normalruta när det är öppet (också under maximering) och ett KORT efter stängningen. `hasPosition` är false på Wayland.
+- `void setFullscreen(bool on);` · `bool isFullscreen() const;` — HELSKÄRM: hela skärmen fönstret står på, utan namnlist, ram och runda hörn. Ramverket binder ingen tangent och lägger inte till någon knapp; appen kopplar sin egen (F11, en knapp i namnlisten). Före den första visningen är det startläget. Den ligger OVANPÅ läget: `isMaximized()`, `windowState()` och `geometry()` svarar med läget och rutan UNDER, `maximize()`/`restore()` byter dem, och en ny storlek gäller när helskärmen lämnas. Menyraden och statusraden står kvar som appen satt dem; en menyrad i namnlisten får en egen rad.
+- `struct WindowGeometry { int x, y, width, height; gfx::WindowState state; bool hasPosition; bool fullscreen; };` · `WindowGeometry geometry() const;` — NORMALLÄGETS plats och klientyta (logiska px) och läget: begäran före den första visningen (också i `onLoad`), OS-fönstrets spårade normalruta när det är öppet (också under maximering) och ett KORT efter stängningen. `hasPosition` är false på Wayland.
 - `std::vector<gfx::ScreenInfo> gfx::screens();` — `ScreenInfo { Rectf bounds; Rectf work; float scale; bool primary; }` i placeringsrymden; tom på Wayland och före första fönstret (`gfx`).
 
 ### Exempel
@@ -688,6 +689,33 @@ SplashWindow::SplashWindow() : glaze::AppWindow("Startar", 420, 220)
     setShowInTaskbar(false);
 }
 ```
+Helskärm med F11, och en knapp i menyraden som tar en tillbaka:
+```cpp
+class Konsol : public glaze::AppWindow {
+public:
+    Konsol() : glaze::AppWindow("Konsol", 900, 600)
+    {
+        tillbaka.setImg(glaze::stockIcon(glaze::StockIcon::ExitFullScreen));
+        tillbaka.hide();
+        tillbaka.onClick = [this] { setFullscreen(false); };
+        menuBar.adopt(tillbaka);           // ett barn i menyraden står i högerkanten
+        menuBar.addItem("Visa", "Helskärm", "F11");
+        menuBar.setHandler({"Visa", "Helskärm"}, [this] { setFullscreen(!isFullscreen()); });
+        menuBar.show();
+    }
+
+protected:
+    bool event(const gfx::Event& e) override
+    {
+        if (e.type == gfx::EventType::WindowFullscreenChanged)   // vem som än bytte
+            isFullscreen() ? tillbaka.show() : tillbaka.hide();
+        return false;
+    }
+
+private:
+    glaze::ToolButton tillbaka;
+};
+```
 
 ### .glazeui
 Nakna fönsteranrop, som previewn utför (offscreen-fönstret får aldrig plats och läge, men `setChrome(gfx::Chrome::None)` ger en bild utan namnlist):
@@ -696,9 +724,13 @@ Nakna fönsteranrop, som previewn utför (offscreen-fönstret får aldrig plats 
     setStartPosition(glaze::StartPosition::CenterScreen);
     setLocation(120, 80);
     setWindowState(gfx::WindowState::Maximized);
+    setFullscreen(true);
 ```
 
 ### Fallgropar
+- Helskärmen är en BEGÄRAN: läs `isFullscreen()` och vänta på `gfx::EventType::WindowFullscreenChanged` i `event()` i stället för att anta att den gick fram. Händelsen kommer också när användaren bytte med skrivbordets egen genväg, och den nya storleken kommer med `root().onResize`. En popup och ett offscreen-fönster blir aldrig helskärm.
+- Ge alltid användaren en synlig väg ut ur helskärmen: namnlistens knappar är borta där, och Escape är appens.
+- Sparar du helskärmen med geometrin: `geometry().fullscreen` säger att den gällde, och resten av fälten är rutan under.
 - **Återställ FÖRE `show()`/`run()` eller i `onLoad`** — fönstret syns först efter `onLoad` (WinForms `Load`), och startplatsen räknas om med den storlek `onLoad` gav, så `CenterOwner`/`CenterScreen` centrerar den riktiga storleken. I `onShow` och senare flyttar `setLocation` ett fönster som redan syns.
 - Logiska px är placeringsrymden delad med PRIMÄRSKÄRMENS skala, linjärt över alla skärmar: exakt när skalan är ett heltal, ±1 px annars. Storleken räknas med skärmen fönstret hamnar på.
 - Platsen är KLIENTYTANS hörn också när fönstret har en storleksram utanför den synliga kanten (Windows osynliga ram, Linux genomskinliga marginal): `geometry()` och `setLocation` talar samma hörn, så en sparad plats återställs exakt — räkna aldrig in ramens bredd själv.
@@ -3042,23 +3074,26 @@ delare.adopt(innehall);
 
 <!-- END:widget-splitter -->
 
-<!-- BEGIN:widget-dock | dockhost dockpanel dockning docking dock paneler panels aui wxauimanager layout perspective spara-layout verktygsfönster tool-window flikar tabs stapel stack handtag handle auto-hide huvudyta band verktygsfält toolbar-band grepp knappnål pin pinned overlay dölj-automatiskt glidning animation snapp snap flytande floating float flytande-verktygsfält floating-toolbar levande-drag lossning tear-off platshållare placeholder allowededges tillåtna-kanter -->
+<!-- BEGIN:widget-dock | dockhost dockpanel dockning docking dock paneler panels aui wxauimanager layout perspective spara-layout verktygsfönster tool-window flikar tabs stapel stack handtag handle auto-hide huvudyta band verktygsfält toolbar-band grepp knappnål pin pinned overlay dölj-automatiskt glidning animation snapp snap flytande floating float flytande-verktygsfält floating-toolbar levande-drag lossning tear-off platshållare placeholder allowededges tillåtna-kanter showcenter utan-mitt splitpanel dela-ruta split-pane rutor panes removepanel -->
 ## DockHost + DockPanel — dockningen (`widget-dock`)
 
-**Alias:** dockhost, dockpanel, dockning, docking, dock, paneler, panels, aui, wxauimanager, layout, perspective, spara-layout, verktygsfönster, tool-window, flikar, tabs, stapel, stack, handtag, handle, auto-hide, huvudyta, band, verktygsfält, toolbar-band, grepp, knappnål, pin, pinned, overlay, dölj-automatiskt, glidning, animation, snapp, snap, flytande, floating, float, flytande-verktygsfält, floating-toolbar, levande-drag, lossning, tear-off, platshållare, placeholder, allowededges, tillåtna-kanter
+**Alias:** dockhost, dockpanel, dockning, docking, dock, paneler, panels, aui, wxauimanager, layout, perspective, spara-layout, verktygsfönster, tool-window, flikar, tabs, stapel, stack, handtag, handle, auto-hide, huvudyta, band, verktygsfält, toolbar-band, grepp, knappnål, pin, pinned, overlay, dölj-automatiskt, glidning, animation, snapp, snap, flytande, floating, float, flytande-verktygsfält, floating-toolbar, levande-drag, lossning, tear-off, platshållare, placeholder, allowededges, tillåtna-kanter, showcenter, utan-mitt, splitpanel, dela-ruta, split-pane, rutor, panes, removepanel
 **Include:** `#include <glaze/glaze.h>` · **CMake:** `glaze` · **Källa:** [header](Glaze/widgets/include/glaze/widgets/dock_host.h), [header](Glaze/widgets/include/glaze/widgets/dock_panel.h), [CLAUDE.md](Glaze/widgets/include/glaze/widgets/CLAUDE.md)
 
-`DockPanel` är en panel med rubrik — titel, menyknapp ▾, KNAPPNÅL och stängknapp, på en rubrikrad i temats `panelHeader` som skiljer sig från panelens yta i alla tre UI; `dock` väljer kanten och `width`/`height` tjockleken. `DockHost` ordnar panelerna i REMSOR längs sina kanter, i FLIKGRUPPER och STAPLAR i remsorna, och ger allt annat HUVUDYTAN (mitten). En infälld panel blir ett HANDTAG på kanten, och ett klick fäller ut den igen. KNAPPNÅLEN är Visual Studios Auto Hide: en onålad panel är ett handtag som fäller ut panelen som en OVERLAY ovanpå huvudytan — den trycker inte undan något, och den fälls in igen när både pekaren och fokus lämnat den. Panelerna GLIDER ut och in. Användaren drar i skikten (de SNAPPAR mot minsta, största och förvalda måttet, och under det minsta fälls panelen in), och ett drag i en rubrik eller flik är VS:s LEVANDE DRAG: panelen LOSSNAR vid tröskeln till ett eget fönster som följer pekaren, PLATSHÅLLAREN visar exakt var den hamnar (över en panel: övre tredjedelen = stapel ovanför, mittersta = flik, nedre = stapel nedanför; vid dess sidor = bredvid eller ny remsa; vid värdens kant = ny remsa), och släppt någon annanstans flyter den där — och hela läget sparas som sträng. VERKTYGSFÄLT (`ToolBar`) som är värdens barn står i BAND ytterst längs kanterna (VS och Office); deras GREPP lossar fältet på samma sätt, och platshållaren visar ett annat band, en annan plats eller en annan kant. En panel kan också FLYTA med ett dubbelklick på rubriken eller ▾ ▸ Flytande, och ett verktygsfält med ett dubbelklick på greppet (i sitt fönster har det en rubrik med titel och ✕ och aktiveras aldrig); ett flytande objekts rubrik dras likadant tillbaka. Registreringsnamn `dockhost` och `dockpanel`.
+`DockPanel` är en panel med rubrik — titel, menyknapp ▾, KNAPPNÅL och stängknapp, på en rubrikrad i temats `panelHeader` som skiljer sig från panelens yta i alla tre UI; `dock` väljer kanten och `width`/`height` tjockleken. `DockHost` ordnar panelerna i REMSOR längs sina kanter, i FLIKGRUPPER och STAPLAR i remsorna, och ger allt annat HUVUDYTAN (mitten). En infälld panel blir ett HANDTAG på kanten, och ett klick fäller ut den igen. KNAPPNÅLEN är Visual Studios Auto Hide: en onålad panel är ett handtag som fäller ut panelen som en OVERLAY ovanpå huvudytan — den trycker inte undan något, och den fälls in igen när både pekaren och fokus lämnat den. Panelerna GLIDER ut och in. Användaren drar i skikten (de SNAPPAR mot minsta, största och förvalda måttet, och under det minsta fälls panelen in), och ett drag i en rubrik eller flik är VS:s LEVANDE DRAG: panelen LOSSNAR vid tröskeln till ett eget fönster som följer pekaren, PLATSHÅLLAREN visar exakt var den hamnar (över en panel: tredjedelen vid en kant = bredvid på den sidan, mitten = flik; vid värdens kant = ny remsa), och släppt någon annanstans flyter den där — och hela läget sparas som sträng. VERKTYGSFÄLT (`ToolBar`) som är värdens barn står i BAND ytterst längs kanterna (VS och Office); deras GREPP lossar fältet på samma sätt, och platshållaren visar ett annat band, en annan plats eller en annan kant. En panel kan också FLYTA med ett dubbelklick på rubriken eller ▾ ▸ Flytande, och ett verktygsfält med ett dubbelklick på greppet (i sitt fönster har det en rubrik med titel och ✕ och aktiveras aldrig); ett flytande objekts rubrik dras likadant tillbaka. Registreringsnamn `dockhost` och `dockpanel`.
+
+HUVUDYTAN GÅR ATT STÄNGA AV: med `setShowCenter(false)` fyller panelerna hela värden, som rutorna i ett terminalprogram — en rad över en annan, tre bredvid två, en ruta delad på höjden bredvid två odelade. Det som annars står i huvudytan (en "Ny terminal"-knapp) visas bara när ingen panel är öppen.
 
 ### API
-- `DockHost`: `std::string layout() const` · `bool setLayout(const std::string& s)` (false + logg om strängen avvisades, inget ändrat) · `void dockPanel(DockPanel& p, Dock edge)` (ytterst vid kanten) · `void dockPanel(DockPanel& p, DockPanel& target, Dock where)` (`Dock::Fill` = flik, en kant = bredvid; en FLYTANDE panel dockas tillbaka) · `static bool isFloatDragSupported()` (false på Wayland och headless — inget levande drag där, bara platshållaren) · `Handler<ChangeArgs> onChange`.
+- `DockHost`: `std::string layout() const` · `bool setLayout(const std::string& s)` (false + logg om strängen avvisades, inget ändrat) · `void dockPanel(DockPanel& p, Dock edge)` (ytterst vid kanten) · `void dockPanel(DockPanel& p, DockPanel& target, Dock where)` (`Dock::Fill` = flik, en kant = bredvid; en FLYTANDE panel dockas tillbaka) · `void splitPanel(DockPanel& p, DockPanel& target, Dock where)` (DELA EN RUTA: `p` får halva `target`s ruta på sidan `where`, och ingen annan ruta ändras; delad igen åt båda hållen) · `void removePanel(DockPanel& p)` (för gott, också inifrån panelens egna händelser — en ägd panel förstörs i pumpens svans, en lånad släpps) · `void setShowCenter(bool on)` / `bool showsCenter() const` (huvudytan i mitten, förval på) · `static bool isFloatDragSupported()` (false headless och på Wayland utan `xdg-toplevel-drag` — inget levande drag där) · `Handler<ChangeArgs> onChange`.
 - `DockPanel`: `explicit DockPanel(TrText t = {})` (sätter `dock = Dock::Left`) · `void setText(TrText t)` · `void setImg(ImageSource)` (handtagets och flikens ikon) · `void setCollapsed(bool on)` / `bool isCollapsed() const` · `void setPinned(bool on)` / `bool isPinned() const` (knappnålen; `setPinned(false)` fäller också in panelen) · `void setMinimumSize(float w, float h)` / `setMaximumSize` (logiska px, 0 = ingen gräns) · `void setClosable(bool)` · `void setFloating(bool on)` / `bool isFloating() const` (eget fönster) · `void setFloatable(bool on)` / `bool isFloatable() const` (användarens vägar till flytande; appen kan alltid) · `void setFloatingBounds(float x, float y, float w, float h)` / `gfx::Rectf floatingBounds() const` (fönstrets plats och innehållsyta i LOGISKA px, `AppWindow::setLocation`s rymd; storleken 0 = panelens egen) · `void setHeaderSide(DockPanel::HeaderSide s)` / `headerSide()` (`Top`/`Left`/`Right` — en FLYTANDE panels rubrik som stående remsa längs kanten, knapparna överst och titeln uppifrån och ned; dockad står den överst) · `void activate()` (öppna, välj fliken, fäll ut — en onålad som overlay, med fokus i den; en flytande i sitt fönster, som lyfts) · `Handler<ChangeArgs> onChange`.
 - HANDTAGET bär ikonen och titeln — vid Left/Right STÅENDE, med titeln vriden och läst uppifrån och ned — och titeln är också dess tooltip. I Cad (`Style::dockHoverOpenMs`, 300 ms; 0 i Slate och Glaze) fäller ett ONÅLAT handtag ut sin overlay också när pekaren VILAR på det, utan att flytta fokus; en pekare som bara passerar fäller ingenting.
 - Knappnålen och infällningen är två flaggor: nålad + utfälld = dockad · nålad + infälld = handtag, ett klick fäller ut dockad · onålad + infälld = handtag, ett klick öppnar OVERLAYN · onålad + utfälld = overlayn är öppen (ett drifttillstånd — `layout()` skriver panelen infälld, och att öppna eller fälla in overlayn fyrar inget `onChange`). Högst en overlay är öppen åt gången; Escape inifrån fäller in den direkt, och ett klick på dess handtag fäller in den. Rubrikmenyn ▾ har "Flytande" (eller "Docka"), "Dölj automatiskt"/"Fäst" och "Stäng".
 - FLYTANDE: panelen lämnar layouten och bor i ett eget fönster som värdens fönster ÄGER — det ligger ovanpå, stängs, döljs och minimeras med ägaren och har ingen knapp i aktivitetsfältet. Rubriken är fönstrets titelrad (titel, ▾ och stäng — ingen knappnål: en flytande panel är alltid nålad och utfälld). `isFloating()` och `layout()` gäller DIREKT; flytten mellan fönstren görs i pumpens svans (en öppen popup i panelen skjuter upp den tills popupen stängts). En tangent ingen i det flytande fönstret tog går till huvudfönstrets genvägar. Det flytande fönstrets rubrik dras som en dockad panels: fönstret följer pekaren, och släppt där platshållaren står dockas panelen — annars flyter den kvar (ingen reserv "hem"). Ett nytt panelfönster stjäl inte fokus när det visas första gången. Fönstrets egen stängning (Alt+F4) stänger panelen; stängs huvudfönstret rörs panelens läge inte. `onChange` fyras EN gång per drag, vid släppet; ett drag som avbryts (fokusförlust) lämnar panelen flytande där den står och fyrar `onChange` strax efter. Escape avbryter inte ett drag.
 - Stäng = `hide()`, fram igen med `show()` (blir då den aktiva fliken). Tjockleken AUTO = stilens `dockDefaultSize`; en remsas tjocklek är det största måttet bland dess öppna paneler, klampat mot deras min/max.
-- Layoutsträngen v2: `v2;s=<kant>;c=<vikt>;p=<namn>,<aktiv>,<infälld>,<nålad>,<stängd>,<bredd>,<höjd>;…;f=<namn>,<x>,<y>,<b>,<h>,<stängd>,<dock>,<bredd>,<höjd>;t=<namn>,<kant>,<band>,<plats>,<dold>;ft=<namn>,<x>,<y>,<dold>,<dock>,<band>` — `s=` en remsa, `c=` en flikgrupp i den, `p=` en flik (i skärordning), `f=` en flytande panel (fönstrets plats och storlek i logiska px, `-` för en plats som inte finns), `t=` ett verktygsfält, `ft=` ett FLYTANDE verktygsfält (fönstrets plats, och kanten och bandet det dockas tillbaka till). Nyckeln är objektets `name`; en `p=` eller `t=` för ett objekt som flyter dockar det, och ett som flyter utan att nämnas fortsätter att flyta.
+- Layoutsträngen v2: `v2;s=<kant>;c=<vikt>;p=<namn>,<aktiv>,<infälld>,<nålad>,<stängd>,<bredd>,<höjd>;…;f=<namn>,<x>,<y>,<b>,<h>,<stängd>,<dock>,<bredd>,<höjd>;t=<namn>,<kant>,<band>,<plats>,<dold>;ft=<namn>,<x>,<y>,<dold>,<dock>,<band>` — `s=` en remsa (utan huvudyta med sin andel av det som återstår, `s=left,0.25`, när den inte är hälften), `c=` en flikgrupp i den, `d=<vikt>,<antal>` en DELAD ruta vars delar är de följande `c=`/`d=`, `p=` en flik (i skärordning), `f=` en flytande panel (fönstrets plats och storlek i logiska px, `-` för en plats som inte finns), `t=` ett verktygsfält, `ft=` ett FLYTANDE verktygsfält (fönstrets plats, och kanten och bandet det dockas tillbaka till). Nyckeln är objektets `name`; en `p=` eller `t=` för ett objekt som flyter dockar det, och ett som flyter utan att nämnas fortsätter att flyta.
 - Verktygsfälten: ett `ToolBar`-barn med en kant (förval `Top`) står i band `band()` (0 = yttersta; `setBand(n)`), i adoptionsordning. Banden skärs ytterst — Top, Bottom, Left, Right — före panelerna; ett fält vid Left/Right STÅR. Ett fält adopterat under körning hamnar sist i sitt band, ett band utanför antalet blir ett nytt innersta, och ett dolt fält tar ingen plats. Ett FLYTANDE fält (`setFloating(true)`, dubbelklick på greppet) bor i ett eget fönster med en rubrik — titeln är fältets `text` — och fast storlek som följer innehållet; det LIGGER alltid, och dubbelklick på rubriken dockar det sist i band `band()` vid `dock`; ett drag i rubriken flyttar fönstret med pekaren och dockar fältet där platshållaren står. Rubrikens ✕ döljer fältet (`show()` tar fram det) och fyrar värdens `onChange`. `ToolBar::setAllowedEdges(std::vector<Dock>)` (REQ3 21, förval alla fyra, `{}` = bara flyta) begränsar kanterna ANVÄNDARENS drag når: en otillåten kant är inget mål — inget band och ingen ny bandzon där, ingen platshållare — och ett buret fält som släpps där flyter. Appen kan alltid (`dock`, `setLayout`); kanterna är fältets attribut och står inte i `layout()` (`widget-tool-bar`).
+- UTAN HUVUDYTA (`setShowCenter(false)`): den innersta öppna remsan tar allt som är kvar, varje annan tar HÄLFTEN av det som återstår när den kommer till (eller panelernas satta `width`/`height`; `dockPanel` tvärs en remsa delar remsans egen del i två lika), och ett drag i ett skikt ändrar andelen — så rutorna följer fönstrets storlek. En stängd, infälld eller flytande panel ger sin plats till grannen. Ett släpp vid en panels kant delar just den rutan; inom `dockEdgeZone` (16 px) från värdens kant blir det en remsa längs hela kanten. Ctrl+Tab och Ctrl+Shift+Tab går mellan panelerna i layoutens ordning, flikarna inräknade.
 - Stilen bär beteendet: `dockAnimMs` (glidningens längd, 0 = ingen), `dockHideDelayMs` (hur ofta overlayns lämna-prövning görs) och `dockSnapZone` (snappens räckvidd).
 
 ### Exempel
@@ -3107,6 +3142,39 @@ private:
     std::string      sparad;
 };
 ```
+Rutor utan huvudyta — paneler skapade i drift, delade och borttagna, och layouten sparad:
+```cpp
+class Rutor : public glaze::AppWindow {
+public:
+    Rutor() : glaze::AppWindow("Rutor", 900, 600)
+    {
+        vard.dock = glaze::Dock::Fill;
+        vard.setShowCenter(false);
+        root().adopt(vard);
+        glaze::DockPanel& a = ny("a");
+        glaze::DockPanel& b = ny("b");
+        glaze::DockPanel& c = ny("c");
+        vard.splitPanel(b, a, glaze::Dock::Right);    // a | b
+        vard.splitPanel(c, b, glaze::Dock::Bottom);   // a | (b över c) — a rörs inte
+    }
+
+    // Återställ: skapa panelerna med samma `name` FÖRE setLayout.
+    void aterstall(const std::string& sparad) { vard.setLayout(sparad); }
+
+private:
+    glaze::DockPanel& ny(const std::string& namn)
+    {
+        glaze::DockPanel* p = vard.add<glaze::DockPanel>(namn);
+        p->name     = namn;
+        p->onChange = [this, p] {
+            if (!p->isVisible())          // stängd med ✕: borta för gott
+                vard.removePanel(*p);
+        };
+        return *p;
+    }
+    glaze::DockHost vard;
+};
+```
 
 ### .glazeui
 ```cpp
@@ -3144,10 +3212,11 @@ vard.adopt(dokument);
 vard.dockPanel(sok, utforskare, glaze::Dock::Fill);
 utforskare.activate();
 ```
+`vard.setShowCenter(false);` är ett setter-fält, och `vard.splitPanel(sok, utforskare, glaze::Dock::Bottom);` står efter trädbygget som `dockPanel`. `removePanel` är en handling i drift och utförs inte av previewn.
 
 ### Fallgropar
 - En panel utan `name` kan inte sparas i `layout()`, och `setLayout` hittar den inte (loggen säger hur många som saknar namn).
-- `dockPanel`, `activate` och `setLayout` i en handskriven `.glazeui` ska stå EFTER trädbygget — appen kör satserna i ordning och känner annars inte panelerna. Panelerna i `dockPanel` är identifierare (medlemsnamnen).
+- `dockPanel`, `splitPanel`, `activate` och `setLayout` i en handskriven `.glazeui` ska stå EFTER trädbygget — appen kör satserna i ordning och känner annars inte panelerna. Panelerna i `dockPanel` är identifierare (medlemsnamnen).
 - En inaktiv flik och en infälld panel är INTE dolda (`isVisible()` är fortfarande true) — de har ingen yta, och Tab går inte in i dem. `hide()` betyder stängd.
 - Fokus stannar aldrig i en panel ingen ser, också när APPEN gör ändringen (`show()` på en annan flik, `hide()`, `setCollapsed`, `setPinned`, `setLayout`): fokus går till den visade flikens fält, handtaget, huvudytans första stopp eller värden — och finns inget stopp står fönstret utan fokus (`AppWindow::clearFocus`).
 - Overlayn fälls in av sig själv bara när pekaren (över overlayn eller dess handtag), tangentfokus, ett tryck och popuperna i den ALLA är utanför den — `setCollapsed(false)` på en onålad panel utan att flytta fokus in i den öppnar alltså en overlay som fälls in strax. `activate()` flyttar fokus in.
@@ -3159,7 +3228,11 @@ utforskare.activate();
 - Att flytta ett verktygsfält en plats i sitt band gör det FLYTANDE under draget (det lossnar vid tröskeln, som en panel), och bandet lägger om sig medan det är lyft. Ett fält eller en panel som inte ska lossna med musen får `setFloatable(false)`: då visar draget bara platshållaren, och objektet står kvar tills släppet.
 - `appWindow()` på en FLYTANDE panel är dess eget fönster, och `find<>()` på huvudfönstret hittar den inte — nå panelen genom medlemmen. Drag-och-släpp fungerar inte mellan ett flytande fönster och huvudfönstret (DnD gäller inom ett fönster).
 - Inget flytande fönster skapas förrän värdens fönster är öppet, och aldrig i ett offscreen-fönster (glaze-render, previewn) — där lämnar panelen bara layouten. Ett dolt startat huvudfönster skapar sina flytande fönster dolda.
-- På Wayland (`isFloatDragSupported()` false) finns inget levande drag: draget visar platshållaren medan objektet står kvar, flytande går via menyn eller dubbelklicket, kompositören placerar fönstret och dess namnlist syns som flytthandtag; en sparad plats tillämpas inte (loggas en gång) och `layout()` skriver `-`.
+- Bygg rutor i kod med `splitPanel`, `dockPanel(p, kant)` eller en sparad sträng: en panel som adopterats men ännu inte placerats står i en egen remsa, och ett `dockPanel` tvärs delar då inte hela ytan i två.
+- En FLIK i en grupp kan släppas vid sin egen rutas kant: den delas ut bredvid sin grupp.
+- `dockPanel(p, mål, kant)` och `splitPanel(p, mål, kant)` är olika saker: `dockPanel` tvärs målets remsa ger en ny remsa över HELA dess längd, `splitPanel` delar bara målets ruta.
+- En stängd panel (`hide()`, ✕) står kvar i layouten och kommer tillbaka på sin plats; `removePanel` tar bort den, och den finns inte i `layout()`.
+- På Wayland placerar kompositören ett flytande fönster: en sparad plats tillämpas inte (loggas en gång) och `layout()` skriver `-`. Saknar kompositören `xdg-toplevel-drag` (`isFloatDragSupported()` false) visar ett dockat objekts drag bara platshållaren, ett flytande fönsters rubrik flyttar bara fönstret, och det dockas med dubbelklicket eller menyn.
 - En värd som lossas ur sitt fönster medan paneler flyter lämnar deras fönster ägda av det gamla fönstret tills värden rivs.
 - Stängknappen har inget veto — visa panelen igen om den inte fick stängas. Overlayn öppnas inte med hover, och den har inget eget skikt att dra i (måttet är panelens `width`/`height`).
 
@@ -3273,7 +3346,7 @@ Menyns STRUKTUR står i filen (previewn ritar pilen och bygger menyn — den öp
 - Menyn öppnas alltid UNDER knappen, också i ett lodrätt verktygsfält. `onDropDown` fyras inte av `openMenu()`.
 - Ett fält som byter riktning (draget från överkanten till vänsterkanten i en `DockHost`) byter också `width` och `height` — tjockleken förblir tjocklek. Läs måtten efter `onChange`, inte före. Detsamma när ett STÅENDE fält börjar flyta (det ligger då) och dockas tillbaka.
 - Ett flytande fälts fönster skapas först när värdens fönster är öppet och aldrig offscreen (glaze-render, previewn) — där lämnar fältet bara sitt band. Fönstrets egen stängning (Alt+F4) och rubrikens ✕ DÖLJER fältet; `show()` tar fram det igen. `appWindow()` på ett flytande fält är dess eget fönster.
-- På Wayland syns det flytande fönstrets namnlist (kompositören placerar det och den är flytthandtaget), rubriken står under den, och ett drag i rubriken har inget mål — dockningen är dubbelklicket. Greppdraget lossar inte fältet där (inget levande drag): platshållaren visas medan det står kvar.
+- På Wayland utan `xdg-toplevel-drag` flyttar ett drag i rubriken bara det flytande fönstret, och dockningen är dubbelklicket; greppdraget lossar inte fältet där utan visar platshållaren medan det står kvar.
 - `setAllowedEdges({glaze::Dock::Top, glaze::Dock::Bottom})` begränsar kanterna ANVÄNDAREN får docka fältet vid (förval alla fyra, `{}` = bara flyta); ett drag till en annan kant visar ingen platshållare, och ett buret fält som släpps där flyter. Appen kan alltid (`dock`, `setLayout`). En otillåten kant är inget mål — också fältets nuvarande. I `.glazeui` samma anrop.
 - En kontroll i fältet (en `Button`, ett textfält, en `Dropdown` …) behåller sin egen höjd, centrerad och aldrig högre än fältets innerhöjd; en verktygsknapp fyller innerhöjden. Samma regel gäller i `StatusBar`. Luft mellan två barn: `addGap()` (se `widget-bars`).
 - I Slate TONAS kanterna, accenten och kontrollernas ytor i ett verktygsfält och en statusrad (`Theme::muted`), så att remsan inte drar blicken från innehållet. Text, ikoner och bilder dämpas 20 %. Hover och tryck behåller sina färger, och barnet som har fokus ritas otonat.
@@ -4195,7 +4268,8 @@ STRUKTUREN som platta satser (previewn visar menyraden), HANDLERNA i kod med `se
 - Programmenyn på programikonen har samma vokabulär med den TOMMA stigen `{}` som roten: `appIcon.addItem({}, "Nytt")`, `appIcon.setHandler("Nytt", …)`. På menyraden är en tom stig fortfarande ett fel (`app-icon`). Samma genväg i menyraden och programmenyn: menyraden vinner.
 - Systemfältets meny (`glaze::TrayIcon`) har programmenyns vokabulär med `{}` som roten men inget genvägsargument — inget fönster tar dess acceleratorer. Den visas i ett internt värdfönster, så en posts `sender` är värdfönstrets rot och inte ikonen: fånga ikonen i lambdan (`tray-icon`).
 - Verktygsknappens rullgardin (`glaze::ToolButton`) har samma vokabulär som systemfältets — `{}` som roten, inget genvägsargument — och en posts `sender` är knappen (`widget-tool-bar`).
-- `menuBar.setInTitleBar(true)` / `inTitleBar()` lägger menyraden i namnlisten, efter ikonen, utan egen yta och hårlinje (`widget-bars`). Rubriker som inte ryms samlas under ⋯, som visar dem som undermenyer; genvägarna gäller också för dem. I ett öppet fönster flyttas raden i pump-svansen och en öppen meny stängs. Utan synlig namnlist (`Chrome::Native`/`None`, transparent fönster) står raden kvar på sin vanliga plats.
+- `menuBar.setInTitleBar(true)` / `inTitleBar()` lägger menyraden i namnlisten, efter ikonen, utan egen yta och hårlinje (`widget-bars`). Rubriker som inte ryms samlas under ⋯, som visar dem som undermenyer; genvägarna gäller också för dem. I ett öppet fönster flyttas raden i pump-svansen och en öppen meny stängs. Utan synlig namnlist (`Chrome::Native`/`None`, transparent fönster, helskärm) står raden på sin vanliga plats.
+- Appens egna widgets i menyraden (`menuBar.adopt(knapp)`) står i HÖGERKANTEN i adopt-ordning, också i namnlisten, där rubrikerna viker sig för dem (⋯).
 - En snabbmeny från ett SLÄPP (en rityta som tar högertrycket själv): `if (auto p = yta.toWindow(e.local)) meny.popupAt(yta, p->x, p->y);` — `toWindow` ger fönstrets fysiska px som `popupAt` tar.
 - En genväg utan modifierare (`"M"`) körs inte medan ett textfält har fokus och tangenten skriver — text vinner över genvägen (`app-window`).
 - En snabbmeny MOT EN NOD eller RAD: högertrycket har redan valt den, så läs den ur sender — `trad.onContextMenu = [this](glaze::Widget*, glaze::ContextMenuArgs& e) { if (!trad.contextPath().empty()) meny.popupAt(trad, e.x, e.y); };` (`ListBox`/`ListView`: `contextRow()`).
@@ -7051,7 +7125,9 @@ Previewn (glaze-render, GlazeBuilder) visar en TOM terminal i rätt färger och 
 - Ctrl+Alt är AltGr på Windows: `@` och `€` skrivs som text, och Ctrl+Alt+bokstav når aldrig programmet som ett styrtecken.
 - Ingen inbyggd snabbmeny — paketet äger inga strängar; appen bygger sin på `onContextMenu` med `copy()`/`paste()`.
 - `start()` kräver ett ÖPPET fönster (storleken tas ur layouten) — anropa den i `onLoad`/`onShow`.
-- Inte i första versionen: omflödning vid storleksändring, IME-kandidatfönstrets plats, BEL (ingen ljudsignal, ingen blinkning), OSC 8-länkar, Sixel och bilder, DECKPAM för numpaden, den primära markeringen på Linux och OSC 52 (programmet skriver aldrig i urklippet).
+- STORLEKEN når programmet när ytan stått still en kort stund, så en glidning eller ett drag skickar bara slutmåttet, och aldrig mindre än 20 × 4 tecken (en mindre yta visar en del av skärmen). En ny bredd bryter om historiken och skärmen, utom raden markören står i — skalet ritar om den själv. På Windows äger ConPTY radbrytningen, och raderna kapas.
+- Flera terminaler i delbara rutor: en `DockHost` utan huvudyta med en terminal per panel (`widget-dock`).
+- Skrivna gränser: IME-kandidatfönstrets plats, BEL (ingen ljudsignal, ingen blinkning), OSC 8-länkar, Sixel och bilder, DECKPAM för numpaden, den primära markeringen på Linux och OSC 52 (programmet skriver aldrig i urklippet).
 - Breda tecken där ConPTY:s egen tabell och vår räknar olika ger förskjutna rader på Windows (en känd ConPTY-egenhet).
 - En ZWJ-sekvens (👨‍👩‍👧, en hudton, en flagga) tar rätt antal celler, men ritas glyf för glyf av textvägen — inte som ett format kluster. Ett kluster rymmer högst 32 kodpunkter; resten sväljs.
 - `onExit` kommer först när programmet avslutats OCH dess sista utdata är levererad. Lever ett bakgrundsjobb kvar med terminalen öppen (POSIX) kommer händelsen när också det släppt den.
@@ -7361,6 +7437,8 @@ Glaze ritar varje pixel självt — widgets, namnlisten och dialogerna — så a
 | `glaze::setShowInDock(false)` | nej — loggas | ja | nej — loggas | nej — loggas |
 | `setLocation`, `setStartPosition`, `geometry().hasPosition` | ja | ja | ja | **nej** — loggas, `hasPosition` false |
 | Start minimerad (`setWindowState`) | ja | ja | ja | **nej** — loggas, normal start |
+| `setFullscreen` | ramlöst över hela skärmen | OS:ets helskärm på ett eget skrivbord, animerad | ja, om fönsterhanteraren kan (GNOME nekar ett ÄGT fönster) | ja — kompositören väljer skärm |
+| Levande dockningsdrag (`DockHost::isFloatDragSupported`) | ja | ja | ja | ja med `xdg-toplevel-drag` (GNOME, KDE); annars bara platshållaren |
 | `PointerShape::Wait` | timglaset | **pilen** | klockan | temats `wait` |
 | Avbrutet tryck (`onMouseCancel`) | fokusförlust, och när OS:et tar musen (`WM_CAPTURECHANGED`) | fokusförlust | fokusförlust (`FocusOut`) | fokusförlust, och när pekaren lämnar fönstret under trycket (inte till egen popup) |
 
@@ -7388,7 +7466,7 @@ Ingen plattformsgren finns eller behövs — samma fil ritas likadant överallt,
 - glaze-render och GlazeBuilder kräver en skärmsession (WindowServer på macOS, en display på Linux) — ingen ren headless-CI.
 - Programikonen sitter till VÄNSTER på Windows/Linux och till HÖGER på macOS. macOS har EN ikon för hela appen (dockan), Wayland visar fönstrets ikon bara med `xdg-toplevel-icon-v1` (KWin, Labwc) och GNOME tar den ur en installerad `.desktop` som matchar app_id:t (`app-icon`).
 - Systemfältet på Linux beror på skrivbordet (GNOME kräver tillägget AppIndicator): fråga `glaze::TrayIcon::isSupported()` innan appen gömmer sig — en dold app utan ikon går inte att nå (`tray-icon`).
-- En dockningspanel kan flyta på alla plattformar, men det LEVANDE DRAGET (en panel eller ett verktygsfält lossnar och följer pekaren) kräver skärmpositioner: `glaze::DockHost::isFloatDragSupported()` är false på Wayland, där draget bara visar platshållaren, menyn och dubbelklicket gör jobbet och kompositören placerar fönstret (`widget-dock`).
+- En dockningspanel kan flyta och dras loss på alla plattformar. På Wayland bär kompositören fönstret (`xdg-toplevel-drag`); saknar den protokollet svarar `glaze::DockHost::isFloatDragSupported()` false: rubrikdraget flyttar då bara det flytande fönstret, och det dockas med dubbelklicket eller menyn (`widget-dock`).
 - Tangentens text (`KeyArgs::text`) är densamma på alla tre: Alt+bokstav och Ctrl+siffra skriver ingenting på Linux heller (AltGr gör det), Option skriver på macOS. `onResize` kommer under ett fönsterdrag först vid släppet på Windows och macOS (OS:ets modala loop), per bildruta på Linux.
 <!-- END:platforms -->
 

@@ -548,6 +548,48 @@ void fallNamnlistHojd()
           std::to_string(w.clientSize().h));
 }
 
+// D. RADENS BARN står i högerkanten i adopt-ordning, tar ingen plats från
+// rubrikerna i den egna raden och räknas in i bredden i namnlisten.
+void fallRadensBarn()
+{
+    const glaze::Style& st = glaze::defaultStyle(glaze::UI::Slate);
+    FalskFont           f(7.0f, st.uiFontSize);
+    const glaze::Ctx    c = ctxFor(f);
+    ProvRad             rad;
+    glaze::Panel        a, b;
+    rad.dock   = glaze::Dock::None;
+    rad.width  = 300.0f;
+    rad.height = 24.0f;
+    a.width    = 30.0f;
+    b.width    = 20.0f;
+    rad.addMenu("Arkiv").addItem("Post");
+    rad.adopt(a);
+    rad.adopt(b);
+    const auto x = [&](const glaze::Widget& w) {
+        glaze::Ctx bc = c;
+        bc.area = static_cast<glaze::Widget&>(rad).childArea(c);
+        const gfx::Rectf r = w.resolve(bc), m = rad.resolve(c);
+        return std::pair{r.x - m.x, r.x - m.x + r.w};
+    };
+    check(nara(x(a).first, 250.0f) && nara(x(b).first, 280.0f) &&
+              nara(x(b).second, 300.0f),
+          "barn D: i högerkanten, i adopt-ordning", std::to_string(x(a).first));
+    a.hide();
+    check(nara(x(b).first, 280.0f), "barn D: ett dolt barn tar ingen plats");
+    a.show();
+    const float titel = 7.0f * 5.0f + 2.0f * st.menuBarPadX;
+    rad.setInTitleBar(true);
+    rad.width = titel + 50.0f;
+    check(rad.cut(c).shown == 1 && !rad.cut(c).more,
+          "barn D: i namnlisten ryms rubriken bredvid barnen");
+    rad.width = titel + 40.0f;
+    check(rad.cut(c).more, "barn D: …och snittet räknar med barnens bredd");
+    rad.width = 0.0f;
+    check(nara(rad.measure(rad, c).w, titel + 50.0f),
+          "barn D: AUTO-bredden är rubrikerna och barnen",
+          std::to_string(rad.measure(rad, c).w));
+}
+
 // B. Snittet på en fristående rad, FalskFont 7 per tecken. Rektarna är
 // handräknade ur rubrikernas bredd (tecken × 7 + 2 × menuBarPadX) och ⋯-knappens
 // längd (toolOverflowW).
@@ -1047,6 +1089,7 @@ int main(int argc, char** argv)
     fallInnehallsyta();
     fallNamnlistHojd();
     fallNamnlistSnitt();
+    fallRadensBarn();
     fallPopupUtanFonster();
     fallMedFonster();
     fallNamnlistMeny();

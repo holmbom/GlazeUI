@@ -61,4 +61,17 @@ NSDragOperation dragOperationFor(std::uint8_t reply, NSDragOperation mask)
     return NSDragOperationNone;
 }
 
+// Fönster har en skärmposition här — appen bär dem själv.
+bool beginAppDrag(Window&, Window*, float, float)
+{
+    return false;
+}
+
+void carryInAppDrag(Window&, float, float) {}
+
+bool appDragCarriesWindows()
+{
+    return false;
+}
+
 } // namespace gfx

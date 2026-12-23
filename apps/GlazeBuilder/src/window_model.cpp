@@ -1238,6 +1238,7 @@ constexpr SetterFieldSpec kSetterFields[] = {
     {"glaze::DockPanel",     "img",           false},
     {"glaze::DockPanel",     "headerSide",    false},
     {"glaze::DockHost",      "layout",        false},
+    {"glaze::DockHost",      "showCenter",    false},
     // FLIKARNA. Sidans rubrik heter `text` som på varje widget —
     // det är FLIKENS titel; flikkontrollens val heter `selectedIndex` som
     // listornas, och stängknapparna är en bool. Sidorna själva är barn och

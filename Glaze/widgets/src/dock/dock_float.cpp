@@ -339,14 +339,12 @@ DockFloatWindow::~DockFloatWindow() = default;
 
 void DockFloatWindow::setUp()
 {
-    // EGET chrome, och objektets rubrik ÄR titelraden där fönster går att
-    // placera. Annars (Wayland) är namnlisten fönstrets enda flytthandtag och
-    // står kvar.
+    // EGET chrome utan namnlist: objektets rubrik ÄR titelraden.
     setChrome(gfx::Chrome::Custom);
-    if (DockHost::isFloatDragSupported()) {
-        topBar.hide();
-        appIcon.hide();
-    }
+    topBar.hide();
+    appIcon.hide();
+    // Före den första visningen — kompositören placerar fönstret då.
+    onLoad = [this] { host_.floatLoaded(*this); };
     setMinimizeBox(false);
     setMaximizeBox(false);
     setShowInTaskbar(false);
@@ -366,7 +364,7 @@ void DockFloatWindow::setUp()
         // öppen".
         if (e.reason == CloseReason::OwnerClosing)
             return;
-        // FÖNSTRETS EGEN stängning (Alt+F4, namnlisten på Wayland) betyder
+        // FÖNSTRETS EGEN stängning (Alt+F4) betyder
         // att OBJEKTET stängs — som panelens stängknapp och fältets ✕.
         // Fönstret lever vidare, dolt, så objektet kan visas igen.
         e.cancel = true;
@@ -506,7 +504,7 @@ void DockFloatWindow::open(AppWindow& ägare,
     // genom fönstrets API, där positioner
     // finns, och annars mitt över ägaren; på Wayland placerar kompositören,
     // och en sparad plats sägs en gång.
-    const bool positioner = DockHost::isFloatDragSupported();
+    const bool positioner = detail::windowsHavePosition();
     if (placering && positioner) {
         setStartPosition(StartPosition::Default);
         initX_ = static_cast<int>(std::lround(placering->x));
@@ -576,9 +574,7 @@ bool DockFloatWindow::fitWanted() const
            (!fitKnown_ || s.w != fitted_.w || s.h != fitted_.h);
 }
 
-// En FAST innehållsyta: gränserna och storleken i innehållsmått, chromet
-// (namnlisten på Wayland) räknat när de används — i den stil fönstret då har —
-// och gränserna sänds före storleken, så en gammal fast storlek inte håller
+// En FAST innehållsyta: gränserna sänds före storleken, så en gammal fast storlek inte håller
 // kvar den. Det som jämförs nästa gång är det ÖNSKADE måttet, inte det
 // avrundade, så en halv pixel aldrig passar om fönstret i en slinga.
 void DockFloatWindow::fitToolBar()
@@ -616,7 +612,7 @@ void DockFloatWindow::applyBounds()
 {
     if (!isOpen() || life_.expired())
         return;
-    const bool positioner = DockHost::isFloatDragSupported();
+    const bool positioner = detail::windowsHavePosition();
     if (bar_) {
         if (bar_->floatPosKnown_ && positioner)
             setLocation(heltal(bar_->floatPos_.x), heltal(bar_->floatPos_.y));
@@ -652,6 +648,11 @@ DockFloat::~DockFloat() = default;
 Widget* DockFloat::item() const
 {
     return panel ? static_cast<Widget*>(panel) : static_cast<Widget*>(bar);
+}
+
+bool windowsHavePosition()
+{
+    return !gfx::screens().empty();
 }
 
 gfx::Pointf toClientOf(const gfx::Window& w, gfx::Pointf screen)

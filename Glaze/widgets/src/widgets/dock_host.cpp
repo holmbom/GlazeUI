@@ -28,6 +28,7 @@
 #include "../dock/dock_model.h"
 #include "../overlay_watch.h"
 #include "../menu_query.h"
+#include "../prop_parse.h"
 #include "../sash.h"
 #include "../text_field.h"
 #include "../window_placement.h"
@@ -54,6 +55,45 @@ bool liggerUnder(const Widget& w, const Widget& förfader)
         if (p == &förfader)
             return true;
     return false;
+}
+
+// Alla paneler i en grupp respektive i en cell, också i en delad.
+template <class Group, class Fn>
+void varjePanel(Group& g, Fn&& fn)
+{
+    detail::eachLeaf(g, [&fn](auto& cell) {
+        for (DockPanel* q : cell.tabs)
+            fn(q);
+    });
+}
+
+// De dockade, utfällda i en grupp.
+std::vector<DockPanel*> openIn(const detail::DockGroup& g)
+{
+    std::vector<DockPanel*> ut;
+    varjePanel(g, [&ut](DockPanel* q) {
+        if (docksOpen(q))
+            ut.push_back(q);
+    });
+    return ut;
+}
+
+// …och i cellen på ENA sidan om skiktet mellan `a` och `e`: `a`s (`first`)
+// eller `e`s — hela cellen, också när den är delad.
+std::vector<DockPanel*> openBeside(const detail::DockModel& m, const DockPanel& a,
+                                   const DockPanel& e, bool first)
+{
+    const detail::DockGroup* g = m.groupOf(a, e);
+    if (!g)
+        return {};
+    return openIn({(*g)[std::size_t(detail::indexIn(*g, first ? a : e))]});
+}
+
+// En delad ruta behåller sin tjocklek: den nya panelen får målets mått.
+void takeSizeOf(DockPanel& p, const DockPanel& target)
+{
+    p.width  = target.width;
+    p.height = target.height;
 }
 
 } // namespace
@@ -104,6 +144,10 @@ bool DockHost::setProp(const std::string& key, const std::string& value)
         setLayout(value);   // avvisad sträng loggas av setLayout
         return true;        // nyckeln är känd — värdet kan vara fel
     }
+    if (key == "showCenter") {
+        setShowCenter(propparse::parseBool(value));
+        return true;
+    }
     return Widget::setProp(key, value);   // basen SIST — konventionen
 }
 
@@ -121,15 +165,54 @@ bool DockHost::ownsBar(const ToolBar* t) const
                           static_cast<const Widget*>(t)) != children().end();
 }
 
+bool DockHost::removing(const DockPanel* p) const
+{
+    for (const auto& [q, liv] : removals_)
+        if (q == p && !liv.expired())
+            return true;
+    return false;
+}
+
+void DockHost::setShowCenter(bool on)
+{
+    if (model_->center == on)
+        return;
+    model_->center = on;
+    syncModel();
+    syncOverlay(nullptr);
+    invalidate();
+    guardFocus();
+}
+
+bool DockHost::showsCenter() const
+{
+    return model_->center;
+}
+
+bool DockHost::showsChild(const Widget& child) const
+{
+    if (model_->center)
+        return true;
+    const detail::DockModel m = synced();
+    if (const auto* p = dynamic_cast<const DockPanel*>(&child))
+        return !removing(p);   // en panel svarar själv (`showsPanel`)
+    if (const auto* t = dynamic_cast<const ToolBar*>(&child);
+        t && m.barInBand(*t))
+        return true;
+    const std::vector<DockPanel*> alla = m.panels();
+    return std::none_of(alla.begin(), alla.end(), docksOpen);
+}
+
 bool DockHost::syncModel()
 {
     bool ändrad = pruneModel(*model_);
     ändrad      = model_->normalize() || ändrad;
     for (Widget* ch : children()) {
         if (auto* p = dynamic_cast<DockPanel*>(ch)) {
-            if (!p->isFloating() && isDockEdge(p->dock) &&
+            const Dock kant = model_->edgeFor(*p);
+            if (!p->isFloating() && !removing(p) && isDockEdge(kant) &&
                 !model_->contains(*p)) {
-                model_->add(*p, p->dock);   // fick en kant efter adopt
+                model_->add(*p, kant);   // fick en kant efter adopt
                 ändrad = true;
             }
         } else if (auto* t = dynamic_cast<ToolBar*>(ch)) {
@@ -150,8 +233,10 @@ detail::DockModel DockHost::synced() const
     m.normalize();
     for (Widget* ch : children()) {
         if (auto* p = dynamic_cast<DockPanel*>(ch)) {
-            if (!p->isFloating() && isDockEdge(p->dock) && !m.contains(*p))
-                m.add(*p, p->dock);
+            const Dock kant = m.edgeFor(*p);
+            if (!p->isFloating() && !removing(p) && isDockEdge(kant) &&
+                !m.contains(*p))
+                m.add(*p, kant);
         } else if (auto* t = dynamic_cast<ToolBar*>(ch)) {
             if (!t->isFloating() && !m.containsBar(*t))
                 m.addBar(*t);
@@ -182,9 +267,7 @@ bool DockHost::pruneModel(detail::DockModel& m) const
 void DockHost::writeBackEdges()
 {
     for (const detail::DockStrip& s : model_->strips)
-        for (const detail::DockCell& c : s.cells)
-            for (DockPanel* p : c.tabs)
-                p->dock = s.edge;
+        varjePanel(s.cells, [&s](DockPanel* p) { p->dock = s.edge; });
 }
 
 // Verktygsfälten: kanten och det PACKADE bandindexet tillbaka till fälten. Ett
@@ -213,16 +296,15 @@ detail::DockLive DockHost::live(const detail::DockModel& m) const
         l.strip      = m.stripIndexOf(*stripDrag_);
         l.stripThick = dragThick_;
     }
-    // Cellskiktets vikter gäller bara remsan de räknades för — har den fått
+    // Cellskiktets vikter gäller bara gruppen de räknades för — har den fått
     // eller tappat en cell mitt i draget visas modellens egna.
-    if (liveCellSash() && !cellWeights_.empty()) {
-        const int si = m.stripIndexOf(*cellDragA_);
-        if (si >= 0 && si == m.stripIndexOf(*cellDragB_) &&
-            m.strips[std::size_t(si)].cells.size() == cellWeights_.size()) {
-            l.cellStrip   = si;
+    if (liveCellSash() && !cellWeights_.empty())
+        if (const detail::DockGroup* g = m.groupOf(*cellDragA_, *cellDragB_);
+            g && g->size() == cellWeights_.size()) {
+            l.cellA       = cellDragA_;
+            l.cellB       = cellDragB_;
             l.cellWeights = cellWeights_;
         }
-    }
     // GLIDNINGARNA — andelarna från senaste steget i `draw()`.
     for (const Anim& a : anims_) {
         if (!owns(a.panel))
@@ -237,20 +319,14 @@ detail::DockLive DockHost::live(const detail::DockModel& m) const
     if (!l.overlay)
         l.overlay = overlayPanel();
     // SNAPPENS INFÄLLNING: remsans utfällda paneler, eller cellens.
-    auto infällda = [&](const detail::DockCell& cell) {
-        for (DockPanel* q : cell.tabs)
-            if (docksOpen(q))
-                l.collapsed.push_back(q);
-    };
-    if (liveStripSash() && stripCollapse_) {
+    if (liveStripSash() && stripCollapse_)
         if (const int si = m.stripIndexOf(*stripDrag_); si >= 0)
-            for (const detail::DockCell& cell : m.strips[std::size_t(si)].cells)
-                infällda(cell);
-    }
+            for (DockPanel* q : openIn(m.strips[std::size_t(si)].cells))
+                l.collapsed.push_back(q);
     if (liveCellSash() && cellCollapse_ != 0)
-        if (const detail::DockCell* cell =
-                m.cellOf(cellCollapse_ == 1 ? *cellDragA_ : *cellDragB_))
-            infällda(*cell);
+        for (DockPanel* q : openBeside(m, *cellDragA_, *cellDragB_,
+                                       cellCollapse_ == 1))
+            l.collapsed.push_back(q);
     return l;
 }
 
@@ -328,7 +404,7 @@ gfx::Rectf DockHost::placeChild(const Widget& child, const Ctx& c) const
 {
     const auto* p  = dynamic_cast<const DockPanel*>(&child);
     const auto* tb = dynamic_cast<const ToolBar*>(&child);
-    if ((p && p->isFloating()) || (tb && tb->isFloating()))
+    if ((p && (p->isFloating() || removing(p))) || (tb && tb->isFloating()))
         return gfx::Rectf{c.area.x, c.area.y, 0.0f, 0.0f};
     const detail::DockModel m = synced();
     const DockGeometry g = layoutIn(m, c, Draw::bounds(c, c.area), live(m));
@@ -346,6 +422,8 @@ gfx::Rectf DockHost::placeChild(const Widget& child, const Ctx& c) const
             return gfx::Rectf{c.area.x, c.area.y, 0.0f, 0.0f};
         return Draw::project(c, c.area, r);
     }
+    if (g.center.w <= 0.0f && g.center.h <= 0.0f)
+        return gfx::Rectf{c.area.x, c.area.y, 0.0f, 0.0f};   // panelerna täcker
     return Draw::project(c, c.area, g.center);
 }
 
@@ -371,8 +449,8 @@ void DockHost::childAdded(Widget& child)
     if (auto* p = dynamic_cast<DockPanel*>(&child)) {
         if (p->isFloating()) {
             postFloatSync();   // flytande redan vid adoptionen — ut i sitt fönster
-        } else if (isDockEdge(p->dock)) {
-            model_->add(*p, p->dock);
+        } else if (const Dock kant = model_->edgeFor(*p); isDockEdge(kant)) {
+            model_->add(*p, kant);
             // En onålad, utfälld panel öppnas som overlay — adoptionen är den
             // senaste öppningen (fälten är sanningen, också i previewn). En
             // undanträngd overlay kan ha haft fokus.
@@ -442,7 +520,7 @@ void DockHost::childVisibilityChanged(Widget& child)
 
 bool DockHost::showsPanel(const DockPanel& p) const
 {
-    if (!p.isVisible())
+    if (!p.isVisible() || removing(&p))
         return false;
     // I SITT FLYTANDE FÖNSTER syns panelen hela — också på väg tillbaka,
     // tills flytten hem är gjord. På väg UT syns den ingenstans än.
@@ -490,14 +568,16 @@ void DockHost::panelStateChanged(DockPanel& p, bool wasCollapsed,
         const bool nuC = p.isCollapsed();
         const bool nuP = p.isPinned();
         if (wasCollapsed && !nuC) {
+            // Utan huvudyta finns inget som växer och krymper med remsan —
+            // den som fyller ytan byts, och då glider ingen av dem.
             if (!nuP)
                 startAnim(p, true, true);
-            else if (stripAloneWith(p))
+            else if (model_->center && stripAloneWith(p))
                 startAnim(p, false, true);
         } else if (!wasCollapsed && nuC) {
             if (varOverlay)
                 startAnim(p, true, false);
-            else if (stripAloneWith(p))
+            else if (model_->center && stripAloneWith(p))
                 startAnim(p, false, false);
         } else if (!nuC && varOverlay && nuP) {
             dropAnim(p);
@@ -739,10 +819,9 @@ bool DockHost::stripAloneWith(const DockPanel& p) const
     const int si = model_->stripIndexOf(p);
     if (si < 0)
         return false;
-    for (const detail::DockCell& cell : model_->strips[std::size_t(si)].cells)
-        for (const DockPanel* q : cell.tabs)
-            if (q != &p && docksOpen(q))
-                return false;
+    for (const DockPanel* q : openIn(model_->strips[std::size_t(si)].cells))
+        if (q != &p)
+            return false;
     return true;
 }
 
@@ -761,9 +840,7 @@ bool DockHost::collapseByUser(const std::vector<DockPanel*>& panels)
 
 bool DockHost::isFloatDragSupported()
 {
-    // 78:s skärmlista är tom där fönster saknar skärmposition (Wayland,
-    // headless) och före init — samma fråga som `setLocation`s degradering.
-    return !gfx::screens().empty();
+    return detail::windowsHavePosition() || gfx::appDragCarriesWindows();
 }
 
 namespace {
@@ -800,6 +877,9 @@ detail::DockFloat* DockHost::floatOf(const Widget* w) const
 
 bool DockHost::mine(const Widget* w) const
 {
+    for (const auto& [q, liv] : removals_)
+        if (q == w && !liv.expired())
+            return false;   // på väg bort
     return (w && std::find(children().begin(), children().end(), w) !=
                      children().end()) ||
            floatOf(w);
@@ -818,7 +898,8 @@ void DockHost::forgetPanel(const DockPanel* p)
     glöm(cellDragB_);
     glöm(pressTab_);
     glöm(pressHandle_);
-    glöm(dragPanel_);
+    if (!appDragging_)   // då byter den bara fönster mitt i draget
+        glöm(dragPanel_);
     glöm(overlay_);
     dropAnim(*p);
     syncHideTimer();
@@ -833,7 +914,8 @@ void DockHost::forgetPanel(const DockPanel* p)
 void DockHost::forgetBar(const ToolBar* t)
 {
     if (toolDrag_ == t || toolDrop_.bandOf == t || toolDrop_.before == t) {
-        toolDrag_ = nullptr;
+        if (!appDragging_)
+            toolDrag_ = nullptr;
         toolDrop_ = ToolDrop{};
     }
 }
@@ -848,8 +930,9 @@ void DockHost::panelFloatingChanged(DockPanel& p)
         model_->remove(p);
         forgetPanel(&p);
         syncOverlay(nullptr);
-    } else if (isDockEdge(p.dock)) {
-        model_->add(p, p.dock);
+    } else if (const Dock kant = model_->edgeFor(p);
+               isDockEdge(kant) && !removing(&p)) {
+        model_->add(p, kant);
         model_->activate(p);
     }
     invalidate();
@@ -974,6 +1057,8 @@ bool DockHost::floatsNeedSync() const
 {
     const AppWindow* hem   = appWindow();
     const bool       öppet = hem && hem->isOpen() && !hem->offscreen();
+    if (!removals_.empty())
+        return true;
     for (const std::unique_ptr<detail::DockFloat>& f : floats_) {
         if (f->life.expired())
             return true;
@@ -1014,6 +1099,22 @@ void DockHost::postFloatSync()
     });
 }
 
+void DockHost::flushRemovals()
+{
+    for (std::size_t i = 0; i < removals_.size();) {
+        const auto [p, liv] = removals_[i];
+        if (!liv.expired() && floatBlocked(*p)) {
+            ++i;
+            continue;
+        }
+        removals_.erase(removals_.begin() + static_cast<std::ptrdiff_t>(i));
+        if (liv.expired())
+            continue;
+        if (Widget* const hem = p->parent())
+            hem->unadopt(*p);   // en ägd panel förstörs här
+    }
+}
+
 // SYNKEN — träden och fönstren efter tillståndet, i
 // pump-svansen, för paneler och verktygsfält:
 //   1. posterna: ett dött objekt lämnar boken (pekaren jämförs bara), ett som
@@ -1031,6 +1132,7 @@ void DockHost::postFloatSync()
 void DockHost::syncFloats()
 {
     floatSyncPosted_     = false;
+    flushRemovals();
     AppWindow* const hem = appWindow();
     const bool öppet     = hem && hem->isOpen() && !hem->offscreen();
     bool       ändrad    = false;
@@ -1181,12 +1283,13 @@ DockHost::Hit DockHost::hitAt(const Ctx& c, float x, float y) const
         // Remsan identifieras av sin första visade panel.
         for (const DockGeometry::Cell& cell : g.cells)
             if (cell.strip == s.index)
-                return Hit{Part::StripSash, cell.shown, nullptr};
+                return Hit{Part::StripSash, cell.shown, nullptr,
+                           isStandingEdge(s.edge)};
     }
     for (const DockGeometry::CellSash& cs : g.cellSashes)
         if (cs.rect.contains(lx, ly))
-            return Hit{Part::CellSash, g.cells[std::size_t(cs.before)].shown,
-                       g.cells[std::size_t(cs.after)].shown};
+            return Hit{Part::CellSash, cs.before.panel, cs.after.panel,
+                       cs.standing};
     for (const DockGeometry::Cell& cell : g.cells)
         for (const auto& [p, tr] : cell.tabs)
             if (tr.contains(lx, ly))
@@ -1217,7 +1320,7 @@ gfx::Rectf DockHost::hitRect(const DockGeometry& g, const Hit& h) const
         break;
     case Part::CellSash:
         for (const DockGeometry::CellSash& cs : g.cellSashes)
-            if (g.cells[std::size_t(cs.before)].shown == h.panel)
+            if (cs.before.panel == h.panel && cs.after.panel == h.other)
                 return cs.rect;
         break;
     case Part::None:
@@ -1329,6 +1432,8 @@ void DockHost::draw(const Ctx& c)
     };
     auto skikten = [&] {
         for (const DockGeometry::Strip& s : g.strips) {
+            if (s.sash.w <= 0.0f || s.sash.h <= 0.0f)
+                continue;   // remsan som fyller ytan har inget skikt
             const DockGeometry::Cell* första = nullptr;
             for (const DockGeometry::Cell& cell : g.cells)
                 if (cell.strip == s.index && !första)
@@ -1341,17 +1446,12 @@ void DockHost::draw(const Ctx& c)
             sash::draw(c, s.sash, isStandingEdge(s.edge), het);
         }
         for (const DockGeometry::CellSash& cs : g.cellSashes) {
-            const DockGeometry::Cell& a = g.cells[std::size_t(cs.before)];
-            const DockGeometry::Cell& e = g.cells[std::size_t(cs.after)];
-            const bool stående =
-                isStandingEdge(model_->strips[std::size_t(a.strip)].edge);
             const bool het =
-                på && (liveCellSash()
-                           ? cellDragA_ == a.shown && cellDragB_ == e.shown
-                           : tänd(Part::CellSash, a.shown));
-            // I en STÅENDE remsa ligger cellerna på varandra — skiktet
-            // mellan dem är liggande.
-            sash::draw(c, cs.rect, !stående, het);
+                på && (liveCellSash() ? cellDragA_ == cs.before.panel &&
+                                            cellDragB_ == cs.after.panel
+                                      : tänd(Part::CellSash, cs.before.panel) &&
+                                            hover_.other == cs.after.panel);
+            sash::draw(c, cs.rect, cs.standing, het);
         }
     };
     // Flikens och handtagets INNEHÅLL — ikonen och titeln, kortad med
@@ -1623,16 +1723,34 @@ void DockHost::dragBegin()
 {
     if (carry_.active())
         finishCarry(true);
-    dragPanel_ = nullptr;
-    drop_      = Drop{};
-    toolDrag_  = nullptr;
+    appDragging_ = false;
+    dragPanel_   = nullptr;
+    drop_        = Drop{};
+    pressRow_    = {};
+    toolDrag_    = nullptr;
     toolDrop_  = ToolDrop{};
+}
+
+void DockHost::notePressRow(const DockPanel& p, bool tab)
+{
+    pressRow_ = {};
+    if (model_->center || p.isFloating() || !owns(&p))
+        return;
+    const Ctx          c = behaviorCtx();
+    const DockGeometry g = layoutIn(synced(), c, Draw::bounds(c, resolve(c)), {});
+    for (const DockGeometry::Cell& cell : g.cells)
+        if (cell.shown == &p)
+            pressRow_ = tab ? cell.tabRow
+                            : gfx::Rectf{cell.body.x, cell.body.y, cell.body.w,
+                                         c.style->dockHeaderH};
 }
 
 bool DockHost::liveDrag() const
 {
     if (!dragPanel_ || !mine(dragPanel_))
         return false;
+    if (appDragging_)
+        return !appDragLife_.expired();
     return dragFromTab_ ? pressed() && tabDrag_
                         : dragPanel_->pressed() && dragPanel_->headerDrag_;
 }
@@ -1652,31 +1770,75 @@ DockHost::Drop DockHost::dropAt(const Ctx& hc, const DockPanel& dragged,
     const float        ly = Draw::localY(hc, r, y);
     const auto&        m  = *hc.style;
 
-    // ÖVER EN PANEL: den övre och nedre zonen är var sin andel `dockDropShare`
-    // av cellens höjd (en tredjedel: ovanför · en flik över hela · nedanför),
-    // så man slipper dra ända till kanten; sidozonerna inom `dockDropZone` från
-    // kanten (som mest samma andel av bredden). Annars en flik.
+    // Den kant av `r` som är närmast punkten, inom `zon`.
+    auto närmast = [lx, ly](const gfx::Rectf& ytan, float zon) {
+        const std::pair<float, Dock> avstånd[] = {
+            {lx - ytan.x, Dock::Left},
+            {ytan.x + ytan.w - lx, Dock::Right},
+            {ly - ytan.y, Dock::Top},
+            {ytan.y + ytan.h - ly, Dock::Bottom},
+        };
+        std::pair<float, Dock> bäst{zon, Dock::None};
+        for (const auto& a : avstånd)
+            if (a.first < bäst.first)
+                bäst = a;
+        return bäst.second;
+    };
+
+    if (!mm.center && pressRow_.contains(lx, ly))
+        return Drop{};
+    if (!mm.center && g.area.contains(lx, ly)) {
+        // INGEN PANEL VISAS: den dragna får hela ytan.
+        if (g.cells.empty())
+            return Drop{Drop::Kind::Edge,
+                        isDockEdge(dragged.dock) ? dragged.dock : Dock::Left,
+                        nullptr};
+        // YTANS KANT: en remsa längs hela kanten — inte för en panel som är
+        // ensam, för den fyller redan ytan.
+        const bool ensam = g.cells.size() == 1 && g.cells[0].tabs.empty() &&
+                           g.cells[0].shown == &dragged;
+        if (const Dock kant = ensam ? Dock::None
+                                    : närmast(g.area, m.dockEdgeZone);
+            kant != Dock::None)
+            return Drop{Drop::Kind::Edge, kant, nullptr};
+    }
+
+    // ÖVER EN PANEL: fem zoner. En kant tar andelen `dockDropShare` av cellens
+    // bredd respektive höjd, så man slipper dra ända till den, och resten är
+    // mitten — en flik.
     for (const DockGeometry::Cell& cell : g.cells) {
         const gfx::Rectf& k = cell.rect;
         if (!k.contains(lx, ly))
             continue;
-        if (cell.shown == &dragged)
-            return Drop{};   // över panelen själv — en ryckning dockar inget
-        const float zx = std::min(m.dockDropZone, k.w * m.dockDropShare);
-        const float zy = k.h * m.dockDropShare;
-        const std::pair<float, Dock> avstånd[] = {
-            {zx - (lx - k.x), Dock::Left},
-            {zx - (k.x + k.w - lx), Dock::Right},
-            {zy - (ly - k.y), Dock::Top},
-            {zy - (k.y + k.h - ly), Dock::Bottom},
+        DockPanel* mål = cell.shown;
+        if (mål == &dragged) {
+            // ÖVER SIG SJÄLV: en ryckning dockar inget. En FLIK i en grupp kan
+            // däremot dela sin egen ruta — under rubriken, där draget började.
+            mål = nullptr;
+            for (const auto& [p, tr] : cell.tabs)
+                if (p != &dragged)
+                    mål = p;
+            if (!mål || !cell.body.contains(lx, ly) ||
+                ly < cell.body.y + m.dockHeaderH)
+                return Drop{};
+        }
+        const float zx = std::max(1.0f, k.w * m.dockDropShare);
+        const float zy = std::max(1.0f, k.h * m.dockDropShare);
+        const std::pair<float, Dock> djup[] = {
+            {1.0f - (lx - k.x) / zx, Dock::Left},
+            {1.0f - (k.x + k.w - lx) / zx, Dock::Right},
+            {1.0f - (ly - k.y) / zy, Dock::Top},
+            {1.0f - (k.y + k.h - ly) / zy, Dock::Bottom},
         };
-        // Djupast INNE i sin zon vinner (störst marginal), så hörnet går
-        // till den kant pekaren står närmast i förhållande till zonen.
+        // Djupast INNE i sin zon vinner, räknat i zonens egen bredd — hörnet
+        // delas diagonalt.
         std::pair<float, Dock> bäst{0.0f, Dock::Fill};
-        for (const auto& a : avstånd)
+        for (const auto& a : djup)
             if (a.first > bäst.first)
                 bäst = a;
-        return Drop{Drop::Kind::Panel, bäst.second, cell.shown};
+        const bool delar = !mm.center && bäst.second != Dock::Fill;
+        return Drop{delar ? Drop::Kind::Split : Drop::Kind::Panel, bäst.second,
+                    mål};
     }
 
     // En panel i HUVUDYTAN (utan kant) som dras över sig själv: ingenting —
@@ -1691,19 +1853,23 @@ DockHost::Drop DockHost::dropAt(const Ctx& hc, const DockPanel& dragged,
 
     // INTE ÖVER NÅGON PANEL: närmaste kant på värden inom zonen — en ny
     // remsa ytterst där (den vanliga regeln).
-    const std::pair<float, Dock> avstånd[] = {
-        {lx - b.x, Dock::Left},
-        {b.x + b.w - lx, Dock::Right},
-        {ly - b.y, Dock::Top},
-        {b.y + b.h - ly, Dock::Bottom},
-    };
-    std::pair<float, Dock> bäst{m.dockDropZone, Dock::None};
-    for (const auto& a : avstånd)
-        if (a.first < bäst.first)
-            bäst = a;
-    if (bäst.second == Dock::None)
-        return Drop{};
-    return Drop{Drop::Kind::Edge, bäst.second, nullptr};
+    const Dock kant = närmast(b, m.dockDropZone);
+    return kant == Dock::None ? Drop{} : Drop{Drop::Kind::Edge, kant, nullptr};
+}
+
+bool DockHost::applyDrop(detail::DockModel& m, DockPanel& p, const Drop& d)
+{
+    switch (d.kind) {
+    case Drop::Kind::Edge:
+        return m.dockAtEdge(p, d.where);
+    case Drop::Kind::Panel:
+        return d.target && m.dockOn(p, *d.target, d.where);
+    case Drop::Kind::Split:
+        return d.target && m.splitOn(p, *d.target, d.where);
+    case Drop::Kind::None:
+        break;
+    }
+    return false;
 }
 
 // SIMULERINGEN: operationen på en KOPIA av modellen, och den yta panelen får
@@ -1711,18 +1877,15 @@ DockHost::Drop DockHost::dropAt(const Ctx& hc, const DockPanel& dragged,
 gfx::Rectf DockHost::simulated(const Ctx& c, const gfx::Rectf& b,
                                DockPanel& dragged, const Drop& d) const
 {
-    detail::DockModel kopia  = synced();
-    const bool        ändrad =
-        d.kind == Drop::Kind::Edge ? kopia.dockAtEdge(dragged, d.where)
-        : d.kind == Drop::Kind::Panel && d.target && owns(d.target)
-            ? kopia.dockOn(dragged, *d.target, d.where)
-            : false;
-    if (!ändrad)
+    detail::DockModel kopia = synced();
+    if ((d.target && !owns(d.target)) || !applyDrop(kopia, dragged, d))
         return gfx::Rectf{};
     // Den dragna panelen läggs ut nålad och utfälld — så blir en overlay
     // som dras dit (`apply`).
     detail::DockLive l;
     l.dragged = &dragged;
+    if (d.kind == Drop::Kind::Split)
+        l.draggedAs = d.target;
     return layoutIn(kopia, c, b, l).rectOf(&dragged);
 }
 
@@ -1743,15 +1906,114 @@ DockHost::Drop DockHost::panelTargetAt(const Ctx& hc, DockPanel& p, float x,
 // platshållarvägen.
 void DockHost::panelDragMove(DockPanel& p, float x, float y)
 {
-    if (carryStep(p, x, y))
+    if (!dragPanel_ && !carry_.active() && !appDragging_)
+        notePressRow(p, false);
+    if (carryStep(p, x, y) || startAppDrag(p, false))
         return;
     dragFromTab_ = false;
     panelDragTo(behaviorCtx(), p, x, y);
 }
 
+bool DockHost::startAppDrag(Widget& item, bool frånFlik)
+{
+    if (appDragging_)
+        return true;
+    auto* const      p     = dynamic_cast<DockPanel*>(&item);
+    auto* const      t     = dynamic_cast<ToolBar*>(&item);
+    AppWindow* const källa = item.appWindow();
+    const AppWindow* hem   = appWindow();
+    if ((!p && !t) || !källa || !isEnabled() || !hem || !hem->isOpen() ||
+        hem->offscreen() || detail::windowsHavePosition())
+        return false;
+    const bool flöt = p ? p->isFloating() : t->isFloating();
+    if (!flöt && (!gfx::appDragCarriesWindows() || !mayFloat(item)))
+        return false;
+    const Grip  g = gripOf(item, *källa, frånFlik);
+    const float s = item.behaviorCtx().scale;
+    if (!detail::beginAppDrag(*källa, flöt ? källa : nullptr, g.at, lifeToken(),
+                              [this](const gfx::Event& e) { appDragEvent(e); }))
+        return false;
+    appDragging_ = true;
+    appDragLife_ = p ? p->lifeToken() : t->lifeToken();
+    appDetached_ = !flöt;
+    appGrip_     = gfx::Pointf{g.at.x / s, g.at.y / s};
+    if (!flöt) {
+        if (p) {
+            p->floatBounds_.w = g.logical.w;
+            p->floatBounds_.h = g.logical.h;
+        }
+        releaseItemPress(item, frånFlik);
+        // Fönstret öppnas i svansen och fästs vid pekaren i `floatLoaded`.
+        if (p)
+            p->setFloating(true);
+        else
+            t->setFloating(true);
+    }
+    dragPanel_ = p;
+    toolDrag_  = t;
+    drop_      = Drop{};
+    toolDrop_  = ToolDrop{};
+    return true;
+}
+
+void DockHost::floatLoaded(DockFloatWindow& win)
+{
+    const Widget* const dras = dragPanel_ ? static_cast<Widget*>(dragPanel_)
+                                          : static_cast<Widget*>(toolDrag_);
+    if (!appDragging_ || !dras || win.item() != dras)
+        return;
+    const float s = win.window().uiScale();
+    gfx::carryInAppDrag(win.window(), appGrip_.x * s, appGrip_.y * s);
+}
+
+// Målet räknas i värdens fönster som för varje drag; över ett annat fönster, och
+// utanför appen, finns inget. Objektet kan dö eller tas bort mitt i draget —
+// pekaren jämförs bara tills livstecknet svarat.
+void DockHost::appDragEvent(const gfx::Event& e)
+{
+    if (!appDragging_)
+        return;
+    AppWindow* const hem  = appWindow();
+    const bool       här  = hem && hem->isOpen() && isEnabled() &&
+                     e.windowId == hem->window().id() &&
+                     e.appDrag != gfx::AppDragStep::Leave &&
+                     e.appDrag != gfx::AppDragStep::End;
+    const bool       lever = !appDragLife_.expired();
+    DockPanel* const p    = lever && mine(dragPanel_) ? dragPanel_ : nullptr;
+    ToolBar* const   t    = lever && mine(toolDrag_) ? toolDrag_ : nullptr;
+    const Drop       mål  = här && p ? panelTargetAt(behaviorCtx(), *p, e.mouseX,
+                                                     e.mouseY)
+                                     : Drop{};
+    const ToolDrop fältmål =
+        här && t ? toolTargetAt(behaviorCtx(), *t, e.mouseX, e.mouseY) : ToolDrop{};
+    if (!(mål == drop_) || !(fältmål == toolDrop_))
+        invalidate();
+    drop_     = mål;
+    toolDrop_ = fältmål;
+    if (e.appDrag == gfx::AppDragStep::Over || e.appDrag == gfx::AppDragStep::Leave)
+        return;
+
+    const bool lossad = std::exchange(appDetached_, false);
+    appDragging_      = false;
+    dragPanel_        = nullptr;
+    toolDrag_         = nullptr;
+    drop_             = Drop{};
+    toolDrop_         = ToolDrop{};
+    invalidate();
+    const bool dockad =
+        (p && mål.kind != Drop::Kind::None && apply(*p, mål)) ||
+        (t && fältmål.kind != ToolDrop::Kind::None && applyTool(*t, fältmål));
+    if ((!dockad && !lossad) || !hem)
+        return;
+    const HandlerGuard vakt(*this);
+    if (userChanged(p ? std::vector<DockPanel*>{p} : std::vector<DockPanel*>{}) &&
+        vakt.ok())
+        hem->invalidate();
+}
+
 // PLATSHÅLLARVÄGEN: platshållaren i värdens fönster medan en DOCKAD
-// panel står kvar. En flytande panel har inget mål här — den bärs alltid där
-// fönster har en plats, och utan platser finns ingen väg in med musen.
+// panel står kvar. En flytande panel har inget mål här — den bärs där fönster
+// har en plats, och annars för kompositören draget (`startAppDrag`).
 void DockHost::panelDragTo(const Ctx& hc, DockPanel& p, float x, float y)
 {
     dragPanel_   = &p;
@@ -1789,14 +2051,11 @@ bool DockHost::panelDragEnd(DockPanel& p, float x, float y)
 bool DockHost::apply(DockPanel& p, const Drop& d)
 {
     syncModel();
-    const bool flöt   = p.isFloating();
-    bool       ändrad = false;
-    if (d.kind == Drop::Kind::Edge)
-        ändrad = model_->dockAtEdge(p, d.where);
-    else if (d.kind == Drop::Kind::Panel && d.target && owns(d.target))
-        ändrad = model_->dockOn(p, *d.target, d.where);
-    if (!ändrad)
+    const bool flöt = p.isFloating();
+    if ((d.target && !owns(d.target)) || !applyDrop(*model_, p, d))
         return false;
+    if (d.kind == Drop::Kind::Split)
+        takeSizeOf(p, *d.target);
     if (flöt) {
         p.floating_ = false;
         p.closeMenu();
@@ -1825,6 +2084,8 @@ bool DockHost::apply(DockPanel& p, const Drop& d)
 // ett avbrutet tryck släcker den av sig själv.
 bool DockHost::liveToolDrag() const
 {
+    if (appDragging_)
+        return toolDrag_ && !appDragLife_.expired() && mine(toolDrag_);
     return toolDrag_ && ownsBar(toolDrag_) && toolDrag_->pressed() &&
            toolDrag_->gripDrag_;
 }
@@ -1960,7 +2221,7 @@ bool DockHost::applyTool(ToolBar& t, const ToolDrop& d)
 // platshållarvägen — platshållaren medan fältet står kvar.
 void DockHost::toolDragMove(ToolBar& t, float x, float y)
 {
-    if (carryStep(t, x, y))
+    if (carryStep(t, x, y) || startAppDrag(t, false))
         return;
     toolDrag_        = &t;
     const ToolDrop d = toolTargetAt(behaviorCtx(), t, x, y);
@@ -1991,12 +2252,11 @@ bool DockHost::toolDragEnd(ToolBar& t, float x, float y)
 
 // RUBRIKDRAGET i det flytande fältets fönster (fall B) —
 // fysiska px i fönstret: fönstret följer pekaren och platshållaren visas i
-// värden. Där draget inte kan bäras (fönster utan skärmposition, en
-// inaktiverad värd) gör det ingenting — fältet dockas med rubrikens
-// dubbelklick.
+// värden. En inaktiverad värd gör ingenting.
 void DockHost::toolHeaderDrag(ToolBar& t, float x, float y)
 {
-    carryStep(t, x, y);   // ingen platshållarväg här
+    if (!carryStep(t, x, y))
+        startAppDrag(t, false);
 }
 
 bool DockHost::toolHeaderDragEnd(ToolBar& t, float x, float y)
@@ -2053,9 +2313,12 @@ bool DockHost::carrying(const Widget& item) const
 bool DockHost::canCarry(const Widget& item) const
 {
     const AppWindow* hem = appWindow();
-    if (!isFloatDragSupported() || !isEnabled() || !hem || !hem->isOpen() ||
-        hem->offscreen())
-        return false;
+    return detail::windowsHavePosition() && isEnabled() && hem && hem->isOpen() &&
+           !hem->offscreen() && mayFloat(item);
+}
+
+bool DockHost::mayFloat(const Widget& item) const
+{
     if (const auto* p = dynamic_cast<const DockPanel*>(&item))
         return p->isFloating() || p->isFloatable();
     if (const auto* t = dynamic_cast<const ToolBar*>(&item))
@@ -2063,33 +2326,24 @@ bool DockHost::canCarry(const Widget& item) const
     return false;
 }
 
-// LOSSNINGEN. GREPPET räknas i källans fysiska px — trycket mot
-// objektets hörn, klampat in i fönstrets blivande yta — och görs om till
-// placeringsenheter med källans `clientToScreen` (`toClientOf`s räkning: k ur
-// (0,0) och (1,1)). En flik tog i fliken under panelen, och ett dockat fält
-// får ett fönster med rubriken överst: där håller handen rubriken, mitt på
-// dess höjd. Platsen sparas direkt i objektets minne, så ett släpp före
-// svansen öppnar fönstret där. FALL A tar capture och gör objektet flytande
-// utan `onChange` — fönstret skapas i svansen på bärandets plats.
-void DockHost::beginCarry(Widget& item, AppWindow& källa, float x, float y,
-                          bool frånFlik)
+// GREPPET räknas i källans fysiska px — trycket mot objektets hörn, klampat in
+// i fönstrets blivande yta. En flik tog i fliken under panelen, och ett dockat
+// fält får ett fönster med rubriken överst: där håller handen rubriken, mitt på
+// dess höjd.
+DockHost::Grip DockHost::gripOf(const Widget& item, AppWindow& källa,
+                                bool frånFlik) const
 {
-    auto* const p = dynamic_cast<DockPanel*>(&item);
-    auto* const t = dynamic_cast<ToolBar*>(&item);
-    if (!p && !t)
-        return;
-    if (carry_.active())
-        finishCarry(true);   // ett äldre drag som aldrig fick sitt släpp
-
-    const Ctx        oc   = item.behaviorCtx();
-    const gfx::Rectf r    = item.resolve(oc);
-    const float      s    = oc.scale;
-    const auto&      st   = *oc.style;
-    const float      mitt = st.dockHeaderH * s / 2.0f;
-    const bool       flöt = p ? p->isFloating() : t->isFloating();
-    gfx::Pointf      grepp{};
-    gfx::Sizef       yta{};      // fönstrets innehållsyta, källans fysiska px
-    gfx::Sizef       logisk{};   // panelens flytande innehållsyta, logiska px
+    const auto* const p    = dynamic_cast<const DockPanel*>(&item);
+    const auto* const t    = dynamic_cast<const ToolBar*>(&item);
+    const Ctx         oc   = item.behaviorCtx();
+    const gfx::Rectf  r    = item.resolve(oc);
+    const float       s    = oc.scale;
+    const auto&       st   = *oc.style;
+    const float       mitt = st.dockHeaderH * s / 2.0f;
+    const bool        flöt = p ? p->isFloating() : t->isFloating();
+    gfx::Pointf       grepp{};
+    gfx::Sizef        yta{};      // fönstrets innehållsyta, källans fysiska px
+    gfx::Sizef        logisk{};   // panelens flytande innehållsyta, logiska px
     if (p) {
         // Panelens fönster: den förra flytande storleken, annars den dockade;
         // ett flytande fönster som det står.
@@ -2120,6 +2374,43 @@ void DockHost::beginCarry(Widget& item, AppWindow& källa, float x, float y,
     }
     grepp.x = std::clamp(grepp.x, 0.0f, std::max(0.0f, yta.w));
     grepp.y = std::clamp(grepp.y, 0.0f, std::max(0.0f, yta.h));
+    return Grip{grepp, logisk};
+}
+
+// Objektets egen dragbokföring släpps när någon annan håller trycket — värden
+// eller kompositören — så att dess släpp inte avslutar något.
+void DockHost::releaseItemPress(Widget& item, bool frånFlik)
+{
+    if (auto* p = dynamic_cast<DockPanel*>(&item)) {
+        p->headerDrag_ = false;
+        p->pressPart_  = DockPanel::Part::None;
+    } else if (auto* t = dynamic_cast<ToolBar*>(&item)) {
+        t->gripPress_ = false;
+        t->gripDrag_  = false;
+    }
+    if (frånFlik) {
+        pressTab_ = nullptr;
+        tabDrag_  = false;
+    }
+}
+
+// LOSSNINGEN. Greppet görs om till placeringsenheter med källans
+// `clientToScreen` (`toClientOf`s räkning: k ur (0,0) och (1,1)). Platsen
+// sparas direkt i objektets minne, så ett släpp före svansen öppnar fönstret
+// där. FALL A tar capture och gör objektet flytande utan `onChange` — fönstret
+// skapas i svansen på bärandets plats.
+void DockHost::beginCarry(Widget& item, AppWindow& källa, float x, float y,
+                          bool frånFlik)
+{
+    auto* const p = dynamic_cast<DockPanel*>(&item);
+    auto* const t = dynamic_cast<ToolBar*>(&item);
+    if (!p && !t)
+        return;
+    if (carry_.active())
+        finishCarry(true);   // ett äldre drag som aldrig fick sitt släpp
+
+    const bool        flöt        = p ? p->isFloating() : t->isFloating();
+    const auto        [grepp, logisk] = gripOf(item, källa, frånFlik);
     const gfx::Pointf o  = källa.window().clientToScreen(0.0f, 0.0f);
     const gfx::Pointf e  = källa.window().clientToScreen(1.0f, 1.0f);
     const gfx::Pointf ps = källa.window().clientToScreen(x, y);
@@ -2144,22 +2435,10 @@ void DockHost::beginCarry(Widget& item, AppWindow& källa, float x, float y,
 
     if (!flöt) {
         // FALL A: värden håller trycket — rörelserna och släppet kommer hit
-        // också när objektet bytt fönster — och objektets egen dragbokföring
-        // släpps, så att dess släpp (om det kommer före flytten) inte avslutar
-        // något.
+        // också när objektet bytt fönster.
         setPointerCapture();
         carry_.hostPress = true;
-        if (p) {
-            p->headerDrag_ = false;
-            p->pressPart_  = DockPanel::Part::None;
-        } else {
-            t->gripPress_ = false;
-            t->gripDrag_  = false;
-        }
-        if (frånFlik) {
-            pressTab_ = nullptr;
-            tabDrag_  = false;
-        }
+        releaseItemPress(item, frånFlik);
         // Tillståndet: flytande, `setFloating`s väg — utan `onChange`.
         if (p)
             p->setFloating(true);
@@ -2488,6 +2767,8 @@ void DockHost::itemPressLost(const Widget& item)
 {
     if (carrying(item) && !carry_.hostPress && !carry_.takingOver)
         finishCarry(true);
+    if (appDragging_)
+        return;   // kompositören tog trycket — draget lever
     bool släckt = false;
     if (dragPanel_ && !dragFromTab_ &&
         static_cast<const Widget*>(dragPanel_) == &item) {
@@ -2566,6 +2847,52 @@ void DockHost::dockPanel(DockPanel& p, DockPanel& target, Dock where)
     guardFocus();
 }
 
+void DockHost::splitPanel(DockPanel& p, DockPanel& target, Dock where)
+{
+    syncModel();
+    if (!mine(&p) || !owns(&target) || &p == &target || !isDockEdge(where) ||
+        !model_->contains(target)) {
+        gfx::log("DockHost(%s): splitPanel('%s', '%s', …) — två olika paneler "
+                 "som är barn (står raden före adopt?), målet dockat, och en "
+                 "kant; ingenting ändras",
+                 name.c_str(), p.name.c_str(), target.name.c_str());
+        return;
+    }
+    if (p.isFloating()) {
+        apply(p, Drop{Drop::Kind::Split, where, &target});
+        return;
+    }
+    if (model_->splitOn(p, target, where)) {
+        takeSizeOf(p, target);
+        writeBackEdges();
+    }
+    model_->activate(p);
+    invalidate();
+    guardFocus();
+}
+
+void DockHost::removePanel(DockPanel& p)
+{
+    if (!mine(&p)) {
+        gfx::log("DockHost(%s): removePanel — '%s' är inget barn; ingenting "
+                 "ändras",
+                 name.c_str(), p.name.c_str());
+        return;
+    }
+    if (carrying(p))
+        finishCarry(true);
+    p.hide();   // först: fokus lämnar den medan modellen vet var den stod
+    removals_.push_back({&p, p.lifeToken()});
+    model_->remove(p);
+    forgetPanel(&p);
+    invalidate();
+    const AppWindow* hem = appWindow();
+    if (hem && hem->isOpen())
+        postFloatSync();
+    else
+        flushRemovals();
+}
+
 // ------------------------------------------------------------ musen
 
 // VÄRDENS EGNA TRYCK — kontraktet står vid deklarationen. "Levde" betyder att
@@ -2637,17 +2964,15 @@ void DockHost::mouseDown(const Ctx& c, float x, float y)
         break;
     case Part::CellSash:
         for (const DockGeometry::CellSash& cs : g.cellSashes) {
-            const DockGeometry::Cell& a = g.cells[std::size_t(cs.before)];
-            if (a.shown != h.panel)
+            if (cs.before.panel != h.panel || cs.after.panel != h.other)
                 continue;
-            const bool stående =
-                isStandingEdge(model_->strips[std::size_t(a.strip)].edge);
             const gfx::Rectf skikt = Draw::project(c, r, cs.rect);
-            grip_      = stående ? y - skikt.y : x - skikt.x;
-            cellFirst_ = stående ? a.rect.h : a.rect.w;
-            cellStart_ = cellFirst_;
-            cellDragA_ = h.panel;
-            cellDragB_ = h.other;
+            grip_         = cs.standing ? x - skikt.x : y - skikt.y;
+            cellFirst_    = cs.before.length;
+            cellStart_    = cellFirst_;
+            cellDragA_    = h.panel;
+            cellDragB_    = h.other;
+            cellStanding_ = cs.standing;
         }
         break;
     case Part::Tab:
@@ -2722,7 +3047,7 @@ void DockHost::mouseDrag(const Ctx& c, float x, float y)
         // MAGNETERNA: golvet, taket och det förvalda måttet.
         float snäppt = vill;
         float bäst   = zon;
-        for (const float mål : {s->floor, s->maxThick, c.style->dockDefaultSize})
+        for (const float mål : {s->floor, s->maxThick, s->standard})
             if (mål > 0.0f && std::abs(vill - mål) <= bäst) {
                 bäst   = std::abs(vill - mål);
                 snäppt = mål;
@@ -2730,7 +3055,8 @@ void DockHost::mouseDrag(const Ctx& c, float x, float y)
         // Golvet är panelernas minsta mått (`dockHeaderH` utan ett satt),
         // taket deras största — och alltid så att skiktet ryms.
         const float längs = stående ? s->before.w : s->before.h;
-        float       tak   = std::max(0.0f, längs - skikt);
+        dragSpan_         = s->shared ? std::max(0.0f, längs - skikt) : 0.0f;
+        float       tak   = std::max(0.0f, längs - skikt - s->inner);
         if (s->maxThick > 0.0f)
             tak = std::min(tak, std::max(s->maxThick, s->floor));
         const float ny = sash::clampPane(snäppt, s->floor, 0.0f, tak);
@@ -2746,21 +3072,24 @@ void DockHost::mouseDrag(const Ctx& c, float x, float y)
         // medan handen rör sig.
         const detail::DockModel m = synced();
         detail::DockLive        l = live(m);
-        l.cellStrip = -1;
+        l.cellA = nullptr;
+        l.cellB = nullptr;
         l.cellWeights.clear();
         l.collapsed.clear();
-        const DockGeometry        g = layoutIn(m, c, Draw::bounds(c, r), l);
-        const DockGeometry::Cell* a = g.cellShowing(cellDragA_);
-        const DockGeometry::Cell* e = g.cellShowing(cellDragB_);
-        if (!a || !e || a->strip != e->strip)
+        const DockGeometry            g  = layoutIn(m, c, Draw::bounds(c, r), l);
+        const DockGeometry::CellSash* cs = nullptr;
+        for (const DockGeometry::CellSash& k : g.cellSashes)
+            if (k.before.panel == cellDragA_ && k.after.panel == cellDragB_)
+                cs = &k;
+        const detail::DockGroup* const grupp = m.groupOf(*cellDragA_, *cellDragB_);
+        if (!cs || !grupp)
             return;   // en av cellerna försvann mitt i draget
-        const detail::DockStrip& s = m.strips[std::size_t(a->strip)];
-        const bool               stående = isStandingEdge(s.edge);
-        const gfx::Rectf         ap      = Draw::project(c, r, a->rect);
-        const float              par     = stående ? a->rect.h + e->rect.h
-                                                   : a->rect.w + e->rect.w;
-        const float vill =
-            ((stående ? y : x) - grip_ - (stående ? ap.y : ap.x)) / c.scale;
+        const DockGeometry::CellSash::Side* const a = &cs->before;
+        const DockGeometry::CellSash::Side* const e = &cs->after;
+        const float par  = a->length + e->length;
+        const float vill = (cs->standing ? Draw::localX(c, r, x)
+                                         : Draw::localY(c, r, y)) -
+                           grip_ / c.scale - cs->start;
         // SNAPPENS INFÄLLNING: en av de två cellerna under sitt golv
         // minus zonen — förhandsvisningen visar den cellens flikar infällda.
         const float zon    = c.style->dockSnapZone;
@@ -2811,23 +3140,17 @@ void DockHost::mouseDrag(const Ctx& c, float x, float y)
         const float ny = std::clamp(snäppt, lo, hi);
         if (ny == cellFirst_)
             return;   // regel 1: samma längd — ingen omritning
-        // VIKTERNA för ALLA synliga celler i remsan: paret får dragets
+        // VIKTERNA för ALLA synliga celler i gruppen: paret får dragets
         // längder, de andra behåller sina. Förhandsvisningen är layouten ur
         // dem (`DockLive`), och släppet skriver just dem.
-        std::vector<std::pair<int, float>> längder;
-        for (const DockGeometry::Cell& gc : g.cells) {
-            if (gc.strip != a->strip)
-                continue;
-            float l = stående ? gc.rect.h : gc.rect.w;
-            if (&gc == a)
-                l = ny;
-            else if (&gc == e)
-                l = par - ny;
-            längder.push_back({gc.cell, l});
-        }
-        std::vector<float> w = detail::weightsForLengths(s, längder);
+        std::vector<std::pair<int, float>> längder = cs->lengths;
+        for (auto& [i, längd] : längder)
+            längd = i == cs->beforeIndex  ? ny
+                    : i == cs->afterIndex ? par - ny
+                                          : längd;
+        std::vector<float> w = detail::weightsForLengths(*grupp, längder);
         if (w.empty())
-            return;   // en hopklämd cell (0 px) — remsan är överfull
+            return;   // en hopklämd cell (0 px) — gruppen är överfull
         cellFirst_   = ny;
         cellWeights_ = std::move(w);
         invalidate();
@@ -2839,13 +3162,14 @@ void DockHost::mouseDrag(const Ctx& c, float x, float y)
                 return;
             tabDrag_     = true;
             dragFromTab_ = true;
+            notePressRow(*pressTab_, true);
         }
         // FLIKEN LOSSNAR vid tröskeln där draget kan bäras; annars
         // platshållarvägen med platshållaren medan panelen står kvar.
         AppWindow* const f = appWindow();
         if (f && canCarry(*pressTab_))
             beginCarry(*pressTab_, *f, x, y, true);
-        else
+        else if (!startAppDrag(*pressTab_, true))
             panelDragTo(c, *pressTab_, x, y);
         return;
     }
@@ -2884,25 +3208,25 @@ bool DockHost::mouseUp(const Ctx& c, float x, float y)
         const int si = owns(p) ? model_->stripIndexOf(*p) : -1;
         if (si < 0 || !isEnabled())
             return false;
-        if (infäll) {
-            std::vector<DockPanel*> ändrade;
-            for (const detail::DockCell& cell :
-                 model_->strips[std::size_t(si)].cells)
-                for (DockPanel* q : cell.tabs)
-                    if (docksOpen(q))
-                        ändrade.push_back(q);
-            return collapseByUser(ändrade);
-        }
+        detail::DockStrip& remsa = model_->strips[std::size_t(si)];
+        if (infäll)
+            return collapseByUser(openIn(remsa.cells));
         if (dragThick_ == startThick_)
             return false;
-        const bool stående =
-            isStandingEdge(model_->strips[std::size_t(si)].edge);
+        const bool              stående = isStandingEdge(remsa.edge);
+        const bool              andel   = dragSpan_ > 0.0f;
         std::vector<DockPanel*> ändrade;
-        for (const detail::DockCell& cell : model_->strips[std::size_t(si)].cells)
-            for (DockPanel* q : cell.tabs) {
+        varjePanel(remsa.cells, [&](DockPanel* q) {
+            if (!andel)
                 (stående ? q->width : q->height) = dragThick_;
-                ändrade.push_back(q);
-            }
+            ändrade.push_back(q);
+        });
+        if (andel)
+            remsa.share = dragThick_ == dragSpan_ * detail::kHalfShare
+                              ? 0.0f
+                              : std::clamp(dragThick_ / dragSpan_,
+                                           detail::kMinShare,
+                                           1.0f - detail::kMinShare);
         invalidate();
         return userChanged(ändrade);
     }
@@ -2925,26 +3249,15 @@ bool DockHost::mouseUp(const Ctx& c, float x, float y)
         syncModel();   // som remsskiktet ovan
         // SNAPPENS INFÄLLNING: cellens utfällda flikar fälls in, och
         // vikterna står kvar — cellen fälls ut i sin gamla längd.
-        if (infäll != 0) {
-            std::vector<DockPanel*> ändrade;
-            if (const detail::DockCell* cell =
-                    model_->cellOf(infäll == 1 ? *a : *e))
-                for (DockPanel* q : cell->tabs)
-                    if (docksOpen(q))
-                        ändrade.push_back(q);
-            return collapseByUser(ändrade);
-        }
+        if (infäll != 0)
+            return collapseByUser(openBeside(*model_, *a, *e, infäll == 1));
         if (cellFirst_ == cellStart_ || w.empty())
             return false;
-        syncModel();
-        const int si = model_->stripIndexOf(*a);
-        if (si < 0 || si != model_->stripIndexOf(*e))
-            return false;
-        detail::DockStrip& s = model_->strips[std::size_t(si)];
-        if (s.cells.size() != w.size())
-            return false;   // remsan fick eller tappade en cell mitt i draget
+        detail::DockGroup* const grupp = model_->groupOf(*a, *e);
+        if (!grupp || grupp->size() != w.size())
+            return false;   // gruppen fick eller tappade en cell mitt i draget
         for (std::size_t i = 0; i < w.size(); ++i)
-            s.cells[i].weight = w[i];
+            (*grupp)[i].weight = w[i];
         invalidate();
         return userChanged({a, e});
     }
@@ -3029,17 +3342,12 @@ gfx::PointerShape DockHost::cursorAt(const Ctx& c, float x, float y) const
             return sash::cursor(
                 isStandingEdge(model_->strips[std::size_t(si)].edge));
     }
-    if (liveCellSash()) {
-        const int si = model_->stripIndexOf(*cellDragA_);
-        if (si >= 0)
-            return sash::cursor(
-                !isStandingEdge(model_->strips[std::size_t(si)].edge));
-    }
+    if (liveCellSash())
+        return sash::cursor(cellStanding_);
     const Hit h = hitAt(c, x, y);
     if ((h.part != Part::StripSash && h.part != Part::CellSash) || !h.panel)
         return gfx::PointerShape::Arrow;
-    const bool stående = isStandingEdge(h.panel->dock);   // fälten är sanningen
-    return sash::cursor(h.part == Part::StripSash ? stående : !stående);
+    return sash::cursor(h.standing);
 }
 
 bool DockHost::liveStripSash() const
@@ -3129,13 +3437,13 @@ std::vector<DockHost::KbdItem> DockHost::kbdItems() const
     std::vector<KbdItem>    ut;
     const detail::DockModel m = synced();
     for (const detail::DockStrip& s : m.strips)
-        for (const detail::DockCell& cell : s.cells) {
+        detail::eachLeaf(s.cells, [&ut](const detail::DockCell& cell) {
             if (detail::openTabs(cell) < 2)
-                continue;
+                return;
             for (DockPanel* p : cell.tabs)
                 if (docksOpen(p))
                     ut.push_back(KbdItem{false, p});
-        }
+        });
     for (const auto& [kant, p] : detail::handlesInOrder(m))
         ut.push_back(KbdItem{true, p});
     return ut;
@@ -3217,6 +3525,9 @@ bool DockHost::descendantKeyDown(gfx::Key k, std::uint32_t mods)
             collapseOverlay();
             return true;
         }
+    if (k == gfx::Key::Tab && (mods & gfx::kModCtrl) &&
+        !(mods & gfx::kModAlt) && !model_->center)
+        return focusNextPanel(mods & gfx::kModShift ? -1 : 1);
     if (!(mods & gfx::kModCtrl) || (mods & gfx::kModAlt) ||
         (k != gfx::Key::PageUp && k != gfx::Key::PageDown))
         return false;
@@ -3247,6 +3558,32 @@ bool DockHost::descendantKeyDown(gfx::Key k, std::uint32_t mods)
 }
 
 // ------------------------------------------------------------ fokus
+
+// En panel utan eget stopp hoppas över; en vald flik är redan en ändring.
+bool DockHost::focusNextPanel(int dir)
+{
+    syncModel();
+    std::vector<DockPanel*> öppna;
+    for (DockPanel* p : model_->panels())
+        if (docksOpen(p))
+            öppna.push_back(p);
+    const auto it = std::find_if(öppna.begin(), öppna.end(),
+                                 [](DockPanel* p) { return holdsFocus(*p); });
+    if (it == öppna.end())
+        return false;
+    const int n = static_cast<int>(öppna.size());
+    const int i = static_cast<int>(it - öppna.begin());
+    for (int steg = 1; steg < n; ++steg) {
+        DockPanel& p = *öppna[std::size_t(((i + dir * steg) % n + n) % n)];
+        if (!showsPanel(p)) {
+            userActivate(p, true);
+            return true;
+        }
+        if (focusFirstStopIn(p))
+            return true;
+    }
+    return false;
+}
 
 // Panelens EGET fönster — värdens, eller det flytande.
 bool DockHost::focusFirstStopIn(const Widget& w)
@@ -3354,11 +3691,35 @@ void DockHost::guardFocus()
             return;
         }
         // STÄNGD (eller en hopfälld panel i huvudytan, som inget handtag
-        // har): huvudytans första stopp.
+        // har): huvudytans första stopp. Utan huvudyta: den visade fliken i
+        // samma ruta, annars nästa panel som syns.
+        if (!model_->center) {
+            const detail::DockCell* cell = model_->cellOf(*p);
+            DockPanel* const        v    = cell ? detail::shownTab(*cell) : nullptr;
+            if ((v && focusFirstStopIn(*v)) || focusShownPanel())
+                return;
+        }
         if (!focusCenter())
             focusHostOrClear();
         return;
     }
+    // Det i huvudytan täcktes av en panel som just visades.
+    for (Widget* ch : children())
+        if (holdsFocus(*ch) && !showsChild(*ch)) {
+            if (!focusShownPanel())
+                focusHostOrClear();
+            return;
+        }
+}
+
+bool DockHost::focusShownPanel()
+{
+    const detail::DockModel m = synced();
+    for (const detail::DockStrip& s : m.strips)
+        for (DockPanel* q : openIn(s.cells))
+            if (showsPanel(*q) && focusFirstStopIn(*q))
+                return true;
+    return false;
 }
 
 } // namespace glaze

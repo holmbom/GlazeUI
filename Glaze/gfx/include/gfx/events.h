@@ -144,7 +144,18 @@ enum class EventType {
     DragOver,
     DragLeave,
     Drop,
+
+    // Fönstret gick in i eller ur HELSKÄRM (`Window::fullscreen()` säger
+    // vilket), av programmet eller av skrivbordets egen genväg.
+    WindowFullscreenChanged,
+
+    // ETT DRAG INOM APPEN som kompositören för (`beginAppDrag`, gfx/drop.h):
+    // `Event::appDrag` är steget, och för Over, Leave och Drop är windowId
+    // appens fönster under pekaren (0 = inget). End kommer alltid sist.
+    AppDrag,
 };
+
+enum class AppDragStep : std::uint8_t { Over, Leave, Drop, End };
 
 // Fönster-identitet i events. 0 = ogiltigt/okänt (t.ex. Quit utan fönster).
 // Backends stämplar fältet; glaze::App routar events till rätt fönster via
@@ -451,6 +462,7 @@ struct Event {
     // kDrop*-bitar (gfx/drop.h).
     std::uint32_t dropId      = 0;
     std::uint8_t  dropActions = 0;
+    AppDragStep   appDrag     = AppDragStep::Over;   // AppDrag
     bool          forced      = false; // Quit: fönsterservern är borta
     char          text[32] = {};   // TextInput och KeyDown: UTF-8, NUL-terminerad
                                    // (KeyDown: texten trycket skriver, se KeyDown)

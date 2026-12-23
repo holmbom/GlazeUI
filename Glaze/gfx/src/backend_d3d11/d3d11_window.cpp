@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <dwmapi.h>
+#include <utility>
 #include <vector>
 
 #include "../cursor_bitmaps.h"
@@ -74,6 +75,10 @@ bool D3dWindow::init(const WindowDesc& desc)
     // synligheten (`showFirst`), här nedan eller i en senare setVisible.
     startState_  = desc.startState;
     firstShown_  = false;
+    hiddenState_.reset();
+    fullscreen_      = false;
+    fullscreenMax_   = false;
+    startFullscreen_ = desc.fullscreen && !desc.popupAnchorWindow;
 
     // Transparent ⇒ chrome av (fri geometri och titelrad är oförenliga).
     if (transparent_ && chrome_ != Chrome::None) {
@@ -295,6 +300,12 @@ bool D3dWindow::init(const WindowDesc& desc)
 void D3dWindow::showFirst()
 {
     firstShown_ = true;
+    if (startFullscreen_) {   // över skärmen FÖRE visningen — normalläget syns aldrig
+        enterFullscreen(startState_ == WindowState::Maximized);
+        ShowWindow(hwnd_, noActivate_ || showInactive_ ? SW_SHOWNOACTIVATE
+                                                       : SW_SHOW);
+        return;
+    }
     switch (startState_) {
     case WindowState::Maximized:
         ShowWindow(hwnd_, SW_SHOWMAXIMIZED);
@@ -324,7 +335,7 @@ void D3dWindow::showFirst()
 // WinForms `RestoreBounds`.
 void D3dWindow::trackNormalPosition()
 {
-    if (!hwnd_ || IsZoomed(hwnd_) || IsIconic(hwnd_))
+    if (!hwnd_ || fullscreen_ || IsZoomed(hwnd_) || IsIconic(hwnd_))
         return;
     RECT r{};
     if (GetWindowRect(hwnd_, &r)) {
@@ -343,8 +354,9 @@ WindowPlacement D3dWindow::placement() const
     p.y           = normalY_;
     p.width       = logicalW_;   // står still under maximeringen (WM_SIZE)
     p.height      = logicalH_;
-    p.state       = IsIconic(hwnd_)  ? WindowState::Minimized
-                  : IsZoomed(hwnd_)  ? WindowState::Maximized
+    p.state       = hiddenState_     ? *hiddenState_
+                  : IsIconic(hwnd_)  ? WindowState::Minimized
+                  : maximized()      ? WindowState::Maximized
                                      : WindowState::Normal;
     p.hasPosition = true;
     return p;
@@ -648,6 +660,10 @@ void D3dWindow::shutdown()
         SetWindowLongPtrW(h, GWLP_USERDATA, 0);
         DestroyWindow(h);
     }
+    // Nästa öppning är ny: `fullscreen()` får inte svara för den förra.
+    fullscreen_    = false;
+    fullscreenMax_ = false;
+    hiddenState_.reset();
     // Aktivitetsfältets ägare EFTER fönstret den äger (se init).
     destroyTaskbarOwner();
     // Den stängda handen är fönstrets EGEN pekare —
@@ -883,6 +899,8 @@ void D3dWindow::setSize(int w, int h)
     // (dpi/96 × userScale). Lagras som invarianten.
     logicalW_ = w;
     logicalH_ = h;
+    if (fullscreen_ || IsZoomed(hwnd_))
+        return;   // gäller när läget lämnas
     const float s = uiScale();
     const RECT  r = windowRectFor(static_cast<int>(std::lround(w * s)),
                                   static_cast<int>(std::lround(h * s)));
@@ -944,8 +962,8 @@ bool D3dWindow::topmost() const
 void D3dWindow::applyResizeStyle()
 {
     // Chrome::None är WS_POPUP och har varken kant eller maximeringsknapp
-    // — inget att maska.
-    if (!hwnd_ || chrome_ == Chrome::None)
+    // — inget att maska. I helskärm är stilen ramlös; `leaveFullscreen` maskar.
+    if (!hwnd_ || chrome_ == Chrome::None || fullscreen_)
         return;
     LONG_PTR st = GetWindowLongPtrW(hwnd_, GWL_STYLE);
     const LONG_PTR before = st;
@@ -1027,7 +1045,7 @@ RECT D3dWindow::normalFrame() const
 
 RECT D3dWindow::frameInsets() const
 {
-    if (!hwnd_ || chrome_ != Chrome::Custom)
+    if (!hwnd_ || chrome_ != Chrome::Custom || fullscreen_)
         return RECT{0, 0, 0, 0};
     if (IsZoomed(hwnd_)) {
         // Vid maximering skjuter Windows ut ramen utanför skärmen — klient-
@@ -1083,6 +1101,14 @@ void D3dWindow::setVisible(bool on)
         showFirst();
         return;
     }
+    if (on && hiddenState_) {   // läget byttes medan fönstret var dolt
+        const WindowState st = *hiddenState_;
+        hiddenState_.reset();
+        ShowWindow(hwnd_, st == WindowState::Maximized   ? SW_SHOWMAXIMIZED
+                          : st == WindowState::Minimized ? SW_SHOWMINNOACTIVE
+                                                         : SW_SHOWNORMAL);
+        return;
+    }
     ShowWindow(hwnd_, on ? (noActivate_ ? SW_SHOWNOACTIVATE : SW_SHOW)
                          : SW_HIDE);
 }
@@ -1097,7 +1123,7 @@ void D3dWindow::setVisible(bool on)
 
 void D3dWindow::setPosition(int x, int y)
 {
-    if (!hwnd_)
+    if (!hwnd_ || fullscreen_)
         return;
     const RECT f = frameInsets();
     SetWindowPos(hwnd_, nullptr, x - f.left, y - f.top, 0, 0,
@@ -1118,7 +1144,11 @@ Rectf D3dWindow::screenArea() const
     if (!hwnd_)
         return Rectf{0.0f, 0.0f, 0.0f, 0.0f};
     // Arbetsytan på skärmen fönstret står på — fysiska px, samma rymd som
-    // SetWindowPos.
+    // SetWindowPos. I helskärm hela skärmen, också där aktivitetsfältet ligger.
+    RECT r{};
+    if (fullscreen_ && GetWindowRect(hwnd_, &r))
+        return Rectf{float(r.left), float(r.top), float(r.right - r.left),
+                     float(r.bottom - r.top)};
     return workArea(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST));
 }
 
@@ -1171,40 +1201,188 @@ float D3dWindow::titlebarHeight() const
 // FÖRE DEN FÖRSTA VISNINGEN byter de tre STARTLÄGET:
 // `ShowWindow(SW_MAXIMIZE)` hade VISAT ett fönster som skapats dolt —
 // mitt i `onLoad`, eller under en dold start — och `showFirst` tillämpar läget
-// när fönstret visas.
+// när fönstret visas. Ett fönster som DOLTS senare visas inte heller av dem:
+// läget väntar i `hiddenState_` till `setVisible(true)`.
+namespace {
+void pushSimple(WindowId wid, EventType t);
+}
+
+bool D3dWindow::stateWaits(WindowState st)
+{
+    if (!firstShown_) {
+        startState_ = st;
+        return true;
+    }
+    if (IsWindowVisible(hwnd_))
+        return false;
+    if (fullscreen_ && st != WindowState::Minimized)
+        fullscreenMax_ = st == WindowState::Maximized;
+    else
+        hiddenState_ = st;
+    return true;
+}
+
 void D3dWindow::minimize()
 {
-    if (hwnd_ && !firstShown_) {
-        startState_ = WindowState::Minimized;
-        return;
-    }
-    if (hwnd_)
+    if (hwnd_ && !stateWaits(WindowState::Minimized))
         ShowWindow(hwnd_, SW_MINIMIZE);
 }
 
 void D3dWindow::maximize()
 {
-    if (hwnd_ && !firstShown_) {
-        startState_ = WindowState::Maximized;
+    if (!hwnd_ || stateWaits(WindowState::Maximized) || maximized())
+        return;
+    if (fullscreen_) {   // läget UNDER
+        fullscreenMax_ = true;
+        pushSimple(windowId_, EventType::WindowMaximized);
         return;
     }
-    if (hwnd_ && !maximized())
-        ShowWindow(hwnd_, SW_MAXIMIZE);
+    ShowWindow(hwnd_, SW_MAXIMIZE);
 }
 
 void D3dWindow::restore()
 {
-    if (hwnd_ && !firstShown_) {
-        startState_ = WindowState::Normal;
+    if (!hwnd_ || stateWaits(WindowState::Normal))
+        return;
+    if (fullscreen_ && !IsIconic(hwnd_)) {
+        if (fullscreenMax_) {
+            fullscreenMax_ = false;
+            pushSimple(windowId_, EventType::WindowRestored);
+        }
         return;
     }
-    if (hwnd_)
-        ShowWindow(hwnd_, SW_RESTORE);
+    ShowWindow(hwnd_, SW_RESTORE);
 }
 
 bool D3dWindow::maximized() const
 {
-    return hwnd_ && IsZoomed(hwnd_);
+    if (!hwnd_)
+        return false;
+    if (fullscreen_)
+        return fullscreenMax_;
+    return hiddenState_ ? *hiddenState_ == WindowState::Maximized
+                        : IsZoomed(hwnd_) != 0;
+}
+
+// ---------------------------------------------------------------- helskärmen
+//
+// Ramlöst över hela skärmen fönstret står på, utan exklusiv swapchain.
+// Aktivitetsfältet viker undan av sig självt för ett aktivt fönster som täcker
+// skärmen. Normalrutan är `normalX_/Y_` + `logicalW_/H_`, som står still.
+
+void D3dWindow::setFullscreen(bool on)
+{
+    if (!hwnd_)
+        return;
+    if (!firstShown_) {
+        startFullscreen_ = on;
+        return;
+    }
+    if (on == fullscreen_)
+        return;
+    if (IsIconic(hwnd_))
+        ShowWindow(hwnd_, SW_RESTORE);
+    if (on)
+        enterFullscreen(maximized());
+    else
+        leaveFullscreen();
+    pushSimple(windowId_, EventType::WindowFullscreenChanged);
+}
+
+void D3dWindow::setFrameless(bool on)
+{
+    // WS_MAXIMIZE också: annars håller OS:et fönstret i arbetsytan.
+    LONG_PTR st = GetWindowLongPtrW(hwnd_, GWL_STYLE);
+    if (chrome_ != Chrome::None) {
+        if (on) {
+            st &= ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE);
+        } else {
+            st |= static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW);
+            if (fixedSize())
+                st &= ~static_cast<LONG_PTR>(WS_THICKFRAME | WS_MAXIMIZEBOX);
+        }
+        SetWindowLongPtrW(hwnd_, GWL_STYLE, st);
+    }
+    // Hörnen och kantlinjen är DWM:s (Win11; tyst nej på Win10).
+    constexpr COLORREF kColorNone    = 0xFFFFFFFE;   // DWMWA_COLOR_NONE
+    constexpr COLORREF kColorDefault = 0xFFFFFFFF;   // DWMWA_COLOR_DEFAULT
+    const DWM_WINDOW_CORNER_PREFERENCE hörn =
+        on                          ? DWMWCP_DONOTROUND
+        : chrome_ == Chrome::Custom ? DWMWCP_ROUND
+                                    : DWMWCP_DEFAULT;
+    const COLORREF kant = on ? kColorNone : kColorDefault;
+    DwmSetWindowAttribute(hwnd_, DWMWA_WINDOW_CORNER_PREFERENCE, &hörn,
+                          sizeof(hörn));
+    DwmSetWindowAttribute(hwnd_, DWMWA_BORDER_COLOR, &kant, sizeof(kant));
+}
+
+void D3dWindow::enterFullscreen(bool maxedUnder)
+{
+    fullscreenMax_ = maxedUnder;
+    fullscreen_    = true;
+    hiddenState_.reset();
+    wasMaxOrMin_ = false;
+    setFrameless(true);
+    coverMonitor(true);
+}
+
+// Fönstret över hela sin skärm. Utan `force` bara när det inte redan täcker den
+// — WM_MOVE, WM_DPICHANGED och WM_DISPLAYCHANGE frågar vid varje händelse
+// (Win+Skift+pil, en ny upplösning), och SetWindowPos skickar nya.
+void D3dWindow::coverMonitor(bool force)
+{
+    if (!fullscreen_ || covering_ || IsIconic(hwnd_))
+        return;
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    RECT nu{};
+    if (!GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST),
+                         &mi) ||
+        !GetWindowRect(hwnd_, &nu) || (!force && EqualRect(&nu, &mi.rcMonitor)))
+        return;
+    const RECT& r = mi.rcMonitor;
+    covering_     = true;
+    SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left,
+                 r.bottom - r.top,
+                 SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED |
+                     (force ? 0u : static_cast<UINT>(SWP_NOZORDER)));
+    covering_ = false;
+}
+
+void D3dWindow::leaveFullscreen()
+{
+    const bool maxed = fullscreenMax_;
+    fullscreen_      = false;
+    fullscreenMax_   = false;
+    setFrameless(false);
+
+    const float s = uiScale();
+    RECT r = windowRectFor(
+        std::max(1, static_cast<int>(std::lround(logicalW_ * s))),
+        std::max(1, static_cast<int>(std::lround(logicalH_ * s))));
+    // `normalX_/Y_` är klientens hörn för eget chrome, ytterhörnet för Native.
+    if (chrome_ == Chrome::Native)
+        OffsetRect(&r, -r.left, -r.top);
+    OffsetRect(&r, normalX_, normalY_);
+    if (!MonitorFromRect(&r, MONITOR_DEFAULTTONULL)) {   // skärmen är borta
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST),
+                            &mi))
+            OffsetRect(&r, mi.rcWork.left - r.left, mi.rcWork.top - r.top);
+    }
+    pendingScaleResize_ = true;   // den logiska storleken är sanningen
+    SetWindowPos(hwnd_, nullptr, r.left, r.top, r.right - r.left,
+                 r.bottom - r.top,
+                 SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE |
+                     SWP_FRAMECHANGED);
+    pendingScaleResize_ = false;
+    if (!maxed)
+        return;
+    if (IsWindowVisible(hwnd_))
+        ShowWindow(hwnd_, SW_SHOWMAXIMIZED);
+    else
+        hiddenState_ = WindowState::Maximized;
 }
 
 Rectf D3dWindow::contentArea() const
@@ -1599,6 +1777,14 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
             wasMaxOrMin_ = true;   // nästa SIZE_RESTORED är en riktig restore
             return 0;
         }
+        if (fullscreen_) {   // skärmens storlek — normalrutan står still
+            if (std::exchange(wasMaxOrMin_, false))
+                pushSimple(windowId_, EventType::WindowRestored);
+            pushSimple(windowId_, EventType::WindowResized);
+            pushSimple(windowId_, EventType::WindowPixelSizeChanged);
+            onResize();
+            return 0;
+        }
         if (wp == SIZE_MAXIMIZED)
             pushSimple(windowId_, EventType::WindowMaximized);
         else if (wp == SIZE_RESTORED && wasMaxOrMin_)
@@ -1704,11 +1890,15 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
         // logisk storlek är INVARIANTEN och får inte räknas tillbaka ur
         // OS-rectet — avrundningen skulle drifta för varje DPI-byte.
         const RECT* r = reinterpret_cast<const RECT*>(lp);
-        pendingScaleResize_ = true;
-        SetWindowPos(hwnd_, nullptr, r->left, r->top,
-                     r->right - r->left, r->bottom - r->top,
-                     SWP_NOZORDER | SWP_NOACTIVATE);
-        pendingScaleResize_ = false;
+        if (fullscreen_) {
+            coverMonitor(false);   // skärmen, inte OS:ets förslag
+        } else {
+            pendingScaleResize_ = true;
+            SetWindowPos(hwnd_, nullptr, r->left, r->top,
+                         r->right - r->left, r->bottom - r->top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            pendingScaleResize_ = false;
+        }
         // Skärmens mm FÖRE skal-eventet: ett DPI-byte är oftast en ANNAN
         // skärm, och glaze läser om mätningen när eventet kommer. (Reserven
         // följer inte skalan.)
@@ -1726,9 +1916,11 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
     // följer flytten — bara i normalläge, det avgör `trackNormalPosition`.
     case WM_MOVE:
         trackNormalPosition();
+        coverMonitor(false);
         measureDisplay(true);
         break;   // vidare till DefWindowProc
     case WM_DISPLAYCHANGE:
+        coverMonitor(false);
         measureDisplay(true);
         break;
 
@@ -1743,8 +1935,8 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
     // fönstret är maximerat (`windowRectFor` → `normalFrame`):
     // gränserna gäller fönstret det återställs till.
     case WM_GETMINMAXINFO: {
-        if (!limMinW_ && !limMinH_ && !limMaxW_ && !limMaxH_)
-            break;   // inga gränser satta — låt OS:et bestämma
+        if (fullscreen_ || (!limMinW_ && !limMinH_ && !limMaxW_ && !limMaxH_))
+            break;   // inga gränser — låt OS:et bestämma
         auto* mmi = reinterpret_cast<MINMAXINFO*>(lp);
         const float s = uiScale();
         auto toWindow = [&](int logicalW, int logicalH) {
@@ -1803,7 +1995,7 @@ LRESULT D3dWindow::wndProc(UINT msg, WPARAM wp, LPARAM lp)
             // skriven gräns: de översta px av namnlisten och dess knappar,
             // som över Windows egna fönsterknappar.
             const RECT f = normalFrame();
-            if (f.bottom > 0 && !IsZoomed(hwnd_)) {
+            if (f.bottom > 0 && !fullscreen_ && !IsZoomed(hwnd_)) {
                 RECT kl{};
                 GetClientRect(hwnd_, &kl);
                 if (pt.x < 0 || pt.y < 0 || pt.x >= kl.right ||
@@ -2062,7 +2254,7 @@ void D3dWindow::userScaleChanged()
 {
     if (!hwnd_)
         return;
-    if (maximized()) {
+    if (maximized() || fullscreen_) {
         // OS:et äger maximerad geometri — hoppa resizen men pusha
         // eventet (fonten måste ändå om). Lagrad logisk storlek röres
         // inte, och det RÄCKER INTE av sig självt: Windows återställer
@@ -2105,7 +2297,7 @@ void D3dWindow::drawChrome()
     // TopBar-widgeten i innehållspasset. Här finns bara
     // den tunna ramen runt omaximerat fönster.
     const Sizef cs = clientSize();
-    if (!maximized())
+    if (!maximized() && !fullscreen_)
         gfxRenderer_.strokeRect(Rectf{0.0f, 0.0f, cs.w, cs.h},
                                 chromeColors_.frame);
 }

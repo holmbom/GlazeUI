@@ -11,7 +11,10 @@
 // (`readOffer`), varefter Drop köas och kompositören får `finish`. En leave
 // efter ett drop (kompositörens) hör till samma besök och sväljs.
 
+#include <cmath>
 #include <cstring>
+
+#include <unistd.h>
 
 #include "../drop_util.h"
 #include "wayland_backend.h"
@@ -19,6 +22,9 @@
 namespace gfx {
 
 namespace {
+
+// Appens eget drag — typen säger bara att det är vårt; lasten är tom.
+constexpr const char* kMimeAppDrag = "application/x-glazeui-window-drag";
 
 OfferData* offerData(wl_data_offer* offer)
 {
@@ -57,6 +63,7 @@ void WaylandDisplay::dndEnter(std::uint32_t serial, wl_surface* s,
         lämna.type = EventType::DragLeave;
         lämna.id   = dnd_.id;
         lämna.win  = dnd_.win;
+        lämna.own  = dnd_.own;
         dndQueue_.push_back(lämna);
     }
     dndEndVisit();
@@ -80,9 +87,14 @@ void WaylandDisplay::dndEnter(std::uint32_t serial, wl_surface* s,
                 dnd_.mime = od->mime;
         }
     }
-    drop::publish(dnd_.id, std::move(p));
+    // Ett annat GlazeUI-programs drag bär samma typ — vårt är det bara medan vår
+    // källa lever.
+    dnd_.own = appDragSource_ && offers(offerData(offer), kMimeAppDrag);
+    if (!dnd_.own)
+        drop::publish(dnd_.id, std::move(p));
 
     DndEvent h;
+    h.own  = dnd_.own;
     h.type = EventType::DragEnter;
     h.id   = dnd_.id;
     h.win  = dnd_.win;
@@ -105,6 +117,7 @@ void WaylandDisplay::dndMotion(wl_fixed_t x, wl_fixed_t y)
         return;
     }
     DndEvent h;
+    h.own  = dnd_.own;
     h.type = EventType::DragOver;
     h.id   = dnd_.id;
     h.win  = dnd_.win;
@@ -118,6 +131,7 @@ void WaylandDisplay::dndLeave()
     if (dnd_.id == 0)
         return;
     DndEvent h;
+    h.own  = dnd_.own;
     h.type = EventType::DragLeave;
     h.id   = dnd_.id;
     h.win  = dnd_.win;
@@ -129,6 +143,7 @@ void WaylandDisplay::dndDrop()
     if (dnd_.id == 0)
         return;
     DndEvent h;
+    h.own  = dnd_.own;
     h.type = EventType::Drop;
     h.id   = dnd_.id;
     h.win  = dnd_.win;
@@ -183,6 +198,142 @@ void WaylandDisplay::dndEndVisit()
     dnd_ = DndVisit{};
 }
 
+// ------------------------------------------------------------ appens eget drag
+
+bool WaylandDisplay::beginAppDrag(LinuxWindow& from, LinuxWindow* carried,
+                                  float gripX, float gripY)
+{
+    auto&               w      = static_cast<WaylandWindow&>(from);
+    auto* const         buret  = static_cast<WaylandWindow*>(carried);
+    const std::uint32_t serial = grabSerialFor(&w);
+    if (buret && serial && !toplevelDragManager_) {
+        if (!buret->toplevel())
+            return false;
+        xdg_toplevel_move(buret->toplevel(), seat_, serial);
+        grabSerial_ = 0;
+        wl_display_flush(display_);
+        pushAppDragEnd();
+        return true;
+    }
+    if (!dataDevice_ || !dataDeviceManager_ || !serial || appDragSource_ ||
+        wl_data_device_manager_get_version(dataDeviceManager_) <
+            WL_DATA_SOURCE_SET_ACTIONS_SINCE_VERSION)
+        return false;
+    appDragSource_ = wl_data_device_manager_create_data_source(dataDeviceManager_);
+    static const wl_data_source_listener lyssnare = {
+        [](void*, wl_data_source*, const char*) {},   // target
+        [](void*, wl_data_source*, const char*, int fd) { ::close(fd); },
+        [](void* d, wl_data_source*) {   // cancelled: inget mål
+            static_cast<WaylandDisplay*>(d)->endAppDrag();
+        },
+        [](void*, wl_data_source*) {},   // dnd_drop_performed
+        [](void* d, wl_data_source*) {   // dnd_finished
+            static_cast<WaylandDisplay*>(d)->endAppDrag();
+        },
+        [](void*, wl_data_source*, std::uint32_t) {},   // action
+    };
+    wl_data_source_add_listener(appDragSource_, &lyssnare, this);
+    wl_data_source_offer(appDragSource_, kMimeAppDrag);
+    wl_data_source_set_actions(appDragSource_,
+                               WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE);
+    if (toplevelDragManager_)   // protokollet: före start_drag
+        toplevelDrag_ = xdg_toplevel_drag_manager_v1_get_xdg_toplevel_drag(
+            toplevelDragManager_, appDragSource_);
+    wl_data_device_start_drag(dataDevice_, appDragSource_, w.surface(), nullptr,
+                              serial);
+    // Efter start_drag: Mutter flyttar inte ett synligt fönster som fästs före.
+    if (buret)
+        carryInAppDrag(*buret, gripX, gripY);
+    grabSerial_ = 0;   // släppet kommer inte till pekaren
+    wl_display_flush(display_);
+    return true;
+}
+
+void WaylandDisplay::carryInAppDrag(LinuxWindow& w, float gripX, float gripY)
+{
+    if (!toplevelDrag_)
+        return;
+    carriedWin_  = static_cast<WaylandWindow*>(&w);
+    carriedGrip_ = Pointf{gripX, gripY};
+    attachAppDrag(*carriedWin_);
+}
+
+// Ett dolt fönster har ingen roll att fästa — det görs när rollen skapas.
+void WaylandDisplay::attachAppDrag(WaylandWindow& w)
+{
+    if (!toplevelDrag_ || carriedWin_ != &w || !w.toplevel())
+        return;
+    xdg_toplevel_drag_v1_attach(
+        toplevelDrag_, w.toplevel(),
+        static_cast<int>(std::lround(w.toSurface(carriedGrip_.x))),
+        static_cast<int>(std::lround(w.toSurface(carriedGrip_.y))));
+    wl_display_flush(display_);
+}
+
+void WaylandDisplay::endAppDrag()
+{
+    if (!appDragSource_)
+        return;
+    if (toplevelDrag_)
+        xdg_toplevel_drag_v1_destroy(toplevelDrag_);
+    toplevelDrag_ = nullptr;
+    carriedWin_   = nullptr;
+    wl_data_source_destroy(appDragSource_);
+    appDragSource_ = nullptr;
+    pushAppDragEnd();
+}
+
+void WaylandDisplay::pushAppDragEnd()
+{
+    Event e;
+    e.type    = EventType::AppDrag;
+    e.appDrag = AppDragStep::End;
+    pushEvent(e);
+}
+
+// Varje fönster i appen tar emot draget, så släppet kommer fram; om det är ett
+// mål avgör mottagaren.
+void WaylandDisplay::deliverAppDrag(const DndEvent& h, bool current)
+{
+    Event e;
+    e.type     = EventType::AppDrag;
+    e.windowId = h.win->id();
+    e.mouseX   = h.win->clientX(h.x);
+    e.mouseY   = h.win->clientY(h.y);
+    switch (h.type) {
+    case EventType::DragEnter:
+        if (current) {
+            wl_data_offer_accept(dnd_.offer, dnd_.serial, kMimeAppDrag);
+            wl_data_offer_set_actions(dnd_.offer,
+                                      WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE,
+                                      WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE);
+            wl_display_flush(display_);
+        }
+        [[fallthrough]];
+    case EventType::DragOver:
+        e.appDrag = AppDragStep::Over;
+        break;
+    case EventType::Drop: {
+        dndDropped_         = h.id;
+        e.appDrag           = AppDragStep::Drop;
+        const OfferData* od = current ? offerData(dnd_.offer) : nullptr;
+        if (od && od->action == WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE)
+            wl_data_offer_finish(dnd_.offer);
+        if (current)
+            dndEndVisit();
+        break;
+    }
+    default:   // DragLeave
+        if (h.id == dndDropped_)
+            return;
+        e.appDrag = AppDragStep::Leave;
+        if (current)
+            dndEndVisit();
+        break;
+    }
+    pushEvent(e);
+}
+
 void WaylandDisplay::flushPendingDnd()
 {
     while (!dndQueue_.empty()) {
@@ -195,6 +346,10 @@ void WaylandDisplay::flushPendingDnd()
             if (aktuell && (h.type == EventType::DragLeave ||
                             h.type == EventType::Drop))
                 dndEndVisit();
+            continue;
+        }
+        if (h.own) {
+            deliverAppDrag(h, aktuell);
             continue;
         }
 

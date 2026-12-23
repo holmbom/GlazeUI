@@ -212,6 +212,7 @@ bool X11Display::connect()
     aNetWmStateMaxH_  = atom("_NET_WM_STATE_MAXIMIZED_HORZ");
     aNetWmStateAbove_ = atom("_NET_WM_STATE_ABOVE");
     aNetWmStateHidden_ = atom("_NET_WM_STATE_HIDDEN");   // minimerat
+    aNetWmStateFullscreen_  = atom("_NET_WM_STATE_FULLSCREEN");
     aNetWmStateSkipTaskbar_ = atom("_NET_WM_STATE_SKIP_TASKBAR");
     aNetMoveResize_   = atom("_NET_WM_MOVERESIZE");
     aNetWorkarea_     = atom("_NET_WORKAREA");

@@ -518,9 +518,9 @@ Ingen ny backendkod i E5. På X11 flyttas det burna fönstret med
 `clientToScreen`), och punkten räknas ur händelsens koordinater mot källans
 läge (L4) — en MotionNotify i flykt över en egen flytt ger ett stegs
 översläng som nästa händelse rättar. På Wayland finns ingen skärmrymd
-(`gfx::screens()` är tom), så `DockHost::isFloatDragSupported()` svarar
-false: inget levande drag — draget visar platshållaren medan objektet står
-kvar — och namnlisten syns som flytthandtag. Koden: `Glaze/widgets/src/dock/
+(`gfx::screens()` är tom), så kompositören bär fönstret i ett OS-drag
+(`xdg-toplevel-drag`); utan protokollet svarar `DockHost::isFloatDragSupported()`
+false och draget visar platshållaren medan objektet står kvar. Koden: `Glaze/widgets/src/dock/
 dock_float.cpp` och `dock_host.cpp`.
 
 - [ ] **dock_gate grön på Wayland OCH X11** (`GLAZE_LINUX_DRIVER=x11` för X11).
@@ -922,8 +922,7 @@ sedan). Inte kompilerat på Linux.
   låt ett verktygsfält och en panel flyta så att de överlappar, klicka i
   panelen och dra fältet i greppet över den. *Rätt utfall:* fältet ligger
   överst medan det dras och efter släppet, och fokus stannar (fältet
-  aktiveras aldrig). På Wayland är fältets drag av (`isFloatDragSupported`)
-  — raden gäller inte där.
+  aktiveras aldrig). På Wayland äger kompositören z-ordningen under draget.
 - [ ] **Golvet och taket i Glyph-programmet (91, REQ3_RITYTAN).**
   *Vad:* `linux_glyph.cpp` klampar `sizePx` till `uPaint1.x`/`.w`
   (`SceneUniforms::glyphMinPx`/`glyphMaxPx`) före allt som läser den, i Glyph
@@ -1718,3 +1717,23 @@ tillägget AppIndicator, och Alt+Tab efter `hide()` + `show()` likaså.
 - [ ] **Papperskorgen på en annan montering.** *Gör:* radera en mapp på ett
   USB-minne i filväljaren. *Rätt utfall:* den ligger i filhanterarens papperskorg
   och går att återställa.
+
+## Helskärmen, det levande draget på Wayland och terminalens storlek (0.18.0)
+
+Grindat i GNOME 48.7 på Wayland och X11 (`fullscreen_gate`, `dock_fill_gate`,
+`dock_gate`, `terminal_gate`, `terminal_ui_gate`); draget med en virtuell mus i en
+huvudlös session. Det som återstår är andra skrivbord och hårdvara.
+
+- [ ] **KDE på Wayland: draget.** *Gör:* `demo --terminals` i Plasma: dra en
+  panels rubrik ut ur fönstret, släpp, dra tillbaka den till en kant och till
+  mitten; samma med en flik, och ett verktygsfält i `demo --dock`. *Rätt utfall:*
+  fönstret följer pekaren utan namnlist, platshållaren visas, och släppet dockar.
+- [ ] **KDE, Wayland och X11: helskärmen.** *Gör:* `fullscreen_gate`, och F11 i
+  `demo --terminals`, också ur maximerat och med Plasmas egen genväg. *Rätt utfall:*
+  grön; samma storlek och plats tillbaka, och glyfen i menyraden följer läget.
+- [ ] **GNOME:s eget kortkommando för helskärm** (går inte att utlösa från grinden).
+  *Rätt utfall:* namnlisten försvinner och kommer tillbaka, storleken är densamma.
+- [ ] **Två skärmar.** *Gör:* flytta fönstret till den andra skärmen, F11. *Rätt
+  utfall:* helskärm på den skärmen, i dess skala.
+- [ ] **En kompositör utan `xdg-toplevel-drag`** (Weston). *Rätt utfall:* rubriken
+  på ett flytande fönster flyttar det, dubbelklicket dockar.

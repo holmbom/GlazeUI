@@ -31,9 +31,13 @@
 // kluster tar två celler, den andra en FORTSÄTTNING (`width == 0`). Ett
 // brett tecken som inte ryms i sista kolumnen bryter raden först.
 //
-// STORLEKSÄNDRING: ingen omflödning (xterms beteende) — raderna kapas
-// eller fylls, och markören klämms. Krymper skärmen flyttas raderna ovanför
-// markören till historiken, så den står kvar på samma rad i texten.
+// STORLEKSÄNDRING. En ny BREDD bryter om den primära skärmen och historiken —
+// utom raden markören står i, med sina mjuka brytningar, och det under den:
+// skalet ritar om sin inmatningsrad och räknar i de rader den hade. De raderna
+// kapas eller fylls, som hela den alternativa skärmen (programmet där ritar om
+// allt). En skärm full till sista raden hålls full nedtill, annars står dess
+// översta rad kvar. `setReflow(false)` kapar och fyller allt. En ny HÖJD
+// flyttar raderna ovanför markören till historiken när den krymper.
 //
 // SVAREN (DSR, DA, DECRQM, OSC 10/11/12-frågorna, kittyprotokollets fråga)
 // samlas i `takeReplies()` — widgeten skriver dem till pty:n. Färgfrågorna
@@ -91,6 +95,7 @@ struct Cell {
 struct Line {
     std::vector<Cell> cells;
     bool              wrapped = false;   // MJUK brytning efter raden (kopieringen fogar ihop)
+    bool gap = false;   // med `wrapped`: sista cellen är tom för att ett brett tecken inte rymdes
     // Överflödet: kolumn → klustrets kodpunkter EFTER den första.
     std::vector<std::pair<int, std::u32string>> extra;
 
@@ -140,8 +145,10 @@ public:
     // Programmets utdata — en del av strömmen, delad var som helst.
     void feed(std::string_view bytes);
 
-    // Ny storlek (≥ 1 × 1). Se filhuvudet: ingen omflödning.
-    void resize(int columns, int rows);
+    // Ny storlek (≥ 1 × 1), se filhuvudet. Svarar var raden `keep` (ett
+    // `line`-index) hamnade — för en vy som är rullad uppåt.
+    int  resize(int columns, int rows, int keep = 0);
+    void setReflow(bool on) { reflow_ = on; }
     int  columns() const { return cols_; }
     int  rows() const { return rows_; }
 
@@ -234,6 +241,7 @@ private:
 
     void setMode(char prefix, int mode, bool on);
     int  modeState(char prefix, int mode) const;   // DECRQM: 1 satt, 2 av, 0 okänd
+    int  reflowMain(int columns, int rows, int keep);
     void clearBuffer(Buffer& b);
     void saveCursor();
     void restoreCursor();
@@ -247,6 +255,7 @@ private:
     int cols_;
     int rows_;
     int scrollback_;
+    bool reflow_ = true;
 
     Buffer           main_;
     Buffer           alt_;

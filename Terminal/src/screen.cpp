@@ -227,12 +227,164 @@ void Screen::dirty(int r)
 
 // ------------------------------------------------------------ storleken
 
-void Screen::resize(int columns, int rows)
+namespace {
+
+bool isBlankLine(const Line& l)
+{
+    return std::all_of(l.cells.begin(), l.cells.end(),
+                       [](const Cell& c) { return c == Cell{}; });
+}
+
+// Raden kapad eller fylld; ett brett tecken som delas vid kanten blir tomt.
+void fitLine(Line& l, int cols)
+{
+    const bool bredare = static_cast<int>(l.cells.size()) < cols;
+    l.cells.resize(static_cast<std::size_t>(cols), Cell{});
+    if (l.cells.back().width == 2) {
+        dropExtra(l, cols - 1);
+        l.cells.back() = Cell{};
+    }
+    shiftExtra(l, 0, 0, cols);
+    if (bredare)
+        l.wrapped = false;   // fyllningen är ingen text att foga ihop över
+    else
+        l.gap = false;       // sista cellen är nu text, inte luckan
+}
+
+// EN LOGISK RAD — raderna [a, b), mjukt brutna — i den nya bredden, sist i
+// `ut`. `offs` får varje gammal rads början i den, `starts` varje ny rads.
+void rewrap(std::vector<Line>& rows, int a, int b, int cols, std::vector<Line>& ut,
+            std::vector<int>& offs, std::vector<int>& starts)
+{
+    offs.clear();
+    starts.clear();
+    Line hel = std::move(rows[static_cast<std::size_t>(a)]);
+    offs.push_back(0);
+    for (int r = a + 1; r < b; ++r) {
+        Line& n = rows[static_cast<std::size_t>(r)];
+        if (hel.gap && !hel.cells.empty())
+            hel.cells.pop_back();
+        hel.gap       = n.gap;
+        const int bas = static_cast<int>(hel.cells.size());
+        offs.push_back(bas);
+        hel.cells.insert(hel.cells.end(), n.cells.begin(), n.cells.end());
+        for (auto& [k, s] : n.extra)
+            hel.extra.emplace_back(bas + k, std::move(s));
+    }
+    while (!hel.cells.empty() && hel.cells.back() == Cell{})
+        hel.cells.pop_back();
+
+    const int size = static_cast<int>(hel.cells.size());
+    int       pos  = 0;
+    do {
+        int  n   = std::min(cols, size - pos);
+        bool gap = false;
+        if (pos + n < size && hel.cells[static_cast<std::size_t>(pos + n)].width == 0) {
+            if (n > 1) {
+                --n;   // det breda tecknet börjar nästa rad
+                gap = true;
+            } else {   // en kolumn — ett brett tecken ryms aldrig
+                dropExtra(hel, pos);
+                hel.cells[static_cast<std::size_t>(pos)]     = Cell{};
+                hel.cells[static_cast<std::size_t>(pos + 1)] = Cell{};
+            }
+        }
+        Line l;
+        l.cells.assign(hel.cells.begin() + pos, hel.cells.begin() + pos + n);
+        l.cells.resize(static_cast<std::size_t>(cols), Cell{});
+        for (const auto& [k, s] : hel.extra)
+            if (k >= pos && k < pos + n)
+                l.extra.emplace_back(k - pos, s);
+        starts.push_back(pos);
+        pos += n;
+        l.wrapped = pos < size;
+        l.gap     = gap;
+        ut.push_back(std::move(l));
+    } while (pos < size);
+}
+
+} // namespace
+
+int Screen::reflowMain(int columns, int rows, int keep)
+{
+    Cursor&           mark = modes_.altScreen ? main_.saved : cur_;
+    std::vector<Line> alla(std::make_move_iterator(history_.begin()),
+                           std::make_move_iterator(history_.end()));
+    const int         h = static_cast<int>(alla.size());
+    alla.insert(alla.end(), std::make_move_iterator(main_.lines.begin()),
+                std::make_move_iterator(main_.lines.end()));
+    const int slut = static_cast<int>(alla.size());
+    const int m    = h + clampInt(mark.row, 0, rows_ - 1);
+    keep           = clampInt(keep, 0, slut - 1);
+
+    int start = m;   // markörens logiska rad — härifrån bryts inget om
+    while (start > 0 && alla[static_cast<std::size_t>(start - 1)].wrapped)
+        --start;
+    int sist = slut - 1;
+    while (sist > m && isBlankLine(alla[static_cast<std::size_t>(sist)]))
+        --sist;
+    const bool full = sist == slut - 1;
+
+    std::vector<Line> ut;
+    ut.reserve(alla.size());
+    std::vector<int> offs, starts;
+    int              topp = 0, keepNy = 0;
+    for (int a = 0; a < start;) {
+        int b = a + 1;
+        while (b < start && alla[static_cast<std::size_t>(b - 1)].wrapped)
+            ++b;
+        const int bas = static_cast<int>(ut.size());
+        rewrap(alla, a, b, columns, ut, offs, starts);
+        auto ny = [&](int r) {
+            const auto it = std::upper_bound(starts.begin(), starts.end(),
+                                             offs[static_cast<std::size_t>(r - a)]);
+            return bas + static_cast<int>(it - starts.begin()) - 1;
+        };
+        if (h >= a && h < b)
+            topp = ny(h);
+        if (keep >= a && keep < b)
+            keepNy = ny(keep);
+        a = b;
+    }
+    const int d = static_cast<int>(ut.size()) - start;
+    if (h >= start)
+        topp = h + d;
+    if (keep >= start)
+        keepNy = keep + d;
+    for (int r = start; r <= sist; ++r) {
+        fitLine(alla[static_cast<std::size_t>(r)], columns);
+        ut.push_back(std::move(alla[static_cast<std::size_t>(r)]));
+    }
+
+    const int n  = static_cast<int>(ut.size());
+    const int mk = m + d;
+    if (full || n - topp > rows)
+        topp = n - rows;
+    topp = std::max(0, clampInt(topp, mk - rows + 1, mk));
+
+    history_.assign(std::make_move_iterator(ut.begin()),
+                    std::make_move_iterator(ut.begin() + topp));
+    main_.lines.assign(std::make_move_iterator(ut.begin() + topp),
+                       std::make_move_iterator(ut.begin() + std::min(n, topp + rows)));
+    Line tom;
+    tom.cells.assign(static_cast<std::size_t>(columns), blank());
+    main_.lines.resize(static_cast<std::size_t>(rows), tom);
+    mark.row        = mk - topp;
+    historyChanged_ = true;
+    while (static_cast<int>(history_.size()) > scrollback_) {
+        history_.pop_front();
+        ++dropped_;
+        --keepNy;
+    }
+    return std::max(0, keepNy);
+}
+
+int Screen::resize(int columns, int rows, int keep)
 {
     columns = std::max(1, columns);
     rows    = std::max(1, rows);
     if (columns == cols_ && rows == rows_)
-        return;
+        return keep;
 
     // RADERNA. Den aktiva skärmen behåller markörens rad i texten: först går
     // raderna UNDER markören, sedan de översta — till historiken på den
@@ -252,27 +404,24 @@ void Screen::resize(int columns, int rows)
         while (static_cast<int>(L.size()) < rows)
             L.push_back(blankLine());
     };
-    höjd(main_, !modes_.altScreen);
+    const std::uint64_t föll = dropped_;
+    if (reflow_ && columns != cols_) {
+        keep = reflowMain(columns, rows, keep);
+    } else {
+        höjd(main_, !modes_.altScreen);
+        keep = std::max(0, keep - static_cast<int>(dropped_ - föll));
+    }
     höjd(alt_, modes_.altScreen);
 
-    // KOLUMNERNA — kapas eller fylls; ett brett tecken som delas vid den nya
-    // kanten blir tomt.
     const int gamlaCols = cols_;
     cols_               = columns;
     rows_               = rows;
-    auto bredd = [&](Line& l) {
-        Cell tom;
-        l.cells.resize(static_cast<std::size_t>(cols_), tom);
-        if (l.cells.back().width == 2) {
-            dropExtra(l, cols_ - 1);
-            l.cells.back() = tom;
-        }
-        shiftExtra(l, 0, 0, cols_);
-    };
     for (Line& l : main_.lines)
-        bredd(l);
+        if (static_cast<int>(l.cells.size()) != cols_)
+            fitLine(l, cols_);
     for (Line& l : alt_.lines)
-        bredd(l);
+        if (static_cast<int>(l.cells.size()) != cols_)
+            fitLine(l, cols_);
 
     tabs_.resize(static_cast<std::size_t>(cols_), false);
     for (int c = (gamlaCols / 8 + 1) * 8; c < cols_; c += 8)
@@ -289,6 +438,7 @@ void Screen::resize(int columns, int rows)
     alt_.saved.col  = clampInt(alt_.saved.col, 0, cols_ - 1);
     lastRow_        = -1;
     dirtyAll();
+    return std::min(keep, static_cast<int>(history_.size()) + rows_ - 1);
 }
 
 // -------------------------------------------------------------- markören
@@ -451,6 +601,7 @@ void Screen::attachToCluster(char32_t cp)
         const std::u32string resten = *extraAt(l, lastCol_);
         eraseCells(lastRow_, lastCol_, cols_);
         l.wrapped = true;
+        l.gap     = true;
         carriageReturn();
         lineFeed();
         Line& n = row(cur_.row);
@@ -490,6 +641,7 @@ void Screen::print(char32_t cp)
 
     if (cur_.pendingWrap && modes_.autoWrap) {
         row(cur_.row).wrapped = true;
+        row(cur_.row).gap     = false;
         carriageReturn();
         lineFeed();
     }
@@ -500,6 +652,7 @@ void Screen::print(char32_t cp)
             return;
         eraseCells(cur_.row, cur_.col, cols_);
         row(cur_.row).wrapped = true;
+        row(cur_.row).gap     = true;
         carriageReturn();
         lineFeed();
     }
@@ -586,6 +739,8 @@ void Screen::eraseCells(int r, int from, int to)
         dropExtra(l, c);
         l.cells[static_cast<std::size_t>(c)] = tom;
     }
+    if (to == cols_)
+        l.wrapped = false;   // slutet är borta — nästa rad fortsätter inget
     dirty(r);
 }
 
@@ -603,10 +758,8 @@ void Screen::eraseInDisplay(int mode)
         eraseCells(cur_.row, 0, cur_.col + 1);
         break;
     case 2:
-        for (int r = 0; r < rows_; ++r) {
+        for (int r = 0; r < rows_; ++r)
             eraseCells(r, 0, cols_);
-            row(r).wrapped = false;
-        }
         break;
     case 3:
         clearHistory();

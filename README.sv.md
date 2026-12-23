@@ -131,6 +131,7 @@ cmake --build build
 ./build/apps/demo/demo              # startsidan, byggd i designern
 ./build/apps/demo/demo --gallery    # alla widgets, handskrivna
 ./build/apps/demo/demo --dock       # dockning
+./build/apps/demo/demo --terminals  # delade terminaler, helskärm
 ```
 
 På Windows slutar programmen på `.exe`; på macOS är demon

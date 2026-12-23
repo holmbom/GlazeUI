@@ -67,7 +67,7 @@ utanför sin mapp (metal_backend.h bär ObjC-typer — BARA .mm-filer).
   vilken: skulden konsumeras SYNKRONT på restore-flanken, målet räknas ur
   den LAGRADE logiska storleken × aktuell skala (aldrig ur den fysiska),
   och en rect som hinner emellan klassas som vägran — då BEHÅLLS logisk
-  storlek och krediten lämnas tillbaka. ALDRIG `queryMaximized()` som
+  storlek och krediten lämnas tillbaka. ALDRIG en fråga till servern som
   klassificerare: den svarar med propertyns läge NU i stället för läget när
   den behandlade configuren skickades, och lägger en blockerande roundtrip
   på varje interaktiv resize.
@@ -593,6 +593,13 @@ D3D11 och xkb: `tests/numpad_gate.cpp`.
   levande tills nästa ikon) eller loggrad + false, app_id ur `appId()`;
   **Metal** (BLINT) dockans ikon är APPENS — paketikonen vinner, annars äger
   första fönstret den; **headless** tyst no-op, false.
+- **HELSKÄRMEN (`setFullscreen`/`fullscreen()`) finns i SEX implementationer** och
+  ligger OVANPÅ läget: `maximized()` och `placement()` svarar med det UNDER.
+  Linux minns ett läge som begärts i helskärm (`LinuxWindow::maxUnder_`) och
+  skickar det när den lämnas — Mutter nekar en maximering i helskärm på X11, och
+  på Wayland ger en avmaximering där normalstorleken fast fönstret är kvar i
+  helskärm. Gränserna lyfts under tiden. D3D11 täcker `rcMonitor` ramlöst, Metal
+  går genom `toggleFullScreen:` (båda BLINT). Grind: `fullscreen_gate`.
 - **ALLTID ÖVERST (`setTopmost`, APP_API_3 A) har TVÅ VÄGAR på X11 och
   degraderas HELT på Wayland.** X11: EWMH säger att ett MAPPAT fönster
   byter tillstånd med en clientmessage till roten (WM:et äger

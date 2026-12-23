@@ -870,7 +870,18 @@ set_tests_properties(splitter_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 add_executable(dock_gate dock_gate.cpp)
 target_link_libraries(dock_gate PRIVATE glaze)
 add_test(NAME dock_gate COMMAND dock_gate)
-set_tests_properties(dock_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+set_tests_properties(dock_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+
+# dock_fill_gate DOCKNINGEN UTAN HUVUDYTA och de delade rutorna
+#                (`setShowCenter`, `splitPanel`, `removePanel`). Headless:
+#                geometrin mot handräknade ytor i skala 1 och 2,
+#                borttagningen och strängens `d=` och andel. I ett
+#                offscreen-fönster: layouterna dragna med musen, kantzonen,
+#                Ctrl+Tab och fokus. 77 = ingen display ⇒ SKIPPED.
+add_executable(dock_fill_gate dock_fill_gate.cpp)
+target_link_libraries(dock_fill_gate PRIVATE glaze)
+add_test(NAME dock_fill_gate COMMAND dock_fill_gate)
+set_tests_properties(dock_fill_gate PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
 
 # listview_gate  LISTVYNS grind — och de två ramverksytor posten
 #                byggde: musens MODIFIERARE (`gfx::Event::mods` på musens
@@ -1818,6 +1829,19 @@ if(GLAZE_SHARED AND TARGET glaze_threads_ui)
     add_test(NAME shared_gate COMMAND shared_gate)
     set_tests_properties(shared_gate PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
+
+# fullscreen_gate HELSKÄRMEN (`AppWindow::setFullscreen`): in och ut utan
+#                drift, läget och rutan under, starten, gränserna, menyraden,
+#                skalan och händelsen. SYNLIGA fönster, som fyller skärmen. På
+#                Linux en gång per drivrutin. 77 = ingen skärm med helskärm.
+add_executable(fullscreen_gate fullscreen_gate.cpp)
+target_link_libraries(fullscreen_gate PRIVATE glaze)
+if(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
+    find_package(X11 REQUIRED)
+    target_link_libraries(fullscreen_gate PRIVATE X11::X11)
+endif()
+add_test(NAME fullscreen_gate COMMAND fullscreen_gate)
+set_tests_properties(fullscreen_gate PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
 
 # remap_gate — hide() + show() på Wayland ger samma fönster: storleken, titeln,
 #              app_id, föräldern och det maximerade läget (xdg-shell kastar allt

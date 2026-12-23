@@ -273,7 +273,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
     **`childVisibilityChanged(Widget&)`** är tredje syskonet (barnets `show()`/`hide()`,
     efter bytet), **`childLayoutChanged`** det fjärde (se Damage), **`childFocusChanged`** det femte (REQ8 9:
     fokus kom in i eller lämnade barnets delträd — synkront i `setFocus`, bara invalidera); **`showsChildren()`**
-    (publik) stänger Tab-vägen in i barnen OVILLKORLIGT, till skillnad från `focusesChildren`: en inaktiv flik är inte dold. **`frontChild()`** (publik) — barnet
+    (publik) stänger Tab-vägen in i barnen OVILLKORLIGT, till skillnad från `focusesChildren`: en inaktiv flik är inte dold. **`showsChild(barn)`** (publik) samma per barn (dockningens huvudyta). **`frontChild()`** (publik) — barnet
     som RITAS SIST och TRÄFFAS FÖRST utan att barnordningen rörs (dockningens overlay); ett
     svar som inte är ett barn ignoreras (`subtreeHasOpenPopup` är protected).
     **`isLifted()`/`liftedRect(c)`** (publika) och **`setLifted(bool)`** (protected) —
@@ -553,7 +553,7 @@ och de hårda reglerna (utseendets fyra delar är regel 3).
   `minimize`/`maximize`/`restore` — aldrig popup/offscreen, aldrig minimerad modal),
   `WindowGeometry` + `geometry()` (begäran · OS-fönstret via `liveGeometry` ·
   KORTET `closedGeometry_` som `App::executeClose` tar) och
-  `setUseWaitCursor`/`useWaitCursor()`. Privata **`refreshCursor()`** prövar
+  `setUseWaitCursor`/`useWaitCursor()`; HELSKÄRMEN `setFullscreen`/`isFullscreen` (rot-CLAUDE.md). Privata **`refreshCursor()`** prövar
   om pekaren med den senast kända muspositionen (`lastMouse_`/`mouseInside_`,
   uppdaterade i modifierar-switchen) — `Widget`s pekarsättare, `disable()`,
   `hide()` och en lossad widget anropar den. **Trädet:** `add<T>()` lägger i den osynliga

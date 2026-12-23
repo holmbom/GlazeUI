@@ -264,6 +264,10 @@ void WaylandDisplay::onGlobal(void* data, wl_registry* reg,
         // en SKALBAR ikon, och vi skickar redan varje ram vi har.
         d->iconManager_ = static_cast<xdg_toplevel_icon_manager_v1*>(
             bind(&xdg_toplevel_icon_manager_v1_interface, 1));
+    } else if (std::strcmp(iface,
+                           xdg_toplevel_drag_manager_v1_interface.name) == 0) {
+        d->toplevelDragManager_ = static_cast<xdg_toplevel_drag_manager_v1*>(
+            bind(&xdg_toplevel_drag_manager_v1_interface, 1));
     } else if (std::strcmp(iface, org_kde_plasma_shell_interface.name) == 0 &&
                version >= ORG_KDE_PLASMA_SURFACE_SET_SKIP_TASKBAR_SINCE_VERSION) {
         d->plasmaShell_ = static_cast<org_kde_plasma_shell*>(bind(
@@ -476,6 +480,10 @@ WaylandDisplay::~WaylandDisplay()
     dndEndVisit();   // ett drag som pågår när displayen rivs
     if (ownSource_)
         wl_data_source_destroy(ownSource_);
+    if (appDragSource_)
+        wl_data_source_destroy(appDragSource_);   // avbryter draget
+    if (toplevelDrag_)
+        xdg_toplevel_drag_v1_destroy(toplevelDrag_);
     if (dataDevice_)
         wl_data_device_destroy(dataDevice_);
     // Seat-enheterna: release är protokollets destruktor-request (finns
@@ -500,6 +508,8 @@ WaylandDisplay::~WaylandDisplay()
     // Bundna globals i omvänd bindordning (onGlobal), registry sist.
     if (plasmaShell_)
         org_kde_plasma_shell_destroy(plasmaShell_);
+    if (toplevelDragManager_)
+        xdg_toplevel_drag_manager_v1_destroy(toplevelDragManager_);
     if (iconManager_)
         xdg_toplevel_icon_manager_v1_destroy(iconManager_);
     if (gestures_) {
@@ -738,6 +748,8 @@ void WaylandDisplay::windowDestroyed(WaylandWindow* w)
             ++it;
         }
     }
+    if (carriedWin_ == w)
+        carriedWin_ = nullptr;
     if (pointerWin_ == w)
         pointerWin_ = nullptr;
     // Styrplattans sekvenser dör tyst med sitt fönster: ett End till ett
@@ -920,9 +932,16 @@ void WaylandDisplay::seatCapabilities(std::uint32_t caps)
                 if (!pressed)
                     d->pushedButtons_ =
                         static_cast<std::uint8_t>(d->pushedButtons_ & ~bit);
+                // Ett släpp hit betyder att kompositören aldrig tog draget
+                // (knappen var redan uppe) — då säger den ingenting mer om det.
+                const bool aldrigDraget =
+                    !pressed && mb == MouseButton::Left && d->appDragSource_;
                 WaylandWindow* w = d->pointerWin_;
-                if (!w)
+                if (!w) {
+                    if (aldrigDraget)
+                        d->endAppDrag();
                     return;
+                }
                 const float px = w->clientX(d->pointerX_);
                 const float py = w->clientY(d->pointerY_);
                 // Tryck i Caption/Resize-zonerna — och i storleksmarginalen
@@ -937,6 +956,8 @@ void WaylandDisplay::seatCapabilities(std::uint32_t caps)
                           px, py, mb, d->mods_);
                 if (pressed)
                     d->pushedButtons_ |= bit;
+                if (aldrigDraget)
+                    d->endAppDrag();
             },
             // axis
             [](void* dd, wl_pointer*, std::uint32_t, std::uint32_t axis,

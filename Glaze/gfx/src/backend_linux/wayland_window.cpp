@@ -251,6 +251,8 @@ bool WaylandWindow::init(const WindowDesc& desc)
             xdg_toplevel_set_maximized(toplevel_);
         else if (desc.startState == WindowState::Minimized)
             logMinimizedStart();
+        if (desc.fullscreen)
+            xdg_toplevel_set_fullscreen(toplevel_, nullptr);
     }
 
     // Initial commit UTAN buffer → kompositören svarar med configure;
@@ -301,7 +303,8 @@ bool WaylandWindow::init(const WindowDesc& desc)
     everShown_ = !hidden_;
     if (hidden_ && !isPopup_) {
         // Begäran följer med till visningen också när svaret inte var maximerat.
-        maximized_ = maximized_ || desc.startState == WindowState::Maximized;
+        maximized_  = maximized_ || desc.startState == WindowState::Maximized;
+        fullscreen_ = fullscreen_ || desc.fullscreen;
         dropRole();
     }
     if (!hidden_) {
@@ -430,6 +433,7 @@ void WaylandWindow::shutdown()
     configured_   = false;
     maximized_    = false;
     fullscreen_   = false;
+    maxUnder_.reset();
     tiled_        = false;
     marginSurf_   = 0;   // nästa init räknar om marginalen ur sitt läge
     frameMargin_  = 0;
@@ -485,14 +489,11 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
     // storleken i en configure UTAN maximized/fullscreen/tiled är ett
     // FÖRSLAG. Wayland behöver ingen skuld som X11 gör, för state och
     // storlek kommer i SAMMA configure — vi ser båda innan beslutet.
-    const bool restoreFlank = maximized_ && !pendingMaximized_;
-
-    // ÅTER-VISNINGEN likaså, av ett annat skäl (`remapping_`) — utom i ett
-    // läge där kompositören äger storleken.
+    // Ur helskärm likaså. ÅTER-VISNINGEN av ett annat skäl (`remapping_`).
+    // Aldrig i ett läge där kompositören äger storleken.
     const bool åter = remapping_;
-    const bool egenStorlek =
-        restoreFlank || (åter && !pendingMaximized_ &&
-                         !pendingFullscreen_ && !pendingTiled_);
+    const bool egenStorlek = (compositorSized() || åter) && !pendingMaximized_ &&
+                             !pendingFullscreen_ && !pendingTiled_;
     remapping_ = false;
 
     const int lw = egenStorlek ? surfaceUnitsFromLogical(descW_)
@@ -504,11 +505,19 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
     // marginal maximerat, i helskärm eller tiled — och läge och storlek kommer
     // i SAMMA configure, så `applySize` nedan ska se det nya läget.
     // Händelsen om maximeringen går ut efter storlekens.
-    const bool maxBytt = toplevel_ && pendingMaximized_ != maximized_;
+    const bool maxBytt  = toplevel_ && pendingMaximized_ != maximized_;
+    const bool fullBytt = toplevel_ && pendingFullscreen_ != fullscreen_;
     if (toplevel_) {
         maximized_  = pendingMaximized_;
         fullscreen_ = pendingFullscreen_;
         tiled_      = pendingTiled_;
+        if (maxUnder_ && !fullscreen_) {
+            if (fullBytt && *maxUnder_ != maximized_)
+                *maxUnder_ ? xdg_toplevel_set_maximized(toplevel_)
+                           : xdg_toplevel_unset_maximized(toplevel_);
+            else
+                maxUnder_.reset();
+        }
     }
     const bool storlekBytt = lw != logicalW_ || lh != logicalH_;
     const bool ytaBytt = storlekBytt || wantedMarginSurf() != marginSurf_;
@@ -520,14 +529,14 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         // användarskalan) — samma produkt som surfaceUnitsFromLogical),
         // annars hoppar fönstret tillbaka vid nästa skalbyte.
         //
-        // MEN INTE när configuren är MAXIMERINGENS eller
+        // MEN INTE när configuren är MAXIMERINGENS, HELSKÄRMENS eller
         // ÅTERSTÄLLNINGENS: maximeringens storlek är kompositörens och
         // inte användarens val, och räknas den tillbaka är
         // restore-storleken förstörd redan vid zoomen. `applySize` MÅSTE
         // ändå köras — kompositören äger ytan när den är maximerad — det
         // är bara den lagrade logiska storleken som ska stå kvar. Och inte
         // när bara marginalen bytte: klientytan är densamma.
-        if (storlekBytt && !pendingMaximized_ && !egenStorlek) {
+        if (storlekBytt && !compositorSized() && !egenStorlek) {
             const double p = static_cast<double>(textScaleFactor()) *
                              userScale();
             descW_ = std::max(1, static_cast<int>(std::lround(lw / p)));
@@ -542,6 +551,12 @@ void WaylandWindow::onSurfaceConfigure(std::uint32_t serial)
         Event e;
         e.type     = maximized_ ? EventType::WindowMaximized
                                 : EventType::WindowRestored;
+        e.windowId = windowId_;
+        pushEvent(e);
+    }
+    if (fullBytt) {
+        Event e;
+        e.type     = EventType::WindowFullscreenChanged;
         e.windowId = windowId_;
         pushEvent(e);
     }
@@ -600,6 +615,10 @@ void WaylandWindow::onTextScaleChanged()
     // logiska storlek (mönster: onPreferredScale).
     if (!surface_)
         return;
+    if (compositorSized()) {   // samma yta, ny layoutskala
+        applySizeLimits();
+        return;
+    }
     applySize(surfaceUnitsFromLogical(descW_),
               surfaceUnitsFromLogical(descH_), renderer_.ready());
     // Ytenheten betyder något annat efter ett skalbyte — gränserna
@@ -626,7 +645,7 @@ void WaylandWindow::userScaleChanged()
     // `descW_/H_` står kvar och restore-flanken sätter om storleken.
     if (!surface_)
         return;
-    const bool nyLayout = !maximized_;
+    const bool nyLayout = !compositorSized();
     if (nyLayout) {
         applySize(surfaceUnitsFromLogical(descW_),
                   surfaceUnitsFromLogical(descH_), renderer_.ready());
@@ -750,8 +769,10 @@ void WaylandWindow::applySize(int logicalW, int logicalH, bool notify)
         wl_egl_window_resize(eglWindow_, physW_ + 2 * frameMargin_,
                              physH_ + 2 * frameMargin_, 0, 0);
     renderer_.setFrameMargin(frameMargin_);   // lagras också före init
-    if (renderer_.ready())
+    if (renderer_.ready()) {
         renderer_.resize(physW_, physH_);
+        layoutPending_ = true;
+    }
 
     if (viewport_ && fractionalActive_ && scale120_ % 120 != 0) {
         // Fractional skala: buffer i fysiska px + viewport-destination i
@@ -808,8 +829,7 @@ void WaylandWindow::updateOpaqueRegion()
 // `AppWindow::isFixedSize` (båda axlarna låsta, min == max > 0).
 int WaylandWindow::wantedMarginSurf() const
 {
-    if (isPopup_ || chrome_ != Chrome::Custom || maximized_ || fullscreen_ ||
-        tiled_)
+    if (isPopup_ || chrome_ != Chrome::Custom || compositorSized() || tiled_)
         return 0;
     if (limMinW_ > 0 && limMinW_ == limMaxW_ && limMinH_ > 0 &&
         limMinH_ == limMaxH_)
@@ -892,14 +912,16 @@ WindowPlacement WaylandWindow::placement() const
         return p;
     p.width  = descW_;   // desc-logiska px; står still under maximeringen
     p.height = descH_;
-    p.state  = maximized_ ? WindowState::Maximized : WindowState::Normal;
+    p.state  = maximized() ? WindowState::Maximized : WindowState::Normal;
     return p;            // hasPosition false
 }
 
 void WaylandWindow::maximize()
 {
     if (!toplevel_)
-        setHiddenMaximized(true);
+        setHiddenState(true, fullscreen_);
+    else if (fullscreen_)
+        maxUnder_ = true;
     else if (!maximized_)
         xdg_toplevel_set_maximized(toplevel_);
 }
@@ -907,20 +929,41 @@ void WaylandWindow::maximize()
 void WaylandWindow::restore()
 {
     if (!toplevel_)
-        setHiddenMaximized(false);
+        setHiddenState(false, fullscreen_);
+    else if (fullscreen_)
+        maxUnder_ = false;
     else
         xdg_toplevel_unset_maximized(toplevel_);
 }
 
-void WaylandWindow::setHiddenMaximized(bool on)
+void WaylandWindow::setFullscreen(bool on)
 {
-    if (!surface_ || isPopup_ || maximized_ == on)
+    if (!toplevel_)
+        setHiddenState(maximized_, on);
+    else if (on)
+        xdg_toplevel_set_fullscreen(toplevel_, nullptr);
+    else
+        xdg_toplevel_unset_fullscreen(toplevel_);
+}
+
+void WaylandWindow::setHiddenState(bool maxed, bool full)
+{
+    const bool maxBytt  = maximized_ != maxed;
+    const bool fullBytt = fullscreen_ != full;
+    if (!surface_ || isPopup_ || (!maxBytt && !fullBytt))
         return;
-    maximized_ = on;
+    maximized_  = maxed;
+    fullscreen_ = full;
     Event e;
-    e.type     = on ? EventType::WindowMaximized : EventType::WindowRestored;
     e.windowId = windowId_;
-    pushEvent(e);
+    if (maxBytt) {
+        e.type = maxed ? EventType::WindowMaximized : EventType::WindowRestored;
+        pushEvent(e);
+    }
+    if (fullBytt) {
+        e.type = EventType::WindowFullscreenChanged;
+        pushEvent(e);
+    }
     // Före den första visningen (`onLoad`) ska storleken vara den som visas:
     // appen lägger ut sitt innehåll efter den.
     if (!everShown_) {
@@ -946,6 +989,8 @@ void WaylandWindow::setSize(int w, int h)
     // Logiska px (fasadändringen) → ytenheter.
     descW_ = w;
     descH_ = h;
+    if (compositorSized())
+        return;
     applySize(surfaceUnitsFromLogical(w), surfaceUnitsFromLogical(h),
               true);
 }
@@ -1106,7 +1151,7 @@ void WaylandWindow::applyIcon()
     // eller ett bygge som inte gick. Den nya sätts FÖRE den gamla rivs.
     if (toplevel_)   // dolt: den nya rollen får ikonen (`sendState`)
         xdg_toplevel_icon_manager_v1_set_icon(mgr, toplevel_, nyIkon);
-    if (surface_ && configured_)
+    if (mayCommit())
         wl_surface_commit(surface_);
     releaseIcon();
     iconObj_     = nyIkon;
@@ -1132,7 +1177,7 @@ void WaylandWindow::applySizeLimits(bool commit)
     // första ack_configure, precis den ordning som är protokollfel
     // (fallgropslistan i rot-CLAUDE.md). `commit` false: en ny buffert är
     // på väg (setSizeLimits bytte marginalen) och tar gränserna med sig.
-    if (commit && surface_ && configured_)
+    if (commit && mayCommit())
         wl_surface_commit(surface_);
 }
 
@@ -1150,6 +1195,7 @@ void WaylandWindow::createRole()
     xdg_surface_add_listener(xdgSurface_, &kXdgSurfaceListener, this);
     toplevel_ = xdg_surface_get_toplevel(xdgSurface_);
     xdg_toplevel_add_listener(toplevel_, &kToplevelListener, this);
+    display_->attachAppDrag(*this);
     if (!display_->decorationManager())
         return;
     // Glaze ritar sitt eget chrome — begär client_side; vid
@@ -1221,6 +1267,8 @@ void WaylandWindow::mapPopups()
 
 void WaylandWindow::dropRole()
 {
+    maximized_ = maximized();   // nästa roll bär läget under direkt
+    maxUnder_.reset();
     dismissPopups();
     // Rollen före bufferten: annars gäller null-committen en väntande geometri.
     // Bufferten måste bort innan ytan får nästa roll (protokollfel).
@@ -1280,6 +1328,8 @@ void WaylandWindow::sendState()
     applySizeLimits();
     if (maximized_)
         xdg_toplevel_set_maximized(toplevel_);
+    if (fullscreen_)
+        xdg_toplevel_set_fullscreen(toplevel_, nullptr);
     applyParent();
 }
 
@@ -1396,6 +1446,7 @@ const wl_callback_listener kFrameListener = {&WaylandFrameDone::done};
 
 void WaylandWindow::beforeSwap()
 {
+    layoutPending_ = false;   // swappen som följer bär den
     // Vänta in förra swappens frame-callback, max ~en vsync-period —
     // synligt fönster paceas till skärmens takt, skymt slår i taket.
     if (frameCb_) {

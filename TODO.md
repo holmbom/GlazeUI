@@ -32,12 +32,16 @@ Ramverket plus `.glazeui`-vägens maskineri: grammatiken (`window_model`/`cpp_re
   `applicationShouldTerminate` svarar `NSTerminateCancel` och köar `Quit`, så systemet ser ett avbrott. Rättelsen: `NSTerminateLater` och `replyToApplicationShouldTerminate:` när App stängt allt (eller fått ett veto).
 - 🐛 **`profiler_gate` P8 faller ibland på Linux** — [profiler_gate.cpp](tests/profiler_gate.cpp)
   Ungefär var fjärde körning på Intel UHD: tjugo dolda bilder ger ingen GPU-tid. Frågorna läses utan väntan, och bilderna är färdiga innan GPU:n svarat. Rättelsen: grinden ritar tills ett svar kommit, med ett tak.
+- 🐛 **Fyra grindar faller utan skärm i stället för att hoppas över (Linux)** — [dock_gate.cpp](tests/dock_gate.cpp) · [toolbar_gate.cpp](tests/toolbar_gate.cpp) · [scene_pixel_gate.cpp](tests/scene_pixel_gate.cpp) · [lost_gate.cpp](tests/lost_gate.cpp)
+  Når `gfx::init` varken Wayland eller X11 går de vidare i den huvudlösa vägen, och `dock_gate` FT5, `toolbar_gate`s fem menyfall, arton fall i `scene_pixel_gate` och hela `lost_gate` faller. Rättelsen: 77 när drivrutinen blev huvudlös.
+- 💡 **X11: ett skymt fönster bromsar hela appen** — [linux_renderer.cpp](Glaze/gfx/src/backend_linux/linux_renderer.cpp)
+  XWayland presenterar en skymd yta ungefär en gång i sekunden, och `eglSwapBuffers` med intervallet 1 väntar på det i den enda pumpen (uppmätt 1,0 s per bild i GNOME). Wayland-vägen har ett tidstak; X11 behöver ett eget, eller intervallet 0 med egen takt.
 - 🐛 **Windows 11 26300: kärnans adress och adaptertyp svarar tomt** — [d3d11_gpu.cpp](Glaze/gfx/src/backend_d3d11/d3d11_gpu.cpp)
   `D3DKMTQueryAdapterInfo` lyckas men ger `00:00.0` och typen 0 för alla kort. Slaget kommer då bara ur proben (loggen säger "okänt slag"), och två lika kort går inte att skilja åt.
 - 🐛 **Windows: GlazeBuilder och glaze-render läser `argv` i ANSI** — [main.cpp](apps/GlazeBuilder/src/main.cpp) · [main.cpp](apps/glaze-render/src/main.cpp)
   En sökväg med tecken utanför teckentabellen (åäö fungerar ofta, andra skript inte) blir fel. `glaze::ipc::arguments` ger dem i UTF-8, men verktygen länkar inte Ipc — ramverket behöver samma sak utan sidopaketet.
 - 💡 **`DockHost::placeChild` räknar hela dockningslayouten en gång per barn** — [dock_host.cpp](Glaze/widgets/src/widgets/dock_host.cpp)
-  Varje anrop kopierar och normaliserar modellen (`synced()`) och kör `computeLayout` med verktygsfältens mätning — O(barn × layout) flera gånger per bildruta. Rättelsen: ett minne per layoutpass (som `ResolveScope`) med en säker nyckel för modellen, `DockLive` och Ctx.
+  Varje anrop kopierar och normaliserar modellen (`synced()`) och kör `computeLayout` med verktygsfältens mätning — O(barn × layout) flera gånger per bildruta. Uppmätt i Debug: 0,5 ms per varv över åtta paneler, 1,9 ms över sexton. Rättelsen: ett minne per layoutpass (som `ResolveScope`) med en säker nyckel för modellen, `DockLive` och Ctx.
 - 🔴 **Simplify över kodbasen och hela sviten på Linux**
   `/simplify` över det som tillkommit utan genomgång, och sviten (statisk + delad + röktest) på Linux; bara de fallerande om efter rättning.
   Ändrade shaders (HLSL/GLSL/MSL) kompileras först i körning — röktestet och `scene_pixel_gate`/`scene3d_pixel_gate` avgör.

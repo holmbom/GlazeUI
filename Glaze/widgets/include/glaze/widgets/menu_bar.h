@@ -177,6 +177,8 @@ public:
 protected:
     gfx::Sizef contentSize(const Ctx& c) const override;
     void       draw(const Ctx& c) override;
+    // RADENS BARN — appens egna knappar — står i HÖGERKANTEN, i adopt-ordning.
+    gfx::Rectf placeChild(const Widget& child, const Ctx& c) const override;
 
     void mouseDown(const Ctx& c, float mx, float my) override;
     void mouseMove(const Ctx& c, float mx, float my) override;
@@ -212,6 +214,7 @@ private:
     };
 
     float titleWidth(const Ctx& c, std::size_t k) const;
+    float childrenWidth(const Ctx& c) const;   // de synliga barnens, logiska px
     // Var den första rubriken börjar — efter den stora programikonen
     // annars vid kanten, och 0 i namnlisten (där TopBar placerar raden).
     float      titleStart(const Ctx& c) const;

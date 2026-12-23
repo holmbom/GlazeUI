@@ -142,11 +142,9 @@ private:
 };
 
 // DET FLYTANDE FÖNSTRET — `Chrome::Custom` med namnlisten och programikonen
-// DOLDA där fönster går att placera: panelens rubrik respektive fältets
-// `ToolFloatHeader` är titelraden. Där fönster inte går att placera
-// (Wayland) syns namnlisten i stället, som flytthandtag. Ingen
-// minimera- eller maximeraknapp, ingen knapp i aktivitetsfältet. En panels
-// fönster går att storleksändra (kantgreppen); ett fälts har FAST storlek.
+// DOLDA: panelens rubrik respektive fältets `ToolFloatHeader` är titelraden,
+// och fönstret flyttas i den. Ingen minimera- eller maximeraknapp, ingen
+// knapp i aktivitetsfältet. En panels fönster går att storleksändra (kantgreppen); ett fälts har FAST storlek.
 // AKTIVERINGEN: en panels fönster stjäl inte fokus vid sin
 // FÖRSTA visning (`showInactive_` — lossningen mitt i ett drag, och en dold
 // start där huvudfönstret ska behålla aktiveringen), ett fälts fönster
@@ -230,10 +228,7 @@ private:
     // igen på skälet, `CloseReason::OwnerClosing`,
     // och får inte vetas.
     void setUp();
-    // Panelens fönster: gränserna ur panelens min/max — panelens gränser
-    // gäller INNEHÅLLET, och fönstrets gäller klientytan; skillnaden är det
-    // chrome som syns (namnlisten på Wayland), uppmätt och aldrig ett
-    // stilmått i koden.
+    // Panelens fönster: gränserna ur panelens min/max, i innehållsmått.
     void applyLimits();
     // Fältets önskade innehållsyta (logiska px); false när den inte går att
     // mäta (fältet är dött, eller inget fönster är öppet att mäta i).
@@ -267,6 +262,10 @@ struct DockFloat {
     DockFloat();
     ~DockFloat();
 };
+
+// Har fönster en SKÄRMPOSITION? Skärmlistan är tom där de saknar en (Wayland,
+// headless) och före init — samma fråga som `setLocation`s degradering.
+bool windowsHavePosition();
 
 // Fönstret `w`s KLIENTPUNKT för en punkt i skärmrymden (fasadens
 // placeringsrymd) — räknad bara ur `clientToScreen`: origo ur (0,0) och skalan

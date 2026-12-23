@@ -71,7 +71,12 @@ kan köra ett program headless och tolka dess färgutskrift):
   stabila radindex), cellerna med GRAFEMKLUSTER (en kodpunkt inline, resten i
   radens överflöd; VS16 breddar, ZWJ/hudton/flagga fogas ihop), lägena, de
   smutsiga raderna och svaren (DSR, DA1/DA2, DECRQM, OSC 10/11/12-frågorna,
-  kittyprotokollets fråga). Ingen omflödning vid storleksändring.
+  kittyprotokollets fråga). En ny BREDD bryter om historiken och
+  den primära skärmen (`reflowMain`), utom raden markören står i — skalet ritar
+  om den och räknar i de rader den hade; `Line::gap` är luckan före ett brett
+  tecken som inte rymdes. `resize(…, keep)` svarar var en rad hamnade, och
+  `setReflow(false)` (Windows — ConPTY äger radbrytningen) kapar. Grind:
+  `terminal_gate` O1–O7.
 - **`pty.h`** + `src/pty_impl.h` (intern: terminalens miljöförval,
   `withTerminalDefaults`) + `src/pty_win.cpp` / `src/pty_posix.cpp` —
   OS-lagret, blockerande, utan trådar. `StartInfo`, `EnvChange` (=
@@ -86,6 +91,7 @@ kan köra ett program headless och tolka dess färgutskrift):
 Widgeten (`glaze::Terminal`, `include/glaze_terminal/terminal.h` +
 `scheme.h`; källorna i `src/ui/`):
 
+- **STORLEKEN** (`applySize`): skärmen och pty:n får den tillsammans, först när ytan stått still i `kSizeSettleMs` — skalet ritar om sin rad för varje storlek, och en glidning går genom varje bredd — och aldrig under `kMinColumns` × `kMinRows`, för en inmatningsrad högre än skärmen kan skalet inte sudda (`terminal_ui_gate` Z).
 - **`terminal.cpp`** — widgeten och registreringen: leveransen (`drain` i
   pump-svansen), ritningen, tangenterna, markeringen, rullningen och
   musrapporteringen. Inga tal och inga färger (regel 3). `start()` lägger

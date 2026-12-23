@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -976,6 +977,10 @@ protected:
     // maximerat/tiled/helskärm, och på Wayland för ett fast fönster.
     // Subklassen sätter värdet.
     int         frameMargin_ = 0;
+    // LÄGET UNDER HELSKÄRMEN som appen bett om: skickas när den lämnas.
+    // Mutter nekar maximeringen i helskärm på X11, och ger på Wayland ett
+    // avmaximerat fönster normalstorleken fast det är kvar i helskärm.
+    std::optional<bool> maxUnder_;
     // Storleksändrar marginalen? false för ett FAST fönster (min == max) som
     // ändå har en marginal (X11 — geometrin byts aldrig vid fast ↔
     // ändringsbart): en punkt där svarar då Client, ingen pil och inget drag,
@@ -1015,6 +1020,14 @@ public:
     // frågar den gällande displayen. Förval TOM: Wayland har ingen skärmrymd
     // och headless ingen skärm. X11 svarar ur XRandR och `_NET_WORKAREA`.
     virtual std::vector<ScreenInfo> placementScreens() const { return {}; }
+
+    // Appens eget drag — gfx/drop.h.
+    virtual bool beginAppDrag(LinuxWindow&, LinuxWindow*, float, float)
+    {
+        return false;
+    }
+    virtual void carryInAppDrag(LinuxWindow&, float, float) {}
+    virtual bool appDragCarriesWindows() const { return false; }
 
     // Kan skrivbordet hålla ett SYNLIGT fönster utanför aktivitetsfältet?
     virtual bool skipTaskbarUsable() const { return false; }

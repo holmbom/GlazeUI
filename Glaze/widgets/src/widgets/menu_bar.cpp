@@ -216,6 +216,31 @@ float MenuBar::titleWidth(const Ctx& c, std::size_t k) const
            2.0f * c.style->menuBarPadX;
 }
 
+float MenuBar::childrenWidth(const Ctx& c) const
+{
+    float summa = 0.0f;
+    for (const Widget* ch : children())
+        if (inFlow(*ch))
+            summa += measure(*ch, c).w;
+    return summa;
+}
+
+// Bars flex i en remsa mot högerkanten — före den stora programikonen där den
+// sitter till höger (macOS).
+gfx::Rectf MenuBar::placeChild(const Widget& child, const Ctx& c) const
+{
+    const AppWindow* w = appWindow();
+    const float ikon =
+        !inTitleBar_ && w && &w->menuBar == this && w->appIcon.onRightSide()
+            ? w->appIcon.reservedWidth(c, AppIcon::Row::Menu) * c.scale
+            : 0.0f;
+    const float b    = std::min(childrenWidth(c) * c.scale, c.area.w);
+    Ctx         slut = c;
+    slut.area.x      = c.area.x + std::max(0.0f, c.area.w - ikon - b);
+    slut.area.w      = b;
+    return Bar::placeChild(child, slut);
+}
+
 // SNITTET — räknat per fråga ur radens FAKTISKA bredd, som `ToolBar::
 // overflowCut`: ett överskott under en hel FYSISK pixel är avrundningen
 // mellan två räknevägar för samma bredd och inte en rad som inte ryms. Rymms
@@ -226,7 +251,8 @@ MenuBar::Cut MenuBar::cut(const Ctx& c) const
     if (!inTitleBar_)
         return Cut{n, false};
 
-    const float yta = Draw::bounds(c, resolve(c)).w - titleStart(c);
+    const float yta =
+        Draw::bounds(c, resolve(c)).w - titleStart(c) - childrenWidth(c);
     float       summa = 0.0f;
     for (std::size_t k = 0; k < n; ++k)
         summa += titleWidth(c, k);
@@ -320,7 +346,7 @@ gfx::Sizef MenuBar::contentSize(const Ctx& c) const
         if (height <= 0.0f)
             s.h = c.style->menuRowH;
         if (inTitleBar_ && width <= 0.0f) {
-            s.w = 0.0f;
+            s.w = childrenWidth(c);
             for (std::size_t k = 0; k < entries_.size(); ++k)
                 s.w += titleWidth(c, k);
         }

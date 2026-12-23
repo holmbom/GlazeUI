@@ -1,8 +1,8 @@
 #pragma once
 // DRA OCH SLÄPP FRÅN ANDRA PROGRAM — fönstrets sida av ett OS-drag: filer
 // eller text som dras från Utforskaren, Finder, en filhanterare eller en
-// webbläsare och släpps i ett fönster. Bara IN: ett fönster blir aldrig källa
-// till ett OS-drag.
+// webbläsare och släpps i ett fönster. Bara IN från andra program; ett drag
+// mellan appens EGNA fönster går genom `beginAppDrag` nedan.
 //
 // Backenden översätter OS:ets protokoll (Windows `IDropTarget`, macOS
 // `NSDraggingDestination`, X11 XDND, Wayland `wl_data_device`) till fyra
@@ -27,6 +27,8 @@
 #include "gfx/events.h"
 
 namespace gfx {
+
+class Window;
 
 // MASKEN — samma bitar som `glaze::DragEffect` (kontrollerat där).
 inline constexpr std::uint8_t kDropCopy = 1u << 0;
@@ -57,5 +59,23 @@ bool dropPayload(std::uint32_t dropId, DropPayload& out);
 // hoppas över.
 std::string              fileUriList(const std::vector<std::string>& utf8Paths);
 std::vector<std::string> filesFromUriList(std::string_view uriList);
+
+// ETT DRAG MELLAN APPENS EGNA FÖNSTER där fönster saknar skärmposition: ett
+// fönster kan då inte räkna ut vilket av de andra pekaren står över, men
+// kompositören säger det i ett OS-drag. Anropas medan vänsterknappen är nedtryckt
+// i `from`. true = OS:et för draget: `from` tappar trycket
+// (`MouseCaptureLost`), och `EventType::AppDrag` berättar resten. false där
+// fönster har en skärmposition (Windows, macOS, X11) och utan ett levande tryck.
+//
+// Ett BURET fönster följer pekaren under draget och är aldrig själv ett mål:
+// `carried` från början (oftast `from`), eller ett fönster som skapas under
+// draget genom `carryInAppDrag` — före dess första visning. Greppet är pekarens
+// plats i fönstrets klientyta, fysiska px. Kan kompositören inte bära
+// (`appDragCarriesWindows()` false) FLYTTAS `carried` bara, utan att något
+// fönster säger var pekaren står: då kommer End och inget annat.
+bool beginAppDrag(Window& from, Window* carried = nullptr, float gripX = 0.0f,
+                  float gripY = 0.0f);
+void carryInAppDrag(Window& w, float gripX, float gripY);
+bool appDragCarriesWindows();
 
 } // namespace gfx

@@ -306,6 +306,7 @@ const BuilderWindow::FieldMeta BuilderWindow::kFieldMeta[] = {
     {"glaze::DockPanel",  "headerSide", FieldKind::Enum, "Top;Left;Right",
      "glaze::DockPanel::HeaderSide::"},
     {"glaze::DockHost",   "layout",    FieldKind::Text, "", ""},
+    {"glaze::DockHost",   "showCenter", FieldKind::Bool, "true;false", ""},
     // FLIKARNA. Sidans `text` är FLIKENS rubrik; sidans clip/border
     // är Panels rader. Själva sidorna är barn (trädbyggets `adopt`) och har
     // ingen panelrad.
@@ -1312,6 +1313,7 @@ void BuilderWindow::rebuildPreview()
                          "byggd — hamnar i roten",
                          n.id.c_str(), pid.c_str());
         }
+        bld::applyBeforeAdopt(*w, model_, n.id, "preview");
         previewByNode_[i] = parent->adopt(std::move(w));
     }
 

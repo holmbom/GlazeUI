@@ -1020,6 +1020,8 @@ public:
     void  minimize() override;
     void  maximize() override;
     void  restore() override;
+    void  setFullscreen(bool on) override;
+    bool  fullscreen() const override { return fullscreen_; }
 
     bool takeDirty() override
     {
@@ -1089,7 +1091,13 @@ public:
     // och miniatyr (delegatens will-/should-krokar), medan ramen ännu är
     // normalrutan.
     void trackNormalFrame();
-    void onBackingChanged();     // ny skala → layer-geometri + events
+    // HELSKÄRMENS övergångar — delegatens sex besked.
+    enum class FullscreenStep {
+        WillEnter, DidEnter, WillExit, DidExit, EnterFailed, ExitFailed
+    };
+    void onFullscreen(FullscreenStep step);
+    void applyFullscreen();
+    void onBackingChanged();    // ny skala → layer-geometri + events
     void onScreenChanged();      // windowDidChangeScreen → skärmens mm
     void onOcclusionVisible();   // fönstret blev synligt → WindowExposed
     // Vanliga ägda fönster (se `ownerWin_` nedan):
@@ -1149,6 +1157,13 @@ private:
     // (`setVisible(true)` — i init eller efter en dold start).
     WindowState   startState_ = WindowState::Normal;
     bool          firstShown_ = false;
+    // HELSKÄRMEN, ovanpå läget. Bytet är asynkront, så begäran och det som
+    // gäller är skilda, och `applyFullscreen` jämför dem när inget byte pågår.
+    bool          fullscreenWanted_ = false;
+    bool          fullscreen_       = false;   // från att ingången börjar
+    bool          fullscreenMoving_ = false;
+    bool          zoomUnder_        = false;   // maximerat under
+    bool          hideAfterExit_    = false;   // hide() i helskärm: först ut
     // DEN AKTIVA SPACEN: ett dolt fönster som ska bli key men inte blev det
     // i `setVisible(true)` (appens aktivering är asynkron) behåller
     // `MoveToActiveSpace` tills det blir key eller döljs. Appens eget

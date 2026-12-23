@@ -8,6 +8,7 @@
 #include "splash_window.h"
 #include "start_window.h"
 #include "tables_window.h"
+#include "terminals_window.h"
 #include "tray_window.h"
 #include "widget_gallery.h"
 #include "window_lab.h"
@@ -29,6 +30,8 @@
 //   demo --icons-sheet F  appens ikonark som PNG i filen F, och sedan slut
 //   demo --tables         tabellernas provbänk (DataGrid, ListView, PropertyGrid,
 //                         ett reglage per egenskap och en händelselogg)
+//   demo --terminals      terminaler i en dockningsyta utan fast huvudyta
+//                         (delning, layouter, spara/återställ, helskärm)
 //   demo --splash …       splashen FÖRST (ramlös, mitt på skärmen, en Timer i
 //                         .glazeui stänger den) — sedan som utan flaggan
 int main(int argc, char** argv)
@@ -44,7 +47,7 @@ int main(int argc, char** argv)
 
     bool galleri = false, systemfalt = false, dold = false;
     bool splash = false, labb = false, dockning = false, slate = false;
-    bool login = false, ikoner = false, tabeller = false;
+    bool login = false, ikoner = false, tabeller = false, terminaler = false;
     const char* ikonark = nullptr;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--gallery") == 0)
@@ -69,6 +72,8 @@ int main(int argc, char** argv)
             ikonark = argv[++i];
         else if (std::strcmp(argv[i], "--tables") == 0)
             tabeller = true;
+        else if (std::strcmp(argv[i], "--terminals") == 0)
+            terminaler = true;
     }
 
     // ARKET: appens egna glyfer (icon_window.cpp) i alla storlekar och
@@ -83,6 +88,11 @@ int main(int argc, char** argv)
 
     if (tabeller) {
         TablesWindow t;
+        return t.run();
+    }
+
+    if (terminaler) {
+        TerminalsWindow t;
         return t.run();
     }
 

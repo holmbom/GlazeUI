@@ -130,6 +130,7 @@ cmake --build build
 ./build/apps/demo/demo              # the start page, built in the designer
 ./build/apps/demo/demo --gallery    # every widget, written by hand
 ./build/apps/demo/demo --dock       # docking
+./build/apps/demo/demo --terminals  # split terminals, full screen
 ```
 
 On Windows the programs end in `.exe`; on macOS the demo is

@@ -207,6 +207,7 @@ elseif(GLAZE_BACKEND_RESOLVED STREQUAL "linux")
         src/backend_linux/protocols/fractional-scale-v1-protocol.c
         src/backend_linux/protocols/xdg-activation-v1-protocol.c
         src/backend_linux/protocols/pointer-gestures-unstable-v1-protocol.c
+        src/backend_linux/protocols/xdg-toplevel-drag-v1-protocol.c   # flytande paneler som bärs
         src/backend_linux/protocols/xdg-toplevel-icon-v1-protocol.c   # programikonen
         src/backend_linux/protocols/plasma-shell-skip-protocol.c      # aktivitetsfältet i KDE
     )

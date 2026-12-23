@@ -461,7 +461,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   `gestureRotation` grader sedan förra, MEDURS +, mouseX/mouseY = pekaren
   (gestens ankare). Backenden SLÅR IHOP plattformens källor (macOS magnify +
   rotate, Windows Direct Manipulation + råa HID-kontakter) till en sekvens.
-  Inga nya virtuella: eventen är data från varje backends väg (src/CLAUDE.md). **DRAG FRÅN ANDRA PROGRAM** (SIST efter `Tray`): `DragEnter`/`DragOver`/`DragLeave`/`Drop` med `Event::dropId` (besöket) och `dropActions` (OS:ets mask i kDrop*-bitar; i Drop svaret OS:et fick, 0 = nej) — enter, over och leave levereras SYNKRONT genom drophandlern och aldrig via kön, Drop köas efter att lasten publicerats. **`drop.h`**: `kDropCopy/Move/Link` (= `glaze::DragEffect`s bitar), `kMimeUriList`/`kMimeText`, `DropPayload {formats, complete}` (`complete` false = bara formaten, Linux före släppet), `setDropHandler` (glaze::App installerar sin), `dropPayload(id, ut)` (de två senaste besöken) och `fileUriList`/`filesFromUriList` (RFC 2483, operativsystemets sökvägsform; en webblänk och en annan värd hoppas över). Inget tillstånd i headern — lagret i `src/drop.cpp`.
+  Inga nya virtuella: eventen är data från varje backends väg (src/CLAUDE.md). **HELSKÄRMEN**: `WindowFullscreenChanged` när läget bytts, vem som än gjorde det. **APPENS EGET FÖNSTER I ETT OS-DRAG** (`beginAppDrag`/`carryInAppDrag`/`appDragCarriesWindows`, drop.h — bara Wayland): `AppDrag` med `AppDragStep` Over/Leave/Drop/End. **DRAG FRÅN ANDRA PROGRAM** (SIST efter `Tray`): `DragEnter`/`DragOver`/`DragLeave`/`Drop` med `Event::dropId` (besöket) och `dropActions` (OS:ets mask i kDrop*-bitar; i Drop svaret OS:et fick, 0 = nej) — enter, over och leave levereras SYNKRONT genom drophandlern och aldrig via kön, Drop köas efter att lasten publicerats. **`drop.h`**: `kDropCopy/Move/Link` (= `glaze::DragEffect`s bitar), `kMimeUriList`/`kMimeText`, `DropPayload {formats, complete}` (`complete` false = bara formaten, Linux före släppet), `setDropHandler` (glaze::App installerar sin), `dropPayload(id, ut)` (de två senaste besöken) och `fileUriList`/`filesFromUriList` (RFC 2483, operativsystemets sökvägsform; en webblänk och en annan värd hoppas över). Inget tillstånd i headern — lagret i `src/drop.cpp`.
 - **`renderer.h`** — abstrakt `gfx::Renderer`: `clear`/`fillRect`/`strokeRect`/`line`/`drawText`/`fillQuadCorners`/
   `fillRectCorners` (fyra hörnfärger, rutnät) + **`drawTextTurned(font, x, y, text, färg, TextTurn)`** (CAD_UI steg 8 — `drawText`s
   glyfer vridna ett kvarts varv PIXEL FÖR PIXEL, uv-hörnen omkastade och ingen omsampling; (x, y) är det vridna blockets hörn,
@@ -735,7 +735,7 @@ bor i `src/backend_*/` — läcker en typ hit är abstraktionen bruten.
   None, och d3d11/metal tvingar en transparent yta till None. `hidden`
   (fönstret skapas DOLT — renderer + retained-RT finns ändå: offscreen-
   renderingens väg och — sedan TODO 80 — varje fönsters FÖRSTA visning)
-  + **`startState`** (FONSTER_OCH_TIMER — läget vid FÖRSTA synligheten,
+  + **`fullscreen`** (helskärm från första synligheten; `setFullscreen`/`fullscreen()` — kontraktet i window.h) + **`startState`** (FONSTER_OCH_TIMER — läget vid FÖRSTA synligheten,
   också efter en dold start; Wayland aldrig minimerat) + **storleksgränserna**
   `minWidth`/`minHeight`/`maxWidth`/`maxHeight` (APP_API B1 — LOGISKA px,
   0 = obegränsat per axel; `min == max` LÅSER axeln, så "ej ändringsbar"

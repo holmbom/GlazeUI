@@ -287,7 +287,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   NAKNA fönsteranropen på ett `glaze::AppWindow` — `setGradientCorner`/`setGradientAccent`/`setTitle`/
   `setClientSize`/`setContentSize`/`setMinimumSize`/`setMaximumSize`/`set{Minimum,Maximum,Fixed}ContentSize`/
   `setControlBox`/`setMinimizeBox`/`setMaximizeBox`/`setModal`/`setPopup`/`setPopupTakesKeys`/
-  `setTransparent`/`setTopmost`/`setShowInTaskbar` (de två sista lagras före
+  `setTransparent`/`setFullscreen`/`setTopmost`/`setShowInTaskbar` (de tre sista lagras före
   show — previewns fönster visas aldrig med dem). Ett nakent `hide();` (dold
   start) bevaras opakt och utförs medvetet inte: ritbordet ska visa fönstret. FÖNSTRETS EGET UTSEENDE utförs:
   `setWindowUI(glaze::UI::Cad)`, `setWindowTheme`/`setWindowStyle(UI, "namn")` (okänt namn opakt),
@@ -365,7 +365,7 @@ delat läge, annars en no-op); VSIX:en buntar alltid det statiska bygget.
   tabellraderna och statusfälten (atomisk: `ut` fylls först när HELA literalen
   gått igenom). `selectedPath`/`multiSelect`/`showChecks` och listvyns
   sorterings- och huvudfält (ColumnPanels) är SETTER-fält.
-  **DOCKNINGEN (DOCKNING E1)** — värdens `dockPanel` med 2 eller 3 argument:
+  **DOCKNINGEN (DOCKNING E1)** — värdens `dockPanel` med 2 eller 3 argument och `splitPanel` med 3 (`removePanel` river en panel och är opak; `showCenter` är ett setter-fält):
   panelerna är IDENTIFIERARE slagna mot värdens barn på `name` (`argBarn<T>` — samma uppslag för ritytans
   `setChildAnchor(barn, punkt, ankare)`/`clearChildAnchor(barn)`, REQ8 14),
   kanten exakt `glaze::Dock::…` (`argKant`); panelens `setMinimumSize`/

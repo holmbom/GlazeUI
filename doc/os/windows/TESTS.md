@@ -1149,3 +1149,32 @@ grupp 21 → "…".
   (`d3d11_tray.cpp`, true) och `App::confirmClose` över en kopia av de ägda
   (`app.cpp`). *Gör:* bygg, kör `window_gate`, `dialog_gate` och `dock_gate`.
   *Rätt utfall:* 0 varningar, gröna.
+
+## Helskärmen och terminalens storlek (0.18.0)
+
+BLINT: `setFullscreen` (`d3d11_window.cpp`), läget på ett dolt fönster
+(`hiddenState_` — `maximize()` visar inte längre ett dolt fönster) och de tomma
+drag-funktionerna i `d3d11_drop.cpp`. `demo --terminals`: F11 och glyfen i namnlisten.
+
+- [ ] **Bygget och `fullscreen_gate`, `geometry_gate`, `dock_gate`,
+  `dock_fill_gate`, `terminal_gate`, `terminal_ui_gate`.** *Rätt utfall:* 0
+  varningar, gröna.
+- [ ] **In och ut.** *Gör:* F11 i normalt läge och ur maximerat, upprepat. *Rätt
+  utfall:* hela skärmen också över aktivitetsfältet, inga rundade hörn och ingen
+  kantlinje; tillbaka exakt där fönstret stod, respektive maximerat. Ingen svart
+  eller vit bild i övergången.
+- [ ] **Aktivitetsfältet med en dialog öppen.** *Gör:* helskärm, öppna en meny och en
+  dialog. *Rätt utfall:* båda ligger ovanpå, och aktivitetsfältet kommer inte fram.
+- [ ] **Flera skärmar.** *Gör:* helskärm på den andra skärmen (annan upplösning och
+  DPI), sedan Win+Skift+pil. *Rätt utfall:* fönstret täcker den nya skärmen i dess
+  skala, och normalstorleken är rätt efteråt.
+- [ ] **En storlek satt i maximerat läge** (`setContentSize`, eller statusraden visad:
+  `setSize` lagras nu i stället för att krympa det maximerade fönstret). *Rätt
+  utfall:* fönstret står kvar maximerat, och storleken gäller vid återställningen.
+- [ ] **Alt+Tab, minimera och återställ, skärmens upplösning bytt i helskärm.** *Rätt
+  utfall:* helskärm igen, och ytan täcker skärmen.
+- [ ] **`Chrome::Native`, `None` och ett genomskinligt fönster i helskärm.** *Rätt
+  utfall:* ingen ram i något av dem, och ramen tillbaka efteråt.
+- [ ] **Terminalen när fönstret ändras.** ConPTY äger radbrytningen
+  (`setReflow(false)`). *Gör:* `demo --terminals` med `dir` i historiken, dra kanten
+  fram och tillbaka. *Rätt utfall:* prompten står rätt och inga dubbla rader blir kvar.

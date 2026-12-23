@@ -1616,6 +1616,13 @@ public:
     // Kroken frågas bara av Tab-vandringen. Ritning och träff följer
     // geometrin (den tomma rekten och klippet).
     virtual bool showsChildren() const { return true; }
+    // Samma fråga om ETT barn: en dockningsyta visar sitt mittinnehåll bara när
+    // ingen panel täcker det.
+    virtual bool showsChild(const Widget& child) const
+    {
+        (void)child;
+        return true;
+    }
 
     // DET FRÄMRE BARNET — barnet som RITAS SIST och TRÄFFAS
     // FÖRST, oavsett barnordningen. nullptr = inget (förval). Barnordningen

@@ -106,7 +106,9 @@ bool X11Window::init(const WindowDesc& desc)
     marginPx_       = marginCapable_
                           ? physFromLogicalX11(frame::kMarginLogical, s)
                           : 0;
-    frameMargin_    = desc.startState == WindowState::Maximized
+    fullscreenAsked_ = desc.fullscreen && !isPopup;
+    transient_       = desc.owner != nullptr;
+    frameMargin_     = desc.startState == WindowState::Maximized || fullscreenAsked_
                           ? 0
                           : wantedMargin();
     const bool argb = transparent_ || marginCapable_;
@@ -227,6 +229,8 @@ bool X11Window::init(const WindowDesc& desc)
         setUnmappedNetWmState(display_->aNetWmStateMaxV_, true);
         setUnmappedNetWmState(display_->aNetWmStateMaxH_, true);
     }
+    if (fullscreenAsked_)
+        setUnmappedNetWmState(display_->aNetWmStateFullscreen_, true);
     iconicHintSet_ = startState_ == WindowState::Minimized;
 
     skipTaskbar_ = !desc.showInTaskbar && !isPopup;
@@ -376,7 +380,7 @@ WindowPlacement X11Window::placement() const
     p.width       = logicalW_;   // står still under maximeringen (onConfigure)
     p.height      = logicalH_;
     p.state       = minimized_ ? WindowState::Minimized
-                  : maximized_ ? WindowState::Maximized
+                  : maximized() ? WindowState::Maximized
                                : WindowState::Normal;
     p.hasPosition = true;
     return p;
@@ -559,7 +563,10 @@ void X11Window::shutdown()
     XFlush(display_->xdisplay());
     win_       = 0;
     windowId_  = 0;
-    maximized_ = false;
+    maximized_       = false;
+    fullscreen_      = false;
+    fullscreenAsked_ = false;
+    maxUnder_.reset();
     iconApplied_ = false;   // propertyn dog med fönstret; ramarna står kvar
     // Storleksmarginalen beslutas om i nästa init (kompositören kan ha
     // kommit eller gått).
@@ -654,7 +661,7 @@ void X11Window::onConfigure(int w, int h)
         // ut skal-eventet (då skulle mellanläget bli ny "sanning").
         ownAnswer   = true;
         keepLogical = true;
-    } else if (maximized_ || restoreSizeOwed_) {
+    } else if (wmSized() || restoreSizeOwed_) {
         keepLogical = true;
     }
 
@@ -670,7 +677,7 @@ void X11Window::onConfigure(int w, int h)
     // mappas. Ett omappat fönsters serverposition är inte den — Westons XWM
     // (WSLg) flyttar det inte alls och svarar med en syntetisk configure, som
     // annars hade skrivit tillbaka den gamla platsen över begäran.
-    if (everMapped_ && !maximized_ && !restoreSizeOwed_ && !minimized_)
+    if (everMapped_ && !wmSized() && !restoreSizeOwed_ && !minimized_)
         trackNormalPosition();
 
     if (w == physW_ && h == physH_) {
@@ -719,13 +726,13 @@ void X11Window::onConfigure(int w, int h)
 //   maximera:   PropertyNotify(max=1)  →  ConfigureNotify(2560×1558)
 //   återställ:  ConfigureNotify(800×520)  →  PropertyNotify(max=0)
 // Ordningen är alltså inte ens densamma åt de två hållen, och den är
-// varken specificerad eller möjlig att avgöra statiskt. `queryMaximized()`
+// varken specificerad eller möjlig att avgöra statiskt. En fråga till servern
 // duger inte som klassificerare: den svarar med propertyns läge NU, inte
 // med läget som gällde när den configure vi behandlar skickades — och den
 // lägger en blockerande X-roundtrip på varje interaktiv resize.
 void X11Window::maybeCorrectRestoreSize()
 {
-    if (!restoreSizeOwed_ || maximized_)
+    if (!restoreSizeOwed_ || wmSized())
         return;
     // Skulden är FÖRBRUKAD AV FÖRSÖKET, inte av framgången — den nollas
     // här och inte i svaret. Se kommentaren vid fälten: ett andra försök
@@ -747,15 +754,14 @@ void X11Window::maybeCorrectRestoreSize()
     XFlush(display_->xdisplay());
 }
 
-void X11Window::readNetWmState(bool& maxed, bool& above, bool& hidden) const
+X11Window::NetWmState X11Window::readNetWmState() const
 {
+    NetWmState s;
     Atom type = 0;
     int  fmt  = 0;
     unsigned long n = 0, after = 0;
     unsigned char* data = nullptr;
     bool maxV = false, maxH = false;
-    above  = false;
-    hidden = false;
     if (XGetWindowProperty(display_->xdisplay(), win_,
                            display_->aNetWmState_, 0, 64, kX11False,
                            XA_ATOM, &type, &fmt, &n, &after,
@@ -765,20 +771,15 @@ void X11Window::readNetWmState(bool& maxed, bool& above, bool& hidden) const
         for (unsigned long i = 0; i < n; ++i) {
             if (atoms[i] == display_->aNetWmStateMaxV_) maxV = true;
             if (atoms[i] == display_->aNetWmStateMaxH_) maxH = true;
-            if (atoms[i] == display_->aNetWmStateAbove_) above = true;
-            if (atoms[i] == display_->aNetWmStateHidden_) hidden = true;
+            if (atoms[i] == display_->aNetWmStateAbove_) s.above = true;
+            if (atoms[i] == display_->aNetWmStateHidden_) s.hidden = true;
+            if (atoms[i] == display_->aNetWmStateFullscreen_) s.full = true;
         }
     }
     if (data)
         XFree(data);
-    maxed = maxV && maxH;
-}
-
-bool X11Window::queryMaximized() const
-{
-    bool maxed = false, above = false, hidden = false;
-    readNetWmState(maxed, above, hidden);
-    return maxed;
+    s.maxed = maxV && maxH;
+    return s;
 }
 
 void X11Window::onPropertyNetWmState()
@@ -787,33 +788,53 @@ void X11Window::onPropertyNetWmState()
     // (`setVisible` skriver det igen).
     if (everMapped_ && !mapped_)
         return;
-    bool m = false, above = false, hidden = false;
-    readNetWmState(m, above, hidden);
+    const NetWmState s = readNetWmState();
     // ALLTID ÖVERST: WM:ets svar är sanningen — `topmost()`
     // ska svara med vad som FAKTISKT gäller. Ingen event-typ hör till
     // bytet; flaggan läses på begäran.
-    topmost_ = above;
+    topmost_ = s.above;
     // MINIMERAT: EWMH:s `_NET_WM_STATE_HIDDEN` —
     // `placement()` svarar med det, och normalrutans position står still
     // medan det gäller (onConfigure). Ingen event-typ hör till bytet här
     // heller; återställningen ger MapNotify → WindowShown.
-    minimized_ = hidden;
-    maximizedChanged(m);
+    minimized_ = s.hidden;
+    stateChanged(s.maxed, s.full);
 }
 
-void X11Window::maximizedChanged(bool m)
+void X11Window::stateChanged(bool m, bool full)
 {
-    if (m == maximized_)
+    const bool maxBytt  = m != maximized_;
+    const bool fullBytt = full != fullscreen_;
+    if (maxUnder_ && !full) {
+        if (fullBytt && *maxUnder_ != m)
+            setNetWmState(*maxUnder_, display_->aNetWmStateMaxV_,
+                          display_->aNetWmStateMaxH_);
+        else
+            maxUnder_.reset();
+    }
+    if (!maxBytt && !fullBytt)
         return;
-    maximized_ = m;
+    maximized_  = m;
+    fullscreen_ = full;
     Event e;
     e.windowId = windowId_;
-    e.type = m ? EventType::WindowMaximized : EventType::WindowRestored;
-    pushEvent(e);
+    if (maxBytt) {
+        e.type = m ? EventType::WindowMaximized : EventType::WindowRestored;
+        pushEvent(e);
+    }
+    if (fullBytt) {
+        fullscreenAsked_ = full;
+        // Helskärmens configure kan ha kommit före propertyn: utgången sätter
+        // alltid om storleken ur den lagrade logiska.
+        if (full)
+            restoreSizeOwed_ = true;
+    }
 
     // STORLEKSMARGINALEN följer läget (E2L, `applyFrameMargin`) — FÖRE
     // restore-korrigeringen, som begär klientytan plus marginalen.
     applyFrameMargin();
+    if (fullBytt)
+        writeNormalHints();   // gränserna lyfts och läggs tillbaka
 
     // RESTORE-FLANKEN är den ENDA platsen korrigeringen sker, och den
     // körs SYNKRONT här: propertyn är det auktoritativa beskedet om att vi
@@ -824,8 +845,21 @@ void X11Window::maximizedChanged(bool m)
     // `onConfigure` (som då behåller logisk storlek och lämnar tillbaka
     // krediten). Se fältkommentaren i x11_backend.h för varför de två
     // ordningsgissande varianterna inte duger.
-    if (!m)
-        maybeCorrectRestoreSize();
+    maybeCorrectRestoreSize();   // gör inget medan WM:en äger storleken
+    if (fullBytt) {
+        e.type = EventType::WindowFullscreenChanged;
+        pushEvent(e);
+    }
+}
+
+void X11Window::setHiddenState(bool maxed, bool full)
+{
+    // Får inte mappas här. Storleken byts i `setVisible`; nu hade den kapplöpt
+    // med WM:ens städning av det dolda fönstret.
+    const bool skuld = restoreSizeOwed_ || wmSized();
+    restoreSizeOwed_ = false;
+    stateChanged(maxed, full);
+    restoreSizeOwed_ = skuld || full;
 }
 
 // (x, y) i KLIENTENS px (displayen har dragit av marginalen). Ett tryck i
@@ -948,7 +982,11 @@ void X11Window::maximize()
         return;
     }
     if (win_ && !mapped_) {   // dolt: `setVisible` skriver läget
-        maximizedChanged(true);
+        setHiddenState(true, fullscreen_);
+        return;
+    }
+    if (win_ && fullscreen_) {
+        maxUnder_ = true;
         return;
     }
     if (win_ && !maximized_)
@@ -965,17 +1003,43 @@ void X11Window::restore()
         return;
     }
     if (!mapped_) {
-        // Dolt: får inte mappas här. Storleken byts i `setVisible`; nu hade den
-        // kapplöpt med WM:ens städning av det dolda fönstret.
-        const bool skuld = restoreSizeOwed_ || maximized_;
-        restoreSizeOwed_ = false;
-        maximizedChanged(false);
-        restoreSizeOwed_ = skuld;
+        setHiddenState(false, fullscreen_);
         return;
     }
-    setNetWmState(false, display_->aNetWmStateMaxV_,
-                  display_->aNetWmStateMaxH_);
+    if (fullscreen_)
+        maxUnder_ = false;
+    else
+        setNetWmState(false, display_->aNetWmStateMaxV_,
+                      display_->aNetWmStateMaxH_);
     XMapWindow(display_->xdisplay(), win_);   // av-minimera (om minimerat)
+}
+
+void X11Window::setFullscreen(bool on)
+{
+    if (!win_ || overrideRedirect_)
+        return;
+    if (on && !display_->wmSupports(display_->aNetWmStateFullscreen_)) {
+        static bool loggat = false;
+        if (!loggat)
+            log("x11: fönsterhanteraren saknar _NET_WM_STATE_FULLSCREEN — "
+                "setFullscreen gör ingenting");
+        loggat = true;
+        return;
+    }
+    if (everMapped_ && !mapped_) {   // dolt: `setVisible` skriver läget
+        setHiddenState(maximized_, on);
+        return;
+    }
+    fullscreenAsked_ = on;
+    writeNormalHints();   // före begäran
+    if (everMapped_)
+        setNetWmState(on, display_->aNetWmStateFullscreen_, 0);
+    else
+        setUnmappedNetWmState(display_->aNetWmStateFullscreen_, on);
+    // En begäran som tas tillbaka före visningen: init gav ingen marginal.
+    if (!on && !everMapped_ && startState_ != WindowState::Maximized &&
+        applyFrameMargin())
+        setSize(logicalW_, logicalH_);
 }
 
 void X11Window::setSize(int w, int h)
@@ -985,6 +1049,10 @@ void X11Window::setSize(int w, int h)
     // LOGISKA px (fasadändringen) → fysiska via fulla skalan.
     logicalW_ = w;
     logicalH_ = h;
+    if (wmSized()) {
+        restoreSizeOwed_ = true;
+        return;
+    }
     const float s  = uiScale();
     const int   pw = physFromLogicalX11(w, s);
     const int   ph = physFromLogicalX11(h, s);
@@ -1022,13 +1090,13 @@ void X11Window::onUiScaleChanged()
     // och ingen configure kommer. Samma sak när skalan ger exakt samma
     // pixelstorlek. I båda fallen måste eventet gå direkt, annars laddas
     // fonten aldrig om (och vakten skulle fastna).
-    if (maximized_ || (pw == physW_ && ph == physH_)) {
+    if (wmSized() || (pw == physW_ && ph == physH_)) {
         // SKULDEN: den lagrade logiska storleken står
         // kvar, men den FYSISKA som WM:en kommer att återställa till hör
         // till den GAMLA skalan. Skulden löses in på restore-flanken.
         // Även Xft.dpi-byten i maximerat läge går den här vägen — samma
         // fel, samma fix.
-        if (maximized_)
+        if (wmSized())
             restoreSizeOwed_ = true;
         Event e;
         e.type     = EventType::WindowDisplayScaleChanged;
@@ -1085,12 +1153,15 @@ void X11Window::writeNormalHints()
         h.x = normalX_ - frameMargin_;
         h.y = normalY_ - frameMargin_;
     }
-    if (limMinW_ > 0 || limMinH_ > 0) {
+    // Ett ägt fönster behåller sina gränser vid begäran: WM:en får neka det, och
+    // då kommer inget svar som lägger tillbaka dem.
+    const bool gränser = !fullscreen_ && !(fullscreenAsked_ && !transient_);
+    if (gränser && (limMinW_ > 0 || limMinH_ > 0)) {
         h.flags |= PMinSize;
         h.min_width  = (limMinW_ > 0 ? physFromLogicalX11(limMinW_, s) : 1) + m2;
         h.min_height = (limMinH_ > 0 ? physFromLogicalX11(limMinH_, s) : 1) + m2;
     }
-    if (limMaxW_ > 0 || limMaxH_ > 0) {
+    if (gränser && (limMaxW_ > 0 || limMaxH_ > 0)) {
         h.flags |= PMaxSize;
         // Obegränsad axel i ett PMaxSize-par: ett stort tal, inte 0 —
         // 0 hade betytt "max noll px" för WM:en.
@@ -1131,7 +1202,7 @@ bool X11Window::fixedSizeLimits() const
 
 int X11Window::wantedMargin() const
 {
-    return marginCapable_ && !maximized_ ? marginPx_ : 0;
+    return marginCapable_ && !wmSized() ? marginPx_ : 0;
 }
 
 // Bara VÄXLINGEN med läget går genom WM:en: maximerat har ingen marginal (den
@@ -1283,13 +1354,15 @@ void X11Window::setVisible(bool on)
         // att vi skrivit den igen — meddelandet efter mappningen vinner då.
         const bool igen = everMapped_;
         const bool max  = igen && maximized_;
+        const bool full = igen && fullscreen_;
         if (igen) {
+            setUnmappedNetWmState(display_->aNetWmStateFullscreen_, full);
             setUnmappedNetWmState(display_->aNetWmStateSkipTaskbar_, skipTaskbar_);
             setUnmappedNetWmState(display_->aNetWmStateAbove_, requestedTopmost_);
             setUnmappedNetWmState(display_->aNetWmStateMaxV_, max);
             setUnmappedNetWmState(display_->aNetWmStateMaxH_, max);
         }
-        if (max) {
+        if (max || full) {
             // WM:en tar storleken vid mappningen som den att återställa till.
             const float s = uiScale();
             XMoveResizeWindow(
@@ -1311,7 +1384,11 @@ void X11Window::setVisible(bool on)
         if (max)
             setNetWmState(true, display_->aNetWmStateMaxV_,
                           display_->aNetWmStateMaxH_);
+        if (full)
+            setNetWmState(true, display_->aNetWmStateFullscreen_, 0);
     } else {
+        maximized_ = maximized();   // nästa visning skriver läget under
+        maxUnder_.reset();
         XUnmapWindow(display_->xdisplay(), win_);
     }
     XFlush(display_->xdisplay());
@@ -1355,6 +1432,11 @@ Rectf X11Window::screenArea() const
 {
     if (!win_)
         return Rectf{0, 0, 0, 0};
+    if (fullscreen_) {   // hela skärmen, också där skrivbordet reserverat plats
+        const Pointf hörn = clientToScreen(0.0f, 0.0f);
+        return Rectf{hörn.x, hörn.y, static_cast<float>(physW_),
+                     static_cast<float>(physH_)};
+    }
     // _NET_WORKAREA (första desktopen) — fallback: hela skärmen. Läsningen är
     // displayens, delad med `placementScreens`.
     Rectf r;

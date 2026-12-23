@@ -21,10 +21,16 @@
 //          andel av remsans längd).
 //
 // Varje panel hör till exakt EN kant, så ett infällt handtag har en entydig
-// plats, och layoutsträngen förblir platt (`dock_string.h`). Förkastat:
-// godtycklig nästling av delningar (ImGui/VS) — en rekursiv layout och en
-// nästlad sträng för fall som inte behövs; formatet är versionerat, så
-// ett `v3` med nästling bryter inget API.
+// plats, och layoutsträngen förblir platt (`dock_string.h`).
+//
+// EN DELAD CELL har delar (`parts`) i stället för flikar. Delarna ligger TVÄRS
+// gruppen cellen står i, och en del kan delas igen — riktningen växlar per
+// nivå och lagras därför inte.
+//
+// UTAN HUVUDYTA (`center` false) tar den innersta synliga remsan allt som är
+// kvar, så ytan är täckt så länge någon panel är dockad och utfälld. De andra
+// remsorna tar sin ANDEL (`share`) av det som återstår när de skärs, eller
+// panelernas satta mått.
 //
 // FÄLTEN ÄR SANNINGEN FÖR KANT OCH TJOCKLEK: `panel.dock` och
 // `width`/`height` läses. Strukturen är sanningen för GRUPPERING,
@@ -65,14 +71,41 @@ namespace glaze::detail {
 struct DockCell {
     std::vector<DockPanel*> tabs;             // flikordningen
     DockPanel*              active = nullptr; // den valda fliken
-    float                   weight = 1.0f;    // andelen av remsans längd, > 0
+    float                   weight = 1.0f;    // andelen av gruppens längd, > 0
+    std::vector<DockCell>   parts;            // en DELAD cell: minst två delar,
+                                              // och då inga egna flikar
 };
 
+// Celler bredvid varandra med ett skikt mellan varje par: en remsas celler,
+// eller en delad cells delar.
+using DockGroup = std::vector<DockCell>;
+
 struct DockStrip {
-    Dock                  edge = Dock::Left;
-    std::vector<DockCell> cells;   // LÄNGS kanten: uppifrån (stående remsa)
-                                   // eller från vänster (liggande)
+    Dock      edge = Dock::Left;
+    DockGroup cells;           // LÄNGS kanten: uppifrån (stående remsa)
+                               // eller från vänster (liggande)
+    float     share = 0.0f;    // utan huvudyta: andelen av det som återstår,
+                               // 0 = hälften
 };
+
+// Hur många gånger en ruta kan delas i sig själv — skyddet mot en sträng som
+// nästlar utan slut.
+inline constexpr int kMaxSplitDepth = 16;
+// Andelens gränser: ingen remsa blir osynlig eller tar allt.
+inline constexpr float kMinShare = 0.02f;
+inline constexpr float kHalfShare = 0.5f;
+
+// Flikgrupperna i en grupp, i ordning — den enda vägen genom delade celler.
+template <class Group, class Fn>
+void eachLeaf(Group& g, Fn&& fn)
+{
+    for (auto& c : g) {
+        if (c.parts.empty())
+            fn(c);
+        else
+            eachLeaf(c.parts, fn);
+    }
+}
 
 // Ett VERKTYGSFÄLT i modellen: dess kant och BANDNYCKEL. Nycklarna får
 // vara glesa (appen satte `setBand(5)`) — banden packas till index 0, 1, 2 …
@@ -131,7 +164,7 @@ inline constexpr float kMinWeight = 4.0f * std::numeric_limits<float>::min();
 // `kMinWeight`, räknat i double. Kvoterna står kvar (utom för en cell som
 // lyfts till golvet). En ogiltig vikt (≤ 0, icke ändlig) blir 1 — den kan
 // inte uppstå, men normaliseringen är skyddet.
-void normalizeWeights(DockStrip& s);
+void normalizeWeights(DockGroup& g);
 
 // VIKTERNA som ger remsans SYNLIGA celler längderna `lengths` (modellindex
 // → logiska px): proportionella mot längderna och i SAMMA skala som remsans
@@ -140,7 +173,7 @@ void normalizeWeights(DockStrip& s);
 // Normaliserade som ovan. En längd som inte är > 0 går inte att återskapa
 // med en positiv vikt; då är svaret tomt (skiktdraget).
 std::vector<float> weightsForLengths(
-    const DockStrip& s, const std::vector<std::pair<int, float>>& lengths);
+    const DockGroup& g, const std::vector<std::pair<int, float>>& lengths);
 
 // PANELENS MÅTT som modellen och strängen läser det: ett ändligt tal > 0,
 // annars 0 = AUTO (`dockDefaultSize`). Samma regel vid användning och
@@ -152,6 +185,11 @@ class DockModel {
 public:
     std::vector<DockStrip> strips;   // skärordning, yttersta först
     std::vector<DockBar>   bars;     // verktygsfältens ordning
+    bool                   center = true;   // finns en fast huvudyta?
+
+    // Kanten en panel LÄGGS vid när den saknar plats: dess `dock`, och utan
+    // huvudyta vänster för en panel utan kant. `None` = den hör inte hit.
+    Dock edgeFor(const DockPanel& p) const;
 
     // ADOPT-REGELN: panelen blir INNERSTA remsa vid `edge` (sist i
     // skärordningen) — platsen för en färsk panel. No-op när den redan
@@ -179,10 +217,21 @@ public:
     //                   underflödar till 0
     //   tvärs remsan    en ny remsa vid samma kant, direkt utanför (mot
     //                   kanten) eller innanför målets
+    // Ett mål i en DELAD cell: Fill gäller dess ruta, de andra hela cellen.
     // Svarar false när ingenting ändrades — `p` redan i målets cell vid
     // Fill, `p == mål`, målet inte dockat, `None`, eller en struktur som
     // blev densamma.
     bool dockOn(DockPanel& p, DockPanel& target, Dock where);
+
+    // DELA MÅLETS RUTA: `p` får halva rutan på sidan `where` (en kant), och
+    // ingen annan ruta ändras. False som ovan, och när rutan redan är delad
+    // `kMaxSplitDepth` gånger.
+    bool splitOn(DockPanel& p, DockPanel& target, Dock where);
+
+    // Den innersta gruppen där de två panelerna står i VAR SIN cell — skiktet
+    // mellan dem hör dit. nullptr = ingen.
+    const DockGroup* groupOf(const DockPanel& a, const DockPanel& b) const;
+    DockGroup*       groupOf(const DockPanel& a, const DockPanel& b);
 
     // Gör `p` till den aktiva fliken i sin cell. Svarar om något ändrades.
     bool activate(DockPanel& p);
@@ -237,9 +286,13 @@ public:
     // formen orörd är ingen ändring.
     bool sameShape(const DockModel& o) const;
 
-private:
-    void prune();   // tomma celler och remsor bort, aktiva pekare giltiga
+    // Tomma celler och remsor bort, aktiva pekare giltiga, och en delning med
+    // en del kvar blir den delen.
+    void prune();
 };
+
+// Cellen i gruppen som rymmer panelen, på något djup; -1 = ingen.
+int indexIn(const DockGroup& g, const DockPanel& p);
 
 // ------------------------------------------------------------ geometrin
 
@@ -253,8 +306,9 @@ private:
 struct DockLive {
     int   strip      = -1;     // remsskiktets drag: remsan …
     float stripThick = 0.0f;   //   … och dess tjocklek (logiska px)
-    int   cellStrip  = -1;     // cellskiktets drag: remsan …
-    std::vector<float> cellWeights;   // … och ALLA dess cellers vikter
+    const DockPanel*   cellA = nullptr;   // cellskiktets drag: en panel på var
+    const DockPanel*   cellB = nullptr;   //   sida (`DockModel::groupOf`) …
+    std::vector<float> cellWeights;       // … och ALLA gruppens vikter
 
     // GLIDNINGEN — ANDELEN 0–1 av den fulla tjockleken, formen
     // "VÄXER": panelens yta följer tjockleken och huvudytan följer med.
@@ -273,6 +327,8 @@ struct DockLive {
     // RUBRIKDRAGETS SIMULERING: den dragna panelen läggs ut nålad och
     // utfälld — så blir den när den släpps (en overlay som dras dockas).
     const DockPanel* dragged = nullptr;
+    // …och med den här panelens mått, som en delning ger den.
+    const DockPanel* draggedAs = nullptr;
 };
 
 // HANDTAGEN i sin ordning — kanterna Top, Bottom, Left, Right, och inom en
@@ -295,22 +351,37 @@ struct DockGeometry {
         float      floor   = 0.0f;       // dragets golv: panelernas minsta
                                          // mått, `dockHeaderH` utan ett satt
         float      maxThick = 0.0f;      // panelernas största; 0 = ingen
+        float      inner    = 0.0f;      // det innanför behåller minst så
+                                         // mycket (utan huvudyta)
+        float      standard = 0.0f;      // det förvalda måttet, skiktets magnet
+        bool       shared   = false;     // tjockleken är en ANDEL, inte px
     };
     struct Cell {
         int        strip = -1;           // remsan i modellen
-        int        cell  = -1;           // cellen i remsan (modellindex)
         gfx::Rectf rect{};               // hela cellen
         gfx::Rectf body{};               // den visade panelens yta
         gfx::Rectf tabRow{};             // tom utan flikrad
         DockPanel* shown = nullptr;
         std::vector<std::pair<DockPanel*, gfx::Rectf>> tabs;   // flikraden
-        float      floor  = 0.0f;        // dragets golv längs remsan
-        float      maxLen = 0.0f;        // största längd längs remsan; 0 = ingen
     };
+    // Skiktet mellan två celler i en GRUPP. Sidorna är cellerna själva, som
+    // kan vara delade; panelerna är den första visade på var sida, och paret
+    // pekar ut skiktet (`DockModel::groupOf`).
     struct CellSash {
-        int        before = -1;          // index i `cells`
-        int        after  = -1;
+        struct Side {
+            DockPanel* panel = nullptr;
+            float      length = 0.0f;    // cellens längd längs gruppen
+            float      floor  = 0.0f;    // dragets golv
+            float      maxLen = 0.0f;    // största längd; 0 = ingen
+        };
+        Side       before, after;
         gfx::Rectf rect{};
+        float      start    = 0.0f;      // var cellen före börjar
+        bool       standing = false;     // skiktet är en stående linje
+        // Gruppens SYNLIGA celler: modellindex och längd.
+        std::vector<std::pair<int, float>> lengths;
+        int        beforeIndex = -1;     // de två i modellen
+        int        afterIndex  = -1;
     };
     struct Handle {
         DockPanel* panel = nullptr;
@@ -346,7 +417,9 @@ struct DockGeometry {
     std::vector<Handle>      handles;
     Overlay                  overlay;       // tom panel = ingen overlay
     gfx::Rectf               center{};      // HUVUDYTAN — en overlay
-                                            // trycker inte undan den
+                                            // trycker inte undan den. Tom när
+                                            // panelerna täcker ytan
+    gfx::Rectf               area{};        // innanför banden och handtagen
 
     // Panelens yta — overlayns för overlaypanelen, annars cellens; tom när
     // den inte är placerad (stängd, infälld, en inaktiv flik, eller i en

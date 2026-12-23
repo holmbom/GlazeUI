@@ -110,6 +110,12 @@ normalspårningen, startläget och de tre nya pekarna.
   för `makeKeyAndOrderFront:` (`showInactive_ && !firstShown_`, som
   `noActivate_` gör för alltid) — ett flytande dockningsfönster som lossnar
   mitt i ett drag tar inte key från fönstret som håller trycket.
+  **HELSKÄRMEN** (BLINT): `applyFullscreen` är enda stället med `toggleFullScreen:`.
+  Bytet är asynkront, så begäran (`fullscreenWanted_`) och det som gäller
+  (`fullscreen_`) är två fält, och en ny begäran under animationen väntar på
+  delegatens `did…` (`FullscreenStep`); `hide()` lämnar den först
+  (`hideAfterExit_`), zoomen under minns `zoomUnder_`. Ägda fönster får
+  `FullScreenAuxiliary` så att de syns i samma Space.
   **DEN AKTIVA SPACEN:** AppKit lägger tillbaka ett dolt (`orderOut`) fönster
   på den Space det senast låg på och tar användaren dit — ett systemfältsklick
   som visar fönstret drog användaren till ett annat skrivbord, för appens

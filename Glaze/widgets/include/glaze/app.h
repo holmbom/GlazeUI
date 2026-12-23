@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <gfx/events.h>
+#include <gfx/geometry.h>
 
 #include "glaze/input.h"
 #include "glaze/style.h"
@@ -70,6 +71,14 @@ void postFrameWork(std::function<void()> fn);
 // bild är klar. Kön tas under sitt lås och pumpen väcks; efter appens
 // stängning köas ingenting. Appen måste finnas (ett fönster är öppet).
 void postFrameWorkFromThread(std::function<void()> fn);
+
+// ETT DRAG MELLAN APPENS EGNA FÖNSTER (`gfx::beginAppDrag`): `mottagare` får
+// varje `EventType::AppDrag`, var pekaren än står, till och med End — så länge
+// `liv` lever. `buret` följer pekaren med greppet i fysiska px. false = OS:et
+// för inget sådant drag.
+bool beginAppDrag(AppWindow& from, AppWindow* buret, gfx::Pointf grepp,
+                  std::weak_ptr<char> liv,
+                  std::function<void(const gfx::Event&)> mottagare);
 
 // APPENS HANDLER-EPOK — stegas före och efter varje körd handler (`Handler`,
 // widget.h `detail::HandlerCall`) och varje postad funktion i appens kö, när
@@ -377,6 +386,9 @@ private:
     friend void detail::shutdownApp(const void* anchor);
     friend const Theme::Colors& detail::osIconColors();
     friend void detail::postFrameWork(std::function<void()> fn);
+    friend bool detail::beginAppDrag(AppWindow& from, AppWindow* buret,
+                                     gfx::Pointf grepp, std::weak_ptr<char> liv,
+                                     std::function<void(const gfx::Event&)> mottagare);
     friend class detail::OsModalScope;
     friend void detail::postFrameWorkFromThread(std::function<void()> fn);
     friend const detail::InputMap& detail::canvasInput();
@@ -503,6 +515,10 @@ private:
 
     std::vector<AppWindow*> windows_;      // ICKE-ägande, i visningsordning
     std::vector<AppWindow*> pendingClose_; // verkställs i loop-svansen
+
+    // Draget mellan appens fönster — mottagaren och dess livstecken.
+    std::function<void(const gfx::Event&)> appDrag_;
+    std::weak_ptr<char>                    appDragLife_;
 
     // Postkön — TVÅ köer under ETT lås och EN mekanism:
     // `enqueue` lägger i och väcker, `runQueue` kör. `posted_` är APPENS

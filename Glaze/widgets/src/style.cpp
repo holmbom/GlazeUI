@@ -514,6 +514,9 @@ constexpr Style kSlateRegular{
     // ---- Dockningspanelens rubrik: knapparna alltid synliga, inget grepp.
     /* dockHeaderGripW    */ 0.0f,
     /* dockButtonsOnHover */ false,
+
+    /* dockEdgeZone */ 16.0f,   // smalare än en panels egen kantzon, som är det
+                                // vanliga målet
 };
 
 // De fyra `*DefaultLen` är AVSIKTLIGT samma tal (200 logiska px). En remsa

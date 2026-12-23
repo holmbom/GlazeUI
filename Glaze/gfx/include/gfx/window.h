@@ -186,6 +186,10 @@ struct WindowDesc {
     //   headless inget fönster att visa — ignoreras
     WindowState startState = WindowState::Normal;
 
+    // HELSKÄRM från första synligheten — startvärdet för `setFullscreen`.
+    // `startState` är läget UNDER, det fönstret går tillbaka till.
+    bool fullscreen = false;
+
     // Popup-kontraktet: Wayland
     // kan varken sätta eller läsa skärmpositioner, så popup-placering är
     // FÖRÄLDER-RELATIV. popupAnchorWindow (= ägarfönstret) + ankarrectet i
@@ -603,6 +607,23 @@ public:
     virtual void minimize() = 0;
     virtual void maximize() = 0;
     virtual void restore() = 0;
+
+    // HELSKÄRM — hela skärmen fönstret står på, utan ram, runda hörn och
+    // storleksmarginal. Den ligger OVANPÅ läget: `maximized()` och
+    // `placement()` svarar med läget och normalrutan UNDER, `maximize()` och
+    // `restore()` byter dem utan att lämna helskärmen, och `setSize` lagras
+    // och gäller när den lämnas. Bytet är en BEGÄRAN: `fullscreen()` svarar
+    // med det som gäller, och `EventType::WindowFullscreenChanged` kommer när
+    // det bytts — också av skrivbordets egen genväg. No-op före init.
+    //
+    //   Windows  ramlöst över hela skärmen (`rcMonitor`), ingen exklusiv yta
+    //   macOS    `toggleFullScreen:` — ett eget skrivbord, animerat
+    //   X11      `_NET_WM_STATE_FULLSCREEN`; utan WM-stöd loggas en gång och
+    //            ingenting händer
+    //   Wayland  `xdg_toplevel.set_fullscreen` — kompositören väljer skärm
+    //   headless ingen skärm: alltid false
+    virtual void setFullscreen(bool on) = 0;
+    virtual bool fullscreen() const     = 0;
 
     // Sant om chromets utseende ändrats (hover/tryck på fönsterknapparna)
     // sedan förra anropet — konsumerar flaggan. Används för händelsestyrd

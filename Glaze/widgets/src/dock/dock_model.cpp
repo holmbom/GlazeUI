@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 
 #include "glaze/draw.h"
 #include "glaze/widgets/dock_panel.h"
@@ -59,15 +60,21 @@ bool iListan(const std::vector<const DockPanel*>& v, const DockPanel* p)
     return std::find(v.begin(), v.end(), p) != v.end();
 }
 
+DockCell ensamCell(DockPanel& p, float vikt = 1.0f)
+{
+    DockCell c;
+    c.tabs.push_back(&p);
+    c.active = &p;
+    c.weight = vikt;
+    return c;
+}
+
 // En remsa vid `edge` med panelen ensam i en cell — `add`s och `dockAtEdge`s.
 DockStrip ensamRemsa(DockPanel& p, Dock edge)
 {
-    DockCell cell;
-    cell.tabs.push_back(&p);
-    cell.active = &p;
     DockStrip s;
     s.edge = edge;
-    s.cells.push_back(std::move(cell));
+    s.cells.push_back(ensamCell(p));
     return s;
 }
 
@@ -99,28 +106,28 @@ std::vector<float> normaliserade(const std::vector<double>& w)
 
 } // namespace
 
-void normalizeWeights(DockStrip& s)
+void normalizeWeights(DockGroup& g)
 {
     std::vector<double> w;
-    w.reserve(s.cells.size());
+    w.reserve(g.size());
     double störst = 0.0;
-    for (const DockCell& c : s.cells)
+    for (const DockCell& c : g)
         if (giltigVikt(c.weight))
             störst = std::max(störst, static_cast<double>(c.weight));
-    for (const DockCell& c : s.cells)
+    for (const DockCell& c : g)
         w.push_back(giltigVikt(c.weight) ? static_cast<double>(c.weight)
                                          : std::max(störst, 1.0));
     const std::vector<float> ut = normaliserade(w);
-    for (std::size_t i = 0; i < s.cells.size(); ++i)
-        s.cells[i].weight = ut[i];
+    for (std::size_t i = 0; i < g.size(); ++i)
+        g[i].weight = ut[i];
 }
 
 std::vector<float> weightsForLengths(
-    const DockStrip& s, const std::vector<std::pair<int, float>>& lengths)
+    const DockGroup& g, const std::vector<std::pair<int, float>>& lengths)
 {
     std::vector<double> w;
-    w.reserve(s.cells.size());
-    for (const DockCell& c : s.cells)
+    w.reserve(g.size());
+    for (const DockCell& c : g)
         w.push_back(giltigVikt(c.weight) ? static_cast<double>(c.weight) : 1.0);
     // De synligas gamla SUMMA är skalan — de dolda cellernas vikter står i
     // den, och de nya ska stå i samma.
@@ -147,31 +154,139 @@ float panelSize(float v)
 
 // ---------------------------------------------------------- strukturen
 
+namespace {
+
+DockCell* löv(DockGroup& g, const DockPanel* p)
+{
+    DockCell* ut = nullptr;
+    eachLeaf(g, [&](DockCell& c) {
+        if (std::find(c.tabs.begin(), c.tabs.end(), p) != c.tabs.end())
+            ut = &c;
+    });
+    return ut;
+}
+
+// En ny cell bredvid `i` i gruppen: målets vikt delas lika mellan de två, och
+// de andra behåller sin längd. Gruppen NORMALISERAS först, så halvan är ett
+// normalt, positivt tal och ingen underflödad nolla som `layout()` hade
+// skrivit och `setLayout()` avvisat.
+void dela(DockGroup& g, std::size_t i, DockPanel& p, bool efter)
+{
+    normalizeWeights(g);
+    g[i].weight /= 2.0f;
+    g.insert(g.begin() + static_cast<std::ptrdiff_t>(efter ? i + 1 : i),
+             ensamCell(p, g[i].weight));
+}
+
+// Tomma celler bort, och en delning med EN del kvar blir den delen. Är delen
+// själv delad ligger dess delar längs den här gruppen — de tar cellens plats
+// och delar dess vikt.
+void städa(DockGroup& g)
+{
+    for (std::size_t i = 0; i < g.size();) {
+        DockCell& c = g[i];
+        if (c.parts.empty()) {
+            if (c.tabs.empty()) {
+                g.erase(g.begin() + static_cast<std::ptrdiff_t>(i));
+                continue;
+            }
+            if (std::find(c.tabs.begin(), c.tabs.end(), c.active) == c.tabs.end())
+                c.active = c.tabs.front();
+            ++i;
+            continue;
+        }
+        städa(c.parts);
+        if (c.parts.size() > 1) {
+            ++i;
+            continue;
+        }
+        if (c.parts.empty()) {
+            g.erase(g.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        DockCell    kvar = std::move(c.parts.front());
+        const float vikt = c.weight;
+        if (kvar.parts.empty()) {
+            kvar.weight = vikt;
+            g[i]        = std::move(kvar);
+            ++i;
+            continue;
+        }
+        DockGroup delar = std::move(kvar.parts);
+        normalizeWeights(delar);
+        float summa = 0.0f;
+        for (const DockCell& d : delar)
+            summa += d.weight;
+        for (DockCell& d : delar)
+            d.weight = d.weight * vikt / summa;
+        const std::size_t antal = delar.size();
+        g.erase(g.begin() + static_cast<std::ptrdiff_t>(i));
+        g.insert(g.begin() + static_cast<std::ptrdiff_t>(i),
+                 std::make_move_iterator(delar.begin()),
+                 std::make_move_iterator(delar.end()));
+        normalizeWeights(g);
+        i += antal;
+    }
+}
+
+bool likaForm(const DockGroup& a, const DockGroup& b)
+{
+    if (a.size() != b.size())
+        return false;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        if (a[i].tabs != b[i].tabs || a[i].active != b[i].active ||
+            !likaForm(a[i].parts, b[i].parts))
+            return false;
+    return true;
+}
+
+} // namespace
+
+int indexIn(const DockGroup& g, const DockPanel& p)
+{
+    for (std::size_t i = 0; i < g.size(); ++i) {
+        const DockCell& c = g[i];
+        if (c.parts.empty()
+                ? std::find(c.tabs.begin(), c.tabs.end(), &p) != c.tabs.end()
+                : indexIn(c.parts, p) >= 0)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+Dock DockModel::edgeFor(const DockPanel& p) const
+{
+    return isDockEdge(p.dock) ? p.dock : center ? Dock::None : Dock::Left;
+}
+
 void DockModel::add(DockPanel& p, Dock edge)
 {
     if (!isDockEdge(edge) || contains(p))
         return;
+    // Den förra fyllarens andel är från en gammal delning: en ny remsa ger hälften.
+    if (!center && !strips.empty())
+        strips.back().share = 0.0f;
     strips.push_back(ensamRemsa(p, edge));
 }
 
 bool DockModel::remove(const DockPanel* p)
 {
-    for (DockStrip& s : strips)
-        for (DockCell& c : s.cells) {
-            const auto it = std::find(c.tabs.begin(), c.tabs.end(), p);
-            if (it == c.tabs.end())
-                continue;
-            const std::size_t i = static_cast<std::size_t>(it - c.tabs.begin());
-            c.tabs.erase(it);
-            // Grannen till höger glider in på platsen — den till vänster när
-            // den borttagna var sist (TabControls regel).
-            if (c.active == p)
-                c.active = c.tabs.empty()
-                               ? nullptr
-                               : c.tabs[std::min(i, c.tabs.size() - 1)];
-            prune();
-            return true;
-        }
+    for (DockStrip& s : strips) {
+        DockCell* c = löv(s.cells, p);
+        if (!c)
+            continue;
+        const auto        it = std::find(c->tabs.begin(), c->tabs.end(), p);
+        const std::size_t i  = static_cast<std::size_t>(it - c->tabs.begin());
+        c->tabs.erase(it);
+        // Grannen till höger glider in på platsen — den till vänster när
+        // den borttagna var sist (TabControls regel).
+        if (c->active == p)
+            c->active = c->tabs.empty()
+                            ? nullptr
+                            : c->tabs[std::min(i, c->tabs.size() - 1)];
+        prune();
+        return true;
+    }
     return false;
 }
 
@@ -202,49 +317,104 @@ bool DockModel::dockOn(DockPanel& p, DockPanel& target, Dock where)
     const DockModel före = *this;
     remove(p);   // målet står kvar: p är inte målet, så dess cell lever
 
-    const int si = stripIndexOf(target);
+    const int  si = stripIndexOf(target);
     DockStrip& s  = strips[static_cast<std::size_t>(si)];
-    std::size_t ci = 0;
-    while (std::find(s.cells[ci].tabs.begin(), s.cells[ci].tabs.end(),
-                     &target) == s.cells[ci].tabs.end())
-        ++ci;
 
     const bool stående = isStandingEdge(s.edge);
     const bool längs   = stående ? (where == Dock::Top || where == Dock::Bottom)
                                  : (where == Dock::Left || where == Dock::Right);
     if (where == Dock::Fill) {
-        s.cells[ci].tabs.push_back(&p);
-        s.cells[ci].active = &p;
+        DockCell* c = löv(s.cells, &target);
+        c->tabs.push_back(&p);
+        c->active = &p;
     } else if (längs) {
-        // En ny cell före eller efter målets, och målets vikt delas lika:
-        // de andra cellerna behåller sin längd. Remsan NORMALISERAS först:
-        // målets vikt är då minst `kMinWeight`, så halvan är ett
-        // normalt, strikt positivt float och ingen underflödad nolla som
-        // `layout()` hade skrivit och `setLayout()` avvisat.
-        normalizeWeights(s);
-        const bool förstMål = where == Dock::Bottom || where == Dock::Right;
-        s.cells[ci].weight /= 2.0f;
-        DockCell ny;
-        ny.tabs.push_back(&p);
-        ny.active = &p;
-        ny.weight = s.cells[ci].weight;
-        s.cells.insert(s.cells.begin() +
-                           static_cast<std::ptrdiff_t>(förstMål ? ci + 1 : ci),
-                       std::move(ny));
+        dela(s.cells, static_cast<std::size_t>(indexIn(s.cells, target)), p,
+             where == Dock::Bottom || where == Dock::Right);
     } else {
         // TVÄRS: en ny remsa vid SAMMA kant, direkt utanför målets (mot
         // kanten — skärs före) eller innanför (skärs efter). Panelen byter
-        // alltså kant till målets.
-        const bool utanför = where == s.edge;
+        // alltså kant till målets. De två delar målets andel lika: den yttre
+        // tar halva, och den inre lika mycket av det som då återstår.
+        const bool  utanför = where == s.edge;
+        const bool  innerst = static_cast<std::size_t>(si) + 1 == strips.size();
+        const float andel   = s.share > 0.0f ? s.share : kHalfShare;
+        DockStrip   ny      = ensamRemsa(p, s.edge);
+        DockStrip&  yttre   = utanför ? ny : s;
+        DockStrip&  inre    = utanför ? s : ny;
+        yttre.share = innerst ? 0.0f : andel / 2.0f;
+        inre.share  = innerst ? 0.0f : (andel / 2.0f) / (1.0f - andel / 2.0f);
         strips.insert(strips.begin() +
                           static_cast<std::ptrdiff_t>(utanför ? si : si + 1),
-                      ensamRemsa(p, s.edge));
+                      std::move(ny));
     }
     if (sameShape(före)) {
         *this = före;
         return false;
     }
     return true;
+}
+
+bool DockModel::splitOn(DockPanel& p, DockPanel& target, Dock where)
+{
+    if (&p == &target || !isDockEdge(where) || !contains(target))
+        return false;
+    const DockModel före = *this;
+    remove(p);   // målet står kvar: p är inte målet, så dess cell lever
+
+    DockStrip& s       = strips[static_cast<std::size_t>(stripIndexOf(target))];
+    DockGroup* g       = &s.cells;
+    bool       staplad = isStandingEdge(s.edge);   // gruppens celler uppifrån
+    std::size_t i      = static_cast<std::size_t>(indexIn(*g, target));
+    int         djup   = 0;
+    while (!(*g)[i].parts.empty()) {
+        g       = &(*g)[i].parts;
+        i       = static_cast<std::size_t>(indexIn(*g, target));
+        staplad = !staplad;
+        ++djup;
+    }
+    const bool efter = where == Dock::Bottom || where == Dock::Right;
+    if (staplad == (where == Dock::Top || where == Dock::Bottom)) {
+        dela(*g, i, p, efter);
+    } else if (djup + 1 > kMaxSplitDepth) {
+        *this = före;
+        return false;
+    } else {
+        DockCell ruta = std::move((*g)[i]);
+        DockCell delad;
+        delad.weight = ruta.weight;
+        ruta.weight  = 1.0f;
+        delad.parts.push_back(std::move(ruta));
+        delad.parts.insert(efter ? delad.parts.end() : delad.parts.begin(),
+                           ensamCell(p));
+        (*g)[i] = std::move(delad);
+    }
+    if (sameShape(före)) {
+        *this = före;
+        return false;
+    }
+    return true;
+}
+
+const DockGroup* DockModel::groupOf(const DockPanel& a, const DockPanel& b) const
+{
+    for (const DockStrip& s : strips) {
+        const DockGroup* g = &s.cells;
+        for (;;) {
+            const int ia = indexIn(*g, a);
+            const int ib = indexIn(*g, b);
+            if (ia < 0 || ib < 0)
+                break;
+            if (ia != ib)
+                return g;
+            g = &(*g)[static_cast<std::size_t>(ia)].parts;
+        }
+    }
+    return nullptr;
+}
+
+DockGroup* DockModel::groupOf(const DockPanel& a, const DockPanel& b)
+{
+    return const_cast<DockGroup*>(std::as_const(*this).groupOf(a, b));
 }
 
 bool DockModel::activate(DockPanel& p)
@@ -261,13 +431,14 @@ bool DockModel::normalize()
     std::vector<DockPanel*> flytta;
     std::vector<DockPanel*> flyter;
     for (const DockStrip& s : strips)
-        for (const DockCell& c : s.cells)
+        eachLeaf(s.cells, [&](const DockCell& c) {
             for (DockPanel* p : c.tabs) {
                 if (p->isFloating())
                     flyter.push_back(p);
-                else if (p->dock != s.edge)
+                else if (p->dock != s.edge && (center || isDockEdge(p->dock)))
                     flytta.push_back(p);
             }
+        });
     // EN FLYTANDE PANEL står i sitt eget fönster — ingen remsa.
     for (DockPanel* p : flyter)
         remove(*p);
@@ -440,27 +611,21 @@ bool DockModel::contains(const DockPanel& p) const
 DockCell* DockModel::cellOf(const DockPanel& p)
 {
     for (DockStrip& s : strips)
-        for (DockCell& c : s.cells)
-            if (std::find(c.tabs.begin(), c.tabs.end(), &p) != c.tabs.end())
-                return &c;
+        if (DockCell* c = löv(s.cells, &p))
+            return c;
     return nullptr;
 }
 
 const DockCell* DockModel::cellOf(const DockPanel& p) const
 {
-    for (const DockStrip& s : strips)
-        for (const DockCell& c : s.cells)
-            if (std::find(c.tabs.begin(), c.tabs.end(), &p) != c.tabs.end())
-                return &c;
-    return nullptr;
+    return const_cast<DockModel*>(this)->cellOf(p);
 }
 
 int DockModel::stripIndexOf(const DockPanel& p) const
 {
     for (std::size_t i = 0; i < strips.size(); ++i)
-        for (const DockCell& c : strips[i].cells)
-            if (std::find(c.tabs.begin(), c.tabs.end(), &p) != c.tabs.end())
-                return static_cast<int>(i);
+        if (indexIn(strips[i].cells, p) >= 0)
+            return static_cast<int>(i);
     return -1;
 }
 
@@ -468,8 +633,9 @@ std::vector<DockPanel*> DockModel::panels() const
 {
     std::vector<DockPanel*> ut;
     for (const DockStrip& s : strips)
-        for (const DockCell& c : s.cells)
+        eachLeaf(s.cells, [&](const DockCell& c) {
             ut.insert(ut.end(), c.tabs.begin(), c.tabs.end());
+        });
     return ut;
 }
 
@@ -477,16 +643,10 @@ bool DockModel::sameShape(const DockModel& o) const
 {
     if (strips.size() != o.strips.size())
         return false;
-    for (std::size_t i = 0; i < strips.size(); ++i) {
-        const DockStrip& a = strips[i];
-        const DockStrip& b = o.strips[i];
-        if (a.edge != b.edge || a.cells.size() != b.cells.size())
+    for (std::size_t i = 0; i < strips.size(); ++i)
+        if (strips[i].edge != o.strips[i].edge ||
+            !likaForm(strips[i].cells, o.strips[i].cells))
             return false;
-        for (std::size_t j = 0; j < a.cells.size(); ++j)
-            if (a.cells[j].tabs != b.cells[j].tabs ||
-                a.cells[j].active != b.cells[j].active)
-                return false;
-    }
     for (const Dock kant : kBandEdges) {
         const std::vector<DockBand> a = bandsAt(kant);
         const std::vector<DockBand> b = o.bandsAt(kant);
@@ -501,17 +661,8 @@ bool DockModel::sameShape(const DockModel& o) const
 
 void DockModel::prune()
 {
-    for (DockStrip& s : strips) {
-        s.cells.erase(std::remove_if(s.cells.begin(), s.cells.end(),
-                                     [](const DockCell& c) {
-                                         return c.tabs.empty();
-                                     }),
-                      s.cells.end());
-        for (DockCell& c : s.cells)
-            if (std::find(c.tabs.begin(), c.tabs.end(), c.active) ==
-                c.tabs.end())
-                c.active = c.tabs.front();
-    }
+    for (DockStrip& s : strips)
+        städa(s.cells);
     strips.erase(std::remove_if(strips.begin(), strips.end(),
                                 [](const DockStrip& s) {
                                     return s.cells.empty();
@@ -527,7 +678,7 @@ std::vector<std::pair<Dock, DockPanel*>> handlesInOrder(const DockModel& m,
         for (const DockStrip& s : m.strips) {
             if (s.edge != kant)
                 continue;
-            for (const DockCell& c : s.cells)
+            eachLeaf(s.cells, [&](const DockCell& c) {
                 for (DockPanel* p : c.tabs) {
                     if (!p->isVisible() || (live && live->dragged == p))
                         continue;
@@ -535,6 +686,7 @@ std::vector<std::pair<Dock, DockPanel*>> handlesInOrder(const DockModel& m,
                         (live && iListan(live->collapsed, p)))
                         ut.push_back({kant, p});
                 }
+            });
         }
     return ut;
 }
@@ -898,151 +1050,286 @@ DockGeometry computeLayout(const DockModel& m, const gfx::Rectf& b,
     }
 
     // 3. PANELREMSORNA i skärordning.
-    for (std::size_t si = 0; si < m.strips.size(); ++si) {
-        const DockStrip& s = m.strips[si];
-        std::vector<std::size_t> synliga;   // celler med en visad flik
-        for (std::size_t ci = 0; ci < s.cells.size(); ++ci)
-            if (visadFlik(s.cells[ci]))
-                synliga.push_back(ci);
-        if (synliga.empty())
-            continue;   // hela remsan stängd eller infälld — ingen plats
-
-        const bool stående = isStandingEdge(s.edge);
-        auto axel = [stående](gfx::Sizef v) { return stående ? v.w : v.h; };
-        auto längsAxel = [stående](gfx::Sizef v) { return stående ? v.h : v.w; };
-
-        // TJOCKLEKEN — det största föredragna måttet, klampat.
-        float vill = 0.0f, minsta = 0.0f, största = 0.0f, golv = 0.0f;
+    //
+    // GRÄNSERNA för en cell längs en axel: panelernas min, max och dragets golv
+    // (`dockHeaderH` utan ett satt minimum). En delad cells delar SUMMERAS längs
+    // delningen, och tvärs den gäller det största minimat och det minsta maxat.
+    struct Gräns {
+        float min = 0.0f, max = 0.0f, golv = 0.0f;
+    };
+    std::function<bool(const DockCell&)> synlig = [&](const DockCell& cell) {
+        return cell.parts.empty()
+                   ? visadFlik(cell) != nullptr
+                   : std::any_of(cell.parts.begin(), cell.parts.end(), synlig);
+    };
+    std::function<DockPanel*(const DockCell&)> förstVisad =
+        [&](const DockCell& cell) -> DockPanel* {
+        if (cell.parts.empty())
+            return visadFlik(cell);
+        for (const DockCell& d : cell.parts)
+            if (DockPanel* p = förstVisad(d))
+                return p;
+        return nullptr;
+    };
+    auto tvärsAlla = [](Gräns& a, const Gräns& d) {
+        a.min  = std::max(a.min, d.min);
+        a.golv = std::max(a.golv, d.golv);
+        if (d.max > 0.0f)
+            a.max = a.max > 0.0f ? std::min(a.max, d.max) : d.max;
+    };
+    auto längsAlla = [&st](const std::vector<Gräns>& delar) {
+        Gräns s;
+        bool  allaHarTak = !delar.empty();
+        for (const Gräns& d : delar) {
+            s.min += d.min;
+            s.golv += d.golv;
+            s.max += std::max(d.max, d.min);
+            allaHarTak = allaHarTak && d.max > 0.0f;
+        }
+        const float skikt = delar.empty() ? 0.0f
+                                          : st.splitterThick *
+                                                static_cast<float>(delar.size() - 1);
+        s.golv += skikt;
+        s.min = s.min > 0.0f ? s.min + skikt : 0.0f;
+        s.max = allaHarTak ? s.max + skikt : 0.0f;
+        return s;
+    };
+    // `höjd` = axeln, `staplade` = cellens delar ligger uppifrån och ned.
+    std::function<Gräns(const DockCell&, bool, bool)> gränser =
+        [&](const DockCell& cell, bool höjd, bool staplade) {
+            Gräns g0;
+            if (cell.parts.empty()) {
+                for (const DockPanel* p : cell.tabs) {
+                    if (!dockad(p))
+                        continue;
+                    const float mn = höjd ? p->minimumSize().h : p->minimumSize().w;
+                    const float mx = höjd ? p->maximumSize().h : p->maximumSize().w;
+                    tvärsAlla(g0, {mn, mx, mn > 0.0f ? mn : st.dockHeaderH});
+                }
+                return g0;
+            }
+            std::vector<Gräns> delar;
+            for (const DockCell& d : cell.parts)
+                if (synlig(d))
+                    delar.push_back(gränser(d, höjd, !staplade));
+            if (höjd == staplade)
+                return längsAlla(delar);
+            for (const Gräns& d : delar)
+                tvärsAlla(g0, d);
+            return g0;
+        };
+    // Hela remsans, tvärs den (tjockleken) och längs den.
+    auto remsansGränser = [&](const DockStrip& s, bool höjd) {
+        const bool         staplade = isStandingEdge(s.edge);
+        std::vector<Gräns> delar;
         for (const DockCell& cell : s.cells)
+            if (synlig(cell))
+                delar.push_back(gränser(cell, höjd, !staplade));
+        if (höjd == staplade)
+            return längsAlla(delar);
+        Gräns g0;
+        for (const Gräns& d : delar)
+            tvärsAlla(g0, d);
+        return g0;
+    };
+
+    // EN GRUPP: cellerna längs `yta` efter vikt, klampade, med ett skikt mellan
+    // varje par — och en delad cells delar i cellens egen yta, åt andra hållet.
+    std::function<void(const DockGroup&, const gfx::Rectf&, bool, int)> lägg =
+        [&](const DockGroup& grupp, const gfx::Rectf& yta, bool staplad, int si) {
+            std::vector<std::size_t> synliga;
+            for (std::size_t ci = 0; ci < grupp.size(); ++ci)
+                if (synlig(grupp[ci]))
+                    synliga.push_back(ci);
+            const std::size_t k = synliga.size();
+            const float       L = staplad ? yta.h : yta.w;
+            const float       cskikt =
+                k > 1 ? std::min(st.splitterThick,
+                                 std::max(0.0f, L) / static_cast<float>(k - 1))
+                      : 0.0f;
+            const float rum =
+                std::max(0.0f, L - static_cast<float>(k > 0 ? k - 1 : 0) * cskikt);
+            // Cellskiktets FÖRHANDSVISNING är dragets vikter (`DockLive`): det
+            // som visas är layouten ur exakt de vikter släppet skriver.
+            const bool förhand =
+                live.cellA && live.cellB &&
+                live.cellWeights.size() == grupp.size() &&
+                m.groupOf(*live.cellA, *live.cellB) == &grupp;
+            std::vector<float> vikt(k), minst(k), störst(k), cgolv(k);
+            for (std::size_t j = 0; j < k; ++j) {
+                const DockCell& cell = grupp[synliga[j]];
+                const Gräns     gr   = gränser(cell, staplad, !staplad);
+                vikt[j]   = förhand ? live.cellWeights[synliga[j]] : cell.weight;
+                minst[j]  = gr.min;
+                störst[j] = gr.max;
+                cgolv[j]  = gr.golv;
+            }
+            std::vector<float> l = fördela(rum, vikt, minst, störst);
+
+            // Den SISTA cellen slutar senast vid ytans ände — positionernas
+            // egen avrundning får inte skjuta den förbi.
+            std::vector<float>                 börjar(k);
+            std::vector<std::pair<int, float>> längder;
+            float       pos  = staplad ? yta.y : yta.x;
+            const float slut = pos + std::max(0.0f, L);
+            for (std::size_t j = 0; j < k; ++j) {
+                if (j + 1 == k)
+                    l[j] = std::clamp(l[j], 0.0f, std::max(0.0f, slut - pos));
+                börjar[j] = pos;
+                längder.push_back({static_cast<int>(synliga[j]), l[j]});
+                pos += l[j];
+                if (j + 1 < k)
+                    pos += cskikt;
+            }
+
+            for (std::size_t j = 0; j < k; ++j) {
+                const DockCell&  cell = grupp[synliga[j]];
+                const gfx::Rectf ruta =
+                    staplad ? gfx::Rectf{yta.x, börjar[j], yta.w, l[j]}
+                            : gfx::Rectf{börjar[j], yta.y, l[j], yta.h};
+                if (!cell.parts.empty()) {
+                    lägg(cell.parts, ruta, !staplad, si);
+                } else {
+                    DockGeometry::Cell gc;
+                    gc.strip = si;
+                    gc.rect  = ruta;
+                    gc.shown = visadFlik(cell);
+                    gc.body  = gc.rect;
+
+                    // FLIKRADEN — nederst, bara vid minst två dockade flikar,
+                    // med lika breda flikar (texten kortas med ellips).
+                    const int n = dockadeFlikar(cell);
+                    if (n > 1) {
+                        const float th = std::min(st.tabHeaderH, gc.rect.h);
+                        gc.tabRow = {gc.rect.x, gc.rect.y + gc.rect.h - th,
+                                     gc.rect.w, th};
+                        gc.body.h = gc.rect.h - th;
+                        const float bredd = std::max(
+                            0.0f, (gc.tabRow.w -
+                                   static_cast<float>(n - 1) * st.tabGap) /
+                                      static_cast<float>(n));
+                        float x = gc.tabRow.x;
+                        for (DockPanel* p : cell.tabs) {
+                            if (!dockad(p))
+                                continue;
+                            gc.tabs.push_back({p, gfx::Rectf{x, gc.tabRow.y, bredd,
+                                                             gc.tabRow.h}});
+                            x += bredd + st.tabGap;
+                        }
+                    }
+                    g.cells.push_back(std::move(gc));
+                }
+                if (j + 1 == k)
+                    continue;
+                DockGeometry::CellSash cs;
+                cs.before      = {förstVisad(cell), l[j], cgolv[j], störst[j]};
+                cs.after       = {förstVisad(grupp[synliga[j + 1]]), l[j + 1],
+                                  cgolv[j + 1], störst[j + 1]};
+                cs.beforeIndex = static_cast<int>(synliga[j]);
+                cs.afterIndex  = static_cast<int>(synliga[j + 1]);
+                cs.start       = börjar[j];
+                cs.standing    = !staplad;
+                cs.lengths     = längder;
+                const float vid = börjar[j] + l[j];
+                cs.rect = staplad ? gfx::Rectf{yta.x, vid, yta.w, cskikt}
+                                  : gfx::Rectf{vid, yta.y, cskikt, yta.h};
+                g.cellSashes.push_back(std::move(cs));
+            }
+        };
+
+    // FYLLAREN — utan huvudyta tar den innersta synliga remsan allt som är kvar.
+    std::vector<std::size_t> remsor;
+    for (std::size_t si = 0; si < m.strips.size(); ++si)
+        if (std::any_of(m.strips[si].cells.begin(), m.strips[si].cells.end(),
+                        synlig))
+            remsor.push_back(si);
+    // Det INNANFÖR remsa nummer `n` behåller minst sina golv.
+    auto innanför = [&](std::size_t n, bool höjd) {
+        float w = 0.0f, h = 0.0f;
+        for (std::size_t j = remsor.size(); j-- > n + 1;) {
+            const DockStrip& s     = m.strips[remsor[j]];
+            const float      sw    = remsansGränser(s, false).golv;
+            const float      sh    = remsansGränser(s, true).golv;
+            const float      skikt = j + 1 < remsor.size() ? st.splitterThick : 0.0f;
+            if (isStandingEdge(s.edge)) {
+                w += sw + skikt;
+                h = std::max(h, sh);
+            } else {
+                h += sh + skikt;
+                w = std::max(w, sw);
+            }
+        }
+        return höjd ? h : w;
+    };
+    g.area = rest;
+
+    for (std::size_t n = 0; n < remsor.size(); ++n) {
+        const std::size_t si      = remsor[n];
+        const DockStrip&  s       = m.strips[si];
+        const bool        stående = isStandingEdge(s.edge);
+        const bool        fyller  = !m.center && n + 1 == remsor.size();
+        const float       längs   = stående ? rest.w : rest.h;
+
+        // TJOCKLEKEN — det största föredragna måttet, klampat. Ett mått som
+        // inte är ett ändligt tal > 0 är AUTO — samma regel som strängen sparar
+        // efter (`panelSize`).
+        float störstSatt = 0.0f;
+        bool  någonAuto  = false;
+        eachLeaf(s.cells, [&](const DockCell& cell) {
             for (const DockPanel* p : cell.tabs) {
                 if (!dockad(p))
                     continue;
-                // Ett mått som inte är ett ändligt tal > 0 är AUTO — samma
-                // regel som strängen sparar efter (`panelSize`).
-                const float satt = panelSize(stående ? p->width : p->height);
-                vill = std::max(vill, satt > 0.0f ? satt : st.dockDefaultSize);
-                const float mn = axel(p->minimumSize());
-                const float mx = axel(p->maximumSize());
-                minsta = std::max(minsta, mn);
-                if (mx > 0.0f)
-                    största = största > 0.0f ? std::min(största, mx) : mx;
-                golv = std::max(golv, mn > 0.0f ? mn : st.dockHeaderH);
+                const DockPanel* q =
+                    p == live.dragged && live.draggedAs ? live.draggedAs : p;
+                const float satt = panelSize(stående ? q->width : q->height);
+                störstSatt       = std::max(störstSatt, satt);
+                någonAuto        = någonAuto || satt <= 0.0f;
             }
-        float t = vill;
-        if (största > 0.0f)
-            t = std::min(t, största);
-        t = std::max(t, minsta);   // min vinner en krock
-        if (live.strip == static_cast<int>(si))
-            t = live.stripThick;
+        });
+        const Gräns gr = remsansGränser(s, !stående);
 
-        const float längs = stående ? rest.w : rest.h;
-        float       skikt = std::min(st.splitterThick, std::max(0.0f, längs));
-        t = std::clamp(t, 0.0f, std::max(0.0f, längs - skikt));
-        // GLIDNINGEN: remsan och dess skikt växer med andelen — och
-        // huvudytan följer med, bild för bild.
-        t *= remsansAndel[si];
-        skikt *= remsansAndel[si];
+        float       skikt = fyller ? 0.0f
+                                   : std::min(st.splitterThick, std::max(0.0f, längs));
+        const float rum   = std::max(0.0f, längs - skikt);
 
         DockGeometry::Strip gs;
         gs.index    = static_cast<int>(si);
         gs.edge     = s.edge;
         gs.before   = rest;
-        gs.floor    = golv;
-        gs.maxThick = största;
-        gs.rect     = skär(rest, s.edge, t);
-        gs.sash     = skär(rest, s.edge, skikt);
+        gs.floor    = gr.golv;
+        gs.maxThick = gr.max;
+        gs.shared   = !m.center && störstSatt <= 0.0f;
+        gs.inner    = m.center || fyller ? 0.0f : innanför(n, !stående);
+        gs.standard = gs.shared ? rum * kHalfShare : st.dockDefaultSize;
+
+        float t = störstSatt;
+        if (gs.shared)
+            t = rum * (s.share > 0.0f ? s.share : kHalfShare);
+        else if (m.center && någonAuto)
+            t = std::max(störstSatt, st.dockDefaultSize);
+        if (gr.max > 0.0f)
+            t = std::min(t, gr.max);
+        t = std::max(t, gr.min);   // min vinner en krock
+        if (live.strip == static_cast<int>(si))
+            t = live.stripThick;
+        t = fyller ? rum : std::clamp(t, 0.0f, std::max(0.0f, rum - gs.inner));
+        // GLIDNINGEN: remsan och dess skikt växer med andelen — och
+        // huvudytan följer med, bild för bild.
+        if (!fyller) {
+            t *= remsansAndel[si];
+            skikt *= remsansAndel[si];
+        }
+        gs.rect = skär(rest, s.edge, t);
+        if (!fyller)
+            gs.sash = skär(rest, s.edge, skikt);
         g.strips.push_back(gs);
-
-        // CELLERNA längs remsan — vikterna, klampade.
-        const std::size_t k = synliga.size();
-        const float L = stående ? gs.rect.h : gs.rect.w;
-        const float cskikt =
-            k > 1 ? std::min(st.splitterThick,
-                             std::max(0.0f, L) / static_cast<float>(k - 1))
-                  : 0.0f;
-        const float rum =
-            std::max(0.0f, L - static_cast<float>(k - 1) * cskikt);
-        // Cellskiktets FÖRHANDSVISNING är dragets vikter (`DockLive`): det
-        // som visas är layouten ur exakt de vikter släppet skriver.
-        const bool förhand = live.cellStrip == static_cast<int>(si) &&
-                             live.cellWeights.size() == s.cells.size();
-        std::vector<float> vikt(k), minst(k), störst(k), cgolv(k);
-        for (std::size_t j = 0; j < k; ++j) {
-            const DockCell& cell = s.cells[synliga[j]];
-            vikt[j] = förhand ? live.cellWeights[synliga[j]] : cell.weight;
-            float mn = 0.0f, mx = 0.0f, gv = 0.0f;
-            for (const DockPanel* p : cell.tabs) {
-                if (!dockad(p))
-                    continue;
-                const float pmn = längsAxel(p->minimumSize());
-                const float pmx = längsAxel(p->maximumSize());
-                mn = std::max(mn, pmn);
-                if (pmx > 0.0f)
-                    mx = mx > 0.0f ? std::min(mx, pmx) : pmx;
-                gv = std::max(gv, pmn > 0.0f ? pmn : st.dockHeaderH);
-            }
-            minst[j]  = mn;
-            störst[j] = mx;
-            cgolv[j]  = gv;
-        }
-        std::vector<float> l = fördela(rum, vikt, minst, störst);
-
-        float       pos  = stående ? gs.rect.y : gs.rect.x;
-        const float slut = pos + std::max(0.0f, L);
-        for (std::size_t j = 0; j < k; ++j) {
-            const DockCell& cell = s.cells[synliga[j]];
-            // Den SISTA cellen slutar senast vid remsans ände — positionernas
-            // egen avrundning får inte skjuta den förbi.
-            if (j + 1 == k)
-                l[j] = std::clamp(l[j], 0.0f, std::max(0.0f, slut - pos));
-            DockGeometry::Cell gc;
-            gc.strip  = static_cast<int>(si);
-            gc.cell   = static_cast<int>(synliga[j]);
-            gc.rect   = stående ? gfx::Rectf{gs.rect.x, pos, gs.rect.w, l[j]}
-                                : gfx::Rectf{pos, gs.rect.y, l[j], gs.rect.h};
-            gc.shown  = visadFlik(cell);
-            gc.floor  = cgolv[j];
-            gc.maxLen = störst[j];
-            gc.body   = gc.rect;
-
-            // FLIKRADEN — nederst, bara vid minst två dockade flikar, med
-            // lika breda flikar (texten kortas med ellips vid ritningen).
-            const int n = dockadeFlikar(cell);
-            if (n > 1) {
-                const float th = std::min(st.tabHeaderH, gc.rect.h);
-                gc.tabRow = {gc.rect.x, gc.rect.y + gc.rect.h - th, gc.rect.w,
-                             th};
-                gc.body.h = gc.rect.h - th;
-                const float bredd =
-                    std::max(0.0f, (gc.tabRow.w -
-                                    static_cast<float>(n - 1) * st.tabGap) /
-                                       static_cast<float>(n));
-                float x = gc.tabRow.x;
-                for (DockPanel* p : cell.tabs) {
-                    if (!dockad(p))
-                        continue;
-                    gc.tabs.push_back(
-                        {p, gfx::Rectf{x, gc.tabRow.y, bredd, gc.tabRow.h}});
-                    x += bredd + st.tabGap;
-                }
-            }
-            g.cells.push_back(std::move(gc));
-            pos += l[j];
-            if (j + 1 < k) {
-                DockGeometry::CellSash cs;
-                cs.before = static_cast<int>(g.cells.size()) - 1;
-                cs.after  = cs.before + 1;
-                cs.rect   = stående
-                                ? gfx::Rectf{gs.rect.x, pos, gs.rect.w, cskikt}
-                                : gfx::Rectf{pos, gs.rect.y, cskikt, gs.rect.h};
-                g.cellSashes.push_back(cs);
-                pos += cskikt;
-            }
-        }
+        lägg(s.cells, gs.rect, stående, static_cast<int>(si));
     }
 
-    // 4. HUVUDYTAN — det som blir kvar.
-    g.center = rest;
+    // 4. HUVUDYTAN — det som blir kvar. Utan en fast huvudyta finns den bara
+    // när ingen panel visas.
+    if (m.center || remsor.empty())
+        g.center = rest;
     return g;
 }
 

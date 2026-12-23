@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <functional>
 #include <set>
 #include <system_error>
 #include <tuple>
@@ -96,6 +97,23 @@ bool dockOrd(const std::string& v, Dock& ut)
     return kant(v, ut);
 }
 
+// De lästa cellerna i följd → trädet: en delad cell tar sina delar ur det som
+// följer. False = för få, eller för djupt.
+bool vik(std::vector<LayoutCellSpec>& platt, std::size_t& i, int djup,
+         LayoutCellSpec& ut)
+{
+    if (i >= platt.size() || djup > kMaxSplitDepth)
+        return false;
+    ut = std::move(platt[i++]);
+    for (int k = 0; k < ut.count; ++k) {
+        LayoutCellSpec del;
+        if (!vik(platt, i, djup + 1, del))
+            return false;
+        ut.parts.push_back(std::move(del));
+    }
+    return true;
+}
+
 } // namespace
 
 bool savableName(const std::string& n)
@@ -150,6 +168,17 @@ bool parseLayout(const std::string& s, LayoutSpec& out, LayoutError& err)
             return fel("en remsa utan cell", vad);
         if (öppenCell && spec.strips.back().cells.back().panels.empty())
             return fel("en cell utan panel", vad);
+        if (öppenRemsa) {
+            std::vector<LayoutCellSpec> träd;
+            std::vector<LayoutCellSpec>& platt = spec.strips.back().cells;
+            for (std::size_t i = 0; i < platt.size();) {
+                LayoutCellSpec cell;
+                if (!vik(platt, i, 0, cell))
+                    return fel("en delning med för få delar eller för djup", vad);
+                träd.push_back(std::move(cell));
+            }
+            platt = std::move(träd);
+        }
         return true;
     };
 
@@ -165,25 +194,31 @@ bool parseLayout(const std::string& s, LayoutSpec& out, LayoutError& err)
             if (!stängRemsa(d))
                 return false;
             LayoutStripSpec remsa;
-            if (fält.size() != 1)
+            if (fält.size() != 1 && fält.size() != 2)
                 return fel("fel antal fält", d);
             if (!kant(fält[0], remsa.edge))
                 return fel("okänd kant", fält[0]);
+            if (fält.size() == 2 && (!tal(fält[1], remsa.share) ||
+                                     remsa.share <= 0.0f || remsa.share >= 1.0f))
+                return fel("andelen är inget tal mellan 0 och 1", d);
             spec.strips.push_back(std::move(remsa));
             öppenRemsa = true;
             öppenCell  = false;
-        } else if (tagg == "c") {
+        } else if (tagg == "c" || tagg == "d") {
+            const bool delad = tagg == "d";
             if (!öppenRemsa)
                 return fel("en cell utan remsa", d);
             if (öppenCell && spec.strips.back().cells.back().panels.empty())
                 return fel("en cell utan panel", d);
             LayoutCellSpec cell;
-            if (fält.size() != 1)
+            if (fält.size() != (delad ? 2u : 1u))
                 return fel("fel antal fält", d);
             if (!tal(fält[0], cell.weight) || cell.weight <= 0.0f)
                 return fel("vikten är inget positivt tal", d);
+            if (delad && (!heltal(fält[1], cell.count) || cell.count < 2))
+                return fel("antalet delar är inget heltal >= 2", d);
             spec.strips.back().cells.push_back(std::move(cell));
-            öppenCell = true;
+            öppenCell = !delad;
         } else if (tagg == "p") {
             if (!öppenCell)
                 return fel("en panel utan cell", d);
@@ -301,29 +336,35 @@ std::string DockHost::layout() const
 {
     std::string             ut = "v2";
     std::set<std::string>   skrivna;
-    const detail::DockModel modell = synced();   // fälten vann (dock_host.h)
+    detail::DockModel       modell = synced();   // fälten vann (dock_host.h)
+    // De som inte kan sparas tas ur KOPIAN först, så en delning som de lämnar
+    // slås ihop innan antalet delar skrivs.
+    for (const DockPanel* p : modell.panels()) {
+        if (!detail::savableName(p->name))
+            gfx::log("DockHost(%s): en panel utan sparbart namn ('%s') "
+                     "kan inte sparas i layouten — sätt `name`",
+                     name.c_str(), p->name.c_str());
+        else if (!skrivna.insert(p->name).second)
+            gfx::log("DockHost(%s): två paneler heter '%s' — layouten "
+                     "sparar den första",
+                     name.c_str(), p->name.c_str());
+        else
+            continue;
+        modell.remove(*p);
+    }
     for (const detail::DockStrip& s : modell.strips) {
         std::string remsa;
-        for (const detail::DockCell& cell : s.cells) {
-            std::vector<const DockPanel*> kvar;
-            for (const DockPanel* p : cell.tabs) {
-                if (!detail::savableName(p->name)) {
-                    gfx::log("DockHost(%s): en panel utan sparbart namn ('%s') "
-                             "kan inte sparas i layouten — sätt `name`",
-                             name.c_str(), p->name.c_str());
-                    continue;
-                }
-                if (!skrivna.insert(p->name).second) {
-                    gfx::log("DockHost(%s): två paneler heter '%s' — layouten "
-                             "sparar den första",
-                             name.c_str(), p->name.c_str());
-                    continue;
-                }
-                kvar.push_back(p);
+        std::function<void(const detail::DockCell&)> skriv =
+            [&](const detail::DockCell& cell) {
+            if (!cell.parts.empty()) {
+                remsa += ";d=" + detail::numberText(cell.weight) + ',' +
+                         std::to_string(cell.parts.size());
+                for (const detail::DockCell& del : cell.parts)
+                    skriv(del);
+                return;
             }
-            if (kvar.empty())
-                continue;
-            const DockPanel* aktiv = nullptr;
+            const std::vector<DockPanel*>& kvar  = cell.tabs;
+            const DockPanel*               aktiv = nullptr;
             for (const DockPanel* p : kvar)
                 if (p == cell.active && p->isVisible())
                     aktiv = p;
@@ -342,9 +383,13 @@ std::string DockHost::layout() const
                          (p->isVisible() ? '0' : '1') + ',' +
                          detail::numberText(detail::panelSize(p->width)) +
                          ',' + detail::numberText(detail::panelSize(p->height));
-        }
-        if (!remsa.empty())
-            ut += std::string(";s=") + detail::edgeWord(s.edge) + remsa;
+        };
+        for (const detail::DockCell& cell : s.cells)
+            skriv(cell);
+        ut += std::string(";s=") + detail::edgeWord(s.edge);
+        if (!modell.center && s.share > 0.0f)
+            ut += ',' + detail::numberText(s.share);
+        ut += remsa;
     }
     // DE FLYTANDE i NAMNORDNING — de bor i olika träd beroende på var
     // flytten står, och ordningen ska inte bero på det. Fönstrets plats och
@@ -354,16 +399,16 @@ std::string DockHost::layout() const
     std::vector<const DockPanel*> flytande;
     for (const Widget* ch : children())
         if (const auto* p = dynamic_cast<const DockPanel*>(ch);
-            p && p->isFloating())
+            p && p->isFloating() && !removing(p))
             flytande.push_back(p);
     for (const std::unique_ptr<detail::DockFloat>& f : floats_)
-        if (floatOf(f->panel) && f->panel->isFloating())
+        if (floatOf(f->panel) && f->panel->isFloating() && !removing(f->panel))
             flytande.push_back(f->panel);
     std::stable_sort(flytande.begin(), flytande.end(),
                      [](const DockPanel* a, const DockPanel* b) {
                          return a->name < b->name;
                      });
-    const bool positioner = isFloatDragSupported();
+    const bool positioner = detail::windowsHavePosition();
     for (const DockPanel* p : flytande) {
         if (!detail::savableName(p->name)) {
             gfx::log("DockHost(%s): en flytande panel utan sparbart namn "
@@ -498,10 +543,10 @@ bool DockHost::setLayout(const std::string& s)
     // Panelerna är barnen OCH de som bor i mina flytande fönster.
     std::vector<DockPanel*> paneler;
     for (Widget* ch : children())
-        if (auto* p = dynamic_cast<DockPanel*>(ch))
+        if (auto* p = dynamic_cast<DockPanel*>(ch); p && !removing(p))
             paneler.push_back(p);
     for (const std::unique_ptr<detail::DockFloat>& f : floats_)
-        if (floatOf(f->panel))
+        if (floatOf(f->panel) && !removing(f->panel))
             paneler.push_back(f->panel);
     auto panelen = [&paneler](const std::string& n) -> DockPanel* {
         for (DockPanel* p : paneler)
@@ -532,12 +577,13 @@ bool DockHost::setLayout(const std::string& s)
     std::vector<Tillämpad> tillämpade;
     bool                   saknas = false;
     detail::DockModel      ny;
-    for (const detail::LayoutStripSpec& rs : spec.strips) {
-        detail::DockStrip remsa;
-        remsa.edge = rs.edge;
-        for (const detail::LayoutCellSpec& cs : rs.cells) {
+    ny.center = model_->center;
+    std::function<detail::DockCell(const detail::LayoutCellSpec&)> bygg =
+        [&](const detail::LayoutCellSpec& cs) {
             detail::DockCell cell;
             cell.weight = cs.weight;
+            for (const detail::LayoutCellSpec& del : cs.parts)
+                cell.parts.push_back(bygg(del));
             for (const detail::LayoutPanelSpec& ps : cs.panels) {
                 DockPanel* p = panelen(ps.name);
                 if (!p) {
@@ -552,15 +598,17 @@ bool DockHost::setLayout(const std::string& s)
                 if (ps.active && !cell.active)
                     cell.active = p;   // flera aktiva: den första gäller
             }
-            if (cell.tabs.empty())
-                continue;
-            if (!cell.active)
-                cell.active = cell.tabs.front();
-            remsa.cells.push_back(std::move(cell));
-        }
-        if (!remsa.cells.empty())
-            ny.strips.push_back(std::move(remsa));
+            return cell;
+        };
+    for (const detail::LayoutStripSpec& rs : spec.strips) {
+        detail::DockStrip remsa;
+        remsa.edge  = rs.edge;
+        remsa.share = rs.share;
+        for (const detail::LayoutCellSpec& cs : rs.cells)
+            remsa.cells.push_back(bygg(cs));
+        ny.strips.push_back(std::move(remsa));
     }
+    ny.prune();   // det okända namn lämnade tomt
     // DE FLYTANDE: `f=` gör panelen flytande — en panel som också står
     // i en `p=` är en dubblett, och parsern har redan avvisat den.
     struct Flytande {
@@ -588,8 +636,8 @@ bool DockHost::setLayout(const std::string& s)
     };
     for (Widget* ch : children())
         if (auto* p = dynamic_cast<DockPanel*>(ch);
-            p && !ny.contains(*p) && !flyter(p) && detail::isDockEdge(p->dock))
-            ny.add(*p, p->dock);
+            p && !ny.contains(*p) && !flyter(p) && !removing(p))
+            ny.add(*p, ny.edgeFor(*p));   // utan kant: huvudytans
 
     // VERKTYGSFÄLTEN: de nämnda i (kant, band, plats)-ordning, sedan de
     // onämnda i modellens ordning med sina egna nycklar — sist i sina band.

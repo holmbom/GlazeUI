@@ -523,3 +523,31 @@ grupp 21 → "…".
   (`metal_tray.mm`, false) och `App::confirmClose` över en kopia av de ägda
   (`app.cpp`). *Gör:* bygg, kör `window_gate`, `dialog_gate` och `dock_gate`.
   *Rätt utfall:* 0 varningar, gröna.
+
+## Helskärmen och terminalens storlek (0.18.0)
+
+BLINT: `setFullscreen` (`metal_window.mm`, `applyFullscreen` och delegatens sex
+metoder) och de tomma drag-funktionerna i `metal_drop.mm`. `demo --terminals`: F11
+(Fn+F11) och glyfen i namnlisten.
+
+- [ ] **Bygget och `fullscreen_gate`, `geometry_gate`, `dock_gate`,
+  `dock_fill_gate`, `terminal_gate`, `terminal_ui_gate`.** *Rätt utfall:* 0
+  varningar, gröna. Animationen tar tid; grinden väntar upp till 6 s per byte.
+- [ ] **In och ut, och en snabb dubbel växling.** *Rätt utfall:* ett eget skrivbord,
+  samma storlek och plats tillbaka; två snabba F11 slutar i det sista läget.
+- [ ] **Minimera i helskärm** (`minimize()`). *Rätt utfall:* fönstret minimeras och
+  kommer tillbaka i helskärm; gör AppKit ingenting ska degraderingen skrivas i
+  `gfx/window.h`.
+- [ ] **En storlek satt i maximerat läge** (`setSize` lagras nu i stället för att
+  krympa det zoomade fönstret). *Rätt utfall:* den gäller vid återställningen.
+- [ ] **Escape lämnar INTE helskärmen** — den är terminalens.
+- [ ] **Pekaren i överkanten.** *Rätt utfall:* macOS menyrad visas, men inga
+  fönsterknappar över vår yta.
+- [ ] **Dialog, meny och en flytande panel.** *Gör:* öppna dem i helskärm. *Rätt
+  utfall:* de syns i samma Space, ovanpå.
+- [ ] **`hide()` + `show()` och stängning i helskärm.** *Rätt utfall:* ingen tom
+  Space blir kvar; fönstret kommer tillbaka i helskärm.
+- [ ] **Gröna knappen vid `Chrome::Native`, ett fast och ett ramlöst fönster.** *Rätt
+  utfall:* `WindowFullscreenChanged` kommer, och storleken är rätt efteråt.
+- [ ] **Terminalen när fönstret ändras.** *Gör:* `demo --terminals`, dra kanten fram
+  och tillbaka med text i historiken. *Rätt utfall:* raderna bryts om, prompten ren.
